@@ -50,7 +50,7 @@ export function UploadDropZone() {
       <div
         className={`upload-dropzone${isDragging ? ' upload-dropzone--dragging' : ''}`}
         role="region"
-        aria-label={t('library.empty.uploads.title')}
+        aria-label={t(phone ? 'library.firstBook.title' : 'library.empty.uploads.title')}
       >
         <div className="upload-dropzone__icon" aria-hidden="true">
           <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">

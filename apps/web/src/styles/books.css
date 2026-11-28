@@ -3335,25 +3335,32 @@ html.dark .book-hero__read-btn--secondary {
     color: var(--color-text-secondary);
   }
 
-  /* The search, the status tabs, then the sort row, then the books. */
+  /* The button is beside the search. With no search (no book yet) there is nothing to filter. */
+  .library-main:not(:has(.library-search-row)) .library-sidebar-toggle {
+    display: none;
+  }
+
+  /* The search (first: the tags button is beside it), a notice, the status tabs, the sort row, then the books. */
   #library-grid {
     display: flex;
     flex-direction: column;
   }
 
-  #library-grid > * { order: 4; }
-  #library-grid > .library-signed-out { order: 0; }
+  #library-grid > * { order: 5; }
   #library-grid > .library-search-row { order: 1; margin: 0 48px 8px 0; }
-  #library-grid > .library-status-tabs { order: 2; margin-bottom: 8px; top: 56px; }
+  #library-grid > .library-signed-out { order: 2; margin-bottom: 8px; }
+  #library-grid > .library-status-tabs { order: 3; margin-bottom: 8px; top: 56px; }
   #library-grid > .library-toolbar {
-    order: 3;
+    order: 4;
     flex-direction: row;
     flex-wrap: nowrap;
+    align-items: center;
     margin-bottom: 0;
     padding-bottom: 4px;
     border-bottom: none;
   }
 
+  .library-toolbar__right { align-self: auto; }
   .library-search { position: static; padding: 6px 12px; }
   .library-select-btn { padding: 4px 10px; font-size: 12px; }
   .library-sort__trigger { letter-spacing: 0.08em; }
@@ -3438,10 +3445,11 @@ html.dark .book-hero__read-btn--secondary {
 
   /* The info's parts are the grid's own cells: the words beside the cover, the buttons under both. */
   .user-book-detail__info { display: contents; }
-  .user-book-detail__cover { grid-column: 1; grid-row: 1 / span 5; width: auto; align-self: start; }
+  .user-book-detail__cover { grid-column: 1; grid-row: 1 / span 5; width: auto; margin: 0; align-self: start; }
   .user-book-detail__info > * { grid-column: 2; margin: 0; }
-  .user-book-detail__info > .user-book-detail__description,
-  .user-book-detail__info > .user-book-detail__actions { grid-column: 1 / -1; }
+  /* After the words beside the cover (in the markup the description is before the details). */
+  .user-book-detail__info > .user-book-detail__description { grid-column: 1 / -1; order: 1; }
+  .user-book-detail__info > .user-book-detail__actions { grid-column: 1 / -1; order: 2; }
 
   .user-book-detail__title { font-size: 20px; line-height: 1.3; align-self: end; }
   .user-book-detail__author { font-size: 14px; }
@@ -3470,8 +3478,10 @@ html.dark .book-hero__read-btn--secondary {
     text-decoration: none;
   }
 
-  .user-book-detail__read-btn {
+  .user-book-detail__read-btn,
+  html.dark .user-book-detail__read-btn {
     background: var(--color-brand);
+    color: #fff;
     font-weight: 600;
   }
 
@@ -3489,5 +3499,11 @@ html.dark .book-hero__read-btn--secondary {
     margin-top: 16px;
     border-color: color-mix(in srgb, var(--color-error, #dc2626) 40%, transparent);
     color: var(--color-error, #dc2626);
+  }
+
+  /* Armed (the second tap deletes): white on red, as on a wide screen. */
+  .user-book-detail__delete-icon--confirming {
+    border-color: #dc2626;
+    color: #fff;
   }
 }
