@@ -1,11 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useEffect } from 'react'
 import { useLocation } from 'react-router-dom'
-import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'
 import { platform } from '../platform'
 import { LocalizedLink } from './LocalizedLink'
-import { ProfileModal } from './auth/ProfileModal'
 
 const PHONE = '(max-width: 640px)'
 
@@ -16,11 +14,9 @@ const PHONE = '(max-width: 640px)'
  * of the same actions.
  */
 export function TabBar() {
-  const { isAuthenticated, openAuthModal } = useAuth()
   const { getLocalizedPath } = useLanguage()
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const [showProfile, setShowProfile] = useState(false)
 
   useEffect(() => {
     const phone = window.matchMedia?.(PHONE)
@@ -58,16 +54,8 @@ export function TabBar() {
           <span className="material-icons-outlined" aria-hidden="true">add</span>
         </button>
         {tab('/vocabulary', 'school', t('nav.vocabulary'))}
-        <button
-          type="button"
-          className="tab-bar__tab"
-          onClick={() => (isAuthenticated ? setShowProfile(true) : openAuthModal())}
-        >
-          <span className="material-icons-outlined" aria-hidden="true">person</span>
-          <span className="tab-bar__label">{t('nav.profile')}</span>
-        </button>
+        {tab('/profile', 'person', t('nav.profile'))}
       </nav>
-      {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
     </>
   )
 }

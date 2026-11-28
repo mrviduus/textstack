@@ -720,5 +720,11 @@
       },
       "open": "Still open"
     }
+  },
+  "profilePage": {
+    "signInPrompt": "Sign in to track your reading",
+    "signOut": "Sign out",
+    "signOutFailed": "Sign-out did not work. Check the connection and try again.",
+    "themeAuto": "Auto"
   }
 }
