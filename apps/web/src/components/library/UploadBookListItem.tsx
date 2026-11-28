@@ -78,6 +78,8 @@ export function UploadBookListItem({
         ) : (
           <span className="library-list-item__title">{book.title}</span>
         )}
+        {/* Shown in the phone's compact row (books.css). */}
+        {book.author && <span className="library-list-item__author">{book.author}</span>}
         {readable && book.completedAt && (
           <div className="library-list-item__progress">
             <div className="library-list-item__progress-header">
