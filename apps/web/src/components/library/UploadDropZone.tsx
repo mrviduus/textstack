@@ -2,6 +2,7 @@ import { useRef, useState, useCallback } from 'react'
 import { useUploadSession } from '../../hooks/useUploadSession'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useIsMobile } from '../../hooks/useIsMobile'
+import { usePhone } from '../../hooks/usePhone'
 import { useDragFileTracker } from '../../hooks/useDragFileTracker'
 import { ACCEPT_ATTR, partitionFiles } from '../../lib/uploadFileValidation'
 import { emit } from '../../lib/telemetry/myBooks'
@@ -11,6 +12,8 @@ export function UploadDropZone() {
   const withSession = useUploadSession()
   const { t } = useTranslation()
   const isMobile = useIsMobile()
+  // A phone has nothing to drop a file from: the words are the Android app's first-book words.
+  const phone = usePhone()
   const inputRef = useRef<HTMLInputElement>(null)
   const [modalOpen, setModalOpen] = useState(false)
   const [initialFile, setInitialFile] = useState<File | undefined>(undefined)
@@ -56,14 +59,14 @@ export function UploadDropZone() {
             <line x1="12" y1="3" x2="12" y2="15" />
           </svg>
         </div>
-        <h2 className="upload-dropzone__title">{t('library.empty.uploads.title')}</h2>
-        <p className="upload-dropzone__subtitle">{t('upload.dropzone.subtitle')}</p>
+        <h2 className="upload-dropzone__title">{t(phone ? 'library.firstBook.title' : 'library.empty.uploads.title')}</h2>
+        <p className="upload-dropzone__subtitle">{t(phone ? 'library.firstBook.copy' : 'upload.dropzone.subtitle')}</p>
         <button
           type="button"
           className="upload-dropzone__cta"
           onClick={handleBrowse}
         >
-          {t('library.empty.uploads.cta')}
+          {t(phone ? 'library.firstBook.upload' : 'library.empty.uploads.cta')}
         </button>
         {!isMobile && (
           <p className="upload-dropzone__shortcut">{t('library.empty.uploads.shortcut')}</p>
