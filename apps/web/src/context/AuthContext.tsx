@@ -29,7 +29,8 @@ interface AuthContextValue {
   waitForSession: () => Promise<void>
   /** Makes a guest session when there is no user. Resolves to whether a user is there now. Never rejects. */
   ensureSession: () => Promise<boolean>
-  logout: () => Promise<void>
+  /** True: signed out. False: the sign-out did not happen (the Android app keeps a session whose books are not on the server yet). */
+  logout: () => Promise<boolean>
   updateProfile: (payload: UpdateProfilePayload) => Promise<void>
   updateAvatar: (file: File) => Promise<void>
   deleteAvatar: () => Promise<void>
@@ -64,7 +65,7 @@ const AuthContext = createContext<AuthContextValue>({
   registerWithEmail: async () => {},
   waitForSession: async () => {},
   ensureSession: async () => false,
-  logout: async () => {},
+  logout: async () => false,
   updateProfile: async () => {},
   updateAvatar: async () => {},
   deleteAvatar: async () => {},
@@ -305,8 +306,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // so we don't re-create a guest here — that would make "Sign out" a no-op
       // from the user's perspective.
       setUser(null)
+      return true
     } catch (error) {
       console.error('Logout failed:', error)
+      return false
     }
   }, [])
 

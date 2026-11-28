@@ -27,13 +27,19 @@ const INFO: [string, string, string][] = [
  * The Profile tab (#1664): the account on one page, as in the Android app. With no session: the way to sign in.
  * A guest: what a guest session is and the way to an account. Then the profile itself (`ProfileEditor`), the
  * theme, the links, and the way out (sign-out; for a guest, the deletion of the guest data).
+ * The assistant row shows for a guest too: its page says that an assistant needs an account.
  */
 export function ProfilePage() {
   const { user, isLoading, logout, openAuthModal } = useAuth()
   const { t } = useTranslation()
   const { mode, setMode } = useDarkMode()
   const [showGuestDelete, setShowGuestDelete] = useState(false)
+  const [signOutFailed, setSignOutFailed] = useState(false)
   const { isGuest } = capabilitiesFor(user)
+  const signOut = async () => {
+    setSignOutFailed(false)
+    setSignOutFailed(!(await logout()))
+  }
 
   const rows = (items: [string, string, string][]) => items.map(([to, icon, label]) => (
     <LocalizedLink key={to} to={to} className="profile-page__row">
@@ -63,10 +69,13 @@ export function ProfilePage() {
           <span className="profile-page__row-label">{t('guest.deleteData')}</span>
         </button>
       ) : (
-        <button type="button" className="profile-page__row profile-page__row--danger" onClick={() => void logout()}>
-          <span className="material-icons-outlined" aria-hidden="true">logout</span>
-          <span className="profile-page__row-label">{t('profile.signOutLossConfirm')}</span>
-        </button>
+        <>
+          <button type="button" className="profile-page__row profile-page__row--danger" onClick={() => void signOut()}>
+            <span className="material-icons-outlined" aria-hidden="true">logout</span>
+            <span className="profile-page__row-label">{t('profilePage.signOut')}</span>
+          </button>
+          {signOutFailed && <p className="profile-modal__error" role="alert">{t('profilePage.signOutFailed')}</p>}
+        </>
       ))}
     </nav>
   )
@@ -98,8 +107,8 @@ export function ProfilePage() {
               <button type="button" className="profile-page__link" onClick={() => openAuthModal('login')}>{t('guest.cardSignIn')}</button>
             </div>
           )}
-          {/* Keyed by the user: another account starts the form over. */}
-          <ProfileEditor key={user.id}>{settings}</ProfileEditor>
+          {/* Keyed by the user: another account, or a guest that became an account, starts the form over. */}
+          <ProfileEditor key={`${user.id}:${isGuest}`}>{settings}</ProfileEditor>
         </>
       )}
       {showGuestDelete && <GuestDeleteDialog onClose={() => setShowGuestDelete(false)} />}

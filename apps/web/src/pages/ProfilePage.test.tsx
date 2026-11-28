@@ -43,8 +43,17 @@ describe('the Profile page', () => {
     open()
     expect(screen.getByText('the profile form')).toBeInTheDocument()
     expect(screen.getByRole('link', { name: /highlights/i })).toHaveAttribute('href', expect.stringContaining('/highlights'))
+    auth.logout.mockResolvedValue(true)
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
     expect(auth.logout).toHaveBeenCalledOnce()
+  })
+
+  it('says so when the sign-out did not happen (the Android app keeps books that are not on the server)', async () => {
+    auth.user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
+    auth.logout.mockResolvedValue(false)
+    open()
+    fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/did not work/i)
   })
 
   it('for a guest explains the guest session; the way out is the deletion of the guest data, not sign-out', () => {

@@ -723,6 +723,8 @@
   },
   "profilePage": {
     "signInPrompt": "Sign in to track your reading",
+    "signOut": "Sign out",
+    "signOutFailed": "Sign-out did not work. Some books or changes on this device are not on the server yet. Check the connection and try again.",
     "themeAuto": "Auto"
   }
 }

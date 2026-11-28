@@ -1,7 +1,7 @@
 import { useState, useRef, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../../context/AuthContext'
-import { POPULAR_LANGUAGES, getLanguage } from '@textstack/shared'
+import { POPULAR_LANGUAGES, capabilitiesFor, getLanguage } from '@textstack/shared'
 import { getFlagUrl } from '../../data/flags'
 import { getUserInitials } from '../../lib/userInitials'
 import { useTranslation } from '../../hooks/useTranslation'
@@ -23,6 +23,8 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
   const [file, setFile] = useState<File | null>(null)
   const [loading, setLoading] = useState(false)
   const [error, setError] = useState('')
+  // The page stays open after a save: it says that the save worked. The dialog closes.
+  const [saved, setSaved] = useState(false)
   const fileRef = useRef<HTMLInputElement>(null)
 
   if (!user) return null
@@ -31,7 +33,7 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
     ? user.picture
     : user.picture ? `/storage/${user.picture}` : null)
 
-  const isGuest = !!user.isGuest
+  const { isGuest, canDeleteAccount } = capabilitiesFor(user)
   const initials = getUserInitials(user)
   const hasUserAvatar = !!(avatarSrc && avatarSrc !== '__remove__')
 
@@ -50,6 +52,7 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
   const handleSubmit = async (e: FormEvent) => {
     e.preventDefault()
     setError('')
+    setSaved(false)
     setLoading(true)
     try {
       const trimmedName = name.trim() || null
@@ -69,6 +72,8 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
       }
       setFile(null)
       setPreview(null)
+      setName(trimmedName ?? '')
+      setSaved(true)
       onSaved?.()
     } catch (err: any) {
       setError(err.message || 'Failed to update profile.')
@@ -164,13 +169,14 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
               </>
             )}
             {error && <p className="profile-modal__error">{error}</p>}
+            {saved && <p className="profile-modal__hint" role="status">Saved.</p>}
             <button className="profile-modal__btn" type="submit" disabled={loading}>
               {loading ? 'Saving...' : 'Save changes'}
             </button>
           </form>
           <ReadingStatsSection />
           {children}
-          {!isGuest && (
+          {canDeleteAccount && (
             <section className="profile-modal__danger-zone">
               <h3 className="profile-modal__danger-title">{t('deleteAccount.dangerZone')}</h3>
               <p className="profile-modal__danger-desc">{t('deleteAccount.sectionDesc')}</p>
