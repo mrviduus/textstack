@@ -518,3 +518,8 @@ div.profile-page__row {
   font-size: 0.85rem;
   color: var(--color-text-secondary);
 }
+
+.profile-page__row:disabled {
+  opacity: 0.6;
+  cursor: default;
+}

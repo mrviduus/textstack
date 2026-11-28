@@ -1103,6 +1103,6 @@
   "profile.stats.loadFailed": "Couldn't load this period.",
   "profilePage.signInPrompt": "Sign in to track your reading",
   "profilePage.signOut": "Sign out",
-  "profilePage.signOutFailed": "Sign-out did not work. Some books or changes on this device are not on the server yet. Check the connection and try again.",
+  "profilePage.signOutFailed": "Sign-out did not work. Check the connection and try again.",
   "profilePage.themeAuto": "Auto"
 }

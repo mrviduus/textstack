@@ -42,11 +42,13 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
     if (!f) return
     setFile(f)
     setPreview(URL.createObjectURL(f))
+    setSaved(false)
   }
 
   const handleRemoveAvatar = () => {
     setFile(null)
     setPreview('__remove__')
+    setSaved(false)
   }
 
   const handleSubmit = async (e: FormEvent) => {
@@ -72,6 +74,8 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
       }
       setFile(null)
       setPreview(null)
+      // The same photo can be picked again: the input sends no change for a value it still holds.
+      if (fileRef.current) fileRef.current.value = ''
       setName(trimmedName ?? '')
       setSaved(true)
       onSaved?.()
@@ -119,7 +123,7 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
               type="text"
               className="profile-modal__input"
               value={name}
-              onChange={e => setName(e.target.value)}
+              onChange={e => { setName(e.target.value); setSaved(false) }}
               placeholder={isGuest ? t('guest.name') : 'Your name'}
             />
             <label className="profile-modal__label">My language</label>
@@ -136,7 +140,7 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
               <select
                 className="profile-modal__input profile-modal__lang-select"
                 value={nativeLanguage}
-                onChange={e => setNativeLanguage(e.target.value)}
+                onChange={e => { setNativeLanguage(e.target.value); setSaved(false) }}
               >
                 <option value="">— not set —</option>
                 {POPULAR_LANGUAGES.map(l => (

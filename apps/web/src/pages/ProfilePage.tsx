@@ -36,9 +36,14 @@ export function ProfilePage() {
   const [showGuestDelete, setShowGuestDelete] = useState(false)
   const [signOutFailed, setSignOutFailed] = useState(false)
   const { isGuest } = capabilitiesFor(user)
+  // One sign-out at a time: in the Android app it sends the device's changes first, which takes a moment.
+  const [signingOut, setSigningOut] = useState(false)
   const signOut = async () => {
     setSignOutFailed(false)
-    setSignOutFailed(!(await logout()))
+    setSigningOut(true)
+    const left = await logout()
+    setSigningOut(false)
+    setSignOutFailed(!left)
   }
 
   const rows = (items: [string, string, string][]) => items.map(([to, icon, label]) => (
@@ -70,7 +75,7 @@ export function ProfilePage() {
         </button>
       ) : (
         <>
-          <button type="button" className="profile-page__row profile-page__row--danger" onClick={() => void signOut()}>
+          <button type="button" className="profile-page__row profile-page__row--danger" disabled={signingOut} aria-busy={signingOut} onClick={() => void signOut()}>
             <span className="material-icons-outlined" aria-hidden="true">logout</span>
             <span className="profile-page__row-label">{t('profilePage.signOut')}</span>
           </button>
