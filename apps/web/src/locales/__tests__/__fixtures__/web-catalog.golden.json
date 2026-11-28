@@ -1100,5 +1100,7 @@
   "profile.stats.hoursMinutes": "{{h}} h {{m}} min",
   "profile.stats.weekdays": "Mon Tue Wed Thu Fri Sat Sun",
   "profile.stats.months": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
-  "profile.stats.loadFailed": "Couldn't load this period."
+  "profile.stats.loadFailed": "Couldn't load this period.",
+  "profilePage.signInPrompt": "Sign in to track your reading",
+  "profilePage.themeAuto": "Auto"
 }

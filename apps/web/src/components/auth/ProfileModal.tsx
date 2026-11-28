@@ -1,4 +1,4 @@
-import { useState, useRef, FormEvent } from 'react'
+import { useState, useRef, type FormEvent, type ReactNode } from 'react'
 import { createPortal } from 'react-dom'
 import { useAuth } from '../../context/AuthContext'
 import { POPULAR_LANGUAGES, getLanguage } from '@textstack/shared'
@@ -8,7 +8,12 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { ReadingStatsSection } from './ReadingStatsSection'
 
-export function ProfileModal({ onClose }: { onClose: () => void }) {
+/**
+ * The reader's profile: photo, name, native language, the reading numbers and the account's deletion. The dialog
+ * below and the Profile page (pages/ProfilePage.tsx) show it. `onSaved`: after a save that worked.
+ * `children`: what the page puts between the reading numbers and the danger zone.
+ */
+export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; children?: ReactNode }) {
   const { user, updateProfile, updateAvatar, deleteAvatar } = useAuth()
   const { t } = useTranslation()
   const [showDeleteAccount, setShowDeleteAccount] = useState(false)
@@ -62,7 +67,9 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
       } else if (preview === '__remove__' && user.picture) {
         await deleteAvatar()
       }
-      onClose()
+      setFile(null)
+      setPreview(null)
+      onSaved?.()
     } catch (err: any) {
       setError(err.message || 'Failed to update profile.')
     } finally {
@@ -70,12 +77,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
     }
   }
 
-  // Portal escapes header's backdrop-filter containing block — otherwise
-  // `position: fixed; inset: 0` scopes to the 80px header, not the viewport.
-  return createPortal(
-    <div className="profile-overlay" onClick={onClose}>
-      <div className="profile-modal" onClick={e => e.stopPropagation()}>
-        <button className="profile-modal__close" onClick={onClose}>&times;</button>
+  return (
         <div className="profile-modal__body">
           <h2 className="profile-modal__title">Edit profile</h2>
           <form onSubmit={handleSubmit}>
@@ -167,6 +169,7 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
             </button>
           </form>
           <ReadingStatsSection />
+          {children}
           {!isGuest && (
             <section className="profile-modal__danger-zone">
               <h3 className="profile-modal__danger-title">{t('deleteAccount.dangerZone')}</h3>
@@ -180,9 +183,20 @@ export function ProfileModal({ onClose }: { onClose: () => void }) {
               </button>
             </section>
           )}
+          {showDeleteAccount && <DeleteAccountDialog onClose={() => setShowDeleteAccount(false)} />}
         </div>
+  )
+}
+
+export function ProfileModal({ onClose }: { onClose: () => void }) {
+  // Portal escapes header's backdrop-filter containing block — otherwise
+  // `position: fixed; inset: 0` scopes to the 80px header, not the viewport.
+  return createPortal(
+    <div className="profile-overlay" onClick={onClose}>
+      <div className="profile-modal" onClick={e => e.stopPropagation()}>
+        <button className="profile-modal__close" onClick={onClose}>&times;</button>
+        <ProfileEditor onSaved={onClose} />
       </div>
-      {showDeleteAccount && <DeleteAccountDialog onClose={() => setShowDeleteAccount(false)} />}
     </div>,
     document.body,
   )

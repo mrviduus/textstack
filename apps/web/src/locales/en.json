@@ -720,5 +720,9 @@
       },
       "open": "Still open"
     }
+  },
+  "profilePage": {
+    "signInPrompt": "Sign in to track your reading",
+    "themeAuto": "Auto"
   }
 }

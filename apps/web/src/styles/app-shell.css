@@ -66,13 +66,15 @@ html.has-tab-bar .tab-bar {
 .tab-bar__add .material-icons-outlined { font-size: 28px; }
 .tab-bar__add:active { opacity: 0.8; }
 
-/* Room for the bar. The header keeps the brand, the theme switch and the account menu (it has sign-out until
-   the Profile page, #1664 slice 5); the bar has the rest. */
+/* Room for the bar. The header keeps the brand; the bar has the rest (the theme and the account are on the
+   Profile page). */
 html.has-tab-bar body { padding-bottom: 56px; }
 html.has-tab-bar .site-header { height: 56px; padding: 0 16px; }
 html.has-tab-bar .app-main { min-height: calc(100vh - 112px); }
 html.has-tab-bar .site-header__upload-btn,
 html.has-tab-bar .site-header__login-btn,
+html.has-tab-bar .site-header__theme-btn,
+html.has-tab-bar .user-menu,
 html.has-tab-bar .library-fab { display: none; }
 /* What sits at the bottom of the screen sits above the bar. */
 html.has-tab-bar .bulk-action-bar,

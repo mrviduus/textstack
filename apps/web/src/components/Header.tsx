@@ -70,7 +70,7 @@ export function Header() {
       <div className="site-header__right">
         <UploadButton />
         <button
-          className="site-header__icon-btn"
+          className="site-header__icon-btn site-header__theme-btn"
           onClick={toggleTheme}
           aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
         >

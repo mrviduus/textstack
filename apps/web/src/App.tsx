@@ -22,6 +22,7 @@ import { NotFoundPage } from './pages/NotFoundPage'
 const ReaderPage = lazy(() => import('./pages/ReaderPage').then(m => ({ default: m.ReaderPage })))
 const LibraryPage = lazy(() => import('./pages/LibraryPage').then(m => ({ default: m.LibraryPage })))
 const UserBookDetailPage = lazy(() => import('./pages/UserBookDetailPage').then(m => ({ default: m.UserBookDetailPage })))
+const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
 const VocabularyPage = lazy(() => import('./pages/VocabularyPage').then(m => ({ default: m.VocabularyPage })))
 const VocabularyReviewPage = lazy(() => import('./pages/VocabularyReviewPage').then(m => ({ default: m.VocabularyReviewPage })))
 const HighlightsPage = lazy(() => import('./pages/HighlightsPage').then(m => ({ default: m.HighlightsPage })))
@@ -110,6 +111,7 @@ function LanguageRoutes() {
             <Route path="vocabulary" element={<VocabularyPage />} />
             <Route path="vocabulary/review" element={<VocabularyReviewPage />} />
             <Route path="highlights" element={<HighlightsPage />} />
+            <Route path="profile" element={<ProfilePage />} />
             <Route path="library/my/:id" element={<UserBookDetailPage />} />
             <Route path="reset-password" element={<ResetPasswordPage />} />
             <Route path="changelog" element={<ChangelogPage />} />
@@ -150,6 +152,7 @@ function AppRoutes() {
       <Route path="/vocabulary" element={<LegacyRedirect />} />
       <Route path="/vocabulary/review" element={<LegacyRedirect />} />
       <Route path="/highlights" element={<LegacyRedirect />} />
+      <Route path="/profile" element={<LegacyRedirect />} />
       <Route path="/:lang/*" element={<LanguageRoutes />} />
     </Routes>
   )
