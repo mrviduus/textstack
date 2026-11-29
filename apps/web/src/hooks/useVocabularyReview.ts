@@ -93,6 +93,7 @@ export function useVocabularyReview() {
       })
       setLastResult(result)
       setLastAnswerCorrect(isCorrect)
+      platform.haptic(isCorrect ? 'success' : 'error')
       setAnswerRevealed(true)
       setSessionStats(prev => ({
         ...prev,

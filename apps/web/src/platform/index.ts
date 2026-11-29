@@ -14,6 +14,18 @@ import type * as userBooks from '../api/userBooks'
 import type { MergeMap } from '../lib/mergeMap'
 import type * as vocabulary from '../api/vocabulary'
 
+/** The daily vocabulary reminder's choice: on or off, and the time of day (24 h clock). */
+export interface VocabReminderSettings { enabled: boolean; hour: number; minute: number }
+export interface VocabReminder {
+  /** The stored choice (off until the reader turns it on). */
+  get(): VocabReminderSettings
+  /**
+   * Stores the choice and schedules (or cancels) the notification; `text` is what the notification says.
+   * False: the reader did not allow notifications, so nothing is stored.
+   */
+  set(next: VocabReminderSettings, text: { title: string; body: string }): Promise<boolean>
+}
+
 /**
  * An implementation also sets up the shared API client (`initApi`) on load. The rest of the app
  * imports `api/client.ts`, which imports this file, so the client is set up before first use.
@@ -72,6 +84,10 @@ export interface Platform {
   onBackButton(handler: () => void): () => void
   /** The screen stays on (a book is open) until the returned function is called. Never throws. */
   keepAwake(): () => void
+  /** A short vibration as feedback for an action. Android only; a no-op on the website. Never throws. */
+  haptic(kind: 'light' | 'success' | 'error'): void
+  /** The daily vocabulary reminder, a notification of the Android app. Absent on the website. */
+  vocabReminder?: VocabReminder
   /** Google sign-in. Web: Google Identity Services. Android: the native account chooser. */
   google: {
     /** Sets up the sign-in once. `onIdToken` gets the Google id token of each sign-in. False: not offered. */

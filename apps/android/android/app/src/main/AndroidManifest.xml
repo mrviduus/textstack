@@ -45,4 +45,9 @@
     <!-- The social-login plugin asks for it; Google sign-in through Credential Manager does not need it
          (scripts/check-android-permissions.mjs). -->
     <uses-permission android:name="android.permission.USE_CREDENTIALS" tools:node="remove" />
+    <!-- Haptics: the WebView's vibrate call needs it (apps/web platform/android/haptics.ts). -->
+    <uses-permission android:name="android.permission.VIBRATE" />
+    <!-- The notifications plugin asks for exact alarms. The daily vocabulary reminder is scheduled as not
+         exact (apps/web platform/android/vocabReminder.ts), so the app does not ask for that permission. -->
+    <uses-permission android:name="android.permission.SCHEDULE_EXACT_ALARM" tools:node="remove" />
 </manifest>

@@ -18,6 +18,10 @@ const ALLOWED = new Map([
   ['android.permission.USE_BIOMETRIC', 'Keystore-backed token storage (capacitor-secure-storage)'],
   ['android.permission.USE_FINGERPRINT', 'Keystore-backed token storage on older devices (capacitor-secure-storage)'],
   ['app.textstack.mobile.DYNAMIC_RECEIVER_NOT_EXPORTED_PERMISSION', 'app-scoped, declared by androidx.core'],
+  ['android.permission.VIBRATE', 'haptics (the WebView\'s vibrate call) and the reminder\'s vibration'],
+  ['android.permission.POST_NOTIFICATIONS', 'the daily vocabulary reminder (@capacitor/local-notifications)'],
+  ['android.permission.RECEIVE_BOOT_COMPLETED', 'the reminder is scheduled again after a reboot (@capacitor/local-notifications)'],
+  ['android.permission.WAKE_LOCK', 'delivering a scheduled reminder (@capacitor/local-notifications)'],
 ])
 
 if (!existsSync(MERGED)) {

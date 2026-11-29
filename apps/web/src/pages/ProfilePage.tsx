@@ -6,6 +6,7 @@ import { useTranslation } from '../hooks/useTranslation'
 import { GuestDeleteDialog } from '../components/auth/GuestDeleteDialog'
 import { ProfileEditor } from '../components/auth/ProfileModal'
 import { LocalizedLink } from '../components/LocalizedLink'
+import { VocabReminderRow } from '../components/profile/VocabReminderRow'
 import { SeoHead } from '../components/SeoHead'
 
 const THEMES: [ThemeMode, string][] = [['system', 'profilePage.themeAuto'], ['light', 'v2Reader.themeLight'], ['dark', 'v2Reader.themeDark']]
@@ -67,6 +68,7 @@ export function ProfilePage() {
           ))}
         </span>
       </div>
+      <VocabReminderRow />
       {rows(INFO)}
       {user && (isGuest ? (
         // A guest has no way back in: the way out is the deletion of the guest data, behind a confirm.

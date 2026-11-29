@@ -286,6 +286,8 @@ export function useReaderVocabulary(marksLanguage: string | null, targetLang?: s
       if (!ours(asked)) return resp
       const saved = resp.outcome === 'deleted' ? null : resp.word
       if (saved) {
+        // The word is saved: the reader feels it (the Android app).
+        platform.haptic('light')
         const key = normalizeVocabKey(saved.word)
         const existing = mapRef.current.get(key)
         remember(saved.word, saved.language ?? req.language)

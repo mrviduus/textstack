@@ -5,11 +5,14 @@ import { applyMergeMap } from '../lib/mergeMap'
 import { APP_HEADERS, cachedAccessToken, freshAccessToken, getAccessToken, setupApi } from './android/api'
 import { onBackButton, startBackButton } from './android/backButton'
 import { google } from './android/google'
+import { haptic } from './android/haptics'
 import { clearImages, imageSrc } from './android/imageSrc'
 import { library, syncSoon } from './android/library'
 import { NetInfo } from './android/native'
 import { highlights, vocabulary } from './android/vocabulary'
 import { startSyncProbe } from './android/syncClient'
+import { startSystemBars } from './android/systemBars'
+import { vocabReminder } from './android/vocabReminder'
 import { keepAwake } from './keepAwake'
 
 // The shared API client in bearer mode, on load (`web.ts` sets cookie mode the same way).
@@ -22,6 +25,8 @@ document.addEventListener('visibilitychange', () => { if (document.visibilitySta
 
 // Back goes one step back (or leaves the app) from the start, before any sheet opens.
 startBackButton()
+// The status and navigation bars take the page's colour, now and at every change of theme.
+startSystemBars()
 
 /** The Android shell (ADR-035): a local SQLite library, device files, bearer tokens. */
 export const platform: Platform = {
@@ -53,6 +58,8 @@ export const platform: Platform = {
   imageSrc,
   onBackButton,
   keepAwake,
+  haptic,
+  vocabReminder,
   google,
   library,
   vocabulary,
