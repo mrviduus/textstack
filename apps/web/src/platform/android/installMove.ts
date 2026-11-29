@@ -22,7 +22,7 @@ const KEYS_DONE = 'installMove.keys'
 async function carryKeys(): Promise<void> {
   const { values } = await Shell.expoStoredKeys({ keys: CARRIED_KEYS })
   for (const [key, value] of Object.entries(values)) {
-    if (!CARRIED_KEYS.includes(key) || localStorage.getItem(key) !== null) continue
+    if (!CARRIED_KEYS.includes(key)) continue
     // The Expo app's scheduled notification is gone with that app: the time is kept, the reminder is off
     // until the reader turns it on here (which schedules it).
     localStorage.setItem(key, key === REMINDER ? JSON.stringify({ ...readSettings(value), enabled: false }) : value)
@@ -31,8 +31,9 @@ async function carryKeys(): Promise<void> {
 }
 
 async function run(): Promise<void> {
-  const { moved, fromExpo, counts } = await Shell.moveExpoDatabase()
+  const { moved, fromExpo, counts, damaged } = await Shell.moveExpoDatabase()
   if (moved) console.info('[install move] database moved, rows:', JSON.stringify(counts))
+  if (damaged) reportError(new Error(`install move: the Expo app's database is damaged: ${damaged}`), { area: 'install-move' })
   // The keys belong to the moved database only (never to a database this app made), and the move is not
   // done without them: a database with no safety key could list a signed-out account's books.
   if (fromExpo && !localStorage.getItem(KEYS_DONE)) await carryKeys()

@@ -25,6 +25,7 @@ it('installMove_FirstLaunchOverTheExpoApp_TheDatabaseAndTheSettingsAreHere', asy
   shell.expoStoredKeys.mockResolvedValue({
     values: { textstack_v2_wipe_pending: '1', textstack_v2_owner_email: 'reader@example.test', textstack_native_language: 'de' },
   })
+  localStorage.setItem('textstack_native_language', 'en')   // a default stored by a render that did not wait
 
   await (await load())()
 
@@ -86,4 +87,12 @@ it('installMove_TheSettingsCannotBeRead_TheMoveFailsAndTheNextLaunchReadsThemAga
   shell.expoStoredKeys.mockResolvedValue({ values: { textstack_v2_wipe_pending: '1' } })
   await (await load())()
   expect(localStorage.getItem('textstack_v2_wipe_pending')).toBe('1')
+})
+
+it('installMove_TheExpoDatabaseIsDamaged_MovedAsItIsAndReported', async () => {
+  shell.moveExpoDatabase.mockResolvedValue({ moved: true, fromExpo: true, damaged: 'row 3 missing from index' })
+
+  await (await load())()
+
+  expect(reportError).toHaveBeenCalledOnce()
 })
