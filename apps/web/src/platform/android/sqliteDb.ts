@@ -60,6 +60,7 @@ export function deviceDb(): Promise<Db> {
 
 async function open(): Promise<Db> {
   // Before any connection: a create would make an empty database where the Expo app's copy belongs.
+  // A failed move stays failed until the next launch, so every open of this launch fails with it.
   await installMove()
   const { CapacitorSQLite, SQLiteConnection } = await import('@capacitor-community/sqlite')
   const sqlite = new SQLiteConnection(CapacitorSQLite)
