@@ -33,10 +33,13 @@ export const vocabReminder: VocabReminder = {
     if (next.enabled) {
       let { display } = await LocalNotifications.checkPermissions()
       if (display !== 'granted') ({ display } = await LocalNotifications.requestPermissions())
-      if (display !== 'granted') return false
-    }
-    await LocalNotifications.cancel({ notifications: [{ id: ID }] })
-    if (next.enabled) {
+      if (display !== 'granted') {
+        // Not allowed (also when the reader took the permission away later): the stored choice is off.
+        localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, enabled: false }))
+        return false
+      }
+      // The same id: the new schedule takes the place of the old one. No cancel first, so a failure here
+      // leaves the old reminder as it was.
       await LocalNotifications.schedule({
         notifications: [{
           id: ID,
@@ -47,6 +50,8 @@ export const vocabReminder: VocabReminder = {
           isExactNotification: false,
         }],
       })
+    } else {
+      await LocalNotifications.cancel({ notifications: [{ id: ID }] })
     }
     localStorage.setItem(SETTINGS_KEY, JSON.stringify(next))
     return true

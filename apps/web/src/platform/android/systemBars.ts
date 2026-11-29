@@ -11,7 +11,7 @@ const Shell = registerPlugin<{ setBarsBackground(rgb: { r: number; g: number; b:
 /** `rgb(…)` or `rgba(…)` as numbers; null for anything else (a transparent body has no colour to send). */
 export function readRgb(color: string): { r: number; g: number; b: number } | null {
   const m = /^rgba?\((\d+),\s*(\d+),\s*(\d+)(?:,\s*([\d.]+))?\)$/.exec(color)
-  if (!m || m[4] === '0') return null
+  if (!m || (m[4] !== undefined && Number(m[4]) === 0)) return null
   return { r: Number(m[1]), g: Number(m[2]), b: Number(m[3]) }
 }
 
@@ -40,11 +40,6 @@ export function startSystemBars() {
   // After the styles of the new theme apply.
   const soon = () => requestAnimationFrame(() => void apply())
   new MutationObserver(soon).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-theme'] })
-  const ready = () => {
-    soon()
-    // The page's colour changes with a transition: the frame after the change still reads the old colour.
-    document.body.addEventListener('transitionend', (e) => { if (e.target === document.body) void apply() })
-  }
-  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', ready)
-  else ready()
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', soon)
+  else soon()
 }

@@ -68,7 +68,8 @@ export function ProfilePage() {
           ))}
         </span>
       </div>
-      <VocabReminderRow />
+      {/* The words to review are the session's: no session, no reminder to offer. */}
+      {user && <VocabReminderRow />}
       {rows(INFO)}
       {user && (isGuest ? (
         // A guest has no way back in: the way out is the deletion of the guest data, behind a confirm.

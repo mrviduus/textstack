@@ -25,7 +25,11 @@ export function VocabReminderRow() {
     try {
       const text = { title: t('profile.vocabReminder.notificationTitle'), body: t('profile.vocabReminder.notificationBody') }
       if (await reminder.set(next, text)) setSettings(next)
-      else setProblem('denied')
+      else {
+        // Not allowed: the reminder is off, whatever it was.
+        setSettings({ ...next, enabled: false })
+        setProblem('denied')
+      }
     } catch (e) {
       console.warn('[reminder] not set:', e)
       setProblem('failed')
@@ -65,7 +69,7 @@ export function VocabReminderRow() {
       )}
       {problem && (
         <p className="profile-modal__error" role="alert">
-          {t(problem === 'denied' ? 'profile.vocabReminder.permissionDeniedBody' : 'profile.vocabReminder.unavailableBody')}
+          {t(problem === 'denied' ? 'profile.vocabReminder.permissionDeniedBody' : 'profilePage.reminderFailed')}
         </p>
       )}
     </>

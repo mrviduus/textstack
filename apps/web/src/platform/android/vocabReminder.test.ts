@@ -27,7 +27,8 @@ describe('the daily vocabulary reminder', () => {
 
   it('turned on: one notification at that time every day, not exact, in place of the old one', async () => {
     expect(await vocabReminder.set({ enabled: true, hour: 8, minute: 0 }, TEXT)).toBe(true)
-    expect(plugin.cancel).toHaveBeenCalledOnce()
+    // The same id replaces the old schedule: no cancel, so a failed schedule leaves the old reminder.
+    expect(plugin.cancel).not.toHaveBeenCalled()
     const [{ notifications }] = plugin.schedule.mock.calls[0] as unknown as [{ notifications: Record<string, unknown>[] }]
     expect(notifications).toHaveLength(1)
     expect(notifications[0]).toMatchObject({ title: 'Time to review', schedule: { on: { hour: 8, minute: 0 } }, isExactNotification: false })
@@ -42,6 +43,14 @@ describe('the daily vocabulary reminder', () => {
     expect(vocabReminder.get().enabled).toBe(false)
   })
 
+  it('the permission was taken away while the reminder was on: a change turns the stored choice off', async () => {
+    await vocabReminder.set({ enabled: true, hour: 19, minute: 0 }, TEXT)
+    plugin.checkPermissions.mockResolvedValue({ display: 'denied' })
+    plugin.requestPermissions.mockResolvedValue({ display: 'denied' })
+    expect(await vocabReminder.set({ enabled: true, hour: 8, minute: 0 }, TEXT)).toBe(false)
+    expect(vocabReminder.get()).toEqual({ enabled: false, hour: 8, minute: 0 })
+  })
+
   it('turned off: the notification is cancelled, with no question about the permission', async () => {
     await vocabReminder.set({ enabled: true, hour: 8, minute: 0 }, TEXT)
     plugin.checkPermissions.mockClear()
@@ -49,7 +58,7 @@ describe('the daily vocabulary reminder', () => {
     expect(await vocabReminder.set({ enabled: false, hour: 8, minute: 0 }, TEXT)).toBe(true)
     expect(plugin.checkPermissions).not.toHaveBeenCalled()
     expect(plugin.schedule).not.toHaveBeenCalled()
-    expect(plugin.cancel).toHaveBeenCalledTimes(2)
+    expect(plugin.cancel).toHaveBeenCalledOnce()
     expect(vocabReminder.get()).toEqual({ enabled: false, hour: 8, minute: 0 })
   })
 })

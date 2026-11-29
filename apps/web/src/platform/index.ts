@@ -21,7 +21,7 @@ export interface VocabReminder {
   get(): VocabReminderSettings
   /**
    * Stores the choice and schedules (or cancels) the notification; `text` is what the notification says.
-   * False: the reader did not allow notifications, so nothing is stored.
+   * False: the reader did not allow notifications; the stored choice is then off.
    */
   set(next: VocabReminderSettings, text: { title: string; body: string }): Promise<boolean>
 }
