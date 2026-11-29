@@ -1581,7 +1581,7 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   color: var(--color-brand);
 }
 
-/* The contents sheet with tabs: its first tab says "Contents", so the title is for a screen reader only. */
+/* The contents sheet with tabs: the tabs name what the sheet shows, so the title is for a screen reader only. */
 .reader-sheet:has([role="tablist"]) .sheet__title {
   position: absolute;
   width: 1px;

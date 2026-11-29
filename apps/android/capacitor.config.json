@@ -4,6 +4,7 @@
   "webDir": "../web/dist-android",
   "android": { "path": "android" },
   "plugins": {
+    "LocalNotifications": { "smallIcon": "ic_stat_reminder", "iconColor": "#C4704B" },
     "SocialLogin": {
       "providers": { "google": true, "facebook": false, "apple": false, "twitter": false }
     }

@@ -68,8 +68,8 @@ export function ProfilePage() {
           ))}
         </span>
       </div>
-      {/* The words to review are the session's: no session, no reminder to offer. */}
-      {user && <VocabReminderRow />}
+      {/* With no session too: the reminder is the device's, and a reader who signed out can still turn it off. */}
+      <VocabReminderRow />
       {rows(INFO)}
       {user && (isGuest ? (
         // A guest has no way back in: the way out is the deletion of the guest data, behind a confirm.

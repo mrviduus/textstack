@@ -49,6 +49,8 @@ describe('the daily vocabulary reminder', () => {
     plugin.requestPermissions.mockResolvedValue({ display: 'denied' })
     expect(await vocabReminder.set({ enabled: true, hour: 8, minute: 0 }, TEXT)).toBe(false)
     expect(vocabReminder.get()).toEqual({ enabled: false, hour: 8, minute: 0 })
+    // The reminder that was scheduled does not stay behind an "off" switch.
+    expect(plugin.cancel).toHaveBeenCalledOnce()
   })
 
   it('turned off: the notification is cancelled, with no question about the permission', async () => {

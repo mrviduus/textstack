@@ -34,7 +34,9 @@ export const vocabReminder: VocabReminder = {
       let { display } = await LocalNotifications.checkPermissions()
       if (display !== 'granted') ({ display } = await LocalNotifications.requestPermissions())
       if (display !== 'granted') {
-        // Not allowed (also when the reader took the permission away later): the stored choice is off.
+        // Not allowed (also when the reader took the permission away later): no reminder stays scheduled,
+        // and the stored choice is off.
+        await LocalNotifications.cancel({ notifications: [{ id: ID }] })
         localStorage.setItem(SETTINGS_KEY, JSON.stringify({ ...next, enabled: false }))
         return false
       }
@@ -46,7 +48,8 @@ export const vocabReminder: VocabReminder = {
           title: text.title,
           body: text.body,
           schedule: { on: { hour: next.hour, minute: next.minute }, allowWhileIdle: true },
-          // Not exact: a reminder may come some minutes late, and the app asks for no exact-alarm permission.
+          // Not exact: the reminder may come late, more so while the phone is idle. So the app asks for no
+          // exact-alarm permission.
           isExactNotification: false,
         }],
       })
