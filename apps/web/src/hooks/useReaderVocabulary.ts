@@ -275,8 +275,7 @@ export function useReaderVocabulary(marksLanguage: string | null, targetLang?: s
     // Path A: session exists (guest or real) → direct save, plus any stale pending flush.
     if (isAuthRef.current) {
       const asked = idNow.current
-      // I5: pending из pre-auth периода (напр. юзер сохранил 1-2 слова как anon,
-      // потом залогинился на другой странице) — flush перед текущим save.
+      // I5: words saved before the session (saved with no session, then a sign-in on another page) go first.
       await flushPendingIfAny()
       // Another session since the tap (signed out, another identity while the flush ran): nothing is sent for it.
       if (!ours(asked)) return null
@@ -288,6 +287,8 @@ export function useReaderVocabulary(marksLanguage: string | null, targetLang?: s
       if (saved) {
         const key = normalizeVocabKey(saved.word)
         const existing = mapRef.current.get(key)
+        // A new word is saved: the reader feels it (the Android app). A word saved before gives nothing.
+        if (!existing || existing.isPending) platform.haptic('light')
         remember(saved.word, saved.language ?? req.language)
         if (takes(saved.language ?? req.language) && !(existing && existing.id === saved.id && existing.stage === saved.stage && !existing.isPending)) {
           updateMap(m => m.set(key, {
@@ -336,6 +337,7 @@ export function useReaderVocabulary(marksLanguage: string | null, targetLang?: s
       translation: req.translation ?? undefined,
       isPending: true,
     }))
+    platform.haptic('light')
     // Track anonymous saves too — measures guest engagement before commitment threshold.
     trackVocabSaved({ language: req.language, nativeLanguage: req.nativeLanguage ?? undefined, source: 'reader' })
 

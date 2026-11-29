@@ -16,6 +16,7 @@
     "@capacitor/app": "catalog:",
     "@capacitor/core": "catalog:",
     "@capacitor/filesystem": "catalog:",
+    "@capacitor/local-notifications": "catalog:",
     "@capacitor/network": "catalog:",
     "@capgo/capacitor-social-login": "catalog:"
   },

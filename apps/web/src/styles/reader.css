@@ -1564,6 +1564,36 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   margin: 0 -16px;
 }
 
+/* As in the Android app: the chosen option is filled with the accent colour, a search hit is tinted with it. */
+.reader-sheet .reader-settings-drawer__options button.active {
+  border-color: var(--color-brand);
+  background: var(--color-brand);
+  color: #fff;
+}
+
+.reader-sheet .reader-settings-drawer__theme.active {
+  border-color: var(--color-brand);
+}
+
+.reader-sheet .reader-search-drawer__context mark,
+html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
+  background: color-mix(in srgb, var(--color-brand) 22%, transparent);
+  color: var(--color-brand);
+}
+
+/* The contents sheet with tabs: the tabs name what the sheet shows, so the title is for a screen reader only. */
+.reader-sheet:has([role="tablist"]) .sheet__title {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+}
+
+.reader-sheet:has([role="tablist"]) .reader-toc-drawer__tabs {
+  padding-right: 40px;
+}
+
 /* The sheet has the title and the close button. */
 .reader-sheet .reader-toc-drawer__close,
 .reader-sheet .reader-search-drawer__close,

@@ -41,6 +41,7 @@ export const platform: Platform = {
   imageSrc: (url) => url,
   onBackButton: () => () => {},
   keepAwake,
+  haptic: () => {},
   google: {
     init: (onIdToken) => initGoogleSignIn(onIdToken),
     renderButton: (el) => renderGoogleButton(el),
