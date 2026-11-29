@@ -7,8 +7,10 @@ import { onBackButton, startBackButton } from './android/backButton'
 import { google } from './android/google'
 import { haptic } from './android/haptics'
 import { clearImages, imageSrc } from './android/imageSrc'
+import { installMove } from './android/installMove'
 import { library, syncSoon } from './android/library'
 import { NetInfo } from './android/native'
+import { withDeadline } from './android/deadline'
 import { highlights, vocabulary } from './android/vocabulary'
 import { startSyncProbe } from './android/syncClient'
 import { startSystemBars } from './android/systemBars'
@@ -53,6 +55,8 @@ export const platform: Platform = {
     signedIn: async (merge) => { if (merge) await applyMergeMap(merge) },
     restored: async () => syncSoon(true),
   },
+  // A failed or slow move must not hold the app: the database waits for the move itself (`sqliteDb.ts`).
+  ready: () => withDeadline(installMove(), 5000).catch(() => {}),
   siteChrome: false,
   appShell: true,
   imageSrc,

@@ -21,3 +21,8 @@ pnpm check:permissions        # after ./gradlew :app:processReleaseMainManifest
 - `versionCode` in `android/app/build.gradle` starts at 100, above the Expo app's last Play code (44).
 - Social login is Google only (`capacitor.config.json`): the other providers add the Facebook SDK and ad-ID
   permissions.
+- The install move (#1643): the first launch over the Expo app copies that app's database
+  (`files/SQLite/textstack-v2`) to the SQLite plugin's place (`databases/textstack-v2SQLite.db`) and reads the
+  AsyncStorage keys this app uses (`InstallMove.java`, called from `apps/web/src/platform/android/installMove.ts`).
+  The copy is compared with the source byte for byte and opened before it takes its name. The Expo app's files
+  are never changed or deleted. The books stay in `files/v2/`. The tokens are not moved: the reader signs in once.

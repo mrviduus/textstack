@@ -20,13 +20,17 @@ if (import.meta.env.DEV && /^\/dev\/reader\/?$/.test(location.pathname)) {
     .then(({ default: ReaderDevPage }) => ReactDOM.createRoot(root).render(<ErrorBoundary><ReaderDevPage /></ErrorBoundary>))
     .catch((e) => { root.textContent = `V2 reader dev route failed to load: ${e}` })
 } else {
-  ReactDOM.createRoot(document.getElementById('root')!).render(
+  const start = () => ReactDOM.createRoot(document.getElementById('root')!).render(
     <React.StrictMode>
       <ErrorBoundary>
         <App />
       </ErrorBoundary>
     </React.StrictMode>,
   )
+  // The website renders at once; the Android app first ends its install move (`platform.ready`).
+  const ready = platform.ready?.()
+  if (ready) void ready.then(start)
+  else start()
 }
 
 // Evict expired offline caches once, off the first-paint path. Never allowed to break the app.

@@ -1,7 +1,8 @@
 // The local library's `Db` (localLibrary.ts) over @capacitor-community/sqlite. The database name is the Expo app's
 // (`textstack-v2`), but the file is not: the plugin keeps `databases/textstack-v2SQLite.db`, expo-sqlite kept
-// `files/SQLite/textstack-v2`. Moving an existing install's file is #1643's job.
+// `files/SQLite/textstack-v2`. `installMove.ts` copies an existing install's file before the first open.
 import type { SQLiteDBConnection } from '@capacitor-community/sqlite'
+import { installMove } from './installMove'
 import type { Db } from './localLibrary'
 
 export const DB_NAME = 'textstack-v2'
@@ -58,6 +59,9 @@ export function deviceDb(): Promise<Db> {
 }
 
 async function open(): Promise<Db> {
+  // Before any connection: a create would make an empty database where the Expo app's copy belongs.
+  // A failed move stays failed until the next launch, so every open of this launch fails with it.
+  await installMove()
   const { CapacitorSQLite, SQLiteConnection } = await import('@capacitor-community/sqlite')
   const sqlite = new SQLiteConnection(CapacitorSQLite)
   // After a page reload the plugin's JS list is empty but the native connection is still open:

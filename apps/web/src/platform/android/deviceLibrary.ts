@@ -2,6 +2,7 @@
 // @capacitor/filesystem. A copy of the Expo app's deviceLibrary.ts: the rows part is the same; the file calls are
 // async here (the plugin has no sync calls).
 import { Directory, Filesystem } from '@capacitor/filesystem'
+import { installMove } from './installMove'
 import { AsyncStorage } from './native'
 import { createLocalLibrary, ownedLoss, wipeLibrary, type Db, type LocalLibrary, type SignOutLoss } from './localLibrary'
 import { deviceDb } from './sqliteDb'
@@ -120,6 +121,7 @@ export interface OwnedLoss { loss: SignOutLoss | 'unknown'; email: string | null
  * confirmed at that sign-out: nothing to ask again.
  */
 export async function deviceOwnedLoss(ms = LIBRARY_WIPE_MS): Promise<OwnedLoss | null> {
+  await withDeadline(installMove(), ms).catch(() => {})   // the key may come from the Expo app (installMove.ts)
   if (await AsyncStorage.getItem(WIPE_PENDING).catch(() => null)) return null
   const loss = await withDeadline(ownedLoss(deviceLocalLibrary()), ms).catch(() => 'unknown' as const)
   return loss && { loss, email: await AsyncStorage.getItem(OWNER_EMAIL).catch(() => null) }
@@ -139,6 +141,8 @@ export const clearWipePending = (): Promise<void> => AsyncStorage.removeItem(WIP
  * same deadline, and only a wipe that worked (an empty library) may list.
  */
 export async function signedOutMayList(): Promise<boolean> {
+  // The install move carries the key from the Expo app: no answer before it ends (a failed move opens no database).
+  await installMove().catch(() => {})
   if (!(await AsyncStorage.getItem(WIPE_PENDING))) return true
   return withDeadline(wipeDeviceLibrary(), LIBRARY_WIPE_MS).then(() => true, () => false)
 }

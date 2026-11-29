@@ -50,6 +50,8 @@ vi.mock('@capacitor/filesystem', () => ({
   },
 }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { convertFileSrc: (uri: string) => uri.replace('file:///', 'https://localhost/_capacitor_file_/') } }))
+// The install move (the first open waits for it) is its own story: installMove.test.ts.
+vi.mock('./installMove', () => ({ installMove: async () => {} }))
 vi.mock('@capacitor-community/sqlite', () => ({ CapacitorSQLite: {}, SQLiteConnection: class {} }))
 vi.mock('./api', () => ({ APP_HEADERS: { 'X-App-Version': '1.2.3' }, freshAccessToken: async () => 'tok' }))
 
