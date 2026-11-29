@@ -6,6 +6,8 @@ import { initApi } from '@textstack/shared'
 import { resetSyncForTests, uploadBook, sha256Of, FileUploadError, MAX_DEVICE_PART_BYTES, deviceUploadIo, uploadPicked, type UploadIo, type UploadStaging } from './syncClient'
 import { fakeApi as fakeV2, conflict, type Answer, type Call } from '../../../../../packages/shared/src/api/__tests__/fakeSyncApi'
 
+// The install move (the first open waits for it) is its own story: installMove.test.ts.
+vi.mock('./installMove', () => ({ installMove: async () => {} }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { convertFileSrc: (uri: string) => `https://localhost/_capacitor_file_${uri.replace('file://', '')}` } }))
 
 const V2 = 'http://api/me/v2'

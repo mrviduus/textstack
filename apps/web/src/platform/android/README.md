@@ -47,7 +47,7 @@ Changes in the copies:
 ## New here
 - `deviceDownload.test.ts`: `downloadIo.fetch` over a memory file system (the Expo app has no test of this file).
 - `native.ts`: `AsyncStorage` (over localStorage), `SecureStore` (over `@aparajita/capacitor-secure-storage`), `uuid`
-  and `NetInfo` (over `@capacitor/network`), with the Expo modules' names and shapes. The keys are not the Expo app's storage: #1643 carries them over on an existing install.
+  and `NetInfo` (over `@capacitor/network`), with the Expo modules' names and shapes. The keys are not the Expo app's storage: `installMove.ts` carries them over on an existing install.
   `deviceFileBlob`: a device file as a `Blob`, read through the WebView (`Capacitor.convertFileSrc`).
 - `account.ts`: the seam's `account` member (the web `AuthContext` calls it). Bearer session as in the Expo app; a
   new session claims the device library and adopts a guest's before the UI sets the user; sign-out pushes, then

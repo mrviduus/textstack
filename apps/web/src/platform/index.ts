@@ -61,6 +61,11 @@ export interface Platform {
     restored(): Promise<void>
   }
   /**
+   * What must end before the first render; it never rejects. Android: the install move (#1643), so the first
+   * render reads the settings of the app this one replaced. The website has none.
+   */
+  ready?(): Promise<void>
+  /**
    * True on the website: it shows its own parts, the cookie banner, the banner for the Android app and the
    * footer's links to the Play store. False in the Android app. The footer itself stays: it has the legal
    * and account links. The analytics script in `index.html` is not covered: the shell build drops it (#1643).

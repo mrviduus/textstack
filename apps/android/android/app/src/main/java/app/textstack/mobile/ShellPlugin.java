@@ -3,6 +3,7 @@ package app.textstack.mobile;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 
+import com.getcapacitor.JSArray;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -26,5 +27,26 @@ public class ShellPlugin extends Plugin {
             getActivity().getWindow().setBackgroundDrawable(new ColorDrawable(Color.rgb(r, g, b)));
             call.resolve();
         });
+    }
+
+    /** The install move (#1643, `InstallMove`): the Expo app's database becomes this app's. */
+    @PluginMethod
+    public void moveExpoDatabase(PluginCall call) {
+        try {
+            call.resolve(InstallMove.moveDatabase(getContext()));
+        } catch (Exception e) {
+            call.reject("the install move failed: " + e.getMessage(), e);
+        }
+    }
+
+    /** The install move: the values of `keys` in the Expo app's AsyncStorage, as `{ values: { key: value } }`. */
+    @PluginMethod
+    public void expoStoredKeys(PluginCall call) {
+        try {
+            JSArray keys = call.getArray("keys", new JSArray());
+            call.resolve(new com.getcapacitor.JSObject().put("values", InstallMove.storedKeys(getContext(), keys.<String>toList())));
+        } catch (Exception e) {
+            call.reject("the Expo app's settings were not read: " + e.getMessage(), e);
+        }
     }
 }

@@ -4,9 +4,7 @@
  * The colour is read from the page itself (`body`), so the app's theme (`html.dark`) and the reader's own themes
  * (`html[data-theme]`) need no call from a screen: a change of either attribute sends the new colour.
  */
-import { registerPlugin } from '@capacitor/core'
-
-const Shell = registerPlugin<{ setBarsBackground(rgb: { r: number; g: number; b: number }): Promise<void> }>('Shell')
+import { Shell } from './shell'
 
 /** `rgb(…)` or `rgba(…)` as numbers; null for anything else (a transparent body has no colour to send). */
 export function readRgb(color: string): { r: number; g: number; b: number } | null {
