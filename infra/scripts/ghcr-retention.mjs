@@ -134,17 +134,31 @@ export function deployedRefs(successRuns, sinceRuns) {
 
 const api = process.env.GITHUB_API_URL ?? 'https://api.github.com'
 
-async function gh(path, method = 'GET') {
-  const res = await fetch(`${api}/${path}`, {
-    method,
-    headers: {
-      Authorization: `Bearer ${process.env.GH_TOKEN}`,
-      Accept: 'application/vnd.github+json',
-      'X-GitHub-Api-Version': '2022-11-28',
-    },
-  })
-  if (!res.ok) throw Object.assign(new Error(`${method} ${path}: ${res.status} ${await res.text()}`), { status: res.status })
-  return res.status === 204 ? null : res.json()
+/** One GitHub API call. A 5xx answer or a network error gets two more tries: GitHub answers 502 to a DELETE
+ *  now and then, and one such answer failed the whole run (2026-11-23, 2026-11-30). A 404 on a later try of
+ *  a DELETE means that the failed try did delete the version. `wait` is a parameter for the test. */
+export async function gh(path, method = 'GET', wait = (ms) => new Promise((r) => setTimeout(r, ms))) {
+  for (let attempt = 1; ; attempt++) {
+    let res
+    try {
+      res = await fetch(`${api}/${path}`, {
+        method,
+        headers: {
+          Authorization: `Bearer ${process.env.GH_TOKEN}`,
+          Accept: 'application/vnd.github+json',
+          'X-GitHub-Api-Version': '2022-11-28',
+        },
+      })
+    } catch (e) {
+      if (attempt === 3) throw e
+    }
+    if (res?.ok) return res.status === 204 ? null : res.json()
+    if (res?.status === 404 && method === 'DELETE' && attempt > 1) return null
+    if (res && (res.status < 500 || attempt === 3))
+      throw Object.assign(new Error(`${method} ${path}: ${res.status} ${await res.text()}`), { status: res.status })
+    console.log(`   retry ${method} ${path}: ${res?.status ?? 'network error'}`)
+    await wait(attempt * 3000)
+  }
 }
 
 async function protectedShas(repo, deploys) {
