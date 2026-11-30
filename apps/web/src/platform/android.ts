@@ -1,5 +1,6 @@
 import type { Platform } from '.'
 import { account } from './android/account'
+import { startAppLinks } from './android/appLinks'
 import { isTokenExpiring } from '@textstack/shared'
 import { applyMergeMap } from '../lib/mergeMap'
 import { APP_HEADERS, cachedAccessToken, freshAccessToken, getAccessToken, setupApi } from './android/api'
@@ -56,7 +57,11 @@ export const platform: Platform = {
     restored: async () => syncSoon(true),
   },
   // A failed or slow move must not hold the app: the database waits for the move itself (`sqliteDb.ts`).
-  ready: () => withDeadline(installMove(), 5000).catch(() => {}),
+  // A link that started the app sets the first page, so it is read before the first render too.
+  ready: () => Promise.all([
+    withDeadline(installMove(), 5000).catch(() => {}),
+    withDeadline(startAppLinks(), 2000).catch(() => {}),
+  ]).then(() => {}),
   siteChrome: false,
   appShell: true,
   imageSrc,

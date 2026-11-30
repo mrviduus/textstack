@@ -1,4 +1,5 @@
 import { useState, useEffect, useRef, FormEvent } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { useTranslation } from '../../hooks/useTranslation'
 import { platform } from '../../platform'
@@ -24,6 +25,11 @@ export function AuthModal() {
   // The Android Back key closes the dialog; it does not leave the page under it. Before the early return: a hook.
   const closeOnBack = useRef(() => {})
   useEffect(() => (showAuthModal ? platform.onBackButton(() => closeOnBack.current()) : undefined), [showAuthModal])
+
+  // The reset link of the email opened its page while this dialog was open (the Android app, "we sent a
+  // link"): the dialog closes. Only a new page or a new link does it; the dialog still opens on the reset page.
+  const { pathname, search } = useLocation()
+  useEffect(() => { if (/\/reset-password\/?$/.test(pathname)) closeOnBack.current() }, [pathname, search])
 
   if (!showAuthModal) return null
 

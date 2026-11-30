@@ -18,6 +18,12 @@ pnpm check:permissions        # after ./gradlew :app:processReleaseMainManifest
   two equal.
 - The Back key: `@capacitor/app`, handled in `apps/web/src/platform/android/backButton.ts` (what is open on top closes
   first, then one step back, then out of the app).
+- App links: the manifest takes `https://textstack.app/reset-password` and `/en/reset-password` (the email link);
+  `apps/web/src/platform/android/appLinks.ts` opens the page. A start from Recents carries no link
+  (`MainActivity.java`). Android checks the link against
+  `apps/web/public/.well-known/assetlinks.json`, so only a build signed with a key listed there opens it without a
+  question. Test on a debug build: `adb shell am start -a android.intent.action.VIEW -d
+  "https://textstack.app/en/reset-password?token=x" app.textstack.mobile`.
 - `versionCode` in `android/app/build.gradle` starts at 100, above the Expo app's last Play code (44).
 - Social login is Google only (`capacitor.config.json`): the other providers add the Facebook SDK and ad-ID
   permissions.
