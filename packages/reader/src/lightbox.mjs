@@ -198,7 +198,7 @@ export function createLightbox(doc, post, behind = () => null) {
     closeButton.type = 'button'
     closeButton.setAttribute('aria-label', labels.close)
     closeButton.textContent = '×'
-    closeButton.style.cssText = 'position:absolute;top:12px;right:12px;width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.2);color:#fff;font:28px/44px system-ui,sans-serif;cursor:pointer'
+    closeButton.style.cssText = 'position:absolute;top:calc(12px + var(--reader-safe-top,0px));right:calc(12px + var(--reader-safe-right,0px));width:44px;height:44px;border:0;border-radius:22px;background:rgba(255,255,255,.2);color:#fff;font:28px/44px system-ui,sans-serif;cursor:pointer'
     closeButton.addEventListener('click', () => close())
     box.append(img, closeButton)
     box.addEventListener('pointerdown', onDown)

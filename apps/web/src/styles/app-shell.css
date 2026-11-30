@@ -121,3 +121,7 @@ html.under-bars .immersive-mode .v2-reader__finish { margin-bottom: var(--bars-b
 html.under-bars .reader-toc-drawer,
 html.under-bars .reader-search-drawer,
 html.under-bars .reader-settings-drawer { padding-top: var(--bars-top); padding-bottom: var(--bars-bottom); }
+/* At a phone's width the drawers are sheets at the bottom of the screen (Sheet.tsx). */
+@media (max-width: 640px) {
+  html.under-bars .sheet { padding-bottom: calc(24px + var(--bars-bottom)); }
+}
