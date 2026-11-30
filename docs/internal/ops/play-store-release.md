@@ -25,18 +25,23 @@ Credentials live server-side on EAS, which is why no profile sets
 would break the GitHub Actions route. `apps/mobile/google-service-account.json` is a
 local convenience copy, gitignored, not required.
 
-## The Android shell (ADR-035): internal track only
+## The Android shell (ADR-035)
 
-The shell (`apps/android`) replaces the Expo app in a later wave. Until then it goes to the **internal** track
-only, by hand: [`.github/workflows/android-release.yml`](../../../.github/workflows/android-release.yml).
+The shell (`apps/android`) replaces the Expo app. A release is by hand:
+[`.github/workflows/android-release.yml`](../../../.github/workflows/android-release.yml).
 
 ```bash
 gh workflow run android-release.yml                  # build and sign; the AAB is a workflow artifact
 gh workflow run android-release.yml -f upload=true   # the same, then upload to the internal track
+gh workflow run android-release.yml -f upload=true -f track=production   # every user, 100%
 ```
 
+- `track=production` replaces the Expo app for every user (owner decision, 2026-11-30). Play has no rollback:
+  the fix is a new run. After the first production release of the shell, Play refuses each Expo build
+  (its code is lower), so the Expo production submit in `mobile-release.yml` fails until that workflow goes.
+
 - The workflow builds with Gradle and signs with the Play **upload key**. The upload is `eas submit --path`
-  with the `internal` profile, so the Play service account stays on EAS.
+  with the profile named by `track`, so the Play service account stays on EAS.
 - `versionCode` = 100 + the workflow's run number. A re-run of a run has the same code, and Play refuses it:
   start a new run.
 - The Expo app's codes stay below 100 while it is the production app (44 today;
@@ -54,7 +59,7 @@ gh workflow run android-release.yml -f upload=true   # the same, then upload to 
   ```
 
   Delete the downloaded keystore file after that.
-- An internal tester gets the shell as an update **over** the Expo app. The first launch moves the library
+- A user of the Expo app gets the shell as an update **over** it. The first launch moves the library
   (`apps/android/README.md`, "The install move"). The reader signs in one time.
 
 ## Automatic production releases

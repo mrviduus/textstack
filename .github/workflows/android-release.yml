@@ -1,11 +1,11 @@
 name: Android Release (shell)
 
 # The Android shell (apps/android, ADR-035): builds the release AAB with Gradle, signs it with the Play
-# upload key and, when `upload` is set, sends it to Play's INTERNAL track. Manual only.
-# No other track here: a production release of the shell is a later, separate decision.
+# upload key and, when `upload` is set, sends it to the Play track in `track`. Manual only.
+# `track` = production replaces the Expo app for every user at 100%. Play has no rollback: the fix is a new run.
 #
 #   upload = false (default): build and sign; the AAB is a workflow artifact. Nothing reaches Play.
-#   upload = true:            the same, then `eas submit` with the `internal` profile of apps/mobile/eas.json
+#   upload = true:            the same, then `eas submit` with the `track` profile of apps/mobile/eas.json
 #                             (the Play service account lives on EAS, so no key file here).
 #
 # versionCode = 100 + this workflow's run number: Play refuses a code it has seen, and the shell must stay
@@ -21,9 +21,14 @@ on:
   workflow_dispatch:
     inputs:
       upload:
-        description: Upload the AAB to Play's internal track
+        description: Upload the AAB to Play
         type: boolean
         default: false
+      track:
+        description: Play track for the upload
+        type: choice
+        options: [internal, production]
+        default: internal
 
 concurrency:
   group: android-release
@@ -127,12 +132,14 @@ jobs:
           eas-version: latest
           token: ${{ secrets.EXPO_TOKEN }}
 
-      - name: Upload to Play, internal track
+      - name: Upload to Play
         if: ${{ inputs.upload }}
         working-directory: apps/mobile
+        env:
+          TRACK: ${{ inputs.track }}
         run: |
           eas submit \
             --platform android \
-            --profile internal \
+            --profile "$TRACK" \
             --path "$GITHUB_WORKSPACE/apps/android/android/app/build/outputs/bundle/release/app-release.aab" \
             --non-interactive
