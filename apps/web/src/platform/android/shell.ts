@@ -3,6 +3,8 @@ import { registerPlugin } from '@capacitor/core'
 
 export const Shell = registerPlugin<{
   setBarsBackground(rgb: { r: number; g: number; b: number }): Promise<void>
+  /** `under`: the WebView takes the whole screen. The answer: `under` as it is now (false on an Android that cannot), the bars' sizes in CSS pixels. */
+  setUnderBars(options: { under: boolean }): Promise<{ under: boolean; top: number; right: number; bottom: number; left: number }>
   /**
    * `moved`: the Expo app's database was copied now (`counts`: its rows by table; `damaged`: what SQLite said
    * of a database it could not check, moved as it is); `fromExpo`: now or at an earlier launch.

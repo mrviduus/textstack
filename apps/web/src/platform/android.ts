@@ -14,7 +14,7 @@ import { NetInfo } from './android/native'
 import { withDeadline } from './android/deadline'
 import { highlights, vocabulary } from './android/vocabulary'
 import { startSyncProbe } from './android/syncClient'
-import { startSystemBars } from './android/systemBars'
+import { startSystemBars, statusBarHidden, underBars } from './android/systemBars'
 import { vocabReminder } from './android/vocabReminder'
 import { keepAwake } from './keepAwake'
 
@@ -67,6 +67,8 @@ export const platform: Platform = {
   imageSrc,
   onBackButton,
   keepAwake,
+  underBars,
+  statusBarHidden,
   haptic,
   vocabReminder,
   google,
