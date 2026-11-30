@@ -24,7 +24,13 @@ pnpm check:permissions        # after ./gradlew :app:processReleaseMainManifest
   `apps/web/public/.well-known/assetlinks.json`, so only a build signed with a key listed there opens it without a
   question. Test on a debug build: `adb shell am start -a android.intent.action.VIEW -d
   "https://textstack.app/en/reset-password?token=x" app.textstack.mobile`.
-- `versionCode` in `android/app/build.gradle` starts at 100, above the Expo app's last Play code (44).
+- `versionCode` in `android/app/build.gradle` is 100, above the Expo app's last Play code (44). The release
+  workflow gives each build its own code (`ANDROID_VERSION_CODE` = 100 + the run number).
+- Release: `.github/workflows/android-release.yml` (manual). It builds the AAB, signs it with the Play upload key
+  from the repo secrets, and uploads it to Play's internal track only when asked. Steps and secrets:
+  [`docs/internal/ops/play-store-release.md`](../../docs/internal/ops/play-store-release.md).
+- Errors: the bundle reports to Sentry with the tag `service: android` when the build has `VITE_SENTRY_DSN`
+  (the release workflow reads the repo variable `ANDROID_SENTRY_DSN`). A debug build reports nothing.
 - Social login is Google only (`capacitor.config.json`): the other providers add the Facebook SDK and ad-ID
   permissions.
 - The install move (#1643): the first launch over the Expo app copies that app's database
