@@ -34,8 +34,10 @@ android {
     buildTypes {
         release {
             signingConfig uploadKeystore ? signingConfigs.release : null
-            minifyEnabled false
-            proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
+            // R8: Play wants obfuscated code (its "DEX code optimization" check). Capacitor's own keep rules
+            // cover each plugin class and its methods, so proguard-rules.pro needs no rule of ours.
+            minifyEnabled true
+            proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
     }
 }
