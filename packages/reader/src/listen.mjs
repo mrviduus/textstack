@@ -15,22 +15,6 @@ export function readSpeed(v) {
 }
 
 /**
- * A speed kept in an async store (Android's AsyncStorage): `load()` the stored value, `save(string)`, `show(speed)`
- * the one in effect. Returns the reader's pick. A pick made before the stored value is read wins: the late read is
- * dropped, never written over the pick.
- */
-export function createSpeedChoice({ load, save, show }) {
-  let picked = false
-  Promise.resolve().then(load).then((v) => { if (!picked) show(readSpeed(v)) }, () => {})
-  return (v) => {
-    picked = true
-    const s = readSpeed(v)
-    show(s)
-    save(String(s))
-  }
-}
-
-/**
  * ISO 639-2 codes (bibliographic and terminology forms) and deprecated or macro two-letter codes → the ISO 639-1
  * code the server keys its voices by. Norwegian Bokmål and Nynorsk are the server's `no`; Tagalog is Filipino (`fil`,
  * the Edge voices' `fil-PH`: `tl` has none and would fall to en-US).
@@ -153,13 +137,4 @@ export function spokenOf(popup) {
   if (popup?.kind === 'word') return { text: popup.word, at: { cfi: popup.cfi, index: popup.index } }
   if (popup?.kind === 'selection') return { text: popup.text, at: { cfi: popup.cfi, index: popup.index } }
   return null
-}
-
-/**
- * The Android host's injected call for the mark (`injectJavaScript`): the range spoken, or null when the speech ended
- * or stopped. The CFI came from the page (untrusted, through readWord / readSelection): a JSON string here, never code.
- */
-export function speakingJs(at) {
-  const cfi = at && typeof at.cfi === 'string' && Number.isInteger(at.index) ? at.cfi : null
-  return cfi === null ? 'window.__fol.speaking(null)' : `window.__fol.speaking(${JSON.stringify(cfi)}, ${at.index})`
 }

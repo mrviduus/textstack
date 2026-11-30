@@ -3,7 +3,6 @@ export const SPOKEN_FILL: string
 export const TTS_SPEEDS: number[]
 export const TTS_SPEED_KEY: string
 export function readSpeed(v: unknown): number
-export function createSpeedChoice(store: { load: () => Promise<unknown> | unknown; save: (v: string) => void; show: (speed: number) => void }): (v: number) => void
 export function ttsLang(lang: unknown, fallback?: unknown): string | null
 export type TtsPhase = 'idle' | 'loading' | 'playing'
 export interface SpokenAt { cfi: string | null; index: number }
@@ -22,4 +21,3 @@ export function createListener(host: {
   changed?: () => void
   failed?: () => void
 }): Listener
-export function speakingJs(at: SpokenAt | null): string

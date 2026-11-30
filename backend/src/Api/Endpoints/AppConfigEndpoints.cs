@@ -1,6 +1,9 @@
 namespace Api.Endpoints;
 
-/// <summary>What the mobile app reads at start. Null minimum = no minimum; null latest = no nudge.</summary>
+/// <summary>
+/// What an installed Expo build (version code 45 or lower) reads at start. The Expo app is deleted (#1645) and
+/// gets no OTA; the Android shell does not call this route. Null minimum = no minimum; null latest = no nudge.
+/// </summary>
 public record AppConfigResponse(int? MinSupportedBuild, int? LatestBuild);
 
 public static class AppConfigEndpoints
@@ -19,10 +22,9 @@ public static class AppConfigEndpoints
     ///
     /// <para><c>Mobile:LatestBuild</c> (env <c>Mobile__LatestBuild</c>): the newest versionCode on the
     /// Play track testers use. Below it (but at or above the minimum) the app shows a dismissible
-    /// "new version" bar, because Play updates early-access builds late and an OTA only reaches a
-    /// build with the same runtime — an older build is stuck silently. Same parsing rules. Set it
-    /// only once the build is fully rolled out on that track: a staged rollout would nudge testers
-    /// to an update Play does not yet offer them.</para>
+    /// "new version" bar that sends the reader to Play, where the update is the Android shell. Same
+    /// parsing rules. Set it only once the build is fully rolled out: a staged rollout would nudge
+    /// readers to an update Play does not yet offer them.</para>
     /// </summary>
     public static IResult GetAppConfig(IConfiguration config) =>
         Results.Ok(new AppConfigResponse(

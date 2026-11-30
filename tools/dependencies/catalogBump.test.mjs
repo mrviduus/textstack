@@ -6,7 +6,7 @@ nodeLinker: hoisted
 
 packages:
   - apps/web
-  - apps/mobile
+  - apps/android
 
 allowBuilds:
   esbuild: true
@@ -72,7 +72,7 @@ describe('bumpCatalog', () => {
     const commentsAfter = text.split('\n').filter(l => l.trim().startsWith('#')).length
     expect(commentsAfter).toBe(commentsBefore)
     expect(text).toContain('nodeLinker: hoisted')
-    expect(text).toContain('  - apps/mobile')
+    expect(text).toContain('  - apps/android')
   })
 
   it('does not touch name: value lines outside the catalog block', () => {

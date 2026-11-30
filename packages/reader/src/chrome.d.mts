@@ -17,9 +17,5 @@ export function readRelocate(m: unknown): { fraction: number | null; index: numb
 export const HOST_MOVE_GRACE_MS: number
 export function hidesBarsOnRelocate(input: { moved: boolean; msSinceHostMove: number }): boolean
 export function createHostMoves(): { start(): void; onRelocate(now: number): number }
-export const BOOK_CLOSED: 'book-closed'
-export const CLOSE_BOOK_JS: string
-export function reopensOnReady(input: { opening: unknown; inBook: boolean }): boolean
 export function takenWithoutBook(type: unknown): boolean
 export function readLightbox(m: unknown): boolean | null
-export function backAction(input: { offer: boolean; lightbox?: boolean; ready?: boolean; popup?: boolean; reading: boolean }): 'close-offer' | 'close-lightbox' | 'close-popup' | 'close-book' | 'leave'

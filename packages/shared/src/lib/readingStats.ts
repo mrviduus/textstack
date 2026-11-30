@@ -1,9 +1,8 @@
 /**
  * Display helpers for the Profile "Reading" block (#1366), one copy for web and mobile.
  *
- * `t` is either app's translate (key in, raw string out); `{{…}}` is filled here because mobile's
- * `t()` takes no parameters. Day and month names come from the catalogue, not the platform
- * formatter: Hermes ships without full ICU (see `apps/mobile/src/lib/buildInfo.ts`).
+ * `t` is the app's translate (key in, raw string out); `{{…}}` is filled here. Day and month names come
+ * from the catalogue, not the platform formatter (the Expo app's engine had no full ICU; that app is deleted).
  */
 import type { ReadingStatsDto, ReadingStatsPeriod } from '../types/api'
 

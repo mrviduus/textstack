@@ -23,7 +23,6 @@ dist/
 # deploy.yml: file list of the live web release (infra/scripts/swap-web-dist.sh)
 apps/web/.web-release
 .next/
-.expo/
 *.tsbuildinfo
 
 # Environment

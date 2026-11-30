@@ -4,8 +4,7 @@ import type { TextAnchor } from '@textstack/shared'
 /**
  * A saved highlight, shown with the text it was taken from.
  *
- * The mobile counterpart (`apps/mobile/src/components/HighlightQuote.tsx`) carries the full story:
- * a one-word highlight rendered as `"in"` on every screen, while ~30 characters of the real page sat
+ * Why: a one-word highlight rendered as `"in"` on every screen, while ~30 characters of the real page sat
  * unread in the highlight's own anchor and two API projections dropped the field.
  *
  * Highlights with no stored surroundings — PDF-rect anchors, and the old no-anchor save path — render
