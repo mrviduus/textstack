@@ -1,6 +1,6 @@
 // Reading sessions of the V2 reader (#1313), one rule for both hosts. Pure: every call takes the time.
 //
-// The legacy readers' rules (apps/web useReadingSession, apps/mobile useReadingSession): a session starts on the
+// The legacy readers' rules (the web and Expo hosts' `useReadingSession`, both deleted): a session starts on the
 // reader's first activity, time counts up to 3 min after the last activity, 5 min without any ends it, one under
 // 10 s is not kept, none counts over 4 h; a host ends it when the book closes or another opens, the tab is hidden
 // or the app goes to the background, and on unmount. The heartbeat (`tick`) only ends an idle one: time is counted

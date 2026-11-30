@@ -15,8 +15,7 @@
 # arg that forwards a .env variable shows up here by name.
 #
 # --dir runs the same name and content patterns over a build output that reaches
-# every user without being an image: the web `dist/` (deploy.yml) and the mobile
-# OTA bundle (mobile-ota.yml). Those builds saw REAL values, not canaries, so
+# every user without being an image: the web `dist/` (deploy.yml). That build saw REAL values, not canaries, so
 # SCAN_SECRET_VALUES (newline-separated) lists the values that must never appear.
 # A hit prints the file, never the value.
 set -euo pipefail

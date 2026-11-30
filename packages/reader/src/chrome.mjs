@@ -131,34 +131,6 @@ export function readLightbox(m) {
   return m?.type === 'lightbox' && typeof m.open === 'boolean' ? m.open : null
 }
 
-/**
- * Android back, in order: the offer, then the image lightbox (#1265, the page's: `closeLightbox()`), then the word popup
- * or selection toolbar (#1269), then the open book (back to the list), then the route. A lightbox counts only while the
- * page is `ready` (a page reloading has none, and no `__fol` to call).
- */
-export function backAction({ offer, lightbox = false, ready = true, popup = false, reading }) {
-  if (offer) return 'close-offer'
-  if (lightbox && ready) return 'close-lightbox'
-  if (popup) return 'close-popup'
-  if (reading) return 'close-book'
-  return 'leave'
-}
-
-/** The marker the Android host's close script posts after the flush. */
-export const BOOK_CLOSED = 'book-closed'
-
-/**
- * Android host, closing a book: the page's pending save first (`flush()` posts its `store` synchronously), then
- * the marker, so the `store` is in before the host ends the book (messages arrive in order).
- */
-// A plain literal (no `${BOOK_CLOSED}`): a template is kept in the page bundle even unused; the test pins the type.
-export const CLOSE_BOOK_JS = 'try{window.__fol.flush()}catch(e){};window.ReactNativeWebView.postMessage(\'{"type":"book-closed"}\');true'
-
-/** A page load's `ready` reopens the open in flight only while its book is on screen: a closed book stays closed. */
-export function reopensOnReady({ opening, inBook }) {
-  return !!opening && inBook
-}
-
 /** Page messages acted on with no book on screen: a `tap`, `key`, `word`, `selection` or `highlight-tap` from the hidden page is dropped. */
 export function takenWithoutBook(type) {
   return type !== 'tap' && type !== 'key' && type !== 'word' && type !== 'selection' && type !== 'highlight-tap'

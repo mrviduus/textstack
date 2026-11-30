@@ -94,8 +94,8 @@ export function mergeInstalled(maps) {
  *
  * Asks git rather than walking the tree: a lockfile someone has lying around
  * untracked is their business, a committed one is the repository's. Walking was
- * tried first and died on a broken CocoaPods header symlink under
- * apps/mobile/ios/Pods, which is a good argument for the narrower question.
+ * tried first and died on a broken CocoaPods header symlink in the old
+ * Expo app's `ios/Pods`, which is a good argument for the narrower question.
  */
 export function strayLockfiles({ run = execFileSync } = {}) {
   let out

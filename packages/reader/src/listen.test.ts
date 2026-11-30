@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest'
-import { createListener, createSpeedChoice, readSpeed, speakingJs, spokenOf, ttsLang } from './listen.mjs'
+import { createListener, readSpeed, spokenOf, ttsLang } from './listen.mjs'
 
 // #1272: the language a book is spoken in, the speed, and Listen's press / mark rule, on both hosts.
 
@@ -76,37 +76,6 @@ describe('readSpeed', () => {
   })
 })
 
-describe('createSpeedChoice', () => {
-  const tick = () => new Promise((r) => setTimeout(r, 0))
-
-  it('theStoredSpeed_Shown', async () => {
-    const show = vi.fn()
-    createSpeedChoice({ load: async () => '1.5', save: () => {}, show })
-    await tick()
-    expect(show).toHaveBeenLastCalledWith(1.5)
-  })
-
-  it('aPickBeforeTheStoredOneIsRead_Wins', async () => {
-    let answer!: (v: string) => void
-    const show = vi.fn()
-    const save = vi.fn()
-    const pick = createSpeedChoice({ load: () => new Promise<string>((r) => { answer = r }), save, show })
-    pick(2)
-    await tick()
-    answer('0.75')
-    await tick()
-    expect(show.mock.calls.map((c) => c[0])).toEqual([2])
-    expect(save).toHaveBeenCalledWith('2')
-  })
-
-  it('aFailedRead_TheDefault', async () => {
-    const show = vi.fn()
-    createSpeedChoice({ load: async () => { throw new Error('io') }, save: () => {}, show })
-    await tick()
-    expect(show).not.toHaveBeenCalled()
-  })
-})
-
 describe('spokenOf', () => {
   const rect = { x: 0, y: 0, w: 1, h: 1 }
   it('aWordOrASelection_ItsTextAndRange', () => {
@@ -116,25 +85,6 @@ describe('spokenOf', () => {
 
   it('anythingElse_Null', () => {
     expect([spokenOf({ kind: 'highlight', id: 'x', rect, x: 0, y: 0 }), spokenOf(null), spokenOf(undefined)]).toEqual([null, null, null])
-  })
-})
-
-describe('speakingJs', () => {
-  it('aRange_TheCallWithItsCfiAndSection', () => {
-    expect(speakingJs({ cfi: 'epubcfi(/6/4!/4/2/1:3)', index: 2 })).toBe('window.__fol.speaking("epubcfi(/6/4!/4/2/1:3)", 2)')
-  })
-
-  it('aCfiWithQuotes_AStringNeverCode', () => {
-    const js = speakingJs({ cfi: 'epubcfi(/6/4!/4[a"),alert(1)//])', index: 0 })
-    const args: unknown[] = []
-    new Function('window', js)({ __fol: { speaking: (...a: unknown[]) => args.push(...a) } })
-    expect(args).toEqual(['epubcfi(/6/4!/4[a"),alert(1)//])', 0])
-  })
-
-  it('noRange_OrNoCfi_OrABadIndex_TheClear', () => {
-    expect(speakingJs(null)).toBe('window.__fol.speaking(null)')
-    expect(speakingJs({ cfi: null, index: 0 })).toBe('window.__fol.speaking(null)')
-    expect(speakingJs({ cfi: 'epubcfi(/6/2)', index: 1.5 })).toBe('window.__fol.speaking(null)')
   })
 })
 

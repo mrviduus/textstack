@@ -117,8 +117,7 @@ export interface ReviewCardDto {
    *
    * No runtime code reads it. Cards render from `options` / `correctOptionIndex` /
    * `blankSentence`; the style a session runs in comes from the client
-   * (`apps/mobile/src/lib/reviewMode.ts`, added in #562, and
-   * `apps/web/src/pages/VocabularyReviewPage.tsx`), whose `ReviewMode` is
+   * (`apps/web/src/pages/VocabularyReviewPage.tsx`), whose `ReviewMode` is
    * `'blitz' | 'classic'` — a different vocabulary that only happens to share the
    * name. Nothing asserts a particular value any more: the tutor's projection
    * test now checks `options` / `blankSentence`, which is what the card is drawn

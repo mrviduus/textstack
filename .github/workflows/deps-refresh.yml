@@ -138,7 +138,7 @@ jobs:
           fi
 
       # This job verifies nothing itself, and that is new. It used to re-run both
-      # site builds, the unit suites, typecheck and a Metro bundle by hand,
+      # site builds, the unit suites and typecheck by hand,
       # because a pull request opened by a bot got no CI: GITHUB_TOKEN fires no
       # `pull_request` event, so the four required contexts never appeared and
       # every proposal sat BLOCKED. ci.yml now also triggers on a push to

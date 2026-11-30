@@ -42,7 +42,7 @@ const ROOTS = [
 
 function read(dir: string, out: string[] = []): string[] {
   for (const entry of readdirSync(dir)) {
-    if (['node_modules', 'dist', '.expo', '__fixtures__', 'locales'].includes(entry)) continue
+    if (['node_modules', 'dist', '__fixtures__', 'locales'].includes(entry)) continue
     const p = join(dir, entry)
     let isDir: boolean
     try { isDir = statSync(p).isDirectory() } catch { continue } // ios/Pods has broken symlinks

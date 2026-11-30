@@ -8,8 +8,7 @@
  *                     web now makes anchors through the engine, `locatorToAnchor`)
  *   - `mobile.json` — the phone's offset-less `{prefix, exact, suffix}` from before #1139, frozen
  *                     (still in stored rows). Since #1139 the phone posts web's anchor without its
- *                     chapterId (`locatorToAnchor`), pinned against `web.json` by
- *                     apps/mobile/src/lib/crossAppAnchors.test.ts
+ *                     chapterId (`locatorToAnchor`). The Expo app that wrote these is deleted (#1645).
  *   - `mcp.json`    — mirrors `SynthesizeAnchor` in McpToolCatalog.cs, by hand
  *
  * Every consumer must resolve every producer's anchor to the same text.

@@ -1,18 +1,16 @@
-// How the Android host hands the page a book without `file://` (#1228, ADR-029 Decision 4, docs/internal/v2/
-// v2-reader-android-bytes.md): the page is loaded under BOOK_ORIGIN, the origin Android reserves for app content,
-// and a native interceptor (patches/react-native-webview@*.patch, RNCWebViewClient.shouldInterceptRequest) serves
-// exactly the files BOOK_PATH matches from the app's `files/v2/`, nothing else. Pure: the host, the CSP
-// (carrier.mjs), the sandbox check's emulation of the interceptor and bookOrigin.test.ts all read it.
+// A fixed origin that serves books by name (#1228, ADR-029 Decision 4). The Expo host used it with a native
+// interceptor; that host is deleted (#1645). Now only the reader checks (formats, pdfgate, sandbox) load the page
+// under BOOK_ORIGIN and serve exactly the files BOOK_PATH matches (bookOriginRoute.mjs). The CSP (carrier.mjs) and
+// bookOrigin.test.ts read it too.
 
 export const BOOK_ORIGIN = 'https://appassets.androidplatform.net'
-/** The page's base URL: it gives the page this origin and arms the interceptor (the patch compares it exactly). */
+/** The page's base URL in the checks: it gives the page this origin. */
 export const PAGE_URL = `${BOOK_ORIGIN}/`
 
 /**
  * The only request paths served, as sent (still percent-encoded): a retained book `books/<sha256>.epub` or a staged
- * one `staging/<ms>.epub` / `staging/dl-<ms>.epub` (V2ReaderScreen names them). One fixed shape per directory, so
- * no `..`, `%2F`, `%2e`, `/` or any other byte can reach a file outside them. The interceptor's Java copy of this
- * regex must stay byte-identical (bookOrigin.test.ts reads the patch to assert it).
+ * one `staging/<ms>.epub` / `staging/dl-<ms>.epub` (the checks' fixtures name them). One fixed shape per directory, so
+ * no `..`, `%2F`, `%2e`, `/` or any other byte can reach a file outside them.
  */
 export const BOOK_PATH = '^/v2/(books/[0-9a-f]{64}|staging/(dl-)?[0-9]{1,16})\\.epub$'
 const bookPath = new RegExp(BOOK_PATH)

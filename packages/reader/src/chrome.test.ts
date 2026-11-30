@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import {
-  BOOK_CLOSED, CLOSE_BOOK_JS, HOST_MOVE_GRACE_MS, NAV_KEYS, backAction, readLightbox, createHostMoves, hidesBarsOnRelocate, keyAction, navKey,
-  readDir, readKey, readRelocate, readTap, reopensOnReady, takenWithoutBook,
+  HOST_MOVE_GRACE_MS, NAV_KEYS, readLightbox, createHostMoves, hidesBarsOnRelocate, keyAction, navKey,
+  readDir, readKey, readRelocate, readTap, takenWithoutBook,
 } from './chrome.mjs'
 import { MAX_SELECTION_PX } from './selection.mjs'
 
@@ -227,62 +227,10 @@ describe('v2 reader relocate read for the chrome (hostile payloads)', () => {
   })
 })
 
-describe('v2 reader closing a book (Android host, #1264)', () => {
-  /** Runs the close script against a page whose `flush()` posts a pending save, as saveScheduler does. */
-  const run = (pending: boolean) => {
-    const posted: string[] = []
-    const window = {
-      ReactNativeWebView: { postMessage: (m: string) => posted.push(m) },
-      __fol: { flush: () => { if (pending) window.ReactNativeWebView.postMessage(JSON.stringify({ type: 'store', key: 'k', json: '{}' })) } },
-    }
-    new Function('window', CLOSE_BOOK_JS)(window)
-    return posted.map((m) => JSON.parse(m).type)
-  }
-
-  it('closeScript_TheSaveLandsBeforeTheBookCloses', () => {
-    expect(run(true)).toEqual(['store', BOOK_CLOSED])
-  })
-
-  it('closeScript_NothingPending_OnlyTheMarker', () => {
-    expect(run(false)).toEqual([BOOK_CLOSED])
-  })
-
-  it('closeScript_PageWithoutFol_StillCloses', () => {
-    const posted: string[] = []
-    new Function('window', CLOSE_BOOK_JS)({ ReactNativeWebView: { postMessage: (m: string) => posted.push(m) } })
-    expect(posted).toEqual([JSON.stringify({ type: BOOK_CLOSED })])
-  })
-
-  it('closedBook_ReadyReopensNothing', () => {
-    expect(reopensOnReady({ opening: { file: 'books/a.epub' }, inBook: true })).toBe(true)
-    expect(reopensOnReady({ opening: { file: 'books/a.epub' }, inBook: false })).toBe(false)
-    expect(reopensOnReady({ opening: null, inBook: true })).toBe(false)
-  })
-
+describe('v2 reader messages with no book on screen', () => {
   it('noBook_TapKeyWordSelectionDropped_RestTaken', () => {
     for (const t of ['tap', 'key', 'word', 'selection']) expect(takenWithoutBook(t)).toBe(false)
-    for (const t of ['ready', 'opened', 'store', 'relocate', BOOK_CLOSED]) expect(takenWithoutBook(t)).toBe(true)
-  })
-})
-
-describe('v2 reader Android back order (#1264)', () => {
-  it('offerFirst_ThenTheBook_ThenTheRoute', () => {
-    expect(backAction({ offer: true, reading: true })).toBe('close-offer')
-    expect(backAction({ offer: true, reading: false })).toBe('close-offer')
-    expect(backAction({ offer: false, reading: true })).toBe('close-book')
-    expect(backAction({ offer: false, reading: false })).toBe('leave')
-    // #1269: the popup closes before the book, after the offer.
-    expect(backAction({ offer: false, popup: true, reading: true })).toBe('close-popup')
-    expect(backAction({ offer: true, popup: true, reading: true })).toBe('close-offer')
-  })
-
-  it('lightbox_AfterTheOffer_BeforeThePopupAndTheBook', () => {
-    expect(backAction({ offer: false, lightbox: true, popup: true, reading: true })).toBe('close-lightbox')
-    expect(backAction({ offer: true, lightbox: true, popup: true, reading: true })).toBe('close-offer')
-    expect(backAction({ offer: false, lightbox: false, popup: false, reading: true })).toBe('close-book')
-    // A page reloading (not ready) has no lightbox: back goes on to the popup, then the book.
-    expect(backAction({ offer: false, lightbox: true, ready: false, popup: true, reading: true })).toBe('close-popup')
-    expect(backAction({ offer: false, lightbox: true, ready: false, reading: true })).toBe('close-book')
+    for (const t of ['ready', 'opened', 'store', 'relocate']) expect(takenWithoutBook(t)).toBe(true)
   })
 })
 

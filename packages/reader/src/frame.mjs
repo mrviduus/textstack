@@ -7,8 +7,7 @@
 //     opening a book does not download 3.75 MB again (ADR-029 Decision 4 as amended 2026-11-11).
 // `serveReaderFrame` is the one place that serves both: the Vite dev and preview servers use it and the check
 // tests it; the production build writes the same two files (`readerFrameFiles`) for nginx.
-// The Expo app does not use this module: it keeps the inline page (`readerAndroidPageHtml(nonce)`). The Android
-// shell (apps/android) ships the two files and serves the shell itself, as nginx does: ReaderFrameClient.java,
+// The Android shell (apps/android) ships the two files and serves the shell itself, as nginx does: ReaderFrameClient.java,
 // held equal to the path, the placeholder and READER_FRAME_HEADERS here by apps/android check-reader-frame.mjs.
 import { createHash, randomBytes } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
@@ -51,7 +50,8 @@ export const READER_SCRIPT_HEADERS = {
 }
 
 /**
- * Stands in for react-native-webview, under the shell's nonce, before the page script. Out:
+ * The page's message bridge, under the shell's nonce, before the page script. The page calls it by the name of the
+ * old Expo host's bridge (`ReactNativeWebView`). Out:
  * `ReactNativeWebView.postMessage(json)` goes to the parent, at this document's own origin only. In: `{ call,
  * args }` from the parent window at that origin only becomes `window.__fol[call](...args)`; `openBytes` hands
  * the page a blob: URL of the transferred bytes for `openUrl`; `describeBytes(blob, id)` (#1426) a blob: URL of the
