@@ -2,7 +2,6 @@ package app.textstack.mobile;
 
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
-import android.os.Build;
 import android.view.View;
 
 import androidx.core.graphics.Insets;
@@ -26,6 +25,8 @@ import com.getcapacitor.annotation.CapacitorPlugin;
 public class ShellPlugin extends Plugin {
     private static final int BARS = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
     private boolean underBars;
+    /** The window draws under the bars (MainActivity.edgeToEdge): the reader may take the whole screen. */
+    static boolean edgeToEdge;
 
     /**
      * The WebView's place in the window. Capacitor's own handling is off (capacitor.config.json,
@@ -52,10 +53,7 @@ public class ShellPlugin extends Plugin {
      */
     @PluginMethod
     public void setUnderBars(PluginCall call) {
-        // ponytail: Android 15 and later only, where the system itself draws every window under the bars.
-        // An older Android needs the window made edge to edge first (`EdgeToEdge.enable`) and a check on a
-        // device of that version; until then it keeps the page inside the bars.
-        boolean under = Boolean.TRUE.equals(call.getBoolean("under")) && Build.VERSION.SDK_INT >= 35;
+        boolean under = Boolean.TRUE.equals(call.getBoolean("under")) && edgeToEdge;
         getActivity().runOnUiThread(() -> {
             View decor = getActivity().getWindow().getDecorView();
             WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(decor);
