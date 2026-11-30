@@ -37,8 +37,11 @@ gh workflow run android-release.yml -f upload=true   # the same, then upload to 
 
 - The workflow builds with Gradle and signs with the Play **upload key**. The upload is `eas submit --path`
   with the `internal` profile, so the Play service account stays on EAS.
-- `versionCode` = 100 + the workflow's run number. The Expo app's codes stay below 100 (44 today). A later
-  Expo build must not reach the shell's codes: `eas build:version:get -p android` shows the Expo code.
+- `versionCode` = 100 + the workflow's run number. A re-run of a run has the same code, and Play refuses it:
+  start a new run.
+- The Expo app's codes stay below 100 while it is the production app (44 today;
+  `eas build:version:get -p android`). A return from the shell to an Expo build needs an Expo code above the
+  shell's last one (`eas build:version:set`).
 - Set the secrets one time. The keystore and its three values come from `eas credentials -p android`
   (download the keystore). Do not paste a value into a chat, an issue or a commit.
 

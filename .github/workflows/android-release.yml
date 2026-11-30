@@ -9,7 +9,9 @@ name: Android Release (shell)
 #                             (the Play service account lives on EAS, so no key file here).
 #
 # versionCode = 100 + this workflow's run number: Play refuses a code it has seen, and the shell must stay
-# above the Expo app's codes (44 today). A later Expo build needs `eas build:version:set` above it.
+# above the Expo app's codes (44 today). A re-run of a run has the same code: start a new run.
+# The Expo app's codes stay below 100 while it is the production app. A return from the shell to an Expo
+# build needs an Expo code above the shell's last one (`eas build:version:set`).
 #
 # Secrets: ANDROID_UPLOAD_KEYSTORE_B64 (the keystore file, base64), ANDROID_UPLOAD_KEYSTORE_PASSWORD,
 # ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD (from `eas credentials -p android`), EXPO_TOKEN.
@@ -34,17 +36,25 @@ jobs:
   release:
     runs-on: ubuntu-latest
     timeout-minutes: 40
-    env:
-      ANDROID_VERSION_CODE: ${{ 100 + github.run_number }}
     steps:
       - name: Upload needs the signing secrets
         if: ${{ inputs.upload }}
         env:
-          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
           EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
         run: |
-          [ -n "$KEYSTORE_B64" ] || { echo "::error::ANDROID_UPLOAD_KEYSTORE_B64 is not set"; exit 1; }
-          [ -n "$EXPO_TOKEN" ] || { echo "::error::EXPO_TOKEN is not set"; exit 1; }
+          missing=0
+          for n in ANDROID_UPLOAD_KEYSTORE_B64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD EXPO_TOKEN; do
+            [ -n "${!n}" ] || { echo "::error::$n is not set"; missing=1; }
+          done
+          exit "$missing"
+
+      # The expression language has no arithmetic, so the shell does it.
+      - name: Version code
+        run: echo "ANDROID_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
 
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
@@ -86,6 +96,7 @@ jobs:
           ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
         run: |
           set -euo pipefail
+          trap 'rm -f "$RUNNER_TEMP/upload.keystore"' EXIT
           if [ -n "$KEYSTORE_B64" ]; then
             export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.keystore"
             printf '%s' "$KEYSTORE_B64" | base64 -d > "$ANDROID_UPLOAD_KEYSTORE"
@@ -93,7 +104,6 @@ jobs:
             echo "::warning::no upload key: the AAB is not signed"
           fi
           ./gradlew --no-daemon :app:bundleRelease
-          rm -f "$RUNNER_TEMP/upload.keystore"
           ls -l app/build/outputs/bundle/release/
 
       - name: Permissions check
