@@ -270,4 +270,4 @@ When you work in an area, its guide loads by itself: `backend/CLAUDE.md` (key fi
 | Changelog page | `apps/web/src/lib/changelog.ts`, `apps/web/src/pages/ChangelogPage.tsx` |
 | Admin shell | `apps/admin/src/pages/` (login, home) |
 | nginx | `infra/nginx/textstack.conf` |
-| Workflows | `.github/workflows/` (`ci.yml`, `deploy.yml`, `backup.yml`, `restore-drill.yml`, `health-check.yml`, `images.yml`) |
+| Workflows | `.github/workflows/` (`ci.yml`, `deploy.yml`, `backup.yml`, `restore-drill.yml`, `health-check.yml`, `images.yml`, `android-release.yml`) |

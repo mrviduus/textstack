@@ -25,6 +25,38 @@ Credentials live server-side on EAS, which is why no profile sets
 would break the GitHub Actions route. `apps/mobile/google-service-account.json` is a
 local convenience copy, gitignored, not required.
 
+## The Android shell (ADR-035): internal track only
+
+The shell (`apps/android`) replaces the Expo app in a later wave. Until then it goes to the **internal** track
+only, by hand: [`.github/workflows/android-release.yml`](../../../.github/workflows/android-release.yml).
+
+```bash
+gh workflow run android-release.yml                  # build and sign; the AAB is a workflow artifact
+gh workflow run android-release.yml -f upload=true   # the same, then upload to the internal track
+```
+
+- The workflow builds with Gradle and signs with the Play **upload key**. The upload is `eas submit --path`
+  with the `internal` profile, so the Play service account stays on EAS.
+- `versionCode` = 100 + the workflow's run number. A re-run of a run has the same code, and Play refuses it:
+  start a new run.
+- The Expo app's codes stay below 100 while it is the production app (44 today;
+  `eas build:version:get -p android`). A return from the shell to an Expo build needs an Expo code above the
+  shell's last one (`eas build:version:set`).
+- Set the secrets one time. The keystore and its three values come from `eas credentials -p android`
+  (download the keystore). Do not paste a value into a chat, an issue or a commit.
+
+  ```bash
+  base64 -i <keystore file> | gh secret set ANDROID_UPLOAD_KEYSTORE_B64
+  gh secret set ANDROID_UPLOAD_KEYSTORE_PASSWORD     # each command asks for the value
+  gh secret set ANDROID_UPLOAD_KEY_ALIAS
+  gh secret set ANDROID_UPLOAD_KEY_PASSWORD
+  gh variable set ANDROID_SENTRY_DSN                 # optional; without it the shell reports no errors
+  ```
+
+  Delete the downloaded keystore file after that.
+- An internal tester gets the shell as an update **over** the Expo app. The first launch moves the library
+  (`apps/android/README.md`, "The install move"). The reader signs in one time.
+
 ## Automatic production releases
 
 Owner decision, 2026-11-19: mobile changes merged to `main` ship to **production**.

@@ -1,0 +1,138 @@
+name: Android Release (shell)
+
+# The Android shell (apps/android, ADR-035): builds the release AAB with Gradle, signs it with the Play
+# upload key and, when `upload` is set, sends it to Play's INTERNAL track. Manual only.
+# No other track here: a production release of the shell is a later, separate decision.
+#
+#   upload = false (default): build and sign; the AAB is a workflow artifact. Nothing reaches Play.
+#   upload = true:            the same, then `eas submit` with the `internal` profile of apps/mobile/eas.json
+#                             (the Play service account lives on EAS, so no key file here).
+#
+# versionCode = 100 + this workflow's run number: Play refuses a code it has seen, and the shell must stay
+# above the Expo app's codes (44 today). A re-run of a run has the same code: start a new run.
+# The Expo app's codes stay below 100 while it is the production app. A return from the shell to an Expo
+# build needs an Expo code above the shell's last one (`eas build:version:set`).
+#
+# Secrets: ANDROID_UPLOAD_KEYSTORE_B64 (the keystore file, base64), ANDROID_UPLOAD_KEYSTORE_PASSWORD,
+# ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD (from `eas credentials -p android`), EXPO_TOKEN.
+# Without the keystore secrets the AAB is not signed, and `upload` fails before the build.
+# Variable: ANDROID_SENTRY_DSN (public by design). Without it the shell reports no errors.
+on:
+  workflow_dispatch:
+    inputs:
+      upload:
+        description: Upload the AAB to Play's internal track
+        type: boolean
+        default: false
+
+concurrency:
+  group: android-release
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - name: Upload needs the signing secrets
+        if: ${{ inputs.upload }}
+        env:
+          ANDROID_UPLOAD_KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+          EXPO_TOKEN: ${{ secrets.EXPO_TOKEN }}
+        run: |
+          missing=0
+          for n in ANDROID_UPLOAD_KEYSTORE_B64 ANDROID_UPLOAD_KEYSTORE_PASSWORD ANDROID_UPLOAD_KEY_ALIAS ANDROID_UPLOAD_KEY_PASSWORD EXPO_TOKEN; do
+            [ -n "${!n}" ] || { echo "::error::$n is not set"; missing=1; }
+          done
+          exit "$missing"
+
+      # The expression language has no arithmetic, so the shell does it.
+      - name: Version code
+        run: echo "ANDROID_VERSION_CODE=$((100 + GITHUB_RUN_NUMBER))" >> "$GITHUB_ENV"
+
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
+
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version-file: .nvmrc
+          cache: pnpm
+
+      - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          distribution: temurin
+          java-version: 21
+          cache: gradle
+
+      - name: Install workspace
+        run: pnpm install --frozen-lockfile
+
+      # tsc, `VITE_TARGET=android vite build` into apps/web/dist-android, then the dist check on it.
+      # Sentry's release is the commit, as in the web bundle (images.yml).
+      - name: Build web (android target)
+        env:
+          VITE_SENTRY_DSN: ${{ vars.ANDROID_SENTRY_DSN }}
+          VITE_SENTRY_RELEASE: ${{ github.sha }}
+        run: pnpm --filter textstack-android build:web
+
+      - name: Sync the Capacitor project
+        working-directory: apps/android
+        run: pnpm exec cap sync android
+
+      # The keystore goes to the runner's temp folder, outside the checkout. app/build.gradle reads the four values.
+      - name: Build and sign the AAB
+        working-directory: apps/android/android
+        env:
+          KEYSTORE_B64: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_B64 }}
+          ANDROID_UPLOAD_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEYSTORE_PASSWORD }}
+          ANDROID_UPLOAD_KEY_ALIAS: ${{ secrets.ANDROID_UPLOAD_KEY_ALIAS }}
+          ANDROID_UPLOAD_KEY_PASSWORD: ${{ secrets.ANDROID_UPLOAD_KEY_PASSWORD }}
+        run: |
+          set -euo pipefail
+          trap 'rm -f "$RUNNER_TEMP/upload.keystore"' EXIT
+          if [ -n "$KEYSTORE_B64" ]; then
+            export ANDROID_UPLOAD_KEYSTORE="$RUNNER_TEMP/upload.keystore"
+            printf '%s' "$KEYSTORE_B64" | base64 -d > "$ANDROID_UPLOAD_KEYSTORE"
+          else
+            echo "::warning::no upload key: the AAB is not signed"
+          fi
+          ./gradlew --no-daemon :app:bundleRelease
+          ls -l app/build/outputs/bundle/release/
+
+      - name: Permissions check
+        working-directory: apps/android
+        run: pnpm check:permissions
+
+      - name: Reader frame check
+        working-directory: apps/android
+        run: pnpm check:reader-frame
+
+      - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: textstack-shell-${{ env.ANDROID_VERSION_CODE }}
+          path: apps/android/android/app/build/outputs/bundle/release/app-release.aab
+          if-no-files-found: error
+          retention-days: 30
+
+      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+        if: ${{ inputs.upload }}
+        with:
+          eas-version: latest
+          token: ${{ secrets.EXPO_TOKEN }}
+
+      - name: Upload to Play, internal track
+        if: ${{ inputs.upload }}
+        working-directory: apps/mobile
+        run: |
+          eas submit \
+            --platform android \
+            --profile internal \
+            --path "$GITHUB_WORKSPACE/apps/android/android/app/build/outputs/bundle/release/app-release.aab" \
+            --non-interactive

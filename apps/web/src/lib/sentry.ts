@@ -1,13 +1,14 @@
 /**
  * Browser error reporting for web. Same contract as the backend and mobile: **no DSN, no
  * SDK** — dev, CI and e2e build without `VITE_SENTRY_DSN`, so nothing loads and nothing is sent. With
- * one (set in `apps/web/production.env`: a browser DSN is public by design), `@sentry/react` loads lazily,
+ * one (a browser DSN is public by design; the Android shell gets its own from `android-release.yml`), `@sentry/react` loads lazily,
  * in its own chunk (`sentryClient.ts`), off the main bundle.
  *
  * Privacy as on the other hosts: no PII, no breadcrumbs (console and fetch crumbs carry chapter text and
  * query strings), URLs without their query string, our own tags.
  */
 import type { ErrorEvent } from '@sentry/react'
+import { platform } from '../platform'
 
 type SentryModule = typeof import('./sentryClient')
 
@@ -50,7 +51,8 @@ export function initSentry(): void {
       release: (import.meta.env.VITE_SENTRY_RELEASE as string | undefined) || undefined,
       sendDefaultPii: false,
       tracesSampleRate: 0,
-      initialScope: { tags: { service: 'web' } },
+      // The Android shell's bundle is this code too (ADR-035); its events have their own tag.
+      initialScope: { tags: { service: platform.appShell ? 'android' : 'web' } },
       beforeBreadcrumb: () => null,
       beforeSend: scrubEvent,
     })

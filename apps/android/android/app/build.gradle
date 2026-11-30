@@ -7,8 +7,9 @@ android {
         applicationId "app.textstack.mobile"
         minSdkVersion rootProject.ext.minSdkVersion
         targetSdkVersion rootProject.ext.targetSdkVersion
-        // Above the Expo app's last Play code (44): the shell installs over it (ADR-035). Raise by one per upload.
-        versionCode 100
+        // Above the Expo app's last Play code (44): the shell installs over it (ADR-035). The release workflow
+        // gives each build its own code (.github/workflows/android-release.yml).
+        versionCode((System.getenv("ANDROID_VERSION_CODE") ?: "100") as Integer)
         versionName "1.2.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
@@ -17,8 +18,22 @@ android {
             ignoreAssetsPattern = '!.svn:!.git:!.ds_store:!*.scc:.*:!CVS:!thumbs.db:!picasa.ini:!*~'
         }
     }
+    // The Play upload key, from the release workflow's secrets; never in the repo. Without it (CI, a local
+    // build) the release build is not signed.
+    def uploadKeystore = System.getenv("ANDROID_UPLOAD_KEYSTORE")
+    signingConfigs {
+        release {
+            if (uploadKeystore) {
+                storeFile file(uploadKeystore)
+                storePassword System.getenv("ANDROID_UPLOAD_KEYSTORE_PASSWORD")
+                keyAlias System.getenv("ANDROID_UPLOAD_KEY_ALIAS")
+                keyPassword System.getenv("ANDROID_UPLOAD_KEY_PASSWORD")
+            }
+        }
+    }
     buildTypes {
         release {
+            signingConfig uploadKeystore ? signingConfigs.release : null
             minifyEnabled false
             proguardFiles getDefaultProguardFile('proguard-android.txt'), 'proguard-rules.pro'
         }
