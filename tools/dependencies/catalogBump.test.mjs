@@ -57,11 +57,11 @@ describe('bumpCatalog', () => {
     expect(text).toContain('vitest: ^3.2.6')
   })
 
-  it('refuses the packages tied to the mobile runtime, even for a patch', () => {
+  it('refuses the pinned packages, even for a patch', () => {
     // The one that would pass CI and strand every installed app.
     const { text, applied, skipped } = bumpCatalog(YAML, { react: { latest: '19.2.9' } })
     expect(applied).toEqual([])
-    expect(skipped[0]).toContain('pinned to the mobile runtime')
+    expect(skipped[0]).toContain('pinned, move it by hand')
     expect(text).toContain('react: ^19.2.6')
     expect(MANUAL_ONLY.has('react-dom')).toBe(true)
   })

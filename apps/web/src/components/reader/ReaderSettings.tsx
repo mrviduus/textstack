@@ -1,5 +1,5 @@
 import { useEffect, useMemo, useState } from 'react'
-// ponytail: a deep import of apps/mobile source, as ReaderHost.tsx's (the page's modules live there, #1128).
+// A deep import of packages/reader source, as ReaderHost.tsx's.
 import {
   ALIGNS, FAMILIES, FONT_MAX, FONT_MIN, FONT_STEP, LINE_HEIGHTS, SETTINGS_KEY, THEMES, choose, parseChosen, readSettings,
   type FontFamily, type Settings, type TextAlign, type Theme,

@@ -20,14 +20,8 @@ name: Dependencies (semiannual)
 #
 # Majors are reported and left for a person, in all three.
 #
-# What this must never touch is expo, react-native and react. Those decide the
-# mobile runtime fingerprint. A bot bump passes CI — tsc and the unit tests do
-# not know what an SDK compatibility matrix is — and then every installed app
-# stops receiving OTA updates, because mobile-ota.yml correctly refuses to
-# publish into a runtime nobody is running. tools/dependencies/catalogBump.mjs holds the
-# list; the lockfile lane cannot reach them because it never changes a declared
-# range. `tools/dependencies/report-drift.mjs mobile` is what reports them instead, on
-# every pull request, since nothing else will.
+# What this never touches is react, react-dom and @types/react: tools/dependencies/catalogBump.mjs holds the
+# list (`MANUAL_ONLY`). The Expo app pinned them; that app is deleted (#1645) and the pins are still by hand.
 #
 # There is a workflow in four sibling repositories that bumps NuGet packages and
 # pushes straight to `main`, verified inside the job. That is right there and
@@ -148,9 +142,7 @@ jobs:
       # because a pull request opened by a bot got no CI: GITHUB_TOKEN fires no
       # `pull_request` event, so the four required contexts never appeared and
       # every proposal sat BLOCKED. ci.yml now also triggers on a push to
-      # `deps/**`, so the real suite runs on this branch — including the two
-      # checks that were the actual reason for verifying here, `expo install
-      # --check` against the SDK matrix and the Metro bundle. Duplicating them
+      # `deps/**`, so the real suite runs on this branch. Duplicating it
       # would buy ten minutes of nothing.
 
       # NOTE: this step needs a REPOSITORY SETTING, not a token. Without

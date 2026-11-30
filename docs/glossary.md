@@ -208,6 +208,15 @@ gives each operation an id, so a repeated send does nothing new.
 Not: request, command.
 In code: `operation_id`.
 
+### The web app, the Android shell
+
+The web app is the one UI of TextStack (`apps/web`). It runs in the browser. The Android shell is the
+Android app: a thin native frame that runs the `android` build of the web app (ADR-035). The shell has
+no screens of its own. iOS has no app.
+
+Not: the mobile app, the Expo app (deleted 2026-11-30), the native app.
+In code: `apps/web`, `apps/android`, the platform seam `apps/web/src/platform/`.
+
 ### Device flow
 
 A way to sign in on a device or an app that cannot show the sign-in page, for example the browser

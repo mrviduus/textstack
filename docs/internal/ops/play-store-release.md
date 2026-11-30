@@ -8,26 +8,10 @@ Live status lives in [`docs/STATUS.md`](../../STATUS.md). This file is the mecha
 
 ---
 
-## Tracks and profiles
-
-| Play track | eas.json profile | Command |
-|---|---|---|
-| Internal testing | `internal` | `npm run submit:internal` |
-| Closed testing (Alpha) | `closed` | `npm run submit:closed` |
-| Production | `production` | `npm run submit:production` |
-
-The profile name **is** the track (`eas.json` → `submit.<profile>.android.track`). If
-Play was set up with a custom closed-track name, `submit.closed.android.track` must
-match that name rather than the default `alpha`.
-
-Credentials live server-side on EAS, which is why no profile sets
-`serviceAccountKeyPath` and why CI can submit without a key file. Adding that path
-would break the GitHub Actions route. `apps/mobile/google-service-account.json` is a
-local convenience copy, gitignored, not required.
-
 ## The Android shell (ADR-035)
 
-The shell (`apps/android`) replaces the Expo app. A release is by hand:
+The Android app is the shell `apps/android`: a Capacitor shell around the `android` build of the web app. It is in
+Play production since 2026-11-30 (1.2.0, version code 106). A release is by hand:
 [`.github/workflows/android-release.yml`](../../../.github/workflows/android-release.yml).
 
 ```bash
@@ -36,17 +20,20 @@ gh workflow run android-release.yml -f upload=true   # the same, then upload to 
 gh workflow run android-release.yml -f upload=true -f track=production   # every user, 100%
 ```
 
-- `track=production` replaces the Expo app for every user (owner decision, 2026-11-30). Play has no rollback:
-  the fix is a new run. After the first production release of the shell, Play refuses each Expo build
-  (its code is lower), so the Expo production submit in `mobile-release.yml` fails until that workflow goes.
-
-- The workflow builds with Gradle and signs with the Play **upload key**. The upload is `eas submit --path`
-  with the profile named by `track`, so the Play service account stays on EAS.
+- **There is no OTA.** An Android change reaches users only through a new run. Play has no rollback: the fix is a
+  new run.
+- The workflow builds the android bundle of `apps/web`, runs `cap sync`, builds the AAB with Gradle and signs it
+  with the Play **upload key**. Then it runs `pnpm check:permissions` and `pnpm check:reader-frame`.
+- The upload is `eas submit --path` from `apps/android`, with the profile named by `track`. The profiles are in
+  `apps/android/eas.json`; `apps/android/app.json` holds only the EAS project id and the package. The Play service
+  account stays on EAS, so no profile sets `serviceAccountKeyPath` and CI needs no key file. The workflow needs the
+  `EXPO_TOKEN` secret for this step.
+- The profile name **is** the track (`submit.<profile>.android.track`): `internal`, `closed` (`alpha`),
+  `production`, all with `releaseStatus: completed`. The workflow offers only `internal` and `production`.
 - `versionCode` = 100 + the workflow's run number. A re-run of a run has the same code, and Play refuses it:
   start a new run.
-- The Expo app's codes stay below 100 while it is the production app (44 today;
-  `eas build:version:get -p android`). A return from the shell to an Expo build needs an Expo code above the
-  shell's last one (`eas build:version:set`).
+- `versionName` (the version users see) is in `apps/android/android/app/build.gradle`. Change it by hand.
+- History: the codes below 100 were the Expo app's (the last one was 44). That app is deleted (#1645).
 - Set the secrets one time. The keystore and its three values come from `eas credentials -p android`
   (download the keystore). Do not paste a value into a chat, an issue or a commit.
 
@@ -62,136 +49,31 @@ gh workflow run android-release.yml -f upload=true -f track=production   # every
 - A user of the Expo app gets the shell as an update **over** it. The first launch moves the library
   (`apps/android/README.md`, "The install move"). The reader signs in one time.
 
-## Automatic production releases
-
-Owner decision, 2026-11-19: mobile changes merged to `main` ship to **production**.
-Matching runtime changes publish OTA; native runtime changes build and submit through
-`submit.production` (`releaseStatus: completed`, 100% rollout). The workflow waits for
-EAS build/submission completion. Google Play may still require review before availability;
-installation depends on the phone's Google Play auto-update settings.
-
-Manual testing releases remain available through `mobile-release.yml`. An existing bundle
-already uploaded to Alpha/Internal must be **promoted** in Play Console; submitting the
-same version code again is refused. Build 44 was previously Alpha-only and needs this
-promotion to bring existing production installs onto the current OTA runtime.
-
-## The runtime-version rule
-
-`app.json` uses `runtimeVersion.policy: "fingerprint"`. The runtime is a hash of the
-native inputs — config plugins, native dependencies, `app.json` — so:
-
-> **Any change that touches a native dependency or a config plugin changes the runtime
-> and therefore cannot ship as an OTA. It needs a build.**
-
-This is the point of the policy, not a limitation of it. The previous `appVersion`
-policy resolved to the literal string `1.0.0` forever, so an OTA could land on a
-binary missing the native module it needed — which is what the defensive
-`try { require() } catch {}` guards in `useTts.ts`, `vocabReminder.ts` and
-`profile.tsx` were written against.
-
-Before publishing an OTA, confirm the runtime still matches the shipped build:
-
-```bash
-cd apps/mobile
-npx expo-updates runtimeversion:resolve --platform android
-# The field is `runtime`, not `runtimeVersion` — the latter returns null, which
-# reads as "no runtime" and means the opposite of what it looks like.
-eas build:list --platform android --status finished --limit 50 --json \
-  | jq -r '[.[] | select(.buildProfile == "production")][0].runtime'
-```
-
-If they differ, you need a build, not an update.
-
-`npm run check:runtime-version` was named here as the thing that would do this
-comparison. It was never written. What does it now is
-[`.github/workflows/mobile-ota.yml`](../../../.github/workflows/mobile-ota.yml): on every
-push to `main` touching `apps/mobile/**` or `packages/**` it resolves the runtime,
-looks for a finished Android production build with the same runtime, and publishes OTA
-when one exists, even if a newer build has another runtime. A mismatch **starts an EAS production build and auto-submits it to
-Google Play production**. That run publishes no OTA: the new binary carries the JS.
-A matching build already queued or running is reused instead of starting a duplicate;
-its OTA is published so the build can pick up newer JS on first launch. Logic:
-`infra/scripts/mobile-ota-decide.mjs`.
-
-Run it by hand from Actions → Mobile OTA (auto) with `dry_run` on to see the comparison
-without publishing. It needs the `EXPO_TOKEN` secret, like every other EAS workflow here.
-
-### Known limits of the automatic OTA
-
-- **Stranded update after a failed build.** A push while a store build is queued or running
-  publishes its OTA to that build's runtime. If the build then errors or is cancelled, that
-  update reaches no one until the next mobile push builds again. The run summary says so; the
-  fix is to re-run **mobile-release.yml → build**.
-- **One runtime at a time.** OTA targets this commit's fingerprint. Installs with a different
-  fingerprint need a store update. Any matching finished production-profile build is
-  accepted, so a newer testing build cannot hide a still-compatible installed build.
-
-### Preserve the installed runtime during repository-only changes
-
-Expo hashes `apps/mobile/.gitignore` (`bareGitIgnore`), including comments and obsolete
-ignore paths. The folder move in #1478 removed two ignore rules and changed the runtime
-from `9b7fb67cf45606f69c7f6b804b6f8bdcc8e05c9d` to
-`93a431bfe1f2f06f56baaf727c7c1f18d3c8a877` without changing any other fingerprint source.
-Restoring the exact file restores compatibility with builds 40–43. Keep the legacy ignore
-rules: deleting them again strands these installs. Compare saved EAS fingerprints before
-assuming a moved runtime requires new native code. Never override a genuine native mismatch.
-
 ## Permissions
 
-The allowlist and the reasoning live in `apps/mobile/scripts/check-android-permissions.mjs`.
-Run it after any dependency change:
+The allowlist and the reason for each permission live in `apps/android/scripts/check-android-permissions.mjs`.
+The CI job `android` and the release workflow run it. By hand:
 
 ```bash
-cd apps/mobile
-npx expo prebuild --platform android --clean
+cd apps/android
+pnpm build:web && pnpm exec cap sync android
 (cd android && ./gradlew :app:processReleaseMainManifest)
-npm run check:permissions
+pnpm check:permissions
 ```
 
-It reads the **merged** manifest when one exists. The source manifest lists ~10
-permissions; the merge produces ~37, and only the merged set resembles what Play shows
-a user. Before promoting to production, also check the real artifact
-(`bundletool dump manifest --bundle=app.aab`) and Play Console → App bundle explorer →
-Permissions, which is the only authoritative view.
+It reads the **merged** release manifest: plugins add permissions at merge time. Block an unwanted one in
+`apps/android/android/app/src/main/AndroidManifest.xml` with `tools:node="remove"` (today: `USE_CREDENTIALS`,
+`SCHEDULE_EXACT_ALARM`). Adopt a new one in the script with its reason, and update the Play listing and the Data
+Safety form to match. Before a production release, also check the real artifact
+(`bundletool dump manifest --bundle=app.aab`) and Play Console → App bundle explorer → Permissions, which is the
+only authoritative view.
 
-Blocked on purpose, via `app.json` → `android.blockedPermissions`:
-
-| Permission | Why it appeared | Why it is blocked |
-|---|---|---|
-| `RECORD_AUDIO` | `expo-audio` / `expo-image-picker` defaults | The app never records. TTS plays back; the picker is avatar-only. |
-| `SYSTEM_ALERT_WINDOW` | `expo-dev-launcher` **config plugin** — writes into the shared main manifest even in release builds | No overlay feature exists. |
-| `CAMERA` | `expo-image-picker` default | Avatars come from the photo library only. |
-
-Removed at the source, via a plugin option rather than `blockedPermissions` (2026-10-07,
-version 1.1.0):
-
-| Permission / component | Why it appeared | How it is removed |
-|---|---|---|
-| `FOREGROUND_SERVICE`, `FOREGROUND_SERVICE_MEDIA_PLAYBACK`, service `expo.modules.audio.service.AudioControlsService` (`foregroundServiceType="mediaPlayback"`) | `expo-audio` config plugin: `enableBackgroundPlayback` defaults to `true` | `app.json` → `expo-audio` plugin `"enableBackgroundPlayback": false` |
-
-These were the only foreground-service entries in the merged release manifest (checked with
-the merger blame report). Their presence made Play Console mark the **Foreground service
-permissions** declaration overdue and block new releases. The service only ever starts
-from `player.setActiveForLockScreen()`, which the app never calls: TTS is foreground-only
-and **pauses when the app goes to the background**, as it did before. The same option
-also drops iOS `UIBackgroundModes: audio`. Checked on an emulator release build: a word
-plays, backgrounding pauses it without a crash, and it plays again after resume. If
-background or lock-screen playback is ever wanted, it comes back together with the Play
-declaration (a form plus a demo video). `check:permissions` now fails if either
-permission returns.
-
-Play still flags the declaration while **any active release on any track** carries
-the permission. When 1.1.0 is live on Closed testing, check App content again; if it still
-complains, an older bundle on another track (Internal) is the cause. Supersede or
-deactivate that release instead of filling in the form.
-
-Still requested, still unresolved — see the WATCH list in that script:
-
-- 20 OEM launcher/badge permissions from ShortcutBadger via `expo-notifications`. The app
-  never sets a badge. On a reading app's listing, "read your settings" and "install
-  shortcuts" read badly.
+Play flags a permission declaration (for example, foreground service) while **any active release on any track**
+carries the permission. Supersede or deactivate that release instead of filling in the form.
 
 ## Data Safety answers
+
+Written for the Expo app (deleted 2026-11-30, #1645). Check before use.
 
 **Submitted for review 2026-10-07** (Play Console → Publishing overview, exactly as below).
 
@@ -212,7 +94,7 @@ that is Apple's question.
 |---|---|
 | Collects or shares required user data types? | Yes |
 | All data encrypted in transit? | Yes (HTTPS only, Cloudflare in front) |
-| Account creation methods | Username and password; OAuth (Google). Apple sign-in is iOS-only (`app/(auth)/login.tsx`, `Platform.OS === 'ios'`), so not on the Android form |
+| Account creation methods | Username and password; OAuth (Google). The Android shell's social login is Google only (`apps/android/capacitor.config.json`), so Apple is not on the Android form |
 | Delete-account URL | `https://textstack.app/en/delete-account` |
 | Users can request deletion? | Yes — Profile → Delete account (or Delete guest data), the website, or email |
 | Delete some data without deleting the account? | **No** (as submitted 2026-10-07). Items can be deleted one by one in the app, but "Yes" requires a separate public page with the steps, which does not exist. Add that page first, then switch to Yes |
@@ -260,8 +142,7 @@ Why:
 caches 30 days, nginx access logs 14 days (server logrotate `rotate 14`, query strings not
 logged), Sentry's own retention, AI request records with no account link.
 
-This table changes if the app ever gains an analytics SDK (none in
-`apps/mobile/package.json` today), a push token (reminders are local notifications only),
+This table changes if the app ever gains an analytics SDK (the Expo app had none), a push token (reminders are local notifications only),
 Apple sign-in on Android, or a new outside recipient of reader text.
 
 ## Privacy policy
@@ -273,86 +154,27 @@ namespaces — `apps/web/src/locales/__tests__/legalShadow.test.ts` fails if it 
 `packages/shared/src/i18n/legalContent.test.ts` checks the third-party processors are
 still named and the retention answer is still stated.
 
-Section **order** lives in `packages/shared/src/legal/sections.ts`; both the web page
-and the mobile screen map over it. Adding a section is one entry plus the strings.
+Section **order** lives in `packages/shared/src/legal/sections.ts`; the web page maps over
+it (the Android shell shows the same page). Adding a section is one entry plus the strings.
 
 Bump `privacy.updated` / `terms.updated` whenever the text changes materially, and
 update the Data Safety table above in the same commit.
 
 ## Crash reporting
 
-`@sentry/react-native` is **armed** in production since 2026-09-03 (`docs/STATUS.md`,
-Observability). The two switches below are how it was turned on — and how to turn it off;
-they belong in the same change.
-
-**1. Reporting.** Set `EXPO_PUBLIC_SENTRY_DSN` for the build. With it unset,
-`initSentry()` returns immediately, the SDK never initialises, and nothing is sent —
-the same contract the backend uses for `SENTRY_DSN`.
-
-Note the mechanic: Expo **inlines** `EXPO_PUBLIC_*` at bundle time. The DSN is baked
-into the JS bundle when the build or `eas update` runs, not read when the app starts.
-Setting it later needs a new build or a new update, not an environment change.
-
-Put it in the `production` (and `preview`) build profile's `env` block in `eas.json`,
-or as an EAS environment variable. A DSN in a client app is public by design — it is
-an ingest endpoint, not a credential — so it does not need to be a secret.
-
-Use a **separate Sentry project** from the backend (`textstack-mobile`), so mobile
-noise does not drown the API's issue stream, while both stay in the same organisation
-for cross-service tracing.
-
-**2. Symbolication.** `app.json` sets the Sentry plugin's `disableAutoUpload: true`.
-That is deliberate: source-map upload runs `sentry-cli` during the release build and
-**fails the whole build** when `SENTRY_AUTH_TOKEN` is absent — verified locally, the
-Gradle release task exits 1. No build should break on a missing secret.
-
-Without uploads, every production stack trace is minified Hermes bytecode offsets and
-the integration is decorative. So when you turn reporting on:
-
-```bash
-cd apps/mobile
-eas secret:create --scope project --name SENTRY_AUTH_TOKEN --value <token>
-```
-
-then flip `disableAutoUpload` to `false` in the plugin options. For OTA updates the
-maps need a separate upload after `eas update` — the bundle changes without a build,
-so an OTA'd crash is unsymbolicated unless that step runs.
-
-**What is already handled.** `dist` is set from `Updates.updateId`, so "crashing on
-build 21" and "crashing on Tuesday's OTA" are distinguishable — without it a JS-only
-fix looks like it changed nothing. `sendDefaultPii: false`, no `Sentry.setUser`, and
-no Session Replay, which keeps crash data in the *not linked to identity* bucket on
-the Data Safety form. `src/lib/sentryScrub.ts` redacts `text`, `q`, `word`,
-`sentence`, `prompt` and `question` from every breadcrumb and request URL, because
-`/api/tts`, `/api/translate` and `/api/explain` all carry the passage being read in
-the query string, and shipping book text to a processor is a disclosure we have not
-made.
-
-**Data Safety consequence.** Turning this on adds two rows to the table above:
-*App info & performance → Crash logs* and *Diagnostics*, plus *Device or other IDs*
-for Sentry's installation id. All three are **Shared: Yes → Sentry**, since the DSN
-points at hosted `ingest.us.sentry.io` rather than a self-hosted instance. Keep them
-**not linked to identity** — that is what the configuration above buys.
+The shell reports through the web bundle's `@sentry/react` (`apps/web/src/lib/sentry.ts`), with the tag
+`service: android`. The release workflow sets `VITE_SENTRY_DSN` from the repo variable `ANDROID_SENTRY_DSN`. Without
+it, and in a debug build, nothing is sent. A DSN in a client app is public by design, so it is a variable, not a
+secret. The web scrubber (`beforeSend`) removes breadcrumbs, request headers and query, and secrets. Keep the crash
+data *not linked to identity* on the Data Safety form.
 
 ## Release checklist
 
-1. `npm run typecheck && npm test` in `apps/mobile` (CI runs both).
-2. Permission check — the four levels above.
-3. If native deps or plugins changed: build, do **not** OTA.
-3a. Bump `expo.version` in `app.json` when changing the user-facing semver (1.1.0 was the
-    first bump, 2026-10-07). Automatic builds increment the version code via EAS. It is the `versionName` users see in Play. Do not touch
-    `versionCode`: `eas.json` has `appVersionSource: "remote"` + `autoIncrement`, so EAS
-    owns it. The bump changes the fingerprint, so the build gets a new runtime. OTAs
-    published after that reach only installs of the new build. Older installs keep their
-    old runtime and get no more OTAs until they update from the store.
+1. CI is green on the commit, including the `android` job.
+2. Permission check (see "Permissions").
+3. Change `versionName` in `apps/android/android/app/build.gradle` when the user-facing version changes.
 4. Bump `privacy.updated` if the policy text moved; update Data Safety the same day.
-5. Main builds auto-submit to production; manual test releases use `npm run submit:closed`.
-6. Read the **pre-launch report** — a free crawl on ~10 real devices, and the cheapest
-   check that exists on the PDF.js Original viewer, which shipped without device
-   verification (see `docs/internal/changelog-archive/2026-H2.md`, ADR-012 S4).
-7. Production only: hold at 10%, watch vitals for 48h, then widen by hand.
-7a. At 100%: a one-line PR sets the `MOBILE_LATEST_BUILD` default in `docker-compose.yml` to
-    the build's versionCode. Older installs then see a "new version" bar: an OTA reaches only
-    installs of its own runtime, so without the bar they stay on old code silently (#914).
-8. If Sentry is enabled: confirm a test event arrives **with a readable stack trace**.
-   Source maps are the part that silently does not work.
+5. Run `android-release.yml` with `upload=true` (track `internal`) and test the build on a device.
+6. Read the **pre-launch report**: a free crawl on about 10 real devices.
+7. Run `android-release.yml` with `upload=true -f track=production`. It goes to every user at 100%.
+8. If `ANDROID_SENTRY_DSN` is set: confirm a test event with the tag `service: android` arrives.

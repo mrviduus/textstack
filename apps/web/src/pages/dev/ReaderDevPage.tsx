@@ -1,5 +1,5 @@
 import { useState, type ChangeEvent } from 'react'
-// ponytail: deep import of apps/mobile source, as ReaderHost's (#1128, ADR-032).
+// A deep import of packages/reader source, as ReaderHost's (ADR-032).
 import { addOpened, emptyLibrary, parseLibrary, type LibraryEntry } from '../../../../../packages/reader/src/library.mjs'
 import { ReaderHost, type HostBook } from '../../components/reader/ReaderHost'
 import { readItem, writeItem } from '../../lib/safeLocalStorage'

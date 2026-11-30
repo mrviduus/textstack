@@ -131,6 +131,8 @@ Each phase is small PRs; nothing starts without the owner's "start".
 | D3 | Parity by checklist, then production on the owner's yes | #1644 |
 | D4 | `apps/mobile` deleted | #1645 |
 
+Progress: D4 done 2026-11-30, `apps/mobile` deleted (#1645).
+
 Real users have data on their phones: D2 and D3 delete nothing on a device until the new store holds it,
 go to the internal track before production, and need the owner's explicit yes for the production rollout.
 

@@ -27,7 +27,7 @@ Since #1220 nobody writes changelog lines. `CHANGELOG.md` is frozen: never add t
 
 ## Play Store "What's new"
 
-The owner promotes an Android build to Play production (`mobile-release.yml`). Then draft its
+The owner releases an Android build to Play production (`android-release.yml`, `track` = `production`). Then draft its
 "What's new" text from the Android-tagged `public` entries merged since the previous production build.
 Use plain words and 500 characters at most. The owner pastes the text into Play Console. Nothing goes
 to GitHub Releases (`2026.11.11` there only marks the switch; the page counts from it).

@@ -10,10 +10,10 @@
 // own pull requests the day they land (Dependabot security updates).
 //
 // Runs inside jobs that have already installed what it needs — the `frontend`
-// job has the workspace, `backend` has the restore, `mobile` has the app. That
+// job has the workspace, `backend` has the restore. That
 // is the whole reason it takes a mode argument instead of being its own job.
 //
-// Run: node tools/dependencies/report-drift.mjs <js|nuget|mobile>
+// Run: node tools/dependencies/report-drift.mjs <js|nuget>
 
 import { readFileSync, appendFileSync } from 'node:fs'
 import { execFileSync } from 'node:child_process'
@@ -23,11 +23,6 @@ import { jump } from './catalogBump.mjs'
 import { latestVersions } from './nugetBump.mjs'
 
 const ROOT = join(dirname(fileURLToPath(import.meta.url)), '../..')
-
-// ponytail: hardcoded because Google publishes this as prose, not as an API.
-// One number and one date, updated once a year when Play announces the next
-// target — the line below turns red on its own if the date passes.
-const PLAY = { requiredTargetSdk: 36, nextDeadline: '2027-08-31', nextTargetSdk: 37 }
 
 const say = (line) => {
   console.log(line)
@@ -86,27 +81,6 @@ const modes = {
       if (latest[name]) entries.push([declared, latest[name]])
     }
     say(line('NuGet', tally(entries)))
-  },
-
-  // The one drift with a deadline attached. Expo and React Native are excluded
-  // from every bump lane (they decide the OTA runtime fingerprint), so this
-  // line is the only thing that will mention them until a human does.
-  mobile() {
-    const pkg = JSON.parse(readFileSync(join(ROOT, 'apps/mobile/package.json'), 'utf8'))
-    const declared = pkg.dependencies?.expo ?? 'unknown'
-    const latest = run('npm', ['view', 'expo', 'version']).trim() || 'unknown'
-    say(`**Mobile:** expo ${declared} · latest published ${latest} — both lanes leave these alone by design`)
-
-    const app = JSON.parse(readFileSync(join(ROOT, 'apps/mobile/app.json'), 'utf8'))
-    const target = JSON.stringify(app).match(/"targetSdkVersion":\s*(\d+)/)?.[1]
-    const overdue = Number(target) < PLAY.requiredTargetSdk
-    const past = new Date() > new Date(PLAY.nextDeadline)
-    const verdict = overdue
-      ? `**below Play's required ${PLAY.requiredTargetSdk} — new releases are rejected**`
-      : past
-        ? `**${PLAY.nextTargetSdk} was required on ${PLAY.nextDeadline} — update PLAY in tools/dependencies/report-drift.mjs and the app**`
-        : `meets Play's required ${PLAY.requiredTargetSdk}; ${PLAY.nextTargetSdk} due ${PLAY.nextDeadline}`
-    say(`**Play target API:** targetSdkVersion ${target ?? '?'} — ${verdict}`)
   },
 }
 

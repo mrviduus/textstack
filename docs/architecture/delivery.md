@@ -10,10 +10,11 @@ after #742. Verified against `.github/workflows/` on 2026-10-06; web bundle sect
 delivery faster but lets a secret reach an image, a bundle or a log does not ship.
 
 - Merge → live in **~8–9 min** for a backend or web change once the slim Dockerfiles land
-  (max(CI ≈ 6, images ≈ 5) + deploy ≈ 2). Mobile, extension and docs merges cost the server **0 min**.
-- Every artifact a user or the public can download — GHCR images, `apps/web/dist`, the OTA bundle —
+  (max(CI ≈ 6, images ≈ 5) + deploy ≈ 2). Extension and docs merges cost the server **0 min**. The Android shell ships only by a manual
+  `android-release.yml` run; there is no OTA (the Expo app and its OTA were deleted 2026-11-30, #1645).
+- Every artifact a user or the public can download — GHCR images, `apps/web/dist` —
   is scanned for secrets before it ships. Secrets exist only at runtime: the server's `.env`, GitHub
-  secrets, EAS secrets.
+  secrets.
 
 ## Flow
 
@@ -23,8 +24,7 @@ flowchart TD
   CI --> M[Merge to main]
 
   M -->|server paths changed| D{{deploy.yml}}
-  M -->|apps/mobile, packages, lockfile| OTA[mobile-ota.yml]
-  M -->|docs, *.md, apps/mobile, extension only| SKIP[no server deploy]
+  M -->|docs, *.md, extension only| SKIP[no server deploy]
 
   D --> G[guard — rollback only<br/>hex + ancestor of origin/main]
   D --> CIM[ci — merged-tree<br/>backend + frontend]
@@ -42,10 +42,7 @@ flowchart TD
   P --> UP[compose up → migrator → api, worker, …]
   UP --> H[health: API, containers, frontend, MCP, CSP]
 
-  OTA --> FP{runtime matches<br/>production build?}
-  FP -->|yes| SCAN[export with EAS env → scan bundle] --> PUB[eas update]
-  FP -->|no, build of this runtime in flight| SCAN
-  FP -->|no| EAS[eas build + submit to closed testing<br/>no OTA]
+  MAN[android-release.yml — manual, GitHub-hosted] --> AAB[android build of apps/web → cap sync<br/>→ Gradle AAB, signed with the upload key] -->|upload = true| SUB[eas submit → Play track]
 
   NIGHT[backup.yml 03:00 UTC — self-hosted] --> R2[(restic → Cloudflare R2)]
   DRILL[restore-drill.yml monthly — GitHub-hosted] --> R2
@@ -82,7 +79,7 @@ Compressed size (what CI pushes and the server pulls), after #748:
 
 | dependency | used for | if it is down | fallback |
 |---|---|---|---|
-| GitHub repo + Actions (hosted runners) | CI, images build, OTA, restore drill, health check | No CI, no deploy, no images | Break-glass by hand on the server (`git pull` + `compose up --build`). Not yet a runbook in `docs/03-ops`. |
+| GitHub repo + Actions (hosted runners) | CI, images build, Android release, restore drill, health check | No CI, no deploy, no images | Break-glass by hand on the server (`git pull` + `compose up --build`). Not yet a runbook in `docs/03-ops`. |
 | GitHub self-hosted runner service | deploy, pre-deploy + nightly backup | No deploy, no nightly backup (site stays up) | Run the same steps by SSH; backups also in R2 |
 | GHCR | published images; `ghcr-retention.yml` prunes them weekly | Pull fails; retention run fails (deletes nothing) | Deploy falls back to a server build |
 | Docker Hub | `node`, `debian` (scanner), `alpine`, `pgvector`, `restic` | Image builds and scans fail; nightly R2 backup fails (restic) if not cached; prod keeps running on cached images | Images cached on the server. If it hurts: mirror bases to GHCR or use `mirror.gcr.io` / `public.ecr.aws/docker/library` |
@@ -94,14 +91,14 @@ Compressed size (what CI pushes and the server pulls), after #748:
 | Cloudflare DNS + SSL + Tunnel | all public traffic to the home server | **Site down** | None quick. Keep a way to repoint DNS; the tunnel is the only ingress |
 | Cloudflare R2 | off-site restic backups | Nightly off-site step fails (email); local backups still made | Local copies on the server (2 newest) |
 | Home server, ISP, power | everything at runtime | **Site down** | R2 backup + restore drill (RTO measured monthly); no warm standby |
-| Expo EAS (build, update, submit, env) | OTA updates, Android builds, OTA bundle env | No mobile releases; installed apps keep working | Local `eas build --local` |
+| Expo EAS (submit only) | `eas submit` uploads the Android shell's AAB to Play (the Play service account lives on EAS) | No upload; the AAB is still a workflow artifact; installed apps keep working | Upload the artifact in Play Console by hand |
 | Google Play | Android distribution | No new releases | none |
 | Apple App Store | iOS (later) | — | — |
 | OpenAI | translate, explain | Those features fail; reading works | explain/translate file caches |
 | Edge TTS (speech.platform.bing.com) | text-to-speech | TTS fails for uncached text | Disk + IndexedDB cache |
 | Google OAuth / Apple Sign-In | sign-in | Those sign-ins fail | Email/password; guest reading |
 | Resend | password reset, admin alerts | No emails | none |
-| Sentry | errors (api, worker, mcp-server, web; mobile in its own project) + 20 % of API request traces | Blind to errors; app unaffected (no DSN = SDK never loaded) | Container logs (`docker compose logs`, 5 × 10 MB per service) |
+| Sentry | errors (api, worker, mcp-server, web, Android shell) + 20 % of API request traces | Blind to errors; app unaffected (no DSN = SDK never loaded) | Container logs (`docker compose logs`, 5 × 10 MB per service) |
 | Open Library | metadata/cover lookups | Missing enrichment | none needed |
 | Google Fonts, Google Tag Manager | web fonts, analytics | Fallback fonts, no analytics | none needed |
 
@@ -116,7 +113,7 @@ What reaches the owner, and what deliberately does not exist.
 |---|---|---|
 | Errors | Sentry, one project (`dotnet-aspnetcore`), filtered by the `service` tag: `api`, `worker`, `mcp-server` | api, worker, mcp-server: anything logged at Error (the API's unhandled exceptions arrive through `ExceptionMiddleware`'s `LogError`). mcp-server logs one when a tool's mapping breaks — before 2026-10-07 that branch reported nothing. |
 | Request traces | Sentry, API only: 20 % of `http.server` (`SentryBootstrap` default; compose does not forward `Sentry__TracesSampleRate`), every AI agent run, never `/health` | Latency and the AI routing spans. No other service sends transactions. |
-| Mobile crashes | Sentry project `textstack-mobile` | The reader app (its own scrubber, `apps/mobile/src/lib/sentryScrub.ts`) |
+| Android shell errors | Sentry, DSN from the repo variable `ANDROID_SENTRY_DSN` (set by `android-release.yml`), tag `service: android` | The web bundle inside the shell, with the web scrubber (`apps/web/src/lib/sentry.ts`). A debug build reports nothing. |
 | Uptime | `health-check.yml` every 5 min (GitHub email); UptimeRobot (see [`uptime-monitoring.md`](../internal/ops/uptime-monitoring.md)) | Both hosts, API body, readiness, schema |
 | Metrics | **none in production** | — |
 
@@ -155,11 +152,10 @@ environment reports nothing on any service.
 
 | control | where | what it stops |
 |---|---|---|
-| Secrets only at runtime | server `.env`, GitHub secrets, EAS secrets | Nothing secret is a build input. Images are public. |
+| Secrets only at runtime | server `.env`, GitHub secrets | Nothing secret is a build input. Images are public. |
 | Image secret scan gates the push | `images.yml` → `infra/scripts/scan-image-secrets.sh` | Every `.env.example` name **and every `${VAR}` in the compose files** is a canary; a canary, token shape, private key or secret-named file in `Config.Env`, history or **any single layer** (incl. files deleted later) fails the job before anything is pushed. |
 | Web bundle scan gates the push | `images.yml` job `web` | The build runs with every `.env.example` / compose `${VAR}` name set to a canary; the whole `dist` is scanned (patterns + canaries) before `textstack-web` is pushed. |
 | Web bundle scan gates the swap | `deploy.yml` "Secret scan web dist" | The pulled `dist` again, with the server's real values of `*SECRET`, `*PASSWORD`, `*TOKEN`, `*API_KEY`, **before** "Put web bundle live" — a hit stops the deploy with nothing live changed. Defence in depth (seconds; the only check that knows production's values). On the fallback: vite's output (`index.html` + `assets/`) after the build. Stray `apps/web/.env*` files are moved aside before any vite run. |
-| OTA bundle scan | `mobile-ota.yml` | Same patterns over an `expo export` made with the EAS production environment, plus `EXPO_TOKEN`'s value; gates `eas update`. |
 | `.dockerignore` | repo root | `.env*`, keys, service accounts, `appsettings.*.json`, `bin/`, `obj/` never enter a build context. |
 | Actions pinned by SHA | every `uses:` in `.github/workflows/` | A moved tag cannot change code that runs next to `EXPO_TOKEN`, a write token or the self-hosted runner. Dependabot bumps the SHA and the `# vX.Y` comment. |
 | Images pinned by digest | `docker-compose.yml`, `backup.yml` (restic), scanner, Makefile; every Dockerfile `FROM` (#748; `tools/checks/check-node-version.mjs` requires the node FROM to be a literal pinned `.nvmrc` version) | A re-pushed tag cannot swap the DB, the backup tool (sees R2 keys and `.env`) or the scanner. Dependabot (`docker`, `docker-compose`) bumps them weekly. |
@@ -186,8 +182,8 @@ environment reports nothing on any service.
   stale for the fallback until someone deletes it.
 - **Asset pruning keeps one release of grace.** A tab opened two releases ago that lazy-loads a chunk
   gets a 404. The fallback path has no grace at all.
-- **The OTA scan checks an equivalent bundle**, not the uploaded bytes (`eas update` bundles again
-  from the same commit and environment). EAS store builds bundle on Expo's servers and are not scanned.
+- **The Android bundle is not secret-scanned.** `android-release.yml` builds it from `apps/web/production.env` and
+  `apps/web/android.env` (public values only) and the `ANDROID_SENTRY_DSN` variable; no scan gates the AAB.
 - **Pins Dependabot cannot see:** the scanner (`debian:13-slim`) in the scan script, restic in
   `backup.yml`, alpine in the Makefile, `node:${NODE_VERSION}-alpine` (ARG form). Bump by hand:
   `docker buildx imagetools inspect <image:tag>`.
@@ -253,5 +249,5 @@ environment reports nothing on any service.
 | Workflow permissions | top-level `permissions:` stays read/none; widen per job |
 | GHCR retention | `ghcr-retention.yml` env (`KEEP_NEWEST`, `KEEP_DAYS`, `DEPLOYS`, `MAX_DELETE`, `PACKAGES` = `SERVICES` in `images.yml` + `web`); rules in `infra/scripts/ghcr-retention.mjs`. Preview: Actions → GHCR retention → Run workflow (dry run is the default) |
 | Database schema / rollback | Only the `migrator` service migrates ([ADR-021](adr/ADR-021-migrations-owned-by-the-migrator.md)); rollback `docker compose run --rm migrator down <version>` ([ADR-026](adr/ADR-026-sql-first-migrations.md)) with the **current** image, **before** `rollback_commit`. Behind-schema alarm: `health-check.yml` step "Schema matches the build" |
-| What Sentry may receive | .NET: `backend/src/Observability/TextStack.Observability/SentryScrubber.cs` (+ `McpHosts.ConfigureSentry`); web: `apps/web/src/lib/sentry.ts`; mobile: `apps/mobile/src/lib/sentryScrub.ts`. Change all three together, and the privacy policy if the promise changes |
+| What Sentry may receive | .NET: `backend/src/Observability/TextStack.Observability/SentryScrubber.cs` (+ `McpHosts.ConfigureSentry`); web and the Android shell: `apps/web/src/lib/sentry.ts`. Change both together, and the privacy policy if the promise changes |
 | OpenTelemetry export | `OTEL_EXPORTER_OTLP_ENDPOINT` in the server `.env` (unset = off) |

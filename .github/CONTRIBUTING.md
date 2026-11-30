@@ -36,8 +36,9 @@ Follow [Ship a first pull request](../docs/start/first-pr.md): issue, branch, ch
   `{Method}_{Scenario}_{Expected}`.
 - **Frontend** — React 19 functional components, hooks. CSS variables for
   theming (no CSS-in-JS). No Redux/Zustand — React Context is enough.
-- **Mobile** — Expo 57, React Native 0.86. Match web patterns where
-  possible.
+- **Android** — a Capacitor shell (`apps/android`) around the web app.
+  The UI lives in `apps/web`; Android differences go through
+  `apps/web/src/platform/`.
 - **Editor** — optional. Neovim users: [mrviduus/nvim-config](https://github.com/mrviduus/nvim-config)
   is a Visual Studio-style LazyVim setup; `projects/textstack.lazy.lua` there matches this repo's
   formatting (C# via Roslyn like `dotnet format` in CI, no format-on-save for the frontend).
@@ -70,7 +71,7 @@ backend/src/
 apps/
   web/            # Public reader (React + Vite)
   admin/          # Admin panel (React + Vite)
-  mobile/         # Mobile app (Expo)
+  android/        # Android shell (Capacitor) around apps/web
 ```
 
 Deeper detail: [docs/architecture/](../docs/architecture/).

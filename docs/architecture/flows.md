@@ -13,7 +13,7 @@ tunnel, and all ports bind to `127.0.0.1` — nginx is the only way in.
 flowchart LR
     subgraph internet["Public internet"]
         web["Web SPA<br/>React 19 · IndexedDB"]
-        mob["Mobile<br/>Expo · book files on the device"]
+        mob["Android shell<br/>Capacitor · book files on the device"]
         ext["Chrome extension<br/>clip · device flow"]
         mcpc["MCP clients<br/>claude.ai · ChatGPT"]
     end

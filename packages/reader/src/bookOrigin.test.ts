@@ -1,12 +1,8 @@
-import { readFileSync } from 'node:fs'
-import { resolve } from 'node:path'
 import { describe, expect, it } from 'vitest'
-import { BOOK_CONNECT_SRC, BOOK_ORIGIN, BOOK_PATH, PAGE_URL, bookUrl, servedFile } from './bookOrigin.mjs'
+import { BOOK_CONNECT_SRC, BOOK_ORIGIN, bookUrl, servedFile } from './bookOrigin.mjs'
 import { ANDROID_CSP, CSP } from './carrier.mjs'
-import { USER_AGENT_PROBE } from '../../../apps/mobile/src/lib/reader/webViewVersion'
 
 const SHA = 'ab'.repeat(32)
-const PATCH = readFileSync(resolve(__dirname, '../../../patches/react-native-webview@13.16.1.patch'), 'utf8')
 const connectSrc = (csp: string) => /connect-src ([^;]*)/.exec(csp)![1].split(' ')
 
 describe('V2 book origin (#1228)', () => {
@@ -53,18 +49,5 @@ describe('V2 book origin (#1228)', () => {
     expect(ANDROID_CSP).not.toMatch(/file:/)
     // Nothing but connect-src differs.
     expect(ANDROID_CSP.replace(/connect-src [^;]*/, '')).toBe(CSP.replace(/connect-src [^;]*/, ''))
-  })
-
-  // The interceptor is Java (patches/react-native-webview@13.16.1.patch): its rule and origin must be these, byte for byte.
-  it('nativePatch_RuleOriginPageUrlAndBridge_MatchThisModule', () => {
-    expect(PAGE_URL).toBe(`${BOOK_ORIGIN}/`)
-    expect(PATCH).toContain(`Pattern.compile(${JSON.stringify(BOOK_PATH)})`)
-    expect(PATCH).toContain(`BOOK_ORIGIN = ${JSON.stringify(BOOK_ORIGIN)}`)
-    expect(PATCH).toContain('view.servesBooks = baseUrl == TextStackBookServer.BOOK_ORIGIN + "/"')
-    expect(PATCH).toContain('if (!isMainFrame) return;')
-    // The fallback bridge (no WEB_MESSAGE_LISTENER) on the book view carries only the user-agent answer, as the probe sends it.
-    expect(PATCH).toContain(`if (mWebView.servesBooks && !message.startsWith(${JSON.stringify('{"type":"ua",')})) return;`)
-    expect(USER_AGENT_PROBE).toContain("JSON.stringify({ type: 'ua', ua:")
-    expect(JSON.stringify({ type: 'ua', ua: 'x' }).startsWith('{"type":"ua",')).toBe(true)
   })
 })

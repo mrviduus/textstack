@@ -1,7 +1,7 @@
 # Frontend Architecture
 
 pnpm workspace. React 19 + TypeScript (versions pinned in the `catalog:` of `pnpm-workspace.yaml`).
-Web, mobile, browser extension and a retained admin shell; two shared packages.
+The web app (also the Android app's UI, in a Capacitor shell), browser extension and a retained admin shell; two shared packages.
 
 ---
 
@@ -18,20 +18,21 @@ Web, mobile, browser extension and a retained admin shell; two shared packages.
 - English only. Email/password JWT login, separate from user auth.
 - Pages: login and an empty home (M6 D2).
 
-### `apps/mobile/` — Expo 57 / React Native 0.86 (Expo Router)
-- Android first. The reader opens the book's file kept on the device (`src/lib/reader/hostStorage.ts`,
-  `localLibrary.ts`), so reading needs no network. iOS has no reader (M6 D4).
-
-Two apps today; `apps/web` becomes the only UI, with Android as a Capacitor shell around it ([ADR-035](adr/ADR-035-one-ui-web-app-in-android-shell.md)).
+### `apps/android/` — the Android shell (Capacitor)
+- A shell around the `android` build of `apps/web` ([ADR-035](adr/ADR-035-one-ui-web-app-in-android-shell.md)). It has no UI code
+  of its own; `apps/web` is the only UI. iOS has no app.
+- The Android half of the platform seam is `apps/web/src/platform/android/`. The reader opens the book's file kept on
+  the device (`hostStorage.ts`, `localLibrary.ts`), so reading needs no network.
+- Guide: [`apps/android/README.md`](../../apps/android/README.md).
 
 ## Shared packages (`packages/`)
 
 Consumed as source through path aliases (not built or published).
 - `@textstack/shared` — API client, API types, i18n, sentence splitting, anon/guest helpers, reader
-  progress logic. Edit here when both web and mobile need the change.
+  progress logic. Platform-agnostic code goes here.
 
 The shared reader lives in `@textstack/reader` (`packages/reader`): our foliate-js fork, built by `packages/reader/src/build.mjs`
-into a generated page that both web and mobile host ([ADR-032](adr/ADR-032-one-engine-foliate-fork.md)).
+into a generated page that the web host runs, on the web and in the Android shell ([ADR-032](adr/ADR-032-one-engine-foliate-fork.md)).
 
 ---
 
@@ -78,7 +79,7 @@ sandboxed frame (`/:lang/library/my/:id/read`):
 
 Web: `--font-serif` / `--font-sans` in `apps/web/src/styles/theme.css`; TextStack as WOFF2 `@font-face`
 (`apps/web/src/assets/fonts/`, `font-display: swap`, content-hashed under `/assets/`, one-year immutable cache);
-Source Sans 3 via Google Fonts. Mobile bundles the TTFs for native screens in `apps/mobile/assets/fonts/`; the
+Source Sans 3 via Google Fonts. The
 reader embeds Literata and Source Sans 3 WOFF2 faces plus OpenDyslexic for offline use
 (`packages/reader/README.md`, "Reading settings"). Android’s book settings expose Pages/Scroll, persisted locally.
 

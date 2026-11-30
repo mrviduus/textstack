@@ -110,15 +110,15 @@ All queues are Postgres tables polled by the consumer; there is no message broke
 | `./data/library` | Book files, outside the public root (`LibraryFileStore`) |
 | `./data/tts-cache`, `./data/explain-cache`, `./data/translate-cache` | SHA256-keyed disk caches |
 | Web IndexedDB (`offlineDb.ts`) | Highlights, translations, explains, TTS audio, pending vocabulary |
-| Mobile files + local library (`v2reader/hostStorage.ts`, `localLibrary.ts`) | Book files and their rows, read offline |
+| Android shell files + local library (`apps/web/src/platform/android/hostStorage.ts`, `localLibrary.ts`) | Book files and their rows, read offline |
 
 ## Clients and shared code
 
 | Path | What |
 |------|------|
-| `apps/web` | React 19 + Vite SPA; hosts the reader page (`ReaderHost`) |
+| `apps/web` | React 19 + Vite SPA; hosts the reader page (`ReaderHost`). Its `android` build is the Android app's UI |
 | `apps/admin` | Admin shell on `textstack.dev`: login and an empty home |
-| `apps/mobile` | Expo 57 / React Native 0.86 (Android first); hosts the shared reader (`packages/reader/`, [ADR-032](adr/ADR-032-one-engine-foliate-fork.md)) |
+| `apps/android` | The Android shell (Capacitor) around the `android` build of `apps/web` ([ADR-035](adr/ADR-035-one-ui-web-app-in-android-shell.md)) |
 | `packages/reader` | Shared renderer, protocol, generated page and reader tests |
 | `packages/shared` | `@textstack/shared` — API client, types, i18n, reader progress logic (source alias, not published) |
 
@@ -132,10 +132,10 @@ Details: [frontend.md](frontend.md).
 | Edge TTS (`speech.platform.bing.com`, no key) | Text-to-speech | No audio |
 | Resend | Password reset, admin alert emails | No email |
 | Google / Apple sign-in | OAuth login | Email/password and guest still work |
-| Sentry | Errors from api, worker, MCP server, web, mobile (no-op without DSN) | — |
+| Sentry | Errors from api, worker, MCP server, web, the Android shell (no-op without DSN) | — |
 | Cloudflare | DNS, TLS, tunnel to the home server | Site down |
 | GitHub Actions | CI, image builds and deploy on merge to `main` ([delivery.md](delivery.md)) | No deploys |
-| EAS / Google Play | Mobile builds, OTA updates | — |
+| EAS submit / Google Play | Uploads the Android shell's signed AAB to Play (`android-release.yml`) | No Android releases; installed apps keep working |
 
 ## Feature notes
 

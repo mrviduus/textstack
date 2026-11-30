@@ -7,8 +7,8 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 
-// apps/mobile, packages: wave 13 owns them until it merges; their old paths are fixed in #1239.
-const SKIP = /^(apps\/mobile|packages)\//
+// packages: their old paths are fixed in #1239.
+const SKIP = /^packages\//
 const files = execFileSync('git', ['ls-files', '--', '*.md'], { encoding: 'utf8' })
   .split('\n')
   .filter((f) => f && !SKIP.test(f) && existsSync(f))

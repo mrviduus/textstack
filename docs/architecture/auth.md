@@ -75,8 +75,8 @@ and bookmarks are all annotations), vocabulary, shares/checkpoints/insights. Rou
 |------|---------|
 | `apps/web/src/context/AuthContext.tsx` | Web auth context |
 | `apps/web/src/api/auth.ts` | Web API client |
-| `apps/mobile/src/context/AuthContext.tsx` | Mobile auth context |
-| `apps/mobile/src/lib/capabilities.ts` | Guest vs account policy (mobile) |
+| `apps/web/src/platform/android/account.ts` | The Android shell's session: bearer tokens in secure storage |
+| `packages/shared/src/lib/capabilities.ts` | Guest vs account policy |
 | `backend/src/Api/Endpoints/AuthEndpoints.cs` | Auth endpoints, cookies |
 | `backend/src/Application/Identity/AuthService.cs` | Sign-in, refresh rotation, guest promote/merge |
 | `backend/src/Domain/Identity/UserAccount.cs` | User entity |

@@ -1,11 +1,17 @@
 # Android App Links — making https links open the app
 
-A link to `https://textstack.app/en/books/the-aeneid` should open TextStack on a phone that has it
-installed. Until 2026-08-27 it opened Chrome, and so did the password-reset email.
+A verified https link opens TextStack on a phone that has it installed. Until 2026-08-27 every such
+link opened Chrome, and so did the password-reset email.
+
+**Now** (the Android shell, `apps/android`): the manifest
+(`apps/android/android/app/src/main/AndroidManifest.xml`) declares `autoVerify="true"` only for
+`https://textstack.app/reset-password` and `/en/reset-password`. `apps/web/src/platform/android/appLinks.ts` opens
+the page. The shell has no custom scheme. The sections below describe the 2026-08-27 fix in the Expo app
+(deleted, #1645); the server half is unchanged.
 
 ## What was wrong
 
-`apps/mobile/app.json` declares `autoVerify: true` for `https://textstack.app/en/books*` and
+The Expo app's `app.json` (deleted) declared `autoVerify: true` for `https://textstack.app/en/books*` and
 `/reset-password*`. On install, Android fetches `https://textstack.app/.well-known/assetlinks.json`
 and checks that the site vouches for the app. It got the SPA's `index.html` with HTTP 200 — nginx's
 catch-all `try_files $uri /index.html` answers every unknown path that way — so verification failed:
@@ -15,7 +21,7 @@ adb shell pm get-app-links app.textstack.mobile
   textstack.app: 1024          # 1024 = verification failed
 ```
 
-The custom scheme (`textstack://book/the-aeneid`) always worked; it needs no verification. Only
+The Expo app's custom scheme (`textstack://book/the-aeneid`) always worked; it needs no verification. Only
 https links were affected — which is every link anyone would ever share.
 
 ## Where the file lives, and why there
@@ -36,7 +42,7 @@ The SHA-256 is not in this repo and cannot be — the AAB is signed by **Play Ap
 key lives with Google and EAS, not with the source.
 
 ```bash
-cd apps/mobile
+cd apps/android
 npx eas-cli credentials -p android      # Android → production → shows the fingerprints
 ```
 
@@ -77,15 +83,14 @@ adb shell pm get-app-links app.textstack.mobile
 #    expect: textstack.app: verified    (before the fix: 1024)
 
 # 3. The link itself.
-adb shell am start -a android.intent.action.VIEW -d "https://textstack.app/en/books/the-aeneid"
-#    expect: TextStack opens on the book, with no browser chooser
+adb shell am start -a android.intent.action.VIEW -d "https://textstack.app/en/reset-password?token=x"
+#    expect: TextStack opens on the reset-password page, with no browser chooser
 ```
 
 Verification runs at install time, so an already-installed build needs the `--re-verify` above (or a
-reinstall) after the file goes live. Nothing in the app changes; no OTA, no new build.
+reinstall) after the file goes live. Nothing in the app changes; no new release run.
 
 ## Not done: iOS
 
-`app.json` declares no `associatedDomains` and `TextStack.entitlements` is empty, so iOS Universal
-Links were never configured at all — the server half is not the only piece missing there. Android is
-the launch platform; this is recorded in `docs/STATUS.md` so it does not read as working.
+iOS has no app, so iOS Universal Links were never configured. This is recorded in `docs/STATUS.md` so it does
+not read as working.

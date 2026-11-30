@@ -1,7 +1,7 @@
 // #1426: a book's details and cover, read from its file by the reader page before it is uploaded. The page parses
 // untrusted books, so it runs in its own hidden frame (the reader's, sandboxed as ReaderHost's) and only what
 // `readDescribed` takes comes back. Never throws and never blocks an upload past its deadline: null instead.
-// ponytail: deep imports of apps/mobile source, as ReaderHost's.
+// Deep imports of packages/reader source, as ReaderHost's.
 import { READER_FRAME_PATH } from '../../../../packages/reader/src/framePath.mjs'
 import { readDescribed, type Described } from '../../../../packages/reader/src/describe.mjs'
 

@@ -18,7 +18,7 @@ Sort the changed files:
 
 - `apps/web/**` → web tests + build
 - `apps/admin/**` → admin build
-- `apps/mobile/**` → mobile tsc + e2e
+- `apps/android/**` → Android shell build + checks (`apps/web/**` changes run it too: the shell ships the web app)
 - `backend/src/**` → dotnet test + build
 - `tests/**` → run that test project only
 - `infra/**` or `docker-compose*.yml` → flag for a manual smoke test (no automatic test)
@@ -43,8 +43,9 @@ pnpm -C apps/web build
 # Admin (only if admin touched)
 pnpm -C apps/admin build
 
-# Mobile (only if mobile touched)
-cd apps/mobile && npx tsc --noEmit
+# Android shell (only if web or shell touched; needs a JDK and the Android SDK)
+pnpm --filter textstack-android build:debug
+pnpm -C apps/android check:reader-frame
 ```
 
 Set `timeout: 300000` (5 min) on each Bash call. If a command needs more than 5 min, run it without a timeout and let it stream.
@@ -59,8 +60,6 @@ E2E is slow. Run it only in one of these cases:
 pnpm -C apps/web test:e2e --reporter=line
 ```
 
-For mobile E2E, the trigger is a change in `apps/mobile/app/**`.
-
 ## Step 4 — Concise summary
 
 Report in this exact format:
@@ -69,7 +68,7 @@ Report in this exact format:
 ✅ Backend     dotnet build + test (N tests, Ys)
 ✅ Web         tsc + vitest + build (M tests, Zs)
 ⏸️  Admin       not touched, skipped
-✅ Mobile      tsc clean
+✅ Android     debug build + reader frame check
 ⚠️  E2E         3 of 47 failed — see below
 
 [failed details if any]

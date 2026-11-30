@@ -2,16 +2,14 @@ name: Android Release (shell)
 
 # The Android shell (apps/android, ADR-035): builds the release AAB with Gradle, signs it with the Play
 # upload key and, when `upload` is set, sends it to the Play track in `track`. Manual only.
-# `track` = production replaces the Expo app for every user at 100%. Play has no rollback: the fix is a new run.
+# `track` = production goes to every user at 100%. Play has no rollback: the fix is a new run.
 #
 #   upload = false (default): build and sign; the AAB is a workflow artifact. Nothing reaches Play.
-#   upload = true:            the same, then `eas submit` with the `track` profile of apps/mobile/eas.json
+#   upload = true:            the same, then `eas submit` with the `track` profile of apps/android/eas.json
 #                             (the Play service account lives on EAS, so no key file here).
 #
-# versionCode = 100 + this workflow's run number: Play refuses a code it has seen, and the shell must stay
-# above the Expo app's codes (44 today). A re-run of a run has the same code: start a new run.
-# The Expo app's codes stay below 100 while it is the production app. A return from the shell to an Expo
-# build needs an Expo code above the shell's last one (`eas build:version:set`).
+# versionCode = 100 + this workflow's run number: Play refuses a code it has seen. The codes below 100
+# were the Expo app's (deleted, #1645). A re-run of a run has the same code: start a new run.
 #
 # Secrets: ANDROID_UPLOAD_KEYSTORE_B64 (the keystore file, base64), ANDROID_UPLOAD_KEYSTORE_PASSWORD,
 # ANDROID_UPLOAD_KEY_ALIAS, ANDROID_UPLOAD_KEY_PASSWORD (from `eas credentials -p android`), EXPO_TOKEN.
@@ -134,7 +132,7 @@ jobs:
 
       - name: Upload to Play
         if: ${{ inputs.upload }}
-        working-directory: apps/mobile
+        working-directory: apps/android
         env:
           TRACK: ${{ inputs.track }}
         run: |

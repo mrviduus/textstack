@@ -73,7 +73,7 @@ export function writeAlignmentEpub(out) {
 }
 
 export function writeFontsEpub(out) {
-  const font = readFileSync(resolve(here, '../../../apps/mobile/assets/fonts/SourceSans3-Regular.woff2'))
+  const font = readFileSync(resolve(here, '../assets/fonts/SourceSans3-Regular.woff2'))
   epub(out, 'tsfonts.epub', {
     files: {
       'fonts/plain.woff2': font,
