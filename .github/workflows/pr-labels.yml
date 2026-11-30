@@ -9,6 +9,13 @@ on:
   pull_request:
     types: [opened, reopened, edited, labeled, unlabeled, synchronize]
 
+# `gh pr create --label` opens the PR first and adds the label a moment later. The `opened` run then read a
+# PR with no label and failed. The `labeled` run now cancels it: the newest run for a PR is the only one.
+# ponytail: a label that comes later than the `opened` run takes (about 6 s) still leaves one red run.
+concurrency:
+  group: pr-labels-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
 permissions:
   contents: read
 
