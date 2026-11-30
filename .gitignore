@@ -175,3 +175,7 @@ docs/internal/qa/screens/
 
 # Local Python cache for import helpers
 tools/import/__pycache__/
+
+# EAS credentials download (upload keystore and its passwords). Never commit.
+credentials.json
+credentials/
