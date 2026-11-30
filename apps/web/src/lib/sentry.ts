@@ -8,6 +8,7 @@
  * query strings), URLs without their query string, our own tags.
  */
 import type { ErrorEvent } from '@sentry/react'
+import { platform } from '../platform'
 
 type SentryModule = typeof import('./sentryClient')
 
@@ -51,7 +52,7 @@ export function initSentry(): void {
       sendDefaultPii: false,
       tracesSampleRate: 0,
       // The Android shell's bundle is this code too (ADR-035); its events have their own tag.
-      initialScope: { tags: { service: import.meta.env.VITE_TARGET === 'android' ? 'android' : 'web' } },
+      initialScope: { tags: { service: platform.appShell ? 'android' : 'web' } },
       beforeBreadcrumb: () => null,
       beforeSend: scrubEvent,
     })
