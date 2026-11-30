@@ -58,7 +58,10 @@ export const platform: Platform = {
   },
   // A failed or slow move must not hold the app: the database waits for the move itself (`sqliteDb.ts`).
   // A link that started the app sets the first page, so it is read before the first render too.
-  ready: () => Promise.all([withDeadline(installMove(), 5000).catch(() => {}), startAppLinks()]).then(() => {}),
+  ready: () => Promise.all([
+    withDeadline(installMove(), 5000).catch(() => {}),
+    withDeadline(startAppLinks(), 2000).catch(() => {}),
+  ]).then(() => {}),
   siteChrome: false,
   appShell: true,
   imageSrc,

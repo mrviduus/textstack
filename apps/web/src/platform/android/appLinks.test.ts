@@ -53,6 +53,8 @@ describe('a link to textstack.app that Android gives to the app', () => {
     history.replaceState(null, '', '/en/library')
     await startAppLinks()
     expect(here()).toBe('/en/library')
+    // The mark does not hold the reset token.
+    expect(JSON.stringify({ ...sessionStorage })).not.toContain('token')
   })
 
   it('leaves the page alone for a link it has no page for', async () => {

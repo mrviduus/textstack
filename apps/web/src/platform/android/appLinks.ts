@@ -26,19 +26,20 @@ function open(url: string) {
   dispatchEvent(new PopStateEvent('popstate'))
 }
 
-const LAUNCH_DONE = 'appLinks.launchUrl'
+const LAUNCH_DONE = 'appLinks.launchDone'
 
 /**
  * Listens for links, and opens the link that started the app. Never rejects.
- * Android keeps the start link for the life of the activity, so a page reload must not open it again.
+ * The start link stays the same for the life of the WebView, so a page reload must not open it again: a mark in
+ * sessionStorage. A start from Recents does not give the link again (`MainActivity.java`).
  */
 export async function startAppLinks(): Promise<void> {
   try {
     const { App } = await import('@capacitor/app')
     void App.addListener('appUrlOpen', ({ url }) => open(url))
     const url = (await App.getLaunchUrl())?.url
-    if (!url || sessionStorage.getItem(LAUNCH_DONE) === url) return
-    sessionStorage.setItem(LAUNCH_DONE, url)
+    if (!url || sessionStorage.getItem(LAUNCH_DONE)) return
+    sessionStorage.setItem(LAUNCH_DONE, '1')
     open(url)
   } catch (e) {
     console.warn('[shell] no app links:', e)
