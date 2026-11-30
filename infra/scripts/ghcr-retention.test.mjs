@@ -1,5 +1,5 @@
-import { describe, it, expect } from 'vitest'
-import { plan, deployedRefs, selectDeploys, uniqueRuns, checkLive, newestSuccess, findDeployByCommit } from './ghcr-retention.mjs'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { plan, deployedRefs, selectDeploys, uniqueRuns, checkLive, newestSuccess, findDeployByCommit, gh } from './ghcr-retention.mjs'
 
 const DAY = 86_400_000
 const NOW = Date.parse('2026-10-07T00:00:00Z')
@@ -162,5 +162,31 @@ describe('newestSuccess', () => {
 
   it('is null when the commit has no successful deploy on main', () => {
     expect(newestSuccess([r(1, 'failure', 1)])).toBeNull()
+  })
+})
+
+describe('gh retries a server error', () => {
+  afterEach(() => vi.unstubAllGlobals())
+  const answers = (...list) => vi.stubGlobal('fetch', vi.fn(async () => list.shift()))
+  const res = (status) => ({ ok: status < 300, status, json: async () => ({ ok: true }), text: async () => 'Server Error' })
+  const noWait = async () => {}
+
+  it('a 502 then a 204 is a finished delete', async () => {
+    answers(res(502), res(204))
+    expect(await gh('x', 'DELETE', noWait)).toBeNull()
+    expect(fetch).toHaveBeenCalledTimes(2)
+  })
+  it('a 502 then a 404 on a DELETE means the first try deleted it', async () => {
+    answers(res(502), res(404))
+    expect(await gh('x', 'DELETE', noWait)).toBeNull()
+  })
+  it('a 404 on the first try is still an error', async () => {
+    answers(res(404))
+    await expect(gh('x', 'DELETE', noWait)).rejects.toMatchObject({ status: 404 })
+  })
+  it('three 502s fail the run', async () => {
+    answers(res(502), res(502), res(502))
+    await expect(gh('x', 'GET', noWait)).rejects.toMatchObject({ status: 502 })
+    expect(fetch).toHaveBeenCalledTimes(3)
   })
 })
