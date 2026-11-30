@@ -35,7 +35,7 @@ promising a smaller implementation. Server extraction is not a prerequisite for 
 
 ### Sources inspected
 
-- [Mobile upload](../../../apps/mobile/app/my-books/upload.tsx): picker, session gate, POST, return navigation and background sweep.
+- Mobile upload, `apps/mobile/app/my-books/upload.tsx` (deleted): picker, session gate, POST, return navigation and background sweep.
 - [Web upload form](../../../apps/web/src/components/library/UploadForm.tsx): file upload and progress.
 - [Web upload modal](../../../apps/web/src/components/library/UploadModal.tsx): processing polling, Ready/Failed states; PDF opens separately without waiting for extraction.
 - Upload endpoint (`backend/src/Api/Endpoints/UserBooksEndpoints.cs`, deleted in M6 B2; git history): `UploadBook` resolves user id before accepting the file.

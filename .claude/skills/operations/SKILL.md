@@ -15,11 +15,10 @@ This skill was updated for M6 (2026-11-17): one database, no SSG, no systemd pol
   - `backend`: build, format, vulnerable packages, migrations round trip, persistence/MCP/unit/AI eval tests, pack the MCP tool
   - `frontend`: web build + unit tests, shared tests + typecheck, drift-check the reader page, admin build, repo script tests
   - `reader`: sandbox, formats, prod CSP
-  - `mobile`: typecheck, unit tests, Expo alignment, Metro bundle; **not a required check**
-  - `mobile-runtime`
+  - `android`: the Android shell (android build of `apps/web`, `cap sync`, debug APK, permissions and reader-frame checks); runs on web or shell changes
   - `docker`: migrator through compose, integration tests, isolated rate-limit test
   - `e2e` (Playwright)
-- **deploy.yml** skips pushes of docs, `apps/mobile/**` and `apps/browser-extension/**` (never `packages/**`/lockfile).
+- **deploy.yml** skips pushes of docs, `*.md`, `apps/web/e2e/**`, `apps/browser-extension/**` and `.claude/**` (never `packages/reader/src/**`). The Android shell does not deploy: it ships by `android-release.yml` (manual).
   - In parallel: `ci` (merged-tree) and `images` (`images.yml`: build → `infra/scripts/scan-image-secrets.sh` gate → push `ghcr.io/mrviduus/textstack-<svc>:<sha>`, outputs digests). The `web` job pushes `textstack-web` as a `FROM scratch` image.
   - Then the self-hosted `deploy` job: checkout → fatal pre-deploy dump of `textstack_v2` → fetch and scan the web bundle with the server's real values → `infra/scripts/swap-web-dist.sh` (`index.html` last) → pull `name@digest` (the migrator runs first; api/worker wait for it) → sync nginx → health checks (API, frontend, MCP) → CSP live check.
   - A rollback (`rollback_commit`) must be hex and on `origin/main` (`guard` job).

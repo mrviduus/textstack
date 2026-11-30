@@ -10,7 +10,7 @@ system prompt and tool access (`.claude/agents/*.md`). The files are under `.cla
 | **architect** | Before any non-trivial feature — design first | Layering, data model, ADRs, trade-offs, the plan |
 | **backend-engineer** | Server-side work | API/Application/Domain/Infra, SQL migrations + Dapper, `TextStack.Ai.*`, Worker |
 | **frontend-engineer** | Web/admin UI | React, hooks, SSE clients, i18n, `packages/` |
-| **mobile-engineer** | Mobile app | Expo Router, V2 reading screen host, EAS, Android |
+| **mobile-engineer** | The Android shell | `apps/android` (Capacitor), `apps/web/src/platform/android/`, Play release |
 | **qa-automation** | Verify before ship — adversarially | xUnit/Vitest/Playwright, eval suites, blind spots, CI |
 | **tech-writer** | After a feature lands | PR write-ups, ADRs, architecture docs, `CLAUDE.md` |
 | **product-manager** | When *what/why/for whom* is unclear | Scope, DoD, value framing, PR slicing, roadmap |

@@ -46,7 +46,7 @@ The bytes land under `data/library` (`LibraryFileStore.cs`). The browser extensi
 **Guests**: a guest reads on a **real server-side user row**, which the server makes on demand ([ADR-014](../../../docs/architecture/adr/ADR-014-guest-sessions.md)).
 - `POST /auth/guest` makes a user with `is_guest`, a synthesized email and a normal token pair. Every `/me/*` write works for it.
 - **Each client has its own triggers.** Web: an upload from the landing (`HeroSection.tsx`) and saving a word on the reading screen (`useReaderVocabulary.ts`). Opening the reading screen is **not** a trigger: a crawler that runs JS made 7,147 of 7,263 guest rows that way until 2026-09-28.
-- Mobile: `SessionGate` (`apps/mobile/src/components/SessionGate.tsx`; used by `app/my-books/upload.tsx` and the tabs layout). On every failure, the app opens signed out and does not block.
+- The Android shell runs the same web triggers. Its `createGuestSession` (`apps/web/src/platform/android/account.ts`) mints no guest when that would wipe a real account's books that only this device holds (#1611).
 - Registering **promotes the same row in place**. Signing in to an existing account **merges** the guest per aggregate (`IAccountMergeRepository`, `AuthService`). OAuth grants and MCP keys die with the guest.
 - Auth responses carry `guestMergeSkipped`; the web shows it (`GuestMergeSkippedToast` in `App.tsx`).
 - Clients send `Authorization` on the merge entry points (`/auth/register`, `/auth/login`, `/auth/google`, `/auth/apple`). They **refresh an expiring token first** (`packages/shared/src/api/tokenExpiry.ts`). An expired bearer merges nothing and still answers 200.

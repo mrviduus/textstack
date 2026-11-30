@@ -1,18 +1,22 @@
 # Shared reader
 
-Shared book renderer, host protocol and browser checks for the web and Android apps.
+Shared book renderer, host protocol and browser checks for the web app and the Android shell.
 Source and tests live in `src/`. Build with `pnpm --filter @textstack/reader build`;
 check the committed bundle with `pnpm --filter @textstack/reader check`.
 
-Mobile-only storage, SQLite, sync and WebView version checks remain in
-`apps/mobile/src/lib/reader/` (from the repository root). Their entries below describe
-those mobile adapters. The Android host stays in `apps/mobile/src/components/reader/`;
-the web host stays in `apps/web/src/components/reader/`.
+One host runs the page: the web host in `apps/web/src/components/reader/`. The Android shell (`apps/android`,
+ADR-035) runs the same web host. There, `ReaderFrameClient.java` serves the frame from the APK, and the device
+storage and sync live in `apps/web/src/platform/android/` (its own README).
 
-The page that renders a local EPUB, MOBI/AZW3, FB2, CBZ or PDF (see Formats) in the V2 reader's WebView ([ADR-029](../../docs/architecture/adr/ADR-029-foliate-for-v2-epub.md)).
+History: until 2026-11-30 an Expo host on Android ran the page in a React Native WebView (deleted, #1645). Text
+below that names "the Android host", "Android" or its files (`ReaderScreen.tsx`, `hostErrors.ts`, `profileActions.ts`)
+describes that host. Many of its rules moved into `apps/web/src/platform/android/`; check the code there before
+you trust such a line.
+
+The page that renders a local EPUB, MOBI/AZW3, FB2, CBZ or PDF (see Formats) in the reader frame ([ADR-029](../../docs/architecture/adr/ADR-029-foliate-for-v2-epub.md)).
 foliate-js parses and renders the book; our code adds word tap, the inline translation label, highlights and
 the reading position. Slice R1 of [v2-plan.md](../../docs/internal/v2/v2-plan.md) §7: the page
-and its build only. Hosted by `ReaderScreen.tsx` (R2): in production on the reader route `app/my-books/read/[bookId]/…` when V2 is on (M5 #1031); the dev route `app/dev/epub.tsx` (its library list) is hidden from production Metro, see metro.config.js.
+and its build only.
 
 | File | What |
 |---|---|
@@ -32,12 +36,6 @@ and its build only. Hosted by `ReaderScreen.tsx` (R2): in production on the read
 | `overlays.mjs` | What is drawn over a range. foliate keys an overlay by its CFI, so a highlight, a saved word's mark (#1271) and a word's translation over the same range are one overlay carrying all of them. |
 | `library.mjs` | V2 local library (pure): identical bytes → the existing entry, never a duplicate or reset. |
 | `library.d.mts` | Hand-written types for `library.mjs` (apps/web type-checks it without `allowJs`); a change to one must update the other. |
-| `hostStorage.ts` | The host's files under `<documents>/v2/` (R2): staging, retained `books/<sha256>.epub`; lower-cased keys. A picked file comes as the picker's own URI (no picker cache copy) and is copied straight into `staging/`; a failed copy (full disk) leaves no partial file (#1080 items 4–5). The `store` payload goes to the local library; R2's `library.json` + `store/<sha256>.json` are imported into it once (non-UUID ids remapped), then deleted; `library.json` and each store entry fall back to their `.tmp` when the target does not parse, and when neither parses both are renamed `.corrupt-<ms>` with a warning, never deleted or written over (#1081). |
-| `localLibrary.ts` | R6 (#1038): SQLite database `textstack-v2` — `books`, `reading_state`, `annotations` (the page's position/highlight JSON per row, keyed by client v4 UUIDs), `reading_sessions` (#1313, until pushed), `vocabulary` (#1271: the reader's live saved words as the vocabulary feed last sent them, pull-only, what the marks read offline), `outbox` (one coalescing entry per row, `gen` per re-queue, `failures` per gen: any entry kept and skipped after N, reset every session and by "Try again" = `unpark`, #1186), `meta` (cursors, file-sync setting). The page's entry is rebuilt from rows on `restore` and split into rows on `store`, through `@textstack/shared`'s `pageEntry` (the web host's mapping too, #1226); the entry's shape and checks are `pageStore.ts` there (`store.mjs` re-exports them). Sign-out (#1070): `signOutLoss` and `wipe` / `wipeV2Library`, below. |
-| `sync.ts` | R6: the sync client to `/me/v2/*` (PDD v2-sync-protocol.md): pull the library/reading/annotations feeds, push, then pull the vocabulary feed (#1271, its failure its own) by cursor, push the outbox in order, opt-in file sync (shared `uploadFile`), download on demand; conflicts per the PDD's codes, reading state by ADR-019 re-keyed on CFI + spine index; every answer under the shared `whileCurrent` epoch guard. |
-| `deviceLibrary.ts` / `.web.ts` | The device's library over expo-sqlite (a failed open is retried, never cached) and its files: `v2Root()` (`<documents>/v2/`, the one definition: host, wipe, measure), `makeV2Dirs`, `clearV2Files` (the one place files are wiped: the root deleted and its three directories made again whenever it ran, so a half-failed call is retried whole), `deviceV2Bytes` (Profile's Device Storage; creates nothing), `deviceV2SignOutLoss`, `wipeDeviceV2Library`. The web twin keeps expo-sqlite out of the web bundle and mirrors every export. |
-| `sqliteShim.ts` | Tests only: localLibrary's `Db` over node:sqlite. |
-| `*.test.ts` | Unit tests (mobile vitest) for the pure modules and hostStorage. |
 | `build.mjs` | Pinned fork clone → esbuild IIFE (+ one per format reader) → `readerPage.generated.ts`. |
 | `carrier.mjs` | The page shell (pure): CSP, nonce placeholder, `formatsJs` (readers as escaped strings), `html`. Tested by `carrier.test.ts`. |
 | `readerPage.generated.ts` | **Generated, committed.** `readerPageHtml(nonce)`. Never edit by hand. |
@@ -68,7 +66,6 @@ and its build only. Hosted by `ReaderScreen.tsx` (R2): in production on the read
 | `readerVocab.ts` | Android (#1271): `forBook`, `backfillable`, `answerRow` (the row a save's answer card makes: V2 cards only, `routeOf`; none for another user's), `ownsLibrary`, `serverTranslation`, `nudgeCount`. |
 | `wordPopup.mjs` (+ `.d.mts`) | Pure, both hosts (#1269): `readWord` (a host's read of `word`, `readSelection`'s caps; the rect through `selection.mjs` `readRect`), `readLang` (`opened.lang` as a two-letter primary subtag, or null: a three-letter code gives the host's fallback), and `popupStep`: what a `word`, `tap`, `selection`, `selection-cleared` or a move does to the word popup / selection toolbar and to the tap zones. See Host responsibilities, "Word popup and selection toolbar". |
 | `deadlines.mjs` (+ `.d.mts`) | Pure (setTimeout only), both hosts (#1227): the `ready` and `opened` deadlines and their calibration constants; the page's `PDF_SILENCE_MS` (#1204). See Host responsibilities, "Deadlines and states". |
-| `hostErrors.ts` | Android host: a full disk (`ENOSPC`, `SQLITE_FULL`, quota) as one human message, `NotReadableError` as "could not be read", anything else as is (#1080 item 6). |
 | `bigbook.mjs` | The large-book gate's fixture (ADR-029 Decision 6, R4): `node bigbook.mjs <in.epub> <out.epub> [MB=88]` pads a real EPUB to about MB MiB with PNG plates foliate renders. Needs `zip`/`unzip`; the output path is the caller's (put it in the gitignored `fixtures/`). |
 
 **Sign-out and identities** (#1070; owner 2026-11-12: V2 books belong to the account, PDD "Sign-out, account deletion, quota"). The library's owner is `meta.account` plus `meta.account_guest` (a guest or not, from `capabilitiesFor(user).isGuest`); `identityStep` (`localLibrary.ts`) is the one decision:
@@ -762,7 +759,7 @@ reader's `ReaderTopBar`/`ReaderFooter`/`useReaderBars`, keep-awake `useKeepReade
     not ported); `pending` says "queued for tomorrow"; `lookup`/`lookup_pending` show the rare-word notice with
     "Add to SRS anyway". V2 answers only `srs` and `deleted`; the other two are legacy answers, kept as legacy shows
     them. Mark as known stays out.
-- Untrusted text (word, sentence, selection, a search result) reaches the screen only as React / React Native text, and no host
+- Untrusted text (word, sentence, selection, a search result) reaches the screen only as React text, and no host
   injects any of it into the page: the calls the hosts inject carry no book text (`search` carries the reader's own query).
 
 **Saved-word marks** (#1271, `wordMarks.mjs`, `vocabWords.mjs`; audit §2.5). The page draws; the host sends the words.
@@ -1038,17 +1035,11 @@ reader's `ReaderTopBar`/`ReaderFooter`/`useReaderBars`, keep-awake `useKeepReade
   Space on a button or link and every key in a field, so after a click on Next › the arrows still turn; Escape
   always shows the bars). A held key turns once per press on both paths.
 
-**WebView** (Android, #1228; ADR-029 Decision 4 as amended): `source={{ html: readerPageHtml(nonce), baseUrl:
-'https://appassets.androidplatform.net/' }}`, no file access at all (the library's defaults: `allowFileAccess`,
-`allowFileAccessFromFileURLs`, universal and content access all off). The base URL arms the patched
-react-native-webview's interceptor (`patches/react-native-webview@13.16.1.patch`, `TextStackBookServer.java`): it
-serves exactly `bookOrigin.mjs` `BOOK_PATH` (`/v2/books/<sha256>.epub`, `/v2/staging/[dl-]<ms>.epub`) from
-`files/v2/`, checks the canonical file is still in `books/` or `staging/` (a symlink cannot lead out), and answers
-404 to anything else on that host, so nothing on it reaches the network. The page reads the book by XHR from it,
-streamed, so no book bytes cross the bridge. The same patch limits the message bridge on that WebView: with `WEB_MESSAGE_LISTENER` (every engine that can run the page, Chrome 117+) only the main frame's messages are delivered; on the `addJavascriptInterface` fallback (older engines, no frame information) only the user-agent answer is, and no book opens there. Other WebViews keep the fallback as it was; on the listener path they too take main-frame messages only (none of them uses iframes). `originWhitelist={['*']}` on purpose: react-native-webview opens a navigation outside
-the whitelist in another app; `onShouldStartLoadWithRequest` (about:/blob:/data: only) is the filter. These props live
-once, in `src/components/reader/pageWebView.ts`, for every WebView of the page: the reader's and the upload screen's
-hidden `V2Describer` (#1426), which copies the pick into `staging/`, calls `describe(id, <its URL>)` and unmounts.
+**The Android shell's frame** (ADR-035): the shell runs the web host, so the page runs in the same two-file frame as
+on the web (below). `ReaderFrameClient.java` (`apps/android`) serves `/reader/frame.html` from the APK with a fresh
+nonce per load and the headers of `frame.mjs`, as nginx does on the web; `pnpm check:reader-frame` holds the two
+equal. The frame always comes from the APK: there is no live update of the web bundle. History: the Expo host
+(deleted, #1645) loaded the page into a React Native WebView and served book bytes through a patched interceptor.
 
 **Web, its own document** (#1219, production route #1225): `frame.mjs` splits the page into two files under
 `/reader/` (paths: `framePath.mjs`):

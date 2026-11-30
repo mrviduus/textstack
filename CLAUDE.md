@@ -8,7 +8,7 @@ A personal book library with an e-book reading screen. The reader adds an EPUB, 
 
 **Live**: [textstack.app](https://textstack.app/) (app) · [textstack.dev](https://textstack.dev/) (admin shell)
 
-**Stack**: ASP.NET Core (API + Worker) + PostgreSQL (one database, `textstack_v2`, Dapper) + React + React Native (Expo)
+**Stack**: ASP.NET Core (API + Worker) + PostgreSQL (one database, `textstack_v2`, Dapper) + React (the web app, also the Android app inside a Capacitor shell)
 
 **Prerequisites**: Docker, .NET 11 SDK, Node.js (`.nvmrc`), pnpm
 
@@ -18,10 +18,10 @@ A personal book library with an e-book reading screen. The reader adds an EPUB, 
 
 **The reading screen** ([ADR-029](docs/architecture/adr/ADR-029-foliate-for-v2-epub.md) sandbox, [ADR-032](docs/architecture/adr/ADR-032-one-engine-foliate-fork.md) one engine):
 - The engine is our foliate-js fork (`mrviduus/foliate-js`, pinned by SHA). `packages/reader/src/build.mjs` builds it into a generated page. The page is committed and runs under a nonce CSP.
-- Android host: `apps/mobile/src/components/reader/ReaderScreen.tsx`, route `app/my-books/read/…`. Dev route: `app/dev/epub.tsx`, only in `__DEV__`.
-- Web host: `apps/web/src/components/reader/ReaderHost.tsx`, route `/:lang/library/my/:id/read`. Dev route: `/dev/reader`, only on the dev server (`main.tsx`).
+- The host: `apps/web/src/components/reader/ReaderHost.tsx`, route `/:lang/library/my/:id/read`. Dev route: `/dev/reader`, only on the dev server (`main.tsx`).
+- The Android shell (`apps/android`, ADR-035) runs the same host. Its reader frame comes from the APK (`ReaderFrameClient.java`), not from nginx.
 - The web build ships `dist/reader/`: a no-store frame shell and the content-hashed page script. nginx `sub_filter` fills the nonce in the shell. The nginx locations are in `infra/nginx/textstack.conf`, and `prodCsp.check.mjs` checks them.
-- `packages/reader/` has its own README. iOS has no reading screen (M6 D4).
+- `packages/reader/` has its own README. iOS has no app.
 
 ## Where to write things down
 
@@ -104,16 +104,9 @@ pnpm -C apps/admin dev        # http://localhost:81
 pnpm -C apps/web build
 pnpm -C apps/admin build
 
-# Mobile app (apps/mobile)
-cd apps/mobile
-npx expo start                    # Dev server (Expo Go — limited native modules)
-npx expo run:ios                  # Local iOS build (requires Xcode)
-npx expo run:android              # Local Android build (requires Android Studio)
-npx tsc --noEmit                  # TypeScript check
-npm run build:dev:ios             # EAS dev build (cloud, requires eas login)
-npm run build:prod                # EAS production build
-npm run submit:ios                # Submit to App Store
-npm run submit:android            # Submit to Google Play
+# The Android shell (apps/android; guide: apps/android/CLAUDE.md)
+pnpm --filter textstack-android build:debug                          # android build of apps/web + cap sync + debug APK
+gh workflow run android-release.yml -f upload=true -f track=production   # Play release (no OTA: every change needs a run)
 ```
 
 | Service | Local | Prod |
@@ -146,15 +139,15 @@ API → Application → Domain ← Infrastructure
 
 ### Shared Frontend Package (`packages/`)
 
-**`@textstack/shared`** (`packages/shared/src/`): cross-platform TS for web and mobile.
-- Nobody publishes or builds the package. The apps use it through source path aliases: `apps/web` resolves it in `vite.config.ts` and `tsconfig.json`, mobile in its bundler config.
+**`@textstack/shared`** (`packages/shared/src/`): cross-platform TS for `apps/web` (both targets: web and Android).
+- Nobody publishes or builds the package. The apps use it through source path aliases: `apps/web` resolves it in `vite.config.ts` and `tsconfig.json`.
 - It holds the platform-agnostic logic: `api/` (client, sync calls: `sync`, `books`, `upload`, `vocabulary`), `types/api`, `i18n/`, `reader/` (locators, `pageEntry`, progress), `lib/` (`capabilities`, …), `vocabularyConstants`.
-- If both clients need a change, edit it here, not in app copies.
+- Platform-agnostic code goes here, not into one app.
 
 **Middleware pipeline** (`backend/src/Api/Program.cs`). The order matters:
 1. `ForwardedHeaders`
 2. `Cors`
-3. `AppVersion`: mobile `X-App-Version` → log scope + Sentry tag
+3. `AppVersion`: the app's `X-App-Version` → log scope + Sentry tag
 4. `ExceptionMiddleware`
 5. `UserStoragePolicy`: 404 under users/, library/, uploads/. It must come before StaticFiles.
 6. `StaticFiles(/storage)`
@@ -177,7 +170,7 @@ User routes are under `/me`; the sync API is under `/me/v2`. A middleware keeps 
 
 ### Frontend Architecture
 
-**The platform seam** (`apps/web/src/platform/`, ADR-035): the only code that knows if the app runs on the web or in the Android shell. Screens and hooks call `platform` (`index.ts`) and the reader calls `reader` (`reader.ts`); they never ask which platform it is. `VITE_TARGET=web|android` picks `web*.ts` or `android*.ts` at build time (`android*.ts` is a stub until #1642). `platform.arch.test.ts` keeps the web data modules (`api/userBooks`, `api/auth`, `lib/readerSync`, …) behind the seam. Never read `platform` at module load outside that folder: the imports there make cycles.
+**The platform seam** (`apps/web/src/platform/`, ADR-035): the only code that knows if the app runs on the web or in the Android shell. Screens and hooks call `platform` (`index.ts`) and the reader calls `reader` (`reader.ts`); they never ask which platform it is. `VITE_TARGET=web|android` picks `web*.ts` or `android*.ts` at build time `platform.arch.test.ts` keeps the web data modules (`api/userBooks`, `api/auth`, `lib/readerSync`, …) behind the seam. Never read `platform` at module load outside that folder: the imports there make cycles.
 
 **No Redux/Zustand** — React Context only. Provider hierarchy in `apps/web/src/App.tsx`:
 ```
@@ -212,7 +205,6 @@ tests/
 ├── TextStack.AiEvals/             # Eval runners on fake LLMs; live evals skip w/o OPENAI_API_KEY
 ├── TextStack.Ai.Mcp.Tests/        # MCP over-the-wire (loopback)
 apps/web/e2e/                      # Playwright E2E (auth, smoke, delete-account, reader, reader-dev, sync)
-apps/mobile/e2e/                   # Mobile Playwright E2E (not run by CI; needs a live backend)
 ```
 
 **E2E setup**: global setup logs in the test user (`helpers/api.ts` `testLogin`) and stores its state in `apps/web/e2e/.auth/`.
@@ -245,9 +237,8 @@ The rate-limit windows are 1–5 minutes, so **two overlapping runs throttle eac
 ## Rules that bite (always on)
 
 - **`chapter_number` is an ordering key, not a display ordinal.** Some books start at 0, some at 1 or 2. Show a chapter's **title**; use the number only to sort.
-- **Mobile reading needs no token and no network.** The reading screen opens the book file that stays on the device (`apps/mobile/src/lib/reader/hostStorage.ts`) and the local library (`localLibrary.ts`). Sync runs beside it. The reading path must not need an account.
-- **A `.web.ts` twin mirrors every export** of its native module (`apps/mobile/src/lib/offlineDb.web.ts`, `reader/deviceLibrary.web.ts`). If not, the web bundle fails to resolve. Mobile e2e runs against the web bundle.
-- **Guest = a real session.** `isAuthenticated` is `user !== null`. Send account-only questions through `capabilitiesFor(user)` (`packages/shared/src/lib/capabilities.ts`; mobile `capabilities.ts` re-exports it). Never inline `user?.isGuest` (ADR-014).
+- **Android reading needs no token and no network.** In the Android shell, the reading screen opens the book file that stays on the device (`apps/web/src/platform/android/hostStorage.ts`) and the local library (`localLibrary.ts`, `readerSync.ts`). Sync runs beside it. The reading path must not need an account.
+- **Guest = a real session.** `isAuthenticated` is `user !== null`. Send account-only questions through `capabilitiesFor(user)` (`packages/shared/src/lib/capabilities.ts`). Never inline `user?.isGuest` (ADR-014).
 - **MCP has 18 tools; four tests assert the count** (`McpManifestDriftTests`, `McpStdioSmokeTests`, `McpOverTheWireTests`, `McpManifestEndpointTests`). The descriptions are in one place: `backend/src/Contracts/Mcp/McpManifest.cs`. Change all of them together.
 - **ARM64: compiled `Regex`, never `[GeneratedRegex]`** (SIGILL bug).
 - **Docs, comments, ADRs, commits, PRs: English only.** The English follows [`docs/writing.md`](docs/writing.md) (simple technical English) and uses the words of [`docs/glossary.md`](docs/glossary.md). Cyrillic is allowed only as real input data (tests, fixtures, seed migrations, translation examples).
@@ -255,7 +246,7 @@ The rate-limit windows are 1–5 minutes, so **two overlapping runs throttle eac
 
 ## Area guides and key files
 
-When you work in an area, its guide loads by itself: `backend/CLAUDE.md` (key files, every API route) and `apps/mobile/CLAUDE.md` (Expo, offline, Play/OTA release). Procedures and topic guides are skills in `.claude/skills/` (`features`, `operations`, `add-entity`). Runbooks and postmortems: `docs/internal/ops/`, `docs/internal/incidents/`.
+When you work in an area, its guide loads by itself: `backend/CLAUDE.md` (key files, every API route) and `apps/android/CLAUDE.md` (the Android shell, Play release). Procedures and topic guides are skills in `.claude/skills/` (`features`, `operations`, `add-entity`). Runbooks and postmortems: `docs/internal/ops/`, `docs/internal/incidents/`.
 
 | Area | Path |
 |------|------|

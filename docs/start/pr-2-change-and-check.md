@@ -31,10 +31,10 @@ In this lesson you make the change, run the checks and save your work.
      pnpm -C apps/admin build
      ```
 
-   - You changed `apps/mobile/`:
+   - You changed `apps/android/` (needs a JDK and the Android SDK):
 
      ```bash
-     pnpm --filter mobile typecheck
+     pnpm --filter textstack-android build:debug
      ```
 
    - You changed `docs/` or any `.md` file:

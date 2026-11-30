@@ -1,7 +1,8 @@
 # apps/android
 
 The Android app: a Capacitor shell around the android build of `apps/web` (ADR-035). It has no UI code of its
-own. The same `applicationId` as the Expo app (`app.textstack.mobile`), so a Play update installs over it.
+own. It has the `applicationId` of the Expo app that it replaced (`app.textstack.mobile`; that app was deleted, #1645),
+so a Play update installs over it. Guide for agents: [`CLAUDE.md`](CLAUDE.md).
 
 ```bash
 pnpm build:web                # apps/web: tsc, VITE_TARGET=android build into apps/web/dist-android, dist check
@@ -27,13 +28,14 @@ pnpm check:permissions        # after ./gradlew :app:processReleaseMainManifest
 - `versionCode` in `android/app/build.gradle` is 100, above the Expo app's last Play code (44). The release
   workflow gives each build its own code (`ANDROID_VERSION_CODE` = 100 + the run number).
 - Release: `.github/workflows/android-release.yml` (manual). It builds the AAB, signs it with the Play upload key
-  from the repo secrets, and uploads it to Play's internal track only when asked. Steps and secrets:
+  from the repo secrets, and uploads it to the Play track in its `track` input (`internal` or `production`) only
+  when asked. There is no OTA: an Android change ships only by a new run. Steps and secrets:
   [`docs/internal/ops/play-store-release.md`](../../docs/internal/ops/play-store-release.md).
 - Errors: the bundle reports to Sentry with the tag `service: android` when the build has `VITE_SENTRY_DSN`
   (the release workflow reads the repo variable `ANDROID_SENTRY_DSN`). A debug build reports nothing.
 - Social login is Google only (`capacitor.config.json`): the other providers add the Facebook SDK and ad-ID
   permissions.
-- The install move (#1643): the first launch over the Expo app copies that app's database
+- The install move (#1643): the first launch over the Expo app (deleted, #1645) copies that app's database
   (`files/SQLite/textstack-v2`) to the SQLite plugin's place (`databases/textstack-v2SQLite.db`) and reads the
   AsyncStorage keys this app uses (`InstallMove.java`, called from `apps/web/src/platform/android/installMove.ts`).
   The copy is compared with the source byte for byte and opened before it takes its name. The Expo app's files

@@ -46,8 +46,8 @@ From a clone to a book open in the reader, in about 20 minutes: [docs/start/run-
 
 ```text
 apps/
-  web/                 Web app
-  mobile/              Android app
+  web/                 Web app (also the Android app's UI)
+  android/             Android shell (Capacitor) around the web app
   browser-extension/   Chrome article clipper
   admin/               Admin shell (retained for now)
 backend/               API and background worker
@@ -69,8 +69,8 @@ docs/                  Documentation
 
 Start with the web reader's [page](apps/web/src/pages/ReaderPage.tsx) and
 [host](apps/web/src/components/reader/ReaderHost.tsx). Its shared renderer lives in
-[`packages/reader`](packages/reader/README.md); mobile storage and sync stay in
-`apps/mobile/src/lib/reader/`. Tool commands: [`tools/README.md`](tools/README.md).
+[`packages/reader`](packages/reader/README.md). On Android, device storage and sync live in
+[`apps/web/src/platform/android/`](apps/web/src/platform/android/README.md). Tool commands: [`tools/README.md`](tools/README.md).
 
 ## Documentation
 

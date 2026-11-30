@@ -1,0 +1,37 @@
+# apps/android: the Android shell
+
+The Android app is a Capacitor shell around the `android` build of the web app (`apps/web`, ADR-035). The shell has
+no UI code of its own. Package: `app.textstack.mobile`. iOS has no app. Details: [`README.md`](README.md).
+
+## Commands
+
+```bash
+pnpm build:web                # apps/web: tsc + VITE_TARGET=android build into apps/web/dist-android + dist check
+pnpm sync                     # cap sync android: copy the build and link the plugins into android/
+pnpm build:debug              # build:web + cap sync + ./gradlew :app:assembleDebug (debug APK)
+pnpm check:permissions        # the merged release manifest's permissions (after ./gradlew :app:processReleaseMainManifest)
+pnpm check:reader-frame       # ReaderFrameClient.java serves the reader frame with the headers of frame.mjs
+```
+
+From the repo root: `pnpm --filter textstack-android build:debug`. CI job `android` (`ci.yml`) runs the build and
+both checks on every web or shell change.
+
+## Where things are
+
+- Native code: `android/app/src/main/java/app/textstack/mobile/` (`MainActivity.java`, `ReaderFrameClient.java`,
+  `ShellPlugin.java`, `InstallMove.java`).
+- The platform seam: `apps/web/src/platform/` (`android.ts`, `android.reader.ts`). The Android half is
+  `apps/web/src/platform/android/` (its own README). Screens never ask which platform runs them.
+- Build-time values: `apps/web/android.env` (public, no secrets). Plugin versions: the pnpm catalog.
+- Reading needs no token and no network: the book file stays on the device (`hostStorage.ts`, `localLibrary.ts`).
+
+## Release
+
+- `.github/workflows/android-release.yml`, manual. Inputs: `upload` (default false), `track` (`internal` or
+  `production`). It builds the AAB with Gradle, signs it with the Play upload key and, with `upload`, runs
+  `eas submit` with the `track` profile of `eas.json`.
+- `gh workflow run android-release.yml -f upload=true -f track=production`. Production goes to every user at 100%.
+- versionCode = 100 + the run number. A re-run has the same code: start a new run.
+- **There is no OTA.** An Android change reaches users only through a new release run. Play has no rollback: the fix
+  is a new run.
+- Runbook and secrets: [`docs/internal/ops/play-store-release.md`](../../docs/internal/ops/play-store-release.md).

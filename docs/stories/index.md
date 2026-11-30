@@ -187,7 +187,7 @@ Existing picture: none.
 **Words:** the reader *downloads* a book to keep it on the device, and reads *offline* when there
 is no network. Two words for two things. (owner)
 
-Sources: the reading-path rule in `CLAUDE.md`, `apps/mobile/CLAUDE.md`.
+Sources: the reading-path rule in `CLAUDE.md`, `apps/android/CLAUDE.md`.
 Existing picture: none.
 
 ---

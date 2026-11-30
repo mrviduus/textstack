@@ -12,5 +12,5 @@ pollers, their systemd units and `claude-isolated.sh` went with the public catal
 | `backup-files-tar.sh` | The files archive of `backup.yml` (self-check: `backup-files-tar.test.sh`). | `backup.yml` |
 | `metrics.sql` | Ad-hoc usage metrics (users, …). | `psql -f` |
 
-Deployment and Docker helpers, mobile OTA decisions, registry retention and load testing also live here.
+Deployment and Docker helpers, registry retention and load testing also live here.
 Book import helpers live in [`tools/import/`](../../tools/import/).
