@@ -2,8 +2,15 @@ package app.textstack.mobile;
 
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
+import android.os.Build;
+import android.view.View;
+
+import androidx.core.graphics.Insets;
+import androidx.core.view.ViewCompat;
+import androidx.core.view.WindowInsetsCompat;
 
 import com.getcapacitor.JSArray;
+import com.getcapacitor.JSObject;
 import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
@@ -13,9 +20,55 @@ import com.getcapacitor.annotation.CapacitorPlugin;
  * What the web app asks of the shell that no Capacitor plugin does. The WebView sits inside the status and
  * navigation bars, and the window's background shows behind them: `setBarsBackground` paints it in the
  * page's colour, so the bars follow the app's theme and the reader's (apps/web platform/android/systemBars.ts).
+ * The reader asks for the whole screen (`setUnderBars`): its page shading must reach the screen's edges.
  */
 @CapacitorPlugin(name = "Shell")
 public class ShellPlugin extends Plugin {
+    private static final int BARS = WindowInsetsCompat.Type.systemBars() | WindowInsetsCompat.Type.displayCutout();
+    private boolean underBars;
+
+    /**
+     * The WebView's place in the window. Capacitor's own handling is off (capacitor.config.json,
+     * `SystemBars.insetsHandling`): it has no way to let one page under the bars. The keyboard always takes
+     * its room.
+     */
+    @Override
+    public void load() {
+        View decor = getActivity().getWindow().getDecorView();
+        ViewCompat.setOnApplyWindowInsetsListener(decor, (v, insets) -> {
+            Insets bars = insets.getInsets(BARS);
+            boolean keyboard = insets.isVisible(WindowInsetsCompat.Type.ime());
+            int ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
+            if (underBars) v.setPadding(0, 0, 0, keyboard ? ime : 0);
+            else v.setPadding(bars.left, bars.top, bars.right, keyboard ? ime : bars.bottom);
+            return new WindowInsetsCompat.Builder(insets).setInsets(BARS, Insets.NONE).build();
+        });
+    }
+
+    /**
+     * `under`: the WebView takes the whole screen, under the status and navigation bars. Resolves with
+     * `under` as it is now and the bars' sizes in CSS pixels (a hidden bar keeps its size, so the text does
+     * not move when it hides).
+     */
+    @PluginMethod
+    public void setUnderBars(PluginCall call) {
+        // ponytail: Android 15 and later only, where the system itself draws every window under the bars.
+        // An older Android needs the window made edge to edge first (`EdgeToEdge.enable`) and a check on a
+        // device of that version; until then it keeps the page inside the bars.
+        boolean under = Boolean.TRUE.equals(call.getBoolean("under")) && Build.VERSION.SDK_INT >= 35;
+        getActivity().runOnUiThread(() -> {
+            View decor = getActivity().getWindow().getDecorView();
+            WindowInsetsCompat insets = ViewCompat.getRootWindowInsets(decor);
+            Insets bars = insets == null ? Insets.NONE : insets.getInsetsIgnoringVisibility(BARS);
+            float density = getContext().getResources().getDisplayMetrics().density;
+            underBars = under;
+            decor.requestApplyInsets();
+            call.resolve(new JSObject().put("under", under)
+                .put("top", Math.round(bars.top / density)).put("right", Math.round(bars.right / density))
+                .put("bottom", Math.round(bars.bottom / density)).put("left", Math.round(bars.left / density)));
+        });
+    }
+
     @PluginMethod
     public void setBarsBackground(PluginCall call) {
         Integer r = call.getInt("r"), g = call.getInt("g"), b = call.getInt("b");
@@ -44,7 +97,7 @@ public class ShellPlugin extends Plugin {
     public void expoStoredKeys(PluginCall call) {
         try {
             JSArray keys = call.getArray("keys", new JSArray());
-            call.resolve(new com.getcapacitor.JSObject().put("values", InstallMove.storedKeys(getContext(), keys.<String>toList())));
+            call.resolve(new JSObject().put("values", InstallMove.storedKeys(getContext(), keys.<String>toList())));
         } catch (Exception e) {
             call.reject("the Expo app's settings were not read: " + e.getMessage(), e);
         }

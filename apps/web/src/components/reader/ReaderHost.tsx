@@ -32,6 +32,7 @@ import { usePhone } from '../../hooks/usePhone'
 import { platform } from '../../platform'
 import { NO_SEARCH, createSearchRenders, readSearchResults, searchOpened, searchReset, searchStart, searchTake, type Search } from '../../../../../packages/reader/src/search.mjs'
 import { useImmersiveMode } from '../../hooks/useImmersiveMode'
+import { useUnderBars } from '../../hooks/useUnderBars'
 import { TimeLeft, percentText, type TimePlace } from './TimeLeft'
 import { useTranslation } from '../../hooks/useTranslation'
 import { readItem, writeItem } from '../../lib/safeLocalStorage'
@@ -379,6 +380,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const onMouseMove = () => { if (mouse && readingRef.current && !lightboxRef.current) pointerMoved() }
   const barsHiddenRef = useRef(barsHidden)
   barsHiddenRef.current = barsHidden
+  // The Android app: the book under the system bars; the text keeps clear of them (the page's `insets`).
+  const barInsets = useUnderBars(barsHidden && reading)
+  const barInsetsRef = useRef(barInsets)
+  barInsetsRef.current = barInsets
+  useEffect(() => { if (barInsets && ready.current) call('insets', [barInsets]) }, [barInsets])
   const reflowableRef = useRef(reflowable)
   reflowableRef.current = reflowable
   /** The flow in effect: a fixed-layout book pages whatever the setting. */
@@ -726,6 +732,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           // The stored layout before the first open: messages arrive in order, and a setting is not a switch.
           call('flow', [flowRef.current])
           call('settings', [settingsRef.current])
+          if (barInsetsRef.current) call('insets', [barInsetsRef.current])
           // #1267: the lightbox's words in the reader's language (README, `labels`): the page has no i18n.
           call('labels', [{ image: tRef.current('v2Reader.lightboxImage'), close: tRef.current('v2Reader.lightboxClose') }])
           ready.current = true

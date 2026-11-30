@@ -3,6 +3,8 @@
  * behind them: it is painted in the page's background colour, and the bars' icons are light on a dark colour.
  * The colour is read from the page itself (`body`), so the app's theme (`html.dark`) and the reader's own themes
  * (`html[data-theme]`) need no call from a screen: a change of either attribute sends the new colour.
+ * The reader is the one page under the bars (`underBars`, hooks/useUnderBars.ts): its page shading reaches the
+ * screen's edges.
  */
 import { Shell } from './shell'
 
@@ -31,6 +33,16 @@ async function apply() {
     sent = ''
     console.warn('[shell] system bars not set:', e)
   }
+}
+
+/** The page is drawn under the bars (the reader) or inside them again. The answer: the bars' sizes. */
+export const underBars = (under: boolean) => Shell.setUnderBars({ under })
+
+/** The status bar hides while a book is read. Never throws. */
+export function statusBarHidden(hidden: boolean) {
+  void import('@capacitor/core')
+    .then(({ SystemBars, SystemBarType }) => SystemBars[hidden ? 'hide' : 'show']({ bar: SystemBarType.StatusBar }))
+    .catch((e: unknown) => console.warn('[shell] status bar not changed:', e))
 }
 
 /** Once, at the app's start. */

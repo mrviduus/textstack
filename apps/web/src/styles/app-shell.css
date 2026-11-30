@@ -1,7 +1,8 @@
 /* The phone design and the Android app's own rules. Desktop keeps the website's look.
    - html.has-tab-bar: the tab bar shows (TabBar.tsx: a phone-width screen, or the Android app at any width).
    - html.app-shell: the Android app (main.tsx, from platform.appShell).
-   No safe-area padding: the Android shell keeps the WebView inside the system bars. */
+   No safe-area padding: the Android shell keeps the WebView inside the system bars. The reader is the one
+   exception (html.under-bars, hooks/useUnderBars.ts): see the end of this file. */
 
 html { -webkit-tap-highlight-color: transparent; }
 
@@ -106,4 +107,21 @@ html.has-tab-bar .android-app-banner { margin-bottom: 56px; }
   color: inherit;
   text-decoration: underline;
   cursor: pointer;
+}
+
+/* The reader in the Android app takes the whole screen, so the page shading reaches the screen's edges.
+   --bars-top and --bars-bottom are the system bars' sizes: what sits at an edge keeps clear of them. */
+html.under-bars .reader-top-bar { height: calc(56px + var(--bars-top)); padding-top: var(--bars-top); }
+html.under-bars .reader-footer { padding-bottom: var(--bars-bottom); }
+html.under-bars .v2-reader__notices { margin-top: calc(56px + var(--bars-top)); }
+html.under-bars .v2-reader__reveal--top { height: calc(56px + var(--bars-top)); }
+html.under-bars .v2-reader__reveal--bottom { height: calc(56px + var(--bars-bottom)); }
+/* With the bars shown, the footer's measured height already holds the navigation bar. */
+html.under-bars .immersive-mode .v2-reader__finish { margin-bottom: var(--bars-bottom); }
+html.under-bars .reader-toc-drawer,
+html.under-bars .reader-search-drawer,
+html.under-bars .reader-settings-drawer { padding-top: var(--bars-top); padding-bottom: var(--bars-bottom); }
+/* At a phone's width the drawers are sheets at the bottom of the screen (Sheet.tsx). */
+@media (max-width: 640px) {
+  html.under-bars .sheet { padding-bottom: calc(24px + var(--bars-bottom)); }
 }

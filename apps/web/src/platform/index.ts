@@ -89,6 +89,14 @@ export interface Platform {
   onBackButton(handler: () => void): () => void
   /** The screen stays on (a book is open) until the returned function is called. Never throws. */
   keepAwake(): () => void
+  /**
+   * Android, the reader: the page is drawn under the status and navigation bars (`true`) or inside them again.
+   * Resolves with `under` as it is now (false before Android 15: the page stays inside the bars) and the bars'
+   * sizes in CSS pixels. Absent on the website: a browser's page has no such bars.
+   */
+  underBars?(under: boolean): Promise<{ under: boolean; top: number; right: number; bottom: number; left: number }>
+  /** Android: the status bar hides while a book is read with the reader's bars hidden. Never throws. */
+  statusBarHidden?(hidden: boolean): void
   /** A short vibration as feedback for an action. Android only; a no-op on the website. Never throws. */
   haptic(kind: 'light' | 'success' | 'error'): void
   /** The daily vocabulary reminder, a notification of the Android app. Absent on the website. */

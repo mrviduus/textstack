@@ -183,7 +183,8 @@ const FOLIATE_SHA = 'c18e1898a8a3b4201b48ecff0b2dc5c6055a958e'
 // bookmarks.mjs `pageBookmarkText`, `pageBookmarkOn`), a PDF goTo to one's CFI.
 // +204 (#1350 review): the side of a spread a goTo landed on (`landedPage`); a CBZ page labelled by number alone.
 // +124 (#1350 review 2): a resize forgets `landedPage` (foliate re-renders the side it calls current).
-const BUDGET = 354665
+// +72 (#1677): the image view's close button keeps clear of the host's insets (`--reader-safe-top`, `-right`).
+const BUDGET = 354737
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
