@@ -26,6 +26,19 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
 
+            <!-- App links: the password reset link of the email opens in the app (apps/web
+                 platform/android/appLinks.ts). The email has /en/reset-password; earlier emails had no
+                 language. Android checks https://textstack.app/.well-known/assetlinks.json. -->
+            <intent-filter android:autoVerify="true">
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="https" />
+                <data android:host="textstack.app" />
+                <data android:pathPrefix="/reset-password" />
+                <data android:pathPrefix="/en/reset-password" />
+            </intent-filter>
+
         </activity>
 
         <provider
