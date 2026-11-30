@@ -27,9 +27,9 @@ export function AuthModal() {
   useEffect(() => (showAuthModal ? platform.onBackButton(() => closeOnBack.current()) : undefined), [showAuthModal])
 
   // The reset link of the email opened its page while this dialog was open (the Android app, "we sent a
-  // link"): the dialog closes. Only a change of page does it; the dialog still opens on the reset page.
-  const { pathname } = useLocation()
-  useEffect(() => { if (/\/reset-password\/?$/.test(pathname)) closeOnBack.current() }, [pathname])
+  // link"): the dialog closes. Only a new page or a new link does it; the dialog still opens on the reset page.
+  const { pathname, search } = useLocation()
+  useEffect(() => { if (/\/reset-password\/?$/.test(pathname)) closeOnBack.current() }, [pathname, search])
 
   if (!showAuthModal) return null
 

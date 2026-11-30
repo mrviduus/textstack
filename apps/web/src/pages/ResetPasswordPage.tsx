@@ -6,6 +6,11 @@ import { useAuth } from '../context/AuthContext'
 export function ResetPasswordPage() {
   const [params] = useSearchParams()
   const token = params.get('token') || ''
+  // A second reset link while this page is open (the Android app): a new form for the new token.
+  return <ResetPasswordForm key={token} token={token} />
+}
+
+function ResetPasswordForm({ token }: { token: string }) {
   const { openAuthModal } = useAuth()
   const [password, setPassword] = useState('')
   const [error, setError] = useState('')

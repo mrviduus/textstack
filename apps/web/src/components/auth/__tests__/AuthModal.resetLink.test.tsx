@@ -21,4 +21,8 @@ it('closes when the reset link of the email opens its page, and not for another 
 
   await act(() => router.navigate('/en/reset-password?token=t'))
   expect(closeAuthModal).toHaveBeenCalledTimes(1)
+
+  // A second link while the reset page is open.
+  await act(() => router.navigate('/en/reset-password?token=t2'))
+  expect(closeAuthModal).toHaveBeenCalledTimes(2)
 })
