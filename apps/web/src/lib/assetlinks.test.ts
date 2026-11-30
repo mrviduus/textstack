@@ -38,7 +38,7 @@ describe('assetlinks.json', () => {
   })
 
   it('names the package the app actually ships as', () => {
-    // Must match `expo.android.package` in apps/mobile/app.json. A mismatch fails verification
+    // Must match `applicationId` in apps/android/android/app/build.gradle. A mismatch fails verification
     // silently — Android reports the same 1024 it reported for a missing file.
     const parsed = JSON.parse(raw)
     expect(parsed[0].target.package_name).toBe('app.textstack.mobile')

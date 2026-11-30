@@ -12,8 +12,7 @@ on:
     # (Application embeds ChapterReview/ReviewMethod.md). A push touching docs AND
     # anything else still deploys; workflow_dispatch is unaffected.
     #
-    # Mobile and the browser extension never reach the server: mobile ships by OTA
-    # (mobile-ota.yml), the extension by hand. NEVER add packages/**, the lockfile or
+    # The browser extension never reaches the server: it ships by hand. NEVER add packages/**, the lockfile or
     # pnpm-workspace.yaml here — the admin and web images (and the
     # server's fallback web build) consume them.
     #
@@ -27,13 +26,11 @@ on:
       - '!tools/docs-site/**'       # the docs site tooling; it publishes by docs-site.yml, not from here
       - '!.github/workflows/docs-site.yml'
       - '!*.md'
-      - '!apps/mobile/**'
       - 'packages/reader/src/**'
       - '!packages/reader/src/**/*.md'
       - '!apps/web/e2e/**'   # Playwright specs; no image or web build reads them
       - '!apps/browser-extension/**'
-      - '!.github/workflows/mobile-*.yml'
-      - '!**/CLAUDE.md'   # Claude Code guides (backend/, apps/mobile/); nothing reads them at build or run time
+      - '!**/CLAUDE.md'   # Claude Code guides (backend/); nothing reads them at build or run time
       - '!.claude/**'     # Claude Code agents, commands and skills
   workflow_dispatch:
     inputs:

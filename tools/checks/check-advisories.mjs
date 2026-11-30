@@ -122,50 +122,7 @@ export function strayLockfiles({ run = execFileSync } = {}) {
  * upstream the entry stops being true, and the note below it stops being an
  * excuse — so re-read these before extending the list, not after.
  */
-export const KNOWN = {
-  'GHSA-vcc3-ghjq-m6fr': {
-    since: '2026-09-03',
-    module: 'decode-uri-component',
-    needs: '>=0.4.3',
-    why:
-      "Inside Expo's own dependency tree, via query-string. Forcing a version in there to " +
-      'quiet an audit is how a working mobile build stops working. Not in the app bundle.',
-  },
-  'GHSA-w5hq-g745-h8pq': {
-    since: '2026-09-03',
-    module: 'uuid',
-    needs: '>=11.1.1',
-    why:
-      'Reached through xcode@3.0.1, part of Expo prebuild tooling for iOS. Build-time only — ' +
-      'it is never bundled, and it never runs anywhere but a build machine.',
-  },
-  'GHSA-mrhx-c7xc-m3w5': {
-    since: '2026-10-24',
-    module: 'zod',
-    needs: '>=4.6.6',
-    why:
-      'zod 3.25.76 now only through @expo/cli (the dev server / build CLI), which depends on zod 3; ' +
-      'no fixed 3.x exists. Forcing 3 -> 4 inside Expo is how a mobile build breaks.',
-  },
-  'GHSA-qr28-fpjm-wq7f': {
-    since: '2026-10-30',
-    module: 'decode-uri-component',
-    needs: '>=0.5.1',
-    why:
-      'The same copy as GHSA-vcc3-ghjq-m6fr above: 0.2.2 inside Expo, reached through ' +
-      'query-string@7.1.3, which declares ^0.2.2. Build/dev tooling, never the app bundle. ' +
-      'The fix is 0.5.1, three minors past what query-string accepts, so reaching it means an ' +
-      'override inside Expo — the same trade this list already refused once.',
-  },
-  'GHSA-fc5q-39xc-vjpf': {
-    since: '2026-11-17',
-    module: 'picomatch',
-    needs: '>4.0.7',
-    why:
-      'No patched release exists (every version <=4.0.7 affected, latest is 4.0.7). Build/dev tooling ' +
-      'only (vite, vitest, tinyglobby, Expo CLI, Metro), matching our own globs, never in a bundle. Revisit when a fix ships.',
-  },
-}
+export const KNOWN = {}
 
 /**
  * Every resolved package in the lockfile, as `{ name: [versions] }`.

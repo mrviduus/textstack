@@ -11,11 +11,8 @@
 // is more comment than data, and each comment records something that cost a
 // debugging session.
 
-/** Never moved automatically. These reach the mobile runtime, where Expo pins
- *  them against its SDK compatibility matrix and React Native declares a peer
- *  range around them. A bot bump passes CI — tsc and the unit tests do not know
- *  what an SDK matrix is — and it surfaces as a mobile build that no longer
- *  matches what is installed on phones. */
+/** Never moved automatically. The Expo app pinned these against its SDK matrix. That app is deleted (#1645);
+ *  the pins stay until someone decides to let the bot move React. */
 export const MANUAL_ONLY = new Set(['react', 'react-dom', '@types/react'])
 
 const parse = (v) => {
@@ -66,7 +63,7 @@ export function bumpCatalog(yamlText, outdated) {
     const written = `${prefix}${declared}`
 
     if (MANUAL_ONLY.has(name)) {
-      skipped.push(`${name} ${written} → ${latest} — pinned to the mobile runtime, move it by hand`)
+      skipped.push(`${name} ${written} → ${latest} — pinned, move it by hand`)
       continue
     }
 

@@ -297,9 +297,9 @@ window.__tsFormats.dyslexic = { woff2: ${JSON.stringify(readFileSync(resolve(her
     italic: 'reader/assets/fonts/Literata-Italic.woff2', boldItalic: 'reader/assets/fonts/Literata-BoldItalic.woff2',
     ...Object.fromEntries(['Regular', 'Bold', 'Italic', 'BoldItalic'].map((f) => [`brand_${f[0].toLowerCase()}${f.slice(1)}`, `../apps/web/src/assets/fonts/TextStack-${f}.woff2`])),
   }, `/*! ${readFileSync(resolve(here, '../assets/fonts/Literata-LICENSE.txt'), 'utf8').replace(/\*\//g, '* /')} */\n`),
-  sans: fontChunk('sans', '../../../apps/mobile/assets/fonts', {
+  sans: fontChunk('sans', '../assets/fonts', {
     regular: 'SourceSans3-Regular.woff2', bold: 'SourceSans3-Bold.woff2', italic: 'SourceSans3-It.woff2', boldItalic: 'SourceSans3-BoldIt.woff2',
-  }, `/*! ${readFileSync(resolve(here, '../../../apps/mobile/assets/fonts/SourceSans3-LICENSE.md'), 'utf8').replace(/\*\//g, '* /')} */\n`),
+  }, `/*! ${readFileSync(resolve(here, '../assets/fonts/SourceSans3-LICENSE.md'), 'utf8').replace(/\*\//g, '* /')} */\n`),
 }
 /** Minified (the only ones): pdf.js is half its size so. keepNames: pdf.js reads `constructor.name`. */
 const MINIFIED = new Set(['pdf', 'pdfworker'])

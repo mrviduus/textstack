@@ -19,20 +19,17 @@ WORKDIR /repo
 
 # pnpm version comes from `packageManager` in the root package.json.
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml ./
-# pnpm-workspace.yaml `patchedDependencies` makes every install read these (#1228): without them, ENOENT.
-COPY patches/ patches/
 RUN corepack enable && corepack prepare --activate
 
 # Every workspace member's manifest: --frozen-lockfile validates against all of
 # them. Manifests only, so the install layer is not invalidated by a source edit.
 COPY apps/web/package.json apps/web/
 COPY apps/admin/package.json apps/admin/
-COPY apps/mobile/package.json apps/mobile/
 COPY apps/android/package.json apps/android/
 COPY packages/reader/package.json packages/reader/
 COPY packages/shared/package.json packages/shared/
 
-# node-linker=isolated: the workspace is hoisted for Metro's sake (pnpm-workspace.yaml),
+# node-linker=isolated: the workspace is hoisted (pnpm-workspace.yaml),
 # and a hoisted install does not honour --filter — it lays out every member's tree.
 # Isolated installs only admin's. Nothing from this stage reaches the runtime image
 # except dist/, but a smaller install is a faster build.

@@ -1,12 +1,4 @@
 {
-  "tutor": {
-    "exercise": {
-      "recognition": "Recognition",
-      "recall": "Recall",
-      "context": "Context",
-      "generic": "Exercise"
-    }
-  },
   "common": {
     "loading": "Loading...",
     "save": "Save",
@@ -19,10 +11,6 @@
     "vocabulary": "Vocabulary",
     "about": "About",
     "profile": "Profile"
-  },
-  "onboarding": {
-    "nativeLanguageTitle": "What language do you know best?",
-    "nativeLanguageSubtitle": "We'll translate into it while you read. You can change it any time in Profile."
   },
   "profile": {
     "vocabReminder": {
@@ -38,19 +26,6 @@
       "unavailableTitle": "Not available",
       "unavailableBody": "Reminders aren't available in this build. Install the latest app version to enable them."
     },
-    "signOutLossTitle": "Sign out and lose unsynced books?",
-    "signOutLossMessage": "Signing out deletes the V2 reader's books from this device. {{books}} book(s) are not on the server and {{writes}} other change(s) (positions, highlights) exist only on this phone: they will be lost.",
-    "signOutLossConfirm": "Sign out",
-    "signOutLossCancel": "Cancel",
-    "signOutLossUnknownMessage": "Could not check what exists only on this phone. Signing out deletes the V2 reader's books from this device, and some may not be on the server.",
-    "signInLossTitle": "Delete the previous account's books?",
-    "signInLossMessage": "This phone holds {{what}} of the account that was signed in here that aren't on the server. Signing in to a different account deletes them.",
-    "signInLossConfirm": "Delete",
-    "signInLossOwnerMessage": "This phone holds {{what}} of {{email}} that aren't on the server. Signing in as {{email}} keeps them; a different account deletes them.",
-    "signInLossBooks": "{{n}} book(s)",
-    "signInLossChanges": "{{n}} change(s)",
-    "signInLossBoth": "{{books}} and {{changes}}",
-    "signInLossUnknownMessage": "Could not check what exists only on this phone. Signing in to a different account deletes the books of the account that was signed in here, and some may not be on the server.",
     "stats": {
       "title": "Reading",
       "currentStreak": "Current streak",
@@ -110,7 +85,6 @@
     "openSource1": "TextStack is licensed under GNU AGPL-3.0. The full codebase — .NET 10 backend, React frontend, React Native mobile app — lives at github.com/mrviduus/textstack. You can self-host the entire stack on a $20/month consumer VPS, no GPU required.",
     "starOnGitHub": "Star on GitHub",
     "selfHostGuide": "Self-host guide",
-    "docs": "Documentation",
     "techHeading": "How It Works",
     "tech1": "Local Gemma 4 model (via Ollama) generates the multiple-choice distractors, vocabulary hints, and book metadata enrichment on your own server — no per-user cloud LLM costs. OpenAI's gpt-4.1-mini handles the translation layer where multilingual quality matters.",
     "techStackLabel": "Stack",
@@ -162,8 +136,7 @@
       "all": "Library",
       "tags": "Tags",
       "allTags": "All tags →",
-      "open": "Open filters",
-      "close": "Close filters"
+      "open": "Open filters"
     },
     "badge": {
       "processing": "Processing…",
@@ -180,7 +153,6 @@
       "progress": "Most read"
     },
     "filter": {
-      "finished": "Finished",
       "empty": "No books match this filter",
       "clear": "Clear filter"
     },
@@ -202,7 +174,6 @@
       "viewDetails": "View details",
       "markFinished": "Mark as finished",
       "markUnfinished": "Mark as unfinished",
-      "cancel": "Cancel",
       "delete": "Delete",
       "deleting": "Deleting…",
       "confirmDeleteTitle": "Delete this book?",
@@ -210,53 +181,15 @@
       "confirmDeleteConfirm": "Delete",
       "confirmDeleteCancel": "Keep"
     },
-    "resume": {
-      "continue": "Continue",
-      "a11yResume": "Continue reading {title}, {percent} percent complete"
-    },
     "firstBook": {
       "title": "Your reader is ready",
       "copy": "Add a book you already want to finish. Tap any word while you read to translate it and save it to your vocabulary.",
-      "upload": "Upload a book",
-      "guestCopy": "Start with a free classic. Tap any word while you read to translate it and save it to your vocabulary.",
-      "guestUpload": "Or upload your own book"
-    },
-    "view": {
-      "open": "View options",
-      "title": "View",
-      "sort": "Sort by",
-      "layout": "Layout",
-      "grid": "Grid",
-      "list": "List",
-      "done": "Done"
-    },
-    "offline": {
-      "title": "You're offline",
-      "body": "Your library will be here as soon as you reconnect.",
-      "partial": "You're offline — showing downloaded books only."
+      "upload": "Upload a book"
     },
     "signedOut": {
       "banner": "Signed out — these books are on this device. Sign in to keep them.",
-      "readFailed": "Couldn't read the books on this device.",
       "signIn": "Sign in"
-    },
-    "loadFailed": {
-      "title": "Couldn't load your library",
-      "body": "Something went wrong on our side. Your books are safe."
     }
-  },
-  "myBooks": {
-    "deleted": {
-      "title": "This book was deleted",
-      "bodyNoCopy": "It was deleted from your account on the server."
-    },
-    "upload": {
-      "formats": "Supported formats: EPUB, MOBI, AZW3, FB2, CBZ, PDF"
-    }
-  },
-  "addMenu": {
-    "title": "Add to library",
-    "uploadFile": "Upload file"
   },
   "privacy": {
     "seoTitle": "Privacy Policy — TextStack",
@@ -318,10 +251,6 @@
     "contactHeading": "Contact",
     "contactBody": "Questions about this policy, or a request about your data? Reach out at"
   },
-  "highlights": {
-    "emptyTitle": "No highlights yet",
-    "emptySubtitle": "Select text while reading to highlight it"
-  },
   "terms": {
     "seoTitle": "Terms of Service - TextStack Reader",
     "seoDesc": "TextStack Reader terms of service. Read about acceptable use, content policies, and your rights as a user.",
@@ -361,16 +290,8 @@
     "aiBody2": "Using these features sends the text you selected or asked about, together with the surrounding passage, to our AI providers. See the Privacy Policy for who receives it and what is stored. If a response is offensive or harmful, report it to the contact address below and we will look into it."
   },
   "reader": {
-    "toastWordAdded": "Added to vocabulary",
-    "inlineTranslations": "Inline translations",
-    "inlineTranslationsDesc": "Show translations for saved words",
     "listenFailed": "Could not play the speech. Try again.",
-    "toastTapToReview": "Tap to review",
     "vocab": {
-      "queuedForTomorrow": "Daily cap reached — queued for tomorrow",
-      "savedAs": "Saved as:",
-      "useThisTranslation": "Use this translation",
-      "saveNeedsAccount": "Saving words needs an account — this one wasn't kept. Sign in from Profile.",
       "deletedEarlier": "You deleted “{{word}}” earlier.",
       "restore": "Restore",
       "restoreFailed": "Couldn't restore the word. Try again.",
@@ -384,196 +305,22 @@
       "inChapter": "{time} in chapter",
       "inBook": "{time} in book"
     },
-    "chapterEnd": {
-      "nextUntitled": "Next chapter",
-      "prevUntitled": "Previous chapter"
-    },
     "chrome": {
-      "back": "Back",
       "prevPage": "Previous page",
       "nextPage": "Next page",
-      "dismiss": "Dismiss",
-      "finishBook": "Finish book",
-      "finished": "Finished",
-      "contents": "Contents",
-      "closeContents": "Close contents",
-      "highlights": "Highlights",
-      "closeHighlights": "Close highlights",
-      "prevSection": "Previous section: {title}",
-      "nextSection": "Next section: {title}",
       "bookmarks": "Bookmarks",
       "bookmark": "Bookmark",
       "removeBookmark": "Remove bookmark",
       "bookmarksEmpty": "No bookmarks yet. Add one to come back to a place.",
       "bookmarksNotHere": "No bookmarks yet. This page cannot be bookmarked.",
-      "bookmarksLoading": "Bookmarks are loading…",
-      "closeBookmarks": "Close bookmarks",
-      "settings": "Reading settings",
-      "closeSettings": "Close reading settings",
-      "search": "Search in this book"
-    },
-    "v2": {
-      "copying": "Copying the book…",
-      "androidOnly": "This reader runs on Android only.",
-      "pick": "Pick a book",
-      "pickBook": "Pick book",
-      "opening": "Opening {name}",
-      "scrolled": "Scrolled",
-      "paginated": "Paginated",
-      "filesSync": "Files: sync",
-      "filesLocal": "Files: local",
-      "notSynced": "Not synced: {reason}",
-      "openTimeout": "{name} is taking too long to open.",
-      "bookStopped": "{name} stopped responding. Retry opens it again.",
-      "theBook": "The book",
-      "frameFailed": "The reader failed to load.",
-      "newerPlace": "Read further on another device ({percent}%): go there",
-      "saveWordFailed": "Could not save word. Try again.",
-      "cannotOpen": "Cannot open {name}: {reason}",
-      "linkFailed": "This book could not be opened on this device.",
-      "notServed": "not a file the reader serves",
-      "openedLateTwice": "it did not open in time, twice",
-      "crashes": "this book crashes the reader",
-      "diskFull": "Not enough free storage on this device. Free some space and try again.",
-      "notReadable": "The file could not be read.",
-      "deviceHighlights": "Highlights on this device",
-      "lightboxImage": "Image",
-      "lightboxClose": "Close image",
-      "searchLabel": "Search in this book",
-      "searchPlaceholder": "Search in this book…",
-      "searchClear": "Clear search",
-      "searchClose": "Close search",
-      "searching": "Searching…",
-      "searchNone": "No results",
-      "searchCount": "Results: {count}",
-      "searchMore": "Showing the first {count} results",
-      "searchTooShort": "Type at least 2 characters",
-      "searchIncomplete": "Part of this book could not be searched.",
-      "failed": {
-        "library": "Could not read the books on this device: {reason}",
-        "fileSync": "Could not change file sync: {reason}",
-        "download": "Could not download the book: {reason}",
-        "unpark": "Could not sync the book again: {reason}",
-        "opened": "Could not keep the book on this device: {reason}",
-        "pick": "Could not add the book: {reason}",
-        "store": "Could not save your place: {reason}",
-        "removeHighlight": "Could not remove the highlight: {reason}",
-        "finishBook": "Could not mark the book as finished: {reason}",
-        "note": "Could not save the note: {reason}"
-      },
-      "discuss": {
-        "start": "Discuss this chapter",
-        "startTitled": "Discuss the chapter {title} with your assistant",
-        "sharing": "Sharing the chapter…",
-        "shared": "The chapter is shared with your assistant.",
-        "cut": "This chapter is long: only its first part was shared with your assistant.",
-        "open": "Open the chat",
-        "retry": "Retry",
-        "empty": "This chapter has no text to share.",
-        "unavailable": "This chapter could not be read, so nothing was shared. Try again.",
-        "offline": "You are offline, so the chapter was not shared. Try again when you are connected.",
-        "signedOut": "Your session ended, so the chapter was not shared. Sign in and try again.",
-        "noBook": "This book is not on the server yet, so the chapter was not shared. It is shared once the book has synced.",
-        "timeout": "The server did not answer in time, so the chapter may not be shared. Try again.",
-        "failed": "The chapter was not shared. Try again."
-      }
+      "bookmarksLoading": "Bookmarks are loading…"
     },
     "v2Settings": {
-      "theme": "Theme",
-      "themeLabel": "{name} theme",
-      "light": "Light",
-      "sepia": "Sepia",
-      "dark": "Dark",
-      "fixedLayout": "This book has a fixed layout: only the theme applies.",
-      "fontSize": "Font size",
-      "fontSmaller": "Decrease font size",
-      "fontLarger": "Increase font size",
-      "font": "Font",
-      "fontLabel": "{name} font",
-      "serif": "Literata",
-      "sans": "Source Sans 3",
-      "dyslexic": "Dyslexic",
-      "lineHeight": "Line height",
-      "lineHeightLabel": "Line height {value}",
-      "textAlign": "Text align",
-      "textAlignLabel": "Text align {name}",
-      "alignBook": "Book",
-      "alignLeft": "Left",
-      "alignCenter": "Center",
-      "alignJustify": "Justify",
-      "speechSpeed": "Speech speed",
-      "speechSpeedLabel": "Speech speed {value}x",
-      "readingMode": "Reading mode",
-      "readingModeLabel": "Reading mode {name}"
-    },
-    "highlightColor": {
-      "yellow": "yellow",
-      "green": "green",
-      "pink": "pink",
-      "blue": "blue"
-    },
-    "actionBar": {
-      "chooseLanguage": "Choose the language to translate into",
-      "translateFailed": "Could not translate",
-      "tooLong": "Too long to listen, translate or explain",
-      "highlightIn": "Highlight in {color} (tap to change color in the note editor)",
-      "copySelection": "Copy selection",
-      "copy": "Copy",
-      "explainTooLong": "Explain — selection too long",
-      "explainInContext": "Explain selection in context",
-      "explain": "Explain",
-      "listenTooLong": "Listen — selection too long",
-      "listenLoading": "Loading speech, tap to cancel",
-      "stopSpeech": "Stop speech",
-      "readAloud": "Read selection aloud",
-      "loading": "Loading",
-      "stop": "Stop",
-      "listen": "Listen",
-      "stage": "Vocabulary stage {stage}",
-      "stageNew": "New",
-      "saved": "Saved to vocabulary",
-      "save": "Save",
-      "removeWord": "Remove word from vocabulary",
-      "remove": "Remove",
-      "saveSelection": "Save selection to vocabulary",
-      "saveTooLong": "Vocabulary supports up to 200 characters.",
-      "saveQuote": "Save selection as a quotation",
-      "quote": "Quote",
-      "retryTranslation": "Retry translation",
-      "explainLimit": "Explanation supports up to 100 characters.",
-      "showFullTranslation": "Show full translation",
-      "collapseTranslation": "Collapse translation",
-      "close": "Close selection toolbar"
-    },
-    "noteModal": {
-      "close": "Close highlight note",
-      "title": "Highlight Note",
-      "setColor": "Set highlight color {color}",
-      "loading": "Loading the note…",
-      "placeholder": "Add a note…",
-      "label": "Highlight note",
-      "deleteLabel": "Delete highlight",
-      "delete": "Delete",
-      "saveNote": "Save note"
-    },
-    "translationSheet": {
-      "failed": "Translation failed",
-      "title": "Translation",
-      "close": "Close translation",
-      "pronounce": "Pronounce in {language}",
-      "translating": "Translating",
-      "sameLanguage": "You read {language} natively, so there is nothing to translate into. Pick a different language in Profile."
-    },
-    "explanationSheet": {
-      "failed": "Could not generate explanation",
-      "title": "Explain: {word}",
-      "close": "Close explanation",
-      "generating": "Generating explanation"
+      "readingMode": "Reading mode"
     }
   },
   "vocabulary": {
     "title": "Vocabulary",
-    "signInPrompt": "Sign in to build your personal vocabulary list.",
     "empty": "No words saved yet. Select words while reading to add them.",
     "dueDate": "Due",
     "editTranslation": "Edit translation",
@@ -593,50 +340,14 @@
       "reviewed": "Reviewed",
       "correctRate": "Correct rate",
       "backToVocab": "Back to Vocabulary"
-    },
-    "weeklyBudget": {
-      "label": "This week",
-      "progress": "{used} / {budget}",
-      "emptyStateSubtitle": "You've hit your weekly review target. Read — new reviews unlock as old ones age out.",
-      "backToReading": "Back to reading"
-    },
-    "banner": {
-      "budgetReached": "Weekly goal reached. See you next week!"
-    },
-    "practice": {
-      "title": "Practice",
-      "cta": "Practice anyway"
-    },
-    "offline": {
-      "body": "Your saved words will be here as soon as you reconnect."
     }
   },
   "connect": {
     "title": "Connect an assistant",
-    "lead": "Create a key and paste it into Claude or ChatGPT once. It can then read the books you upload and write conclusions back into them. The key does not expire — revoke it here whenever you like.",
-    "createCta": "Create a key",
-    "creating": "Creating…",
-    "shownOnce": "Copy this now — it is shown once and cannot be recovered. We store only a hash of it.",
-    "copyKey": "Copy key",
-    "copyConfig": "Copy config",
     "chatgptLabel": "ChatGPT — your personal connector URL",
     "chatgptHow": "In ChatGPT, add a custom connector (it needs Developer mode), paste this URL, and choose “No authentication”.",
     "chatgptWarning": "This URL is a password: anyone who has it can read and write your library. Don't share it. Lost or leaked? Revoke the key below and create a new one.",
-    "copyUrl": "Copy URL",
-    "configLabel": "Claude Desktop config, with your key already in it",
-    "copied": "Copied",
-    "empty": "No keys yet.",
-    "revoke": "Revoke",
-    "usedRecently": "used recently",
     "neverUsed": "never used",
-    "loadFailed": "Could not load your keys.",
-    "createFailed": "Could not create a key.",
-    "revokeFailed": "Could not revoke that key.",
-    "signIn": {
-      "title": "Sign in to connect an assistant",
-      "subtitle": "Your assistant reaches your whole library until you disconnect it, so connecting needs an account rather than a guest session.",
-      "cta": "Sign in"
-    },
     "oneStep": {
       "heading": "Connect in one step",
       "lead": "Paste this address into your assistant, sign in to TextStack and allow. No key to copy.",
@@ -665,7 +376,6 @@
     "reviewAria": "Discuss “{{title}}” with your assistant",
     "pickTitle": "Discuss in",
     "switchAria": "Choose Claude or ChatGPT",
-    "openFailed": "Couldn't open the assistant.",
     "connect": {
       "title": "Connect Claude or ChatGPT in a minute",
       "lead": "TextStack works inside your own Claude or ChatGPT — connect it once, it takes a minute. Paste this address, sign in and allow:",
@@ -673,28 +383,6 @@
       "copied": "Copied",
       "more": "Open the connect page",
       "close": "Close"
-    }
-  },
-  "updates": {
-    "downloading": "Updating TextStack…",
-    "readyInReader": "Update ready — applies when you leave the reader",
-    "restarting": "Restarting to apply the update…",
-    "updated": "TextStack updated",
-    "newBuild": {
-      "text": "A new version of TextStack is available",
-      "cta": "Update",
-      "dismiss": "Not now"
-    },
-    "forceUpdate": {
-      "title": "Please update TextStack",
-      "body": "This version is no longer supported. Install the latest version from Google Play to keep reading.",
-      "cta": "Update"
-    },
-    "webView": {
-      "title": "Update Android System WebView or Chrome",
-      "body": "This reader needs a newer version of the part of Android that shows web pages in apps: Android System WebView, or Chrome on Android 7–9. Update it from Google Play, then close and reopen TextStack.",
-      "cta": "Open Google Play",
-      "readyFailed": "The reader failed to load. An outdated Android System WebView or Chrome is a likely cause: update it from Google Play, then reopen TextStack."
     }
   }
 }

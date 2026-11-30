@@ -2,8 +2,7 @@ import { describe, it, expect } from 'vitest'
 import { readFileSync, readdirSync, statSync } from 'fs'
 import { resolve, join } from 'path'
 import { catalog as en } from '../catalog'
-// The detector lives with mobile's twin check (one rule for both hosts, as the V2 page's modules).
-import { findHardcoded } from '../../../../mobile/src/lib/i18nHardcoded'
+import { findHardcoded } from './i18nHardcoded'
 
 /**
  * Every `t('some.key')` in the source must resolve to a string in en.json.
@@ -78,7 +77,7 @@ describe('i18n keys used in web source', () => {
 
 /**
  * #1267: the V2 reader's host files (and the legacy popups it reuses) say nothing in English of their own: every shown
- * string goes through `t()` (mobile's `i18nHardcoded.ts`, its twin check in `apps/mobile/src/lib/i18nKeys.test.ts`).
+ * string goes through `t()` (the detector is `i18nHardcoded.ts`, beside this file).
  * An unnamed control is axe's (`reader.spec.ts`, `@reader`).
  */
 const READER = join(SRC, 'components/reader')

@@ -8,9 +8,7 @@ on:
   # `pull_request` event — by design, so a workflow cannot trigger itself into
   # a loop — so the four required contexts never appeared and every
   # deps-refresh PR sat BLOCKED with nothing to run. The checks land on the
-  # head SHA either way, which is all branch protection reads. Only
-  # `mobile-runtime` is PR-only (it diffs against the base) and the catalog
-  # lane already reports the fingerprint itself.
+  # head SHA either way, which is all branch protection reads.
   push:
     branches: ['deps/**']
   workflow_call:
@@ -34,8 +32,7 @@ on:
 # `strict: false`, so a pull request may have been tested against a base older
 # than main's tip. The insurance worth buying is "does the MERGED tree still
 # compile and pass its tests" — which is `backend` and `frontend`. The rest
-# either does not affect what gets deployed (`mobile`, `mobile-runtime`,
-# `extension`), or re-does work the server repeats (`docker`), or re-asks a
+# either does not affect what gets deployed (`extension`), or re-does work the server repeats (`docker`), or re-asks a
 # question whose answer cannot change by merging (`node-version`,
 # `advisories`).
 #
@@ -59,7 +56,7 @@ concurrency:
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 # Every job carries `timeout-minutes`, and the comment above each one is what it
-# actually takes, measured. None of them had a ceiling until a hung `mobile-runtime`
+# actually takes, measured. None of them had a ceiling until a hung job
 # on a Dependabot PR ran for six hours — GitHub's default — and was billed for all
 # six. The numbers are deliberately loose: a ceiling is there to end a hang, not to
 # police a slow run, so a job that trips one is reporting a hang, not a bad estimate.
@@ -98,7 +95,6 @@ jobs:
     outputs:
       backend: ${{ steps.areas.outputs.backend }}
       web: ${{ steps.areas.outputs.web }}
-      mobile: ${{ steps.areas.outputs.mobile }}
       android: ${{ steps.areas.outputs.android }}
       extension: ${{ steps.areas.outputs.extension }}
       reader: ${{ steps.areas.outputs.reader }}
@@ -116,8 +112,8 @@ jobs:
           set -euo pipefail
           files=$(git diff --name-only HEAD^1 HEAD)
           echo "$files"
-          backend=false web=false mobile=false android=false extension=false reader=false docs=false
-          everything() { backend=true web=true mobile=true android=true extension=true reader=true docs=true; }
+          backend=false web=false android=false extension=false reader=false docs=false
+          everything() { backend=true web=true android=true extension=true reader=true docs=true; }
           [ -n "$files" ] || everything
           while IFS= read -r f; do
             # Not an area of its own: the `reader` gates' inputs inside an area (everything() covers the
@@ -125,7 +121,7 @@ jobs:
             # live in v2reader/; a packages/ change to the page lands there regenerated, or the drift check in
             # `frontend` fails. Plus the nginx CSP, the fixtures the checks read, and the Playwright version.
             case "$f" in
-              packages/reader/*|apps/mobile/src/lib/reader/*|apps/mobile/assets/fonts/*|apps/web/e2e/fixtures/v2-sync.epub|infra/nginx/*|apps/web/package.json|pnpm-lock.yaml|.github/workflows/ci.yml) reader=true ;;
+              packages/reader/*|apps/web/e2e/fixtures/v2-sync.epub|infra/nginx/*|apps/web/package.json|pnpm-lock.yaml|.github/workflows/ci.yml) reader=true ;;
             esac
             case "$f" in
               '') ;;
@@ -138,7 +134,6 @@ jobs:
               .github/workflows/*|.github/ISSUE_TEMPLATE/*|.github/*.md|.github/release.yml|.github/dependabot.yml) ;;
               backend/*|database/*|tests/*|*.sln|Directory.*.props|NuGet.Config|global.json|docker-compose*.yml) backend=true ;;
               apps/web/*|apps/admin/*) web=true ;;
-              apps/mobile/*) mobile=true ;;
               apps/android/*) android=true ;;
               apps/browser-extension/*) extension=true ;;
               */*) everything ;;
@@ -149,7 +144,6 @@ jobs:
           {
             echo "backend=$backend"
             echo "web=$web"
-            echo "mobile=$mobile"
             echo "android=$android"
             echo "extension=$extension"
             echo "reader=$reader"
@@ -351,9 +345,8 @@ jobs:
         run: node tools/dependencies/report-drift.mjs nuget
 
   frontend:
-    # Mobile too: this job drift-checks the reader bundles generated into apps/mobile.
     needs: changes
-    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.web == 'true' || needs.changes.outputs.mobile == 'true') }}
+    if: ${{ !cancelled() && (needs.changes.result != 'success' || needs.changes.outputs.web == 'true') }}
     runs-on: ubuntu-latest
     # 1m45 typical.
     timeout-minutes: 15
@@ -555,157 +548,6 @@ jobs:
       - name: Reader frame check
         working-directory: apps/android
         run: pnpm check:reader-frame
-
-  # apps/mobile gets its own job rather than another step in `frontend` because it
-  # installs and checks a different app, not because it uses a different package
-  # manager — it is a pnpm workspace member with eight `catalog:` specifiers and no
-  # lockfile of its own, which is why the steps below are `pnpm --filter mobile`.
-  # (This comment used to claim npm and a local lockfile; the job it introduces has
-  # contradicted that ever since #514 moved mobile into the workspace.)
-  # @textstack/shared is
-  # consumed from source via Metro watchFolders + tsconfig paths, so the checkout
-  # already carries it and only the app's own deps need installing.
-  #
-  # Not covered here: e2e. apps/mobile/e2e is Playwright driving the Expo *web*
-  # build in a Pixel-sized viewport — it exercises no native code path, so running
-  # it in CI would buy confidence it cannot actually provide.
-  mobile:
-    needs: changes
-    if: ${{ !cancelled() && inputs.scope != 'merged-tree' && (needs.changes.result != 'success' || needs.changes.outputs.mobile == 'true') }}
-    runs-on: ubuntu-latest
-    # 1m10 typical.
-    timeout-minutes: 15
-
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          cache: pnpm
-
-      - name: Install workspace
-        run: pnpm install --frozen-lockfile
-
-      - name: Typecheck
-        run: pnpm --filter mobile typecheck
-
-      - name: Unit tests
-        run: pnpm --filter mobile test
-
-      # Expo pins a set of package versions it has tested together, and nothing
-      # in CI knew about it. Dependabot proposed react-native 0.87.1 against an
-      # SDK that expects 0.83.10, expo-splash-screen from a different SDK
-      # entirely, and a webview major the SDK does not ship — all with green
-      # type checks and green unit tests, because tsc does not know what an SDK
-      # compatibility matrix is. The version catalog had also quietly moved
-      # react past Expo's pin.
-      #
-      # `--check` fails on a version mismatch. It is the check that turns "the
-      # tests pass" into "and the app is built out of parts that were tested
-      # together". @sentry/react-native is deliberately ahead and recorded in
-      # expo.install.exclude.
-      #
-      # Wrapped so that a PATCH lag is a warning, not a failure: Expo ships
-      # patches constantly, and the fix `--check` demands moves the OTA runtime
-      # fingerprint — against the twice-a-year policy. Minor/major drift and
-      # output it can't read still fail. See tools/checks/check-expo-alignment.mjs.
-      - name: Expo SDK version alignment
-        working-directory: apps/mobile
-        run: node ../../tools/checks/check-expo-alignment.mjs
-
-      # tsc and unit tests both passed while the app could not be bundled at
-      # all — a broken import or a bad module resolution only surfaces when
-      # Metro walks the graph. This is the cheapest step that would have
-      # caught it, and it is the same command that produces an OTA payload.
-      - name: Bundle (Metro)
-        working-directory: apps/mobile
-        run: npx expo export --platform android --output-dir /tmp/ci-bundle
-
-      # expo, react-native and react are excluded from every bump lane — they
-      # decide the OTA runtime fingerprint — so nothing would ever mention how
-      # far behind they are. This says it, along with the only dependency drift
-      # that carries a deadline and a consequence: Play's required target API.
-      - name: Drift report
-        run: node tools/dependencies/report-drift.mjs mobile
-
-  # Does this change still ship as an OTA, or does it need a Play build?
-  #
-  # mobile-ota.yml already refuses to publish into a runtime nobody is running,
-  # and that guard works — but it runs after the merge, so it tells the person
-  # who can no longer avoid it. Asked here, the answer still changes a decision.
-  #
-  # Its own job because it checks out and installs twice, and only when
-  # something that can move a fingerprint has changed.
-  mobile-runtime:
-    runs-on: ubuntu-latest
-    # 12s when it skips; an install and a fingerprint when it does not.
-    timeout-minutes: 30
-    if: github.event_name == 'pull_request' && inputs.scope != 'merged-tree'
-    steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          fetch-depth: 0
-
-      - uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6.1.1
-
-      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
-        with:
-          node-version-file: .nvmrc
-          # No pnpm cache here. This job installs only when something mobile
-          # changed, and on the PRs where it does not, setup-node's cleanup
-          # fails trying to save a store that was never created:
-          # "Path Validation Error: Path(s) specified in the action for caching
-          # do(es) not exist". A skipped job should cost nothing, including at
-          # the end.
-
-      # Nothing mobile touched → nothing to say. Keeps this off the ~85% of PRs
-      # that cannot possibly move a fingerprint.
-      - name: Does this PR touch anything that could move it
-        id: touched
-        run: |
-          set -euo pipefail
-          base=$(git merge-base origin/${{ github.base_ref }} HEAD)
-          if git diff --quiet "$base" HEAD -- apps/mobile packages pnpm-lock.yaml pnpm-workspace.yaml; then
-            echo "relevant=false" >> "$GITHUB_OUTPUT"
-            echo '### Mobile runtime not affected' >> "$GITHUB_STEP_SUMMARY"
-            echo >> "$GITHUB_STEP_SUMMARY"
-            echo 'Nothing under apps/mobile, packages/ or the lockfile changed.' >> "$GITHUB_STEP_SUMMARY"
-          else
-            echo "relevant=true" >> "$GITHUB_OUTPUT"
-            echo "base=$base" >> "$GITHUB_OUTPUT"
-          fi
-
-      - name: Resolve the runtime on this branch
-        if: steps.touched.outputs.relevant == 'true'
-        id: head
-        run: |
-          set -euo pipefail
-          pnpm install --frozen-lockfile
-          cd apps/mobile
-          echo "runtime=$(npx expo-updates runtimeversion:resolve --platform android | jq -r '.runtimeVersion')" >> "$GITHUB_OUTPUT"
-
-      # The merge base, not main's tip: the question is what this branch changed,
-      # not what happened on main while it was open.
-      - name: Resolve the runtime on the merge base
-        if: steps.touched.outputs.relevant == 'true'
-        id: base
-        run: |
-          set -euo pipefail
-          git checkout --detach ${{ steps.touched.outputs.base }}
-          pnpm install --frozen-lockfile
-          cd apps/mobile
-          echo "runtime=$(npx expo-updates runtimeversion:resolve --platform android | jq -r '.runtimeVersion')" >> "$GITHUB_OUTPUT"
-
-      - name: Report
-        if: steps.touched.outputs.relevant == 'true'
-        run: |
-          git checkout ${{ github.sha }} -- infra/scripts/report-runtime-change.mjs 2>/dev/null || true
-          node infra/scripts/report-runtime-change.mjs \
-            "${{ steps.base.outputs.runtime }}" \
-            "${{ steps.head.outputs.runtime }}"
 
   docker:
     needs: changes

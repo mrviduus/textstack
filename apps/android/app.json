@@ -1,0 +1,15 @@
+{
+  "expo": {
+    "name": "TextStack",
+    "slug": "textstack",
+    "owner": "textstack",
+    "android": {
+      "package": "app.textstack.mobile"
+    },
+    "extra": {
+      "eas": {
+        "projectId": "204518f7-24cf-4984-962d-f636508be861"
+      }
+    }
+  }
+}

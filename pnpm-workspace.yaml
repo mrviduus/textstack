@@ -1,61 +1,16 @@
-# One place declares a shared version. The JS answer to Directory.Packages.props,
-# which the backend has had all along — and the backend is the half of this repo
-# with no version drift and no vulnerable packages.
+# One place declares a shared version. The JS answer to Directory.Packages.props.
 #
-# Before this file there was no workspace at all: apps/web and apps/admin each
-# had their own pnpm lockfile, apps/mobile used npm, and the same dependency was
-# declared at different versions in different places — typescript 5.6.3 against
-# 5.9.2, @playwright/test 1.52 against 1.60, react 19.2.0 against 19.2.6.
-# Flat node_modules, not pnpm's symlinked default.
-#
-# Metro resolves by walking real directories and React Native's Gradle
-# autolinking reads node_modules directly; both have a long history of breaking
-# on pnpm's isolated layout, and they did here — the Metro bundle failed on the
-# entry point, then one import deeper, then one deeper again.
-#
-# This lived in `.npmrc` as `node-linker=hoisted` first and was silently
-# ignored: pnpm 11 reads its settings from this file, the same relocation that
-# turned `pnpm.onlyBuiltDependencies` in package.json into `allowBuilds` below.
-# Confirmed by node_modules/.modules.yaml still reporting nodeLinker "isolated".
+# Flat node_modules (`hoisted`), not pnpm's symlinked default. The Expo app needed it for Metro. That app
+# is deleted (#1645); the setting stays because Capacitor's `cap sync` and the Docker installs are checked
+# with it. pnpm 11 reads its settings from this file, not from `.npmrc`.
 nodeLinker: hoisted
 
-# No `overrides:` block, and the findings that remain (below) are why.
-#
-# extract-zip <=2.0.1 (high, symlink path traversal) used to arrive inside
-# puppeteer 24, and could not be fixed: the advisory demanded >=2.0.2 and 2.0.2
-# was never published. It said "revisit when upstream publishes", and this is
-# that — puppeteer 25 drops the dependency outright, so the lockfile no longer
-# contains extract-zip at all and the allowlist entry is gone with it. The one
-# high-severity finding here was closed by a major nobody would have taken for
-# the version number.
-#
-# decode-uri-component and uuid (moderate) sit under
-# @expo/vector-icons > expo-font > expo. Forcing versions through an SDK's
-# internals to quiet an audit is how a working mobile build stops working.
-#
-# 2026-11-03, Dependabot #26/#27/#28, the same rule:
-# - decode-uri-component 0.2.2 (high, quadratic DoS) arrives via expo-router >
-#   query-string 7.1.3, which expo-router pins. The fix (0.5.1) is ESM-only since
-#   0.4 and query-string 7 `require`s it, so an override breaks the Metro bundle.
-#   Exposure: query-string parses deep-link query strings on the reader's own
-#   device — a crafted link can only slow that one app. Revisit when expo-router
-#   moves to query-string >= 9.
-# - glob 13.0.6 and minimatch 10.2.6 (moderate) arrive via @expo/cli,
-#   @expo/config, @expo/fingerprint and @sentry/bundler-plugins — build tools,
-#   never in the app or the web bundle. Their fixes are new majors (glob 14,
-#   minimatch 11) under those tools. Revisit with the next Expo SDK.
-#
-# zod 3.25.76 and node-forge 1.4.0 (high, 2026-10-26) both arrive through
-# @expo/cli — the build tool, never in the app bundle. zod's fix is 4.6.6, a
-# major that @expo/cli cannot take (installed 57.0.27 and latest 58.1.15 both pin zod ^3.25.76), and zod 3 has
-# no patched release. node-forge has no fix at all; its only path is Expo's
-# OTA code signing (@expo/code-signing-certificates), which this app does not
-# configure. Revisit when @expo/cli moves to zod 4 or node-forge ships a fix (#957).
+# No `overrides:` block. A forced version inside another package's tree quiets an audit and can break a build.
+# The findings that stay are listed, with the reason for each, in tools/checks/check-advisories.mjs (`KNOWN`).
 
 packages:
   - apps/web
   - apps/admin
-  - apps/mobile
   - apps/android
   - packages/*
 
@@ -70,20 +25,9 @@ allowBuilds:
 
 # Referenced from a package.json as "typescript": "catalog:".
 #
-# react and react-dom are here, and apps/mobile was carved out of them at first
-# — `expo install` pins them against the SDK matrix, so leaving Expo in charge
-# looked like the respectful choice. It is not survivable. Hoisting can only put
-# one copy of a package at the root, and with mobile on 19.2.0 and web on 19.2.8
-# the root ended up holding react 19.2.0 beside react-dom 19.2.8: a mismatched
-# pair. The web suite failed 26 tests with "Invalid hook call … more than one
-# copy of React".
-#
-# So one React for the workspace, and it tracks whatever the current Expo SDK
-# pins — 19.2.3 for SDK 57. That is the version `expo install` writes, not a
-# floor the runtime enforces (React Native 0.86.3 declares `react: ^19.2.0`), but
-# matching it keeps `expo install --check` quiet and costs the web nothing at
-# patch level. Re-verified with a full Metro bundle, which is the check that
-# actually exercises it.
+# One React for the workspace: a hoisted install puts one copy of a package at the root, and two versions gave
+# "Invalid hook call … more than one copy of React". The exact pins (react, react-dom, @sentry/react, the
+# @types tildes) came from the Expo SDK matrix. That app is deleted (#1645); the pins are now only stable versions.
 catalog:
   # Capacitor (ADR-035): apps/web imports the JS halves; apps/android lists the same packages so `cap sync`
   # links their native halves into the shell. One version for both, so the two halves cannot drift.
@@ -99,16 +43,8 @@ catalog:
   '@capgo/capacitor-social-login': 8.7.13
   '@playwright/test': ^1.63.0
   # @sentry/react for the web SPA (apps/web/src/lib/sentry.ts: lazy, off without VITE_SENTRY_DSN).
-  #
-  # Exact, and equal to the @sentry/core that mobile's @sentry/react-native pins (8.28.0 →
-  # 10.75.2). The workspace is hoisted for Metro, and the two then share ONE @sentry/core;
-  # a caret took 10.76.1 and nested four extra copies of it. Move it with mobile's SDK.
   '@sentry/react': 10.75.2
-  # Tilde, not caret, and the reason is Expo. `expo install --check` pins the
-  # types to React's own line — SDK 57 wants `@types/react` `~19.2.4` — while a
-  # caret let a fresh resolution take 19.3.0 the day it was published and fail
-  # the mobile lane. React itself is 19.2.3 here, so types from the 19.3 line
-  # describe a React this repo does not have.
+  # @types/react: a tilde. Types from the 19.3 line describe a React this repo does not have (react is 19.2.3).
   '@types/node': ^25.8.0
   '@types/react': ~19.2.18
   '@types/react-dom': ~19.2.7
@@ -124,11 +60,3 @@ catalog:
 
 minimumReleaseAgeExclude:
   - vite@6.4.5
-
-# Patches applied on every install (local, CI, EAS). One so far, react-native-webview (#1228): the V2 reader's
-# book files served over https by a native interceptor, and the message bridge limited to the main frame
-# (docs/internal/v2/v2-reader-android-bytes.md). Bumping the package: `pnpm patch react-native-webview@<new>`,
-# re-apply the patch's hunks, `pnpm patch-commit`, delete the old .patch; the install fails loudly if the patch no
-# longer applies. A native change: a new dev client and a store build, never an OTA.
-patchedDependencies:
-  react-native-webview@13.16.1: patches/react-native-webview@13.16.1.patch

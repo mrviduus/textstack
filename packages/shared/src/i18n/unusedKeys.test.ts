@@ -3,48 +3,27 @@ import { readFileSync, readdirSync, statSync } from 'node:fs'
 import { resolve, join } from 'node:path'
 
 /**
- * Keys this catalogue carries that neither app renders.
+ * Keys this catalogue carries that the web app does not render.
  *
- * Nothing checked this before and 100 had accumulated — a whole `review` namespace,
- * most of `vocabulary`, `onboarding` copy for a flow that changed. They cost bundle
- * size on a phone and, worse, they read as intent: the next person opening the file
- * cannot tell which strings are actually shown.
+ * A key counts as referenced when EITHER the exact dotted path appears quoted anywhere in the web app or here
+ * (`t('a.b')` and key tables such as `PRIVACY_SECTIONS`), OR it matches one of the templates below.
  *
- * **It checks BOTH consumers, and that is not a detail.** The web app no longer keeps
- * its own copy of a shared string, so a key used only by the website lives only here.
- * A first pass at this test looked at mobile alone and reported 278 orphans; deleting
- * them removed 244 keys the website renders, and `apps/web/src/locales/__tests__/
- * missing-keys.test.ts` failed instantly with `Footer.tsx → footer.privacy`. Since
- * slice 3, "unused by mobile" and "unused" are different questions.
- *
- * **The detector is deliberately narrow, because a wrong answer deletes a working
- * screen.** An earlier general version called `privacy.*` dead — 49 keys behind a
- * Google Play store-listing URL — because they are reached through a shared list of
- * key names rather than a literal `t('…')`.
- *
- * A key counts as referenced when EITHER the exact dotted path appears quoted
- * anywhere in either app or here (covering `t('a.b')` and key tables such as
- * `PRIVACY_SECTIONS`), OR it matches one of the templates below.
- *
- * DYNAMIC is the complete set of `` t(`…${…}`) `` shapes in both apps, taken by
- * grepping for them rather than guessed. Add a new template to an app without adding
- * it here and this test starts calling live keys dead — loudly, which is the point.
+ * DYNAMIC is the complete set of `` t(`…${…}`) `` shapes in the web app, taken by grepping for them. Add a new
+ * template without adding it here and this test calls live keys dead. Until 2026-11-30 the Expo app's literal
+ * keys hid four missing templates (#1645): check the list when a key looks dead.
  */
 const DYNAMIC = [
-  // mobile
   /^contact\.reachOut\w+$/,
-  /^library\.badge\.\w+$/,
-  /^library\.sort\.\w+$/,
-  /^library\.status\.\w+$/,
-  // SelectionActionBar / HighlightNoteModal: `reader.highlightColor.${color}` (#1267)
-  /^reader\.highlightColor\.\w+$/,
   /^terms\.use\w+$/,
-  /^tutor\.exercise\.\w+$/,
-  // web
+  /^library\.(badge|sort|status)\.\w+$/,
   /^home\.comparison\.(competitors|features)\.\w+$/,
   /^home\.faq\.\w+\.[aq]$/,
   /^home\.features\.\w+\.(title|description)$/,
-  // web's DeviceVerifyPage builds `${ns}.${suffix}` with ns chosen at runtime
+  /^changelog\.(area|kind)\.\w+$/,
+  /^changelog\.move\.state\.\w+$/,
+  /^vocabulary\.(stages|review|filters)\.\w+$/,
+  /^profile\.vocabReminder\.\w+$/,
+  // DeviceVerifyPage builds `${ns}.${suffix}` with ns chosen at runtime
   /^(deviceVerify|connectExtension)\./,
 ]
 
@@ -57,8 +36,6 @@ const KNOWN_UNREFERENCED: Record<string, string> = {}
 
 const ROOTS = [
   resolve(__dirname, '..'),                                  // packages/shared/src
-  resolve(__dirname, '../../../../apps/mobile/src'),
-  resolve(__dirname, '../../../../apps/mobile/app'),
   resolve(__dirname, '../../../../apps/web/src'),
   resolve(__dirname, '../../../../apps/web/scripts'),
 ]
@@ -90,7 +67,7 @@ const flatten = (n: Node, p = '', o: Record<string, unknown> = {}) => {
 const catalog = flatten(JSON.parse(readFileSync(resolve(__dirname, 'en.json'), 'utf8')))
 
 describe('shared catalogue has no orphans', () => {
-  it('found both apps', () => {
+  it('found the web app', () => {
     // A walk that silently returns nothing would make every key look dead and this
     // whole file pass for the worst possible reason.
     expect(source.length).toBeGreaterThan(500_000)
