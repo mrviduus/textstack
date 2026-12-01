@@ -73,8 +73,7 @@ jobs:
   # so those paths behave exactly as before, and so does a PR whose diff this
   # step fails to read (fail open: a broken filter costs time, never coverage).
   #
-  # Required checks: backend, frontend, docker and e2e are required (reader should be too: it holds
-  # the V2 reader gates that were in frontend), and a job
+  # Required checks: backend, frontend, docker, e2e and reader are required, and a job
   # skipped by its own `if:` reports success to branch protection. That is also
   # true of a job skipped because a job it `needs` FAILED — which is why every
   # `if:` below starts with `!cancelled()` and the fail-open clause: without them
@@ -185,6 +184,8 @@ jobs:
           # One plain Node script, no install (same reason as node-version).
           package-manager-cache: false
       - run: node tools/checks/check-doc-links.mjs
+      # The scenario catalogue (docs/stories/scenarios.md) is what the e2e specs give, and each story links to it.
+      - run: node apps/web/e2e/list-scenarios.mjs --check
 
   # The docs site (#1275) builds from docs/ with the tooling in tools/docs-site/. A page that
   # breaks the build (a bad link target, a diagram the loader chokes on) fails here,
@@ -371,6 +372,11 @@ jobs:
       - name: Build web
         run: pnpm --filter textstack-web build
 
+      # The e2e scenarios: their rules and the catalogue (apps/web/e2e/README.md), then their types.
+      # The `e2e` job runs them; this job fails first, in seconds.
+      - name: E2E scenarios — rules, catalogue, types
+        run: node apps/web/e2e/list-scenarios.mjs --check && pnpm -C apps/web e2e:typecheck
+
       # Vitest was never wired into CI — the job built the app and stopped, so a
       # failing web unit test merged to main unnoticed.
       - name: Web unit tests
@@ -536,9 +542,10 @@ jobs:
         working-directory: apps/android
         run: pnpm exec cap sync android
 
-      - name: Build debug APK and the merged release manifest
+      # assembleE2e: the build type that the e2e scenarios drive (apps/web/e2e) must keep building.
+      - name: Build debug APK, the e2e APK and the merged release manifest
         working-directory: apps/android/android
-        run: ./gradlew --no-daemon :app:assembleDebug :app:processReleaseMainManifest
+        run: ./gradlew --no-daemon :app:assembleDebug :app:assembleE2e :app:processReleaseMainManifest
 
       - name: Permissions check
         working-directory: apps/android
@@ -784,14 +791,12 @@ jobs:
       - name: Build web app
         run: pnpm -C apps/web build
 
-      # One pass (what production runs). SYNC_E2E=1: a /me/v2 404 fails the V2 specs
-      # instead of skipping them.
+      # The scenarios of apps/web/e2e on the web target (the Android target runs on a developer's computer).
       - name: E2E — gates the PR
         working-directory: apps/web
         run: pnpm test:e2e
         env:
           CI: true
-          SYNC_E2E: "1"
           API_URL: http://localhost:8080
           BASE_URL: http://localhost:5173
 

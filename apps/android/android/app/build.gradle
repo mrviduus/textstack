@@ -39,6 +39,13 @@ android {
             minifyEnabled true
             proguardFiles getDefaultProguardFile('proguard-android-optimize.txt'), 'proguard-rules.pro'
         }
+        // The app that the e2e scenarios drive (apps/web/e2e). Its own package id, so it installs beside the
+        // Play app and a debug build. It talks to the local API only: src/e2e allows cleartext to localhost.
+        e2e {
+            initWith debug
+            applicationIdSuffix ".e2e"
+            matchingFallbacks = ['debug']
+        }
     }
 }
 

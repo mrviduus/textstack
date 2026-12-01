@@ -1,80 +1,25 @@
 # Contributing to TextStack
 
-Thanks for the interest. This is a solo project right now, but feedback, bug
-reports, and PRs are welcome.
+TextStack is a personal book library with a reading screen, on the web and on Android. Bug reports, ideas and pull requests are welcome.
 
-## Quick ways to help
+## Where to start
 
-1. **Report a bug**: [open an issue](https://github.com/mrviduus/textstack/issues/new/choose) with the
-   bug template.
-2. **Suggest a feature**: especially if the reader is missing something
-   for deep reading.
-3. **Try it and send feedback**: [textstack.app](https://textstack.app),
-   then reach out via [@Rexetdeus](https://twitter.com/Rexetdeus) or the
-   contact form on the site.
+1. [Run TextStack locally](../docs/start/run-locally.md).
+2. [Ship a first pull request](../docs/start/first-pr.md): three short lessons.
 
-## Running locally
+## Three rules for a first pull request
 
-Follow [Run TextStack locally](../docs/start/run-locally.md).
-
-## Sending a PR
-
-Follow [Ship a first pull request](../docs/start/first-pr.md): issue, branch, checks, commit, PR, area label.
-
-## PR expectations
-
-- **Title**: short, imperative, < 70 chars.
-- **Body**: follow the template (filled automatically when you open the PR).
-- **Scope**: one concern per PR. Drive-by refactors go in a separate PR.
-- **Breaking changes** — call them out. Include a migration note.
-- **Screenshots / GIFs** for UI changes. Required, not optional.
-
-## Code style
-
-- **Backend** — idiomatic C# / .NET 11. Minimal APIs, Dapper with
-  inline SQL. Snake-case in DB. Nullable-aware. Test naming:
-  `{Method}_{Scenario}_{Expected}`.
-- **Frontend** — React 19 functional components, hooks. CSS variables for
-  theming (no CSS-in-JS). No Redux/Zustand — React Context is enough.
-- **Android** — a Capacitor shell (`apps/android`) around the web app.
-  The UI lives in `apps/web`; Android differences go through
-  `apps/web/src/platform/`.
-- **Editor** — optional. Neovim users: [mrviduus/nvim-config](https://github.com/mrviduus/nvim-config)
-  is a Visual Studio-style LazyVim setup; `projects/textstack.lazy.lua` there matches this repo's
-  formatting (C# via Roslyn like `dotnet format` in CI, no format-on-save for the frontend).
+- **One area label.** Each pull request has exactly one area label, for example `reading` or `library`. CI fails without one.
+- **The pull request is the changelog.** Its title is one scannable line, and its description is the full write-up. Do not edit `CHANGELOG.md`.
+- **Simple technical English.** Docs, comments, commits and pull requests follow [How we write](../docs/writing.md) and the [glossary](../docs/glossary.md).
 
 ## What I care about
 
-- **Reader UX** — smooth scroll, fast word-tap response, offline works.
-- **SRS quality** — capped queue, anti-spiral tiers, explanations that
-  actually help the reader.
-- **Performance** — upload speed, reader cold-start.
-- **Legal hygiene** — only public domain / CC0 / user-owned content.
+Deep reading: a smooth reading screen, a fast word tap, and reading offline. Useful vocabulary review. Fast uploads. Only public domain, CC0 or the reader's own books. Features that were removed on purpose stay removed ([STATUS](../docs/STATUS.md#deliberately-not-doing)).
 
-## What I'll probably push back on
+## Where to ask
 
-- Scope creep that doesn't serve deep reading.
-- Adding new LLM providers just to have them — we have OpenAI; keep that
-  surface small.
-- Reintroducing features I deliberately removed.
-
-## Architecture at a glance
-
-```
-backend/src/
-  Api/            # Minimal APIs, middleware
-  Application/    # Business logic, interfaces
-  Domain/         # Entities, enums (pure C#)
-  Infrastructure/ # Dapper repositories, file stores
-  Worker/         # Retention cleanup, file sweeps
-
-apps/
-  web/            # Public reader (React + Vite)
-  admin/          # Admin panel (React + Vite)
-  android/        # Android shell (Capacitor) around apps/web
-```
-
-Deeper detail: [docs/architecture/](../docs/architecture/).
+[Open an issue](https://github.com/mrviduus/textstack/issues/new/choose), write to [@Rexetdeus](https://twitter.com/Rexetdeus), or use the contact form on [textstack.app](https://textstack.app). Be kind: [Code of Conduct](CODE_OF_CONDUCT.md).
 
 ## Contributor License Agreement
 
@@ -96,14 +41,3 @@ the AGPL-3.0 community version, which helps fund continued development.
 If you do not agree with this CLA, do not submit pull requests. You can
 still file issues, fork the project, and run your own version under
 AGPL-3.0.
-
-## Code of Conduct
-
-Be kind. Assume good faith. That's it.
-
-## Contact
-
-- Twitter: [@Rexetdeus](https://twitter.com/Rexetdeus)
-- Email via [textstack.app](https://textstack.app) contact form
-
-Thanks for being here.

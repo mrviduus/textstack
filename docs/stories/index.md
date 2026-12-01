@@ -33,6 +33,8 @@ the app, in the code, in the changelog and in these docs.
 
 ## Story 1. A reader brings a book and starts reading
 
+The tests of this story: [the scenarios](scenarios.md#story-1).
+
 1. The **Reader** picks a *book file* on their device. (today)
 2. **TextStack** checks if the reader already has this exact file. If yes, it offers to open the
    book they have, or to cancel. It never replaces a book without asking. (owner)
@@ -57,6 +59,8 @@ Existing picture: the "Upload a book" scenario of the architecture map.
 
 ## Story 2. A reader comes back on another device
 
+The tests of this story: [the scenarios](scenarios.md#story-2).
+
 1. The **Reader** signs in on a second device. (today)
 2. **TextStack** shows the reader's *library* there. (today)
 3. TextStack brings the *reading position*, the *highlights* and the *words* to the new device.
@@ -78,6 +82,8 @@ Existing picture: the "Read a chapter" scenario of the architecture map.
 ---
 
 ## Story 3. A reader meets a hard word
+
+The tests of this story: [the scenarios](scenarios.md#story-3).
 
 1. The **Reader** taps a *word* on the reading screen. (today)
 2. **TextStack** asks a **Helper** for a short *explanation* that fits this book. (today)
@@ -101,6 +107,8 @@ Existing picture: flow 6b in the system map of the 2026-10 review.
 
 ## Story 4. A reader marks a passage
 
+The tests of this story: [the scenarios](scenarios.md#story-4).
+
 1. The **Reader** selects a passage on the reading screen. (today)
 2. The Reader marks it as a *highlight* and picks a colour. (today)
 3. The Reader may write a *note* on the highlight. A note always belongs to a highlight. (owner)
@@ -121,6 +129,8 @@ Existing picture: none.
 ---
 
 ## Story 5. A reader talks about a chapter with their assistant
+
+The tests of this story: [the scenarios](scenarios.md#story-5).
 
 1. The **Reader** gives their **Assistant** a *key* to their library, once. (today)
 2. The Reader finishes a chapter and shares that *chapter* with the Assistant. Sharing is always a
@@ -154,6 +164,8 @@ Existing picture: the assistant scenario of the architecture map.
 
 ## Story 6. A guest gets an account, and later closes it
 
+The tests of this story: [the scenarios](scenarios.md#story-6).
+
 1. A **Reader** uses TextStack with no *account*. They are a *guest*. Their books stay on their
    device. (owner)
 2. The guest creates an account. (today)
@@ -175,6 +187,8 @@ Existing picture: none.
 
 ## Story 7. A reader reads with no network
 
+The tests of this story: [the scenarios](scenarios.md#story-7).
+
 1. The **Reader** keeps a book on their device. (today)
 2. The network goes away. (today)
 3. The Reader opens the book. The reading screen shows it from the device. It waits for no network
@@ -193,6 +207,8 @@ Existing picture: none.
 ---
 
 ## Story 8. A contributor changes TextStack
+
+The tests of this story: [the scenarios](scenarios.md#story-8).
 
 1. A **Contributor** picks an *issue*: a short note that says what should change. (today)
 2. The Contributor makes the change on their own copy. (today)

@@ -78,7 +78,7 @@ Write the description to the rules in `docs/writing.md`. Use this template (HERE
 
 - Unit: <list of new/changed test files>
 - Integration: <if any>
-- E2E: <if any>
+- Scenario: <link in docs/stories/scenarios.md, or "none" and why>; ran on <android | web | both>
 
 ## Rollback plan
 

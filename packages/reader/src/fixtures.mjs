@@ -402,8 +402,7 @@ export function hostilePdf(evil) {
 /**
  * #1265: the lightbox's book. An `<img>` with alt text (1600×1000: larger than a phone or laptop screen, so a zoomed
  * one has room to pan) and an SVG `<image>` with a `<title>`, each between paragraphs on the first page, then prose,
- * then a last `<img>` at the section's end. The format check's tsimage.epub, and (committed) apps/web/e2e/fixtures/v2-image.epub:
- *   node -e "import('./fixtures.mjs').then((f) => f.writeImageEpub(require('path').resolve('../../../apps/web/e2e/fixtures/v2-image.epub')))"
+ * then a last `<img>` at the section's end. The format check's tsimage.epub.
  */
 export function writeImageEpub(out, name = 'TS IMAGE') {
   return epub(out, name, {
