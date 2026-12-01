@@ -90,10 +90,11 @@ test:
 
 # The API for the e2e scenarios (apps/web/e2e/README.md): test sign-in on, and rate limits a run does not reach.
 # compose makes the api container again when these values differ from the running ones. The database and the
-# migrator start first (the api depends on them), so a new checkout gets its schema.
+# migrator start first (the api depends on them), so a new checkout gets its schema. `--build`: the API and the
+# migrator are this checkout's code, not an image that a build of another day left.
 e2e-stack:
 	ENABLE_TEST_AUTH=true GUEST_SESSION_PERMIT_LIMIT=200 USER_LOGIN_PERMIT_LIMIT=200 CLIP_PERMIT_LIMIT=200 \
-		ACCOUNT_DELETE_PERMIT_LIMIT=50 docker compose up -d api
+		ACCOUNT_DELETE_PERMIT_LIMIT=50 docker compose up -d --build api
 
 lint:
 	dotnet format --verify-no-changes
