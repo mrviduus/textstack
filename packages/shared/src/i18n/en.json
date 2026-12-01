@@ -332,6 +332,10 @@
       "4": "Mastered"
     },
     "filters": {
+      "all": "All",
+      "new": "New",
+      "learning": "Learning",
+      "mastered": "Mastered",
       "search": "Search words..."
     },
     "sort": {
