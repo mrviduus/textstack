@@ -8,13 +8,13 @@
  */
 import { AsyncStorage, NetInfo, deviceFileBlob, uuid } from './native'
 import {
-  syncApi, ApiError, isOfflineError, SYNC_OFF, createSha256,
+  syncApi, ApiError, isOfflineError, SYNC_OFF, sha256Of,
   shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError,
   type Book, type FileChapters, type Annotation, type Word, type ReadingState, type SyncSwitch,
   type UserBookProgressDto, type UserBookDto, type UserBookDetailResponse, type ClientFormat, type FileDetails,
 } from '@textstack/shared'
 
-export { FileUploadError }
+export { FileUploadError, sha256Of }
 import { createSingleFlight } from './singleFlight'
 import { deviceRemovals } from './deviceLibrary'
 
@@ -302,18 +302,7 @@ export interface UploadIo {
   describe?(): Promise<FileDetails | null>
 }
 
-const HASH_CHUNK = 1024 * 1024
 export const MAX_DEVICE_PART_BYTES = 8 * 1024 * 1024
-
-/** Lowercase hex SHA-256 of the file, streamed a chunk at a time (never the whole file in memory). */
-export async function sha256Of(source: ByteSource, yieldNow: () => Promise<void>): Promise<string> {
-  const hash = createSha256()
-  for (let at = 0; at < source.size; at += HASH_CHUNK) {
-    hash.update(await source.read(at, Math.min(HASH_CHUNK, source.size - at)))
-    await yieldNow()
-  }
-  return hash.hex()
-}
 
 /**
  * An upload on V2: the shared sequence (`@textstack/shared` upload) over the device's IO — the

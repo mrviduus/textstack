@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { createHash } from 'node:crypto'
-import { createSha256 } from './sha256'
+import { createSha256, sha256Of } from './sha256'
 
 const node = (b: Uint8Array) => createHash('sha256').update(b).digest('hex')
 const bytes = (n: number) => Uint8Array.from({ length: n }, (_, i) => (i * 31 + 7) & 0xff)
@@ -40,3 +40,13 @@ function createSha256Hex(b: Uint8Array) {
   h.update(b)
   return h.hex()
 }
+
+describe('sha256Of', () => {
+  it('sha256Of_BookOverSeveralSlices_MatchesNodeDigestAndRunsBetweenEachSlice', async () => {
+    const bytes = Uint8Array.from({ length: 2.5 * 1024 * 1024 }, (_, i) => (i * 31) & 0xff)
+    let slices = 0
+    const hex = await sha256Of({ size: bytes.length, read: async (at, length) => bytes.subarray(at, at + length) }, async () => { slices++ })
+    expect(hex).toBe(createHash('sha256').update(bytes).digest('hex'))
+    expect(slices).toBe(3)
+  })
+})
