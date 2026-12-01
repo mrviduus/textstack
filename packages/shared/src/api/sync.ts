@@ -456,6 +456,9 @@ export const putPart = (bookId: string, fileId: string, index: number, bytes: Bl
     method: 'PUT', headers: { 'Content-Type': 'application/octet-stream' }, body: bytes as BodyInit,
   })
 export const partPath = (bookId: string, fileId: string, index: number) => `${file(bookId, fileId)}/parts/${index}`
+/** The parts the server already holds for an upload of this file (a resume sends only the rest). */
+export const listParts = (bookId: string, fileId: string) => authFetch<UploadedPart[]>(`${file(bookId, fileId)}/parts`)
+export interface UploadedPart { index: number; size: number }
 export const completeContent = (bookId: string, fileId: string, partCount: number) =>
   authFetch<BookFile>(`${file(bookId, fileId)}/content`, jsonBody('POST', { partCount }))
 export const removeContent = (bookId: string, fileId: string) => authFetch<void>(`${file(bookId, fileId)}/content`, { method: 'DELETE' })

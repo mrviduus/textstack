@@ -31,7 +31,7 @@ export const syncSoon = (retryFailed = false) => void syncNow(retryFailed).catch
 
 /**
  * One upload part (web `sendPart`'s contract) with the bearer: the web XHR sends cookies, which this app has not.
- * A 401 refreshes and tries once more; a 413 is the quota, as on the web.
+ * A 401 refreshes and tries once more; a 413 is the quota or a file too large, as on the web.
  */
 async function sendPart(url: string, part: Blob, onLoaded: (loaded: number) => void): Promise<void> {
   const put = async (token: string | null) => fetch(url, {
@@ -41,11 +41,14 @@ async function sendPart(url: string, part: Blob, onLoaded: (loaded: number) => v
   })
   let res = await put(await freshAccessToken())
   if (res.status === 401) res = await put(await onUnauthorized())
-  if (res.status === 413) {
-    const body = await res.json().catch(() => null) as { current?: { used: number; limit: number } } | null
-    throw new FileUploadError('quota_exceeded', body?.current)
+  if (!res.ok) {
+    // V2 answers `{code, message}`; a 413 with `current` is the quota, one without it (nginx's body cap) is a file too large.
+    const body = await res.json().catch(() => null) as { message?: string; current?: { used: number; limit: number } } | null
+    if (res.status === 413 && body?.current) throw new FileUploadError('quota_exceeded', body.current)
+    const err = new ApiError(res.status, body?.message || (res.status === 413 ? 'File is too large to upload. Try a smaller file.' : `Upload failed: ${res.status}`))
+    err.body = body // `syncErrorOf` reads the code, as for any V2 call
+    throw err
   }
-  if (!res.ok) throw new ApiError(res.status, `Upload failed: ${res.status}`)
   onLoaded(part.size)
 }
 

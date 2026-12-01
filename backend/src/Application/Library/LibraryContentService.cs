@@ -47,6 +47,17 @@ public sealed class LibraryContentService(
         return size is { } stored ? SyncResult.Ok(new UploadedPartDto(index, stored)) : SyncResult.Invalid("part", "The part is empty or longer than its Content-Length.");
     }
 
+    /// <summary>
+    /// The parts already stored for an upload of the current file, so a retry sends only the rest. A file
+    /// that is not uploadable (removed, replaced) answers as a part would.
+    /// </summary>
+    public async Task<SyncResult> ListPartsAsync(Guid userId, Guid bookId, Guid fileId, CancellationToken ct)
+    {
+        var (missing, book, file) = await TargetAsync(userId, bookId, fileId, ct);
+        if ((missing ?? NotUploadable(book!, file!)) is { } refused) return refused;
+        return SyncResult.Ok(files.ListParts(userId, fileId));
+    }
+
     /// <summary>Joins the parts, checks them against the file version, and attaches them under the quota.</summary>
     public async Task<SyncResult> CompleteAsync(Guid userId, Guid bookId, Guid fileId, CompleteContentRequest r, CancellationToken ct)
     {

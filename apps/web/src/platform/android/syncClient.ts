@@ -344,6 +344,7 @@ export async function uploadBook(
         await io.sendPart(bookId, fileId, index, await source.read(start, end - start))
         onProgress?.(((index + 1) / partCount) * 100)
       },
+      skipped: ({ index, partCount }) => onProgress?.(((index + 1) / partCount) * 100),
       // A cancel while the last part was in flight: never complete it (the cancel point throws `aborted`).
       beforeComplete: io.yieldNow,
       describe: io.describe,

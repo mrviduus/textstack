@@ -1,6 +1,7 @@
 using System.Buffers;
 using System.Security.Cryptography;
 using Application.Library;
+using Contracts.Sync;
 
 namespace Infrastructure.Services;
 
@@ -136,6 +137,26 @@ public sealed class LibraryFileStore(string root) : ILibraryFileStore
     public void Place(StagedContent staged) => File.Move(staged.TempPath, FullPath(staged.Key), overwrite: true);
 
     public void Discard(StagedContent staged) => TryDeleteFile(staged.TempPath);
+
+    public IReadOnlyList<UploadedPartDto> ListParts(Guid userId, Guid fileId)
+    {
+        var dir = new DirectoryInfo(UploadDir(userId, fileId));
+        if (!dir.Exists) return [];
+        try
+        {
+            // Only finished parts: a part in flight is a .tmp until its last byte lands.
+            return [.. dir.EnumerateFiles("*.part")
+                .Select(f => (Ok: int.TryParse(Path.GetFileNameWithoutExtension(f.Name), out var i), Index: i, f.Length))
+                .Where(p => p.Ok)
+                .Select(p => new UploadedPartDto(p.Index, p.Length))
+                .OrderBy(p => p.Index)];
+        }
+        // A concurrent complete or the sweep took the parts: none stored, the client sends them all.
+        catch (Exception e) when (e is IOException or UnauthorizedAccessException)
+        {
+            return [];
+        }
+    }
 
     public void DeleteParts(Guid userId, Guid fileId) => TryDeleteDirectory(UploadDir(userId, fileId));
 

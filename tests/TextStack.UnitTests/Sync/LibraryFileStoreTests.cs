@@ -1,5 +1,6 @@
 using System.Security.Cryptography;
 using Application.Library;
+using Contracts.Sync;
 using Infrastructure.Services;
 
 namespace TextStack.UnitTests.Sync;
@@ -47,6 +48,17 @@ public sealed class LibraryFileStoreTests : IDisposable
         Assert.Null(await PartAsync(1, []));
 
         Assert.Empty(Directory.EnumerateFiles(UploadDir));
+    }
+
+    [Fact]
+    public async Task ListParts_PartsOutOfOrderAndAPartInFlight_AreTheFinishedOnesByIndex()
+    {
+        Assert.Empty(_store.ListParts(User, FileId));
+        await PartAsync(2, [1, 2]);
+        await PartAsync(0, [1, 2, 3]);
+        File.WriteAllBytes(Path.Combine(UploadDir, "00001.abc.tmp"), [9]);
+
+        Assert.Equal([new(0, 3), new(2, 2)], _store.ListParts(User, FileId));
     }
 
     [Fact]

@@ -235,6 +235,7 @@ export async function uploadBook(
     describe: () => describeBook(file),
     sendPart: ({ bookId, fileId, index, start, end }) => sendPart(`${API_BASE}${syncApi.partPath(bookId, fileId, index)}`, file.slice(start, end),
       (loaded) => onProgress?.(((start + loaded) / file.size) * 100)),
+    skipped: ({ end }) => onProgress?.((end / file.size) * 100),
   })
   return found
     ? { userBookId: bookId, jobId: '', status: 'existing', existing: true, hasOriginalPdf: found.currentFile?.format === 'pdf' }

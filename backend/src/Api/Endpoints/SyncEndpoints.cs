@@ -53,6 +53,8 @@ public static class SyncEndpoints
             Send(h.Request.ContentLength is { } length
                 ? s.SavePartAsync(User(h, a), bookId, fileId, index, length, h.Request.Body, maxPartBytes, ct)
                 : Task.FromResult(SyncResult.Fail(SyncCodes.LengthRequired))));
+        v2.MapGet("/books/{bookId:guid}/files/{fileId:guid}/parts", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, Guid fileId, CancellationToken ct) =>
+            Send(s.ListPartsAsync(User(h, a), bookId, fileId, ct)));
         v2.MapPost("/books/{bookId:guid}/files/{fileId:guid}/content", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, Guid fileId, CompleteContentRequest body, CancellationToken ct) =>
             Send(s.CompleteAsync(User(h, a), bookId, fileId, body, ct)));
         v2.MapGet("/books/{bookId:guid}/files/{fileId:guid}/content", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, Guid fileId, CancellationToken ct) =>

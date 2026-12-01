@@ -1,3 +1,5 @@
+using Contracts.Sync;
+
 namespace Application.Library;
 
 /// <summary>
@@ -32,6 +34,9 @@ public interface ILibraryFileStore
 
     /// <summary>Deletes the staged temp file if it is still there. Never throws.</summary>
     void Discard(StagedContent staged);
+
+    /// <summary>The parts stored for a file, by index (a resumed upload sends only the rest). Empty when none.</summary>
+    IReadOnlyList<UploadedPartDto> ListParts(Guid userId, Guid fileId);
 
     void DeleteParts(Guid userId, Guid fileId);
 
