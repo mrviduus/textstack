@@ -1,5 +1,5 @@
 // @vitest-environment node
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ApiError } from '@textstack/shared'
 import { createLocalLibrary, type LocalLibrary } from './localLibrary'
 import { memoryDb } from './sqliteShim'
@@ -39,6 +39,7 @@ vi.mock('../../api/userBooks', () => ({
   getUserBook: async () => { throw offline() },
   getUserBookProgress: async () => { throw offline() },
   getUserTags: async () => { throw offline() },
+  RATE_LIMIT_WAIT_MS: 0,
 }))
 
 const { library } = await import('./library')
@@ -52,6 +53,7 @@ async function bookOnDevice() {
 }
 
 describe('the Android library (server online, the device offline)', () => {
+  afterEach(() => vi.unstubAllGlobals())
   beforeEach(() => {
     lib = createLocalLibrary(memoryDb())
     token = 'at'
@@ -110,7 +112,17 @@ describe('the Android library (server online, the device offline)', () => {
     }))
     await library.uploadUserBook(new File([new Uint8Array(3)], 'b.epub'))
     expect(sent.map((s) => s.auth)).toEqual(['Bearer at', 'Bearer at-2'])
-    vi.unstubAllGlobals()
+  })
+
+  it.each([
+    ['a dropped connection', () => Promise.reject(new TypeError('Failed to fetch'))],
+    ['a 503 (nginx limit)', async () => new Response(null, { status: 503 })],
+    ['a 429 (after the wait)', async () => new Response(null, { status: 429 })],
+  ])('uploadUserBook_APartFailsOnce_%s_SentAgainAndTheUploadGoesOn', async (_, fail) => {
+    let parts = 0
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => (url.includes('/parts/') && parts++ === 0 ? fail() : new Response(null, { status: 200 }))))
+    await expect(library.uploadUserBook(new File([new Uint8Array(3)], 'b.epub'))).resolves.toBeTruthy()
+    expect(parts).toBe(2)
   })
 
   it('uploadUserBook_Done_TheBookIsKeptOnThisDeviceForTheReader_AFailureIsNotTheUploads', async () => {
@@ -118,7 +130,6 @@ describe('the Android library (server online, the device offline)', () => {
     vi.mocked(retainBook).mockClear().mockRejectedValueOnce(new Error('disk full'))
     const result = await library.uploadUserBook(new File([new Uint8Array(3)], 'b.epub'))
     expect(vi.mocked(retainBook)).toHaveBeenCalledWith(result.userBookId, expect.any(Function))
-    vi.unstubAllGlobals()
   })
 
   it('bulkDeleteUserBooks_EachOffTheDeviceFirst_OneFailsTheRestGo', async () => {

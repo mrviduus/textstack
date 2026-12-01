@@ -31,7 +31,9 @@ export const syncSoon = (retryFailed = false) => void syncNow(retryFailed).catch
 
 /**
  * One upload part (web `sendPart`'s contract) with the bearer: the web XHR sends cookies, which this app has not.
- * A 401 refreshes and tries once more; a 413 is the quota or a file too large, as on the web.
+ * A 401 refreshes and tries once more; a 413 is the quota or a file too large, as on the web. As the web's
+ * `withOneRetry`: a dropped connection or a 5xx (nginx's limit answers 503) sends the part once more, a 429 after
+ * the limiter's window.
  */
 async function sendPart(url: string, part: Blob, onLoaded: (loaded: number) => void): Promise<void> {
   const put = async (token: string | null) => fetch(url, {
@@ -39,8 +41,16 @@ async function sendPart(url: string, part: Blob, onLoaded: (loaded: number) => v
     headers: { ...APP_HEADERS, 'Content-Type': 'application/octet-stream', ...(token ? { Authorization: `Bearer ${token}` } : {}) },
     body: part,
   })
-  let res = await put(await freshAccessToken())
-  if (res.status === 401) res = await put(await onUnauthorized())
+  const attempt = async () => {
+    const first = await put(await freshAccessToken())
+    return first.status === 401 ? put(await onUnauthorized()) : first
+  }
+  // Only a dropped connection (fetch's TypeError) is sent again; any other error is the reader's to see.
+  let res = await attempt().catch((e: unknown) => { if (e instanceof TypeError) return null; throw e })
+  if (!res || res.status >= 500 || res.status === 429) {
+    if (res?.status === 429) await new Promise((r) => setTimeout(r, web.RATE_LIMIT_WAIT_MS))
+    res = await attempt()
+  }
   if (!res.ok) {
     // V2 answers `{code, message}`; a 413 with `current` is the quota, one without it (nginx's body cap) is a file too large.
     const body = await res.json().catch(() => null) as { message?: string; current?: { used: number; limit: number } } | null
