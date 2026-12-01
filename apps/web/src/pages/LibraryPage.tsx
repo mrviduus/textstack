@@ -238,10 +238,9 @@ export function LibraryPage() {
                 </>
               )}
 
-              {isLoadingAny ? (
-                <div className="library-page__loading">{t('library.loading')}</div>
-              ) : totalRaw === 0 ? (
-                <UploadDropZone />
+              {isLoadingAny && <div className="library-page__loading">{t('library.loading')}</div>}
+              {totalRaw === 0 ? (
+                <UploadDropZone hidden={isLoadingAny} />
               ) : totalVisible === 0 ? (
                 queryD ? (
                   <div className="library-filters__empty">

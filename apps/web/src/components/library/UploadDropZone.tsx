@@ -8,7 +8,11 @@ import { ACCEPT_ATTR, partitionFiles } from '../../lib/uploadFileValidation'
 import { emit } from '../../lib/telemetry/myBooks'
 import { UploadModal } from './UploadModal'
 
-export function UploadDropZone() {
+/**
+ * `hidden`: the library is loading again and shows its own line. The component stays mounted, so the file a
+ * reader picked is not lost when their first pick makes the guest session and the library loads again.
+ */
+export function UploadDropZone({ hidden = false }: { hidden?: boolean }) {
   const withSession = useUploadSession()
   const { t } = useTranslation()
   const isMobile = useIsMobile()
@@ -51,6 +55,7 @@ export function UploadDropZone() {
         className={`upload-dropzone${isDragging ? ' upload-dropzone--dragging' : ''}`}
         role="region"
         aria-label={t(phone ? 'library.firstBook.title' : 'library.empty.uploads.title')}
+        hidden={hidden}
       >
         <div className="upload-dropzone__icon" aria-hidden="true">
           <svg width="64" height="64" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5">

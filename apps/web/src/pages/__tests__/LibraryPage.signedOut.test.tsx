@@ -1,11 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { useEffect } from 'react'
+import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const state = vi.hoisted(() => ({
   withoutSession: false,
   getUserBooks: vi.fn(),
-  auth: { isAuthenticated: false, isLoading: false, user: null, openAuthModal: vi.fn() },
+  firstBookMounts: 0,
+  auth: { isAuthenticated: false, isLoading: false, user: null as { id: string } | null, openAuthModal: vi.fn() },
 }))
 vi.mock('../../platform', () => ({
   platform: { library: { get withoutSession() { return state.withoutSession }, getUserBooks: () => state.getUserBooks() } },
@@ -13,7 +15,12 @@ vi.mock('../../platform', () => ({
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => state.auth }))
 vi.mock('../../components/SeoHead', () => ({ SeoHead: () => null }))
 vi.mock('../../components/library/LibrarySidebar', () => ({ LibrarySidebar: () => null }))
-vi.mock('../../components/library/UploadDropZone', () => ({ UploadDropZone: () => <p>add your first book</p> }))
+vi.mock('../../components/library/UploadDropZone', () => ({
+  UploadDropZone: () => {
+    useEffect(() => { state.firstBookMounts++ }, [])
+    return <p>add your first book</p>
+  },
+}))
 vi.mock('../../components/library/UploadBookListItem', () => ({
   UploadBookListItem: ({ book }: { book: { title: string } }) => <p>{book.title}</p>,
 }))
@@ -28,6 +35,9 @@ describe('the library with no session', () => {
     state.withoutSession = false
     state.getUserBooks.mockReset().mockResolvedValue([book])
     state.auth.openAuthModal.mockReset()
+    state.auth.isAuthenticated = false
+    state.auth.user = null
+    state.firstBookMounts = 0
   })
 
   it('asks a website visitor to sign in, and reads no books', () => {
@@ -51,5 +61,22 @@ describe('the library with no session', () => {
     open()
     expect(await screen.findByText('add your first book')).toBeInTheDocument()
     expect(screen.queryByRole('status')).toBeNull()
+  })
+
+  // The first pick of a new reader makes the guest session, and the library loads again. The panel holds the
+  // picked file: a second mount loses it, and the reader must pick the file again.
+  it('keeps the first-book panel while the library loads again for the new guest session', async () => {
+    state.withoutSession = true
+    state.getUserBooks.mockResolvedValue([])
+    const view = open()
+    await screen.findByText('add your first book')
+
+    state.getUserBooks.mockReturnValue(new Promise(() => {}))
+    state.auth.isAuthenticated = true
+    state.auth.user = { id: 'guest-1' }
+    view.rerender(<MemoryRouter initialEntries={['/en/library']}><LibraryPage /></MemoryRouter>)
+
+    await waitFor(() => expect(state.getUserBooks).toHaveBeenCalledTimes(2))
+    expect(state.firstBookMounts).toBe(1)
   })
 })

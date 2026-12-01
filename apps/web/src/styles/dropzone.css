@@ -129,3 +129,8 @@
   .upload-dropzone { padding: 56px 16px; min-height: 40vh; }
   .upload-dropzone__title { font-size: 22px; }
 }
+
+/* `hidden` must win over the `display: flex` of the panel (LibraryPage keeps it mounted while it loads again). */
+.upload-dropzone[hidden] {
+  display: none;
+}
