@@ -145,8 +145,8 @@ WebSocket. Server key `SHA256(text+voice+rate)`.
 ## ADRs
 
 All in [adr/](adr/). Numbering is inconsistent (three files numbered 007, `0001` beside `001`,
-mixed `NNN-` / `ADR-NNN-` prefixes, no 008/009). Status notes at the top of each file say which
-are superseded or obsolete.
+mixed `NNN-` / `ADR-NNN-` prefixes, no 008/009). The [index](adr/README.md) lists every ADR with
+its status.
 
 ## See also
 

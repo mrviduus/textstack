@@ -1,6 +1,6 @@
 # ADR-029 — foliate-js renders V2 EPUBs
 
-**Status:** Proposed · **Date:** 2026-10-30 · **Plan:** [v2-plan.md](../../internal/v2/v2-plan.md) §7 · **Amends:** [ADR-025](ADR-025-reader-engine-package.md) (scope: ADR-025 keeps server-chapter reflow and PDF until the V2 reader replaces them; its rejection of foliate is withdrawn for V2 local EPUBs) · **Keeps:** ADR-012 (PDF original-first), ADR-019 (position rules, re-expressed over CFI) · **Builds on:** ADR-031 (locator schemes) · **Amended by:** [ADR-032](ADR-032-one-engine-foliate-fork.md)
+**Status:** Accepted (in force since the V2 cutover, 2026-11-17) · **Date:** 2026-10-30 · **Plan:** [v2-plan.md](../../internal/v2/v2-plan.md) §7 · **Amends:** [ADR-025](ADR-025-reader-engine-package.md) (scope: ADR-025 keeps server-chapter reflow and PDF until the V2 reader replaces them; its rejection of foliate is withdrawn for V2 local EPUBs) · **Keeps:** ADR-012 (PDF original-first), ADR-019 (position rules, re-expressed over CFI) · **Builds on:** ADR-031 (locator schemes) · **Amended by:** [ADR-032](ADR-032-one-engine-foliate-fork.md)
 
 > Note 2026-11-30: the Android host is now the Capacitor shell (`apps/android`, ADR-035). The Expo host is deleted (#1645).
 

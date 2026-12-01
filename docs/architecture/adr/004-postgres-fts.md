@@ -1,7 +1,9 @@
 # ADR-004: PostgreSQL Full-Text Search
 
-**Status**: Accepted — still in force. The Meilisearch provider and the `search_documents` copy table were deleted 2026-10-01 (migration `20261001221307_DropSearchDocuments`); `chapters.search_vector` (trigger-maintained) is the only index.
+**Status**: Historical (was: Accepted — still in force. The Meilisearch provider and the `search_documents` copy table were deleted 2026-10-01 (migration `20261001221307_DropSearchDocuments`); `chapters.search_vector` (trigger-maintained) is the only index.)
 **Date**: 2024-12
+
+> Removed at M6 (2026-11-17): PR #1407 deleted the search code, and `chapters.search_vector` left with the legacy database ([ADR-030](ADR-030-two-databases-one-cutover.md)). The V2 schema has no full-text index.
 
 ## Context
 

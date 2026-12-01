@@ -1,7 +1,9 @@
 # ADR-003: Work/Edition Data Model
 
-**Status**: Accepted — model still in force. Note: Ukrainian content was removed 2026-04-21 (nginx 301s `/uk/*` → `/en/*`), so today every Edition is `en` and the multilingual motive is dormant.
+**Status**: Historical (was: Accepted — model still in force. Note: Ukrainian content was removed 2026-04-21 (nginx 301s `/uk/*` → `/en/*`), so today every Edition is `en` and the multilingual motive is dormant.)
 **Date**: 2024-12
+
+> Removed at M6 (2026-11-17): works and editions left with the legacy database ([ADR-030](ADR-030-two-databases-one-cutover.md)). The V2 schema has one `books` row per reader's book ([ADR-031](ADR-031-v2-schema.md)).
 
 ## Context
 

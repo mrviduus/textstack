@@ -1,6 +1,6 @@
 # ADR-007: Production Deployment Guide
 
-> **Status: executed — historical runbook, not a decision record.** Companion to [007-single-domain-consolidation.md](007-single-domain-consolidation.md). Kept for the record; do not re-run.
+> **Status: Historical — an executed runbook, not a decision record.** Companion to [007-single-domain-consolidation.md](007-single-domain-consolidation.md). Kept for the record; do not re-run.
 
 ## What Changed (Dev)
 

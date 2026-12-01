@@ -1,7 +1,9 @@
 # ADR-011: Mobile Reader — Progress Tracking Architecture
 
 ## Status
-Accepted
+Historical
+
+> Removed 2026-11-30: PR #1685 deleted `apps/mobile`. The only Android app is the shell around the web app ([ADR-035](ADR-035-one-ui-web-app-in-android-shell.md)).
 
 > **Partly superseded.** §2 (two sibling hooks `useReaderProgress` / `useUserBookProgress`) was reversed on 2026-06-09 (#292): both were deleted and replaced by one `apps/mobile/src/hooks/useReaderPersistence.ts` shared by both readers. The position format is now governed by [ADR-013](ADR-013-reader-position-model.md) and [ADR-015](ADR-015-reader-position-is-logical.md).
 
