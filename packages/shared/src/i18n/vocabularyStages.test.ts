@@ -8,4 +8,10 @@ describe('the stages of a word', () => {
     const stages = (en as { vocabulary: { stages?: Record<string, string> } }).vocabulary.stages ?? {}
     expect(stages).toEqual({ '0': 'New', '1': 'Recognition', '2': 'Recall', '3': 'Context', '4': 'Mastered' })
   })
+
+  // The same clean-up took the names of the vocabulary's stage tabs (`t(`vocabulary.filters.${tab}`)`).
+  it('each stage tab of the vocabulary has a name', () => {
+    const filters = (en as { vocabulary: { filters: Record<string, string> } }).vocabulary.filters
+    expect(filters).toMatchObject({ all: 'All', new: 'New', learning: 'Learning', mastered: 'Mastered' })
+  })
 })
