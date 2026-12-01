@@ -90,9 +90,13 @@ export const highlights: Platform['highlights'] = {
     if (!(await getAccessToken().catch(() => null))) return device()
     // A highlight or a note this device has not sent yet (a pass sends it some seconds after the save) is not in
     // the server's list (#1709): send the queue first. Bounded, and a failure goes on to the read.
-    const user = await storedUser()
-    if (user && (await deviceLocalLibrary().outbox('annotation').catch(() => [])).length > 0) {
-      await pushBeforeSignOut(user.id, capabilitiesFor(user).isGuest, UNSENT_HIGHLIGHTS_MS)
+    try {
+      const user = await storedUser()
+      if (user && (await deviceLocalLibrary().outbox('annotation')).length > 0) {
+        await pushBeforeSignOut(user.id, capabilitiesFor(user).isGuest, UNSENT_HIGHLIGHTS_MS)
+      }
+    } catch (e) {
+      console.warn('[v2] unsent highlights not sent before the list:', e)
     }
     try {
       return await highlightsApi.getAllHighlights(q)
