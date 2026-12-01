@@ -13,6 +13,9 @@ In this lesson you add a book and read its first page. This is
 
    You should see: the book's page, with its chapters listed.
 
+   A test does these same steps: the scenario
+   [Guest adds a book and reads the first page](../stories/scenarios.md#story-1).
+
 2. **Open the book.** Click **Start Reading**.
 
    You should see: the first page of the book, at an address that ends in `/read`.

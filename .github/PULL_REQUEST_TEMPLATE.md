@@ -12,7 +12,8 @@
 
 - [ ] `dotnet test` passes
 - [ ] `pnpm -C apps/web test` passes
-- [ ] Playwright E2E passes (if touched reader / library / admin flows)
+- [ ] Scenario: link to it in `docs/stories/scenarios.md`, or "none" and why (a reader-visible change starts as a scenario)
+- [ ] `pnpm e2e:android` and `pnpm e2e:web` pass (if a reader can see the change)
 - [ ] Manual testing done (describe below if UI change)
 
 <!-- If UI change, attach screenshot or GIF. Required, not optional. -->

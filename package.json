@@ -11,6 +11,14 @@
     "build:admin": "pnpm --filter textstack-admin build",
     "test": "pnpm -r test",
     "typecheck": "pnpm -r typecheck",
-    "test:scripts": "vitest run tools/checks/ tools/dependencies/ infra/scripts/"
+    "test:scripts": "vitest run tools/checks/ tools/dependencies/ infra/scripts/",
+    "e2e:android:setup": "pnpm -C apps/web e2e:android:setup",
+    "e2e:android": "pnpm -C apps/web e2e:android",
+    "e2e:android:debug": "pnpm -C apps/web e2e:android:debug",
+    "e2e:web": "pnpm -C apps/web e2e:web",
+    "e2e:web:debug": "pnpm -C apps/web e2e:web:debug",
+    "e2e:web:ui": "pnpm -C apps/web e2e:web:ui",
+    "e2e:report": "pnpm -C apps/web e2e:report",
+    "e2e:scenarios": "pnpm -C apps/web e2e:scenarios"
   }
 }

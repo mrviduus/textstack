@@ -11,13 +11,13 @@ This skill was updated for M6 (2026-11-17): one database, no SSG, no systemd pol
 
 **GitHub Actions workflows** (`.github/workflows/`):
 - **ci.yml** runs on a PR and on a push to main. Jobs:
-  - `changes`, `docs-links` (`tools/checks/check-doc-links.mjs`), `docs-site`, `extension`, `advisories`
+  - `changes`, `docs-links` (`tools/checks/check-doc-links.mjs`, and the scenario catalogue check `apps/web/e2e/list-scenarios.mjs --check`), `docs-site`, `extension`, `advisories`
   - `backend`: build, format, vulnerable packages, migrations round trip, persistence/MCP/unit/AI eval tests, pack the MCP tool
   - `frontend`: web build + unit tests, shared tests + typecheck, drift-check the reader page, admin build, repo script tests
   - `reader`: sandbox, formats, prod CSP
   - `android`: the Android shell (android build of `apps/web`, `cap sync`, debug APK, permissions and reader-frame checks); runs on web or shell changes
   - `docker`: migrator through compose, integration tests, isolated rate-limit test
-  - `e2e` (Playwright)
+  - `e2e`: the scenarios of `apps/web/e2e` on the web target (the Android target runs on a developer's computer)
 - **deploy.yml** skips pushes of docs, `*.md`, `apps/web/e2e/**`, `apps/browser-extension/**` and `.claude/**` (never `packages/reader/src/**`). The Android shell does not deploy: it ships by `android-release.yml` (manual).
   - In parallel: `ci` (merged-tree) and `images` (`images.yml`: build → `infra/scripts/scan-image-secrets.sh` gate → push `ghcr.io/mrviduus/textstack-<svc>:<sha>`, outputs digests). The `web` job pushes `textstack-web` as a `FROM scratch` image.
   - Then the self-hosted `deploy` job: checkout → fatal pre-deploy dump of `textstack_v2` → fetch and scan the web bundle with the server's real values → `infra/scripts/swap-web-dist.sh` (`index.html` last) → pull `name@digest` (the migrator runs first; api/worker wait for it) → sync nginx → health checks (API, frontend, MCP) → CSP live check.

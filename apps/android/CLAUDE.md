@@ -9,11 +9,12 @@ no UI code of its own. Package: `app.textstack.mobile`. iOS has no app. Details:
 pnpm build:web                # apps/web: tsc + VITE_TARGET=android build into apps/web/dist-android + dist check
 pnpm sync                     # cap sync android: copy the build and link the plugins into android/
 pnpm build:debug              # build:web + cap sync + ./gradlew :app:assembleDebug (debug APK)
+pnpm build:e2e                # the app the e2e scenarios drive: build type `e2e`, package app.textstack.mobile.e2e, local API only
 pnpm check:permissions        # the merged release manifest's permissions (after ./gradlew :app:processReleaseMainManifest)
 pnpm check:reader-frame       # ReaderFrameClient.java serves the reader frame with the headers of frame.mjs
 ```
 
-From the repo root: `pnpm --filter textstack-android build:debug`. CI job `android` (`ci.yml`) runs the build and
+From the repo root: `pnpm --filter textstack-android build:debug`. The e2e scenarios (`apps/web/e2e/README.md`) run on the real app: `pnpm e2e:android:setup`, then `pnpm e2e:android`. The `e2e` build type has its own source set (`android/app/src/e2e`: cleartext to `localhost` only, the name "TextStack E2E"); the release build has none of it. CI job `android` (`ci.yml`) runs the build and
 both checks on every web or shell change.
 
 ## Where things are

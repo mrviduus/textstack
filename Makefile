@@ -1,4 +1,4 @@
-.PHONY: up down restart logs status migrate migrate-down migrate-status migrate-drop migrator-guard backup restore backup-list backup-verify nginx-setup build rebuild fix-permissions test lint
+.PHONY: up down restart logs status migrate migrate-down migrate-status migrate-drop migrator-guard backup restore backup-list backup-verify nginx-setup build rebuild fix-permissions test e2e-stack lint
 
 # ============================================================
 # Docker Services
@@ -87,6 +87,13 @@ fix-permissions:
 test:
 	dotnet test
 	pnpm -C apps/web test
+
+# The API for the e2e scenarios (apps/web/e2e/README.md): test sign-in on, and rate limits a run does not reach.
+# `docker compose restart` does not read env vars again, so the container is made again.
+e2e-stack:
+	docker compose up -d db
+	ENABLE_TEST_AUTH=true GUEST_SESSION_PERMIT_LIMIT=200 USER_LOGIN_PERMIT_LIMIT=200 CLIP_PERMIT_LIMIT=200 \
+		ACCOUNT_DELETE_PERMIT_LIMIT=50 docker compose up -d --force-recreate --no-deps api
 
 lint:
 	dotnet format --verify-no-changes

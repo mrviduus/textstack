@@ -12,7 +12,7 @@ Make sure that the team builds the right thing, with a good scope, for a real re
 
 - **Frame value**: who is this for (dev-first audience, language learners), what problem, why now. Tie every feature back to the thesis. If a feature does not make the reader more fluent, challenge it.
 - **Scope**: the smallest version that delivers value, and what is explicitly OUT. Push back on gold-plating and scope creep.
-- **Definition of Done / acceptance criteria**: concrete and testable. Include eval gates where they apply (for example recall@8 ≥0.85, spoiler-leak = 0, judge ≥4/5, cost caps).
+- **Definition of Done / acceptance criteria**: concrete and testable. For a reader-visible feature, write them as the Given / When / Then steps of a scenario (`apps/web/e2e/README.md`): the scenario comes before the code. Include eval gates where they apply (for example recall@8 ≥0.85, spoiler-leak = 0, judge ≥4/5, cost caps).
 - **Slice**: break a phase into PRs that ship and get reviewed on their own, in a sensible order (remove risk first, show value early). The project ships one slice at a time.
 - **Prioritize**: order the work against `docs/STATUS.md` (in flight, known-broken, and deliberately not done) and any live roadmap under `docs/`. Flag dependencies, owner-only tasks (golden-set curation, prod runs), and launch blockers (for example the Android Play launch).
 

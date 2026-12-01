@@ -47,7 +47,7 @@ words in them are the words of the whole project.
 
 - [Settings](reference/environment-variables.md): every environment variable.
 - [Connect an AI assistant](reference/mcp.md).
-- [End-to-end tests](guides/e2e-tests.md): write and run them.
+- [Tests](guides/testing.md): the layers, and how to run a scenario and see each step in the app.
 - [The data](architecture/data-model.md) and [the rules for reading and writing it](architecture/data-access.md).
 - [Decisions](architecture/adr/): why each big choice was made. Read the status line of a decision first.
 

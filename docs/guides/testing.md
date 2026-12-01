@@ -1,79 +1,87 @@
-# Testing
+# Tests
 
-Goal: **everything is automatically testable** (CI runs it), with fast feedback locally and strong confidence before deploy.
+CI runs every test. This page says which tests there are, how to run them, and where a new test goes.
+What CI runs is in `.github/workflows/ci.yml`.
 
-> Checked 2026-11-17. The original MVP strategy (catalog flows, SEO checks, aspirational layers) was removed at M6; git history keeps it. What runs in CI is in `.github/workflows/ci.yml`.
+## Scenarios first
 
----
+A feature that a reader can see starts as a **scenario**: one journey of a reader, written as Given / When / Then
+steps in the words of [the glossary](../glossary.md).
 
-## Quick Reference
+1. Write the scenario, with the tag of its [story](../stories/index.md). Agree on its steps.
+2. Write the code.
+3. The work is done when the scenario passes on the Android app, then on the web app.
 
-### Backend Tests
+[The scenarios](../stories/scenarios.md) lists every scenario and its steps. A script makes that page from
+the test code.
+
+## The layers
+
+| Layer | Tool | What it covers |
+|-------|------|----------------|
+| Scenarios (e2e) | Playwright, on the Android app and the web app | The journeys of a reader, end to end |
+| Web unit tests | Vitest | Functions, hooks and component logic of `apps/web` and `packages/` |
+| Reader checks | Node scripts with Chromium | The reader frame: sandbox, book formats, the production CSP |
+| Backend unit tests | xUnit v3 | Domain and service logic, the architecture rules, the route list |
+| Persistence tests | xUnit v3, Testcontainers | The Dapper repositories on a real Postgres |
+| Integration tests | xUnit v3, a running API | The API over HTTP |
+
+## Run the scenarios
+
+The full guide is [apps/web/e2e/README.md](../../apps/web/e2e/README.md). In short:
+
 ```bash
-dotnet test                                    # All tests
-dotnet test tests/TextStack.UnitTests          # Unit only
-dotnet test tests/TextStack.IntegrationTests   # Integration — needs the API running on :8080 (LiveApiFixture; override API_URL)
-dotnet test tests/TextStack.Persistence.Tests  # Dapper repositories on real Postgres (Testcontainers; needs Docker)
-dotnet test --filter "Name~YourTestName"       # Single test
+make e2e-stack           # the API, with the test sign-in
+pnpm e2e:android:setup   # once: emulator, the e2e build of the app, install
+pnpm e2e:android         # all scenarios on the Android app
+pnpm e2e:web             # all scenarios in Chromium
 ```
 
-### Frontend Tests
+To see each step in the app, run one scenario step by step:
+
 ```bash
-pnpm -C apps/web test       # Run all tests
-pnpm -C apps/web test:watch # Watch mode
+pnpm e2e:android:debug specs/reading/add-a-book
+pnpm e2e:web:debug specs/reading/add-a-book
 ```
 
----
+The scenario stops before each step. Press Resume in the Playwright Inspector, and look at the app.
 
-## Backend vs Frontend Strategy
+The Android target uses its own build of the app (`app.textstack.mobile.e2e`). It talks to the API on your
+computer only. It installs beside the Play app.
 
-| Layer | Backend (.NET) | Frontend (React) |
-|-------|----------------|------------------|
-| Unit | xUnit v3 | Vitest |
-| Integration | `LiveApiFixture` → HTTP against a running API (docker compose in CI); `Persistence.Tests` → repositories on Testcontainers Postgres | (not used yet) |
-| E2E | Playwright ([guide](e2e-tests.md)) | Playwright ([guide](e2e-tests.md)) |
+## Run the other tests
 
-### Backend Testing
+```bash
+# Backend
+dotnet test                                    # all (not the load tests)
+dotnet test tests/TextStack.UnitTests
+dotnet test tests/TextStack.Persistence.Tests  # needs Docker
+dotnet test tests/TextStack.IntegrationTests   # needs the API on :8080; set API_URL for another address
+dotnet test --filter "Name~YourTestName"       # one test
 
-**What to test:**
-- Domain logic (entities, value objects)
-- Service methods (business logic)
-- API endpoints (integration)
-- Repositories (Dapper SQL, `Persistence.Tests`)
-
-**Naming convention:**
-```
-{MethodName}_{Scenario}_{ExpectedResult}
-Build_StillProducesFour_WithNoDistractorsAnywhere
+# Web
+pnpm -C apps/web test
+pnpm -C apps/web test:watch
 ```
 
-**Test file location:**
+The integration tests go over the production rate limits. `CLAUDE.md` ("Running the integration suite
+locally") gives the limits to set.
+
+## Where a new test goes
+
+- A journey of a reader: a scenario in `apps/web/e2e/specs/<area>/`.
+- A function, a hook, or component logic: a `.test.ts(x)` file in the same folder as the source.
+- Domain or service logic in .NET: `tests/TextStack.UnitTests/`.
+- SQL of a repository: `tests/TextStack.Persistence.Tests/`.
+- An API route: `tests/TextStack.IntegrationTests/`.
+
+A test tells a story of the domain. The name of a .NET test is `{Method}_{Scenario}_{Expected}`.
+
 ```
 tests/
-  TextStack.UnitTests/           # Pure logic, no DB
-  TextStack.IntegrationTests/    # API against a running server
+  TextStack.UnitTests/           # pure logic, no database
+  TextStack.IntegrationTests/    # the API over HTTP, against a running server
   TextStack.Persistence.Tests/   # Dapper repositories, Testcontainers Postgres
-  TextStack.AiEvals/             # Eval runners on fake LLMs; live evals skip w/o OPENAI_API_KEY
-  TextStack.Ai.Mcp.Tests/        # MCP over-the-wire (loopback)
+  TextStack.AiEvals/             # eval runners on fake LLMs; live evals skip with no OPENAI_API_KEY
+  TextStack.Ai.Mcp.Tests/        # MCP over the wire (loopback)
 ```
-
-Integration runs trip production rate limits; see CLAUDE.md → "Running the integration suite
-locally" for the `*_PERMIT_LIMIT` overrides.
-
-### Frontend Testing
-
-**What to test:**
-- Utility functions (lib/)
-- Custom hooks (hooks/)
-- Component logic (when complex)
-
-**Test file location:** Same folder as source, with `.test.ts(x)` suffix:
-```
-src/lib/analytics.ts
-src/lib/analytics.test.ts
-```
-
-**When to write tests:**
-- New utility function: always
-- New hook with logic: yes
-- Pure UI component: usually no (rely on E2E)
