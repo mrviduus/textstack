@@ -35,15 +35,15 @@ const devices = () => adb('devices').split('\n').slice(1).filter((l) => /\tdevic
 /** One value for the code that the app is built from: the tracked files, the changes in them, and the new files. */
 function codeStamp() {
   const git = (...args) => execFileSync('git', args, { cwd: root, encoding: 'utf8', maxBuffer: 1 << 28 })
-  const code = ['--', 'apps/web', 'apps/android', 'packages', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', ':!apps/web/e2e', ':!*.md']
+  const code = ['--', 'apps/web', 'apps/android', 'packages', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', ':!apps/web/e2e', ':!*.md']
   const fresh = git('ls-files', '--others', '--exclude-standard', ...code).split('\n').filter(Boolean)
-    .map((f) => { const s = statSync(join(root, f)); return `${f} ${s.size} ${s.mtimeMs}` })
+    .map((f) => { const s = statSync(join(root, f), { throwIfNoEntry: false }); return `${f} ${s?.size} ${s?.mtimeMs}` })
   return createHash('sha256').update(git('ls-files', '-s', ...code)).update(git('diff', ...code)).update(fresh.join('\n'))
     .digest('hex')
 }
 
 if (!devices().length) {
-  const avds = existsSync(emulatorPath) ? execFileSync(emulatorPath, ['-list-avds'], { encoding: 'utf8' }).split('\n').filter((l) => /^\w/.test(l)) : []
+  const avds = existsSync(emulatorPath) ? execFileSync(emulatorPath, ['-list-avds'], { encoding: 'utf8' }).split('\n').filter((l) => /^[\w.-]+$/.test(l)) : []
   const avd = process.env.E2E_AVD ?? (avds.includes('Pixel_7_Pro') ? 'Pixel_7_Pro' : avds[0])
   if (!avd) throw new Error('No Android device and no emulator. Make an emulator in Android Studio (Device Manager), or connect a phone.')
   console.log(`No device: the emulator ${avd} starts.`)
@@ -63,6 +63,8 @@ if (!installed) {
   if (force || !existsSync(apk) || !existsSync(builtStamp) || readFileSync(builtStamp, 'utf8') !== stamp) {
     console.log('The e2e build of the app (it talks to the local API only). It takes some minutes…')
     execFileSync('pnpm', ['--filter', 'textstack-android', 'build:e2e'], { cwd: root, stdio: 'inherit' })
+    // A change of the code during the build: the APK is of no known code, so the next run builds again.
+    if (codeStamp() !== stamp) throw new Error('The code of the app changed during the build. Run again.')
     writeFileSync(builtStamp, stamp)
   }
   // An install that failed must never leave an older app to run.

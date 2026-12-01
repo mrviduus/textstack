@@ -73,9 +73,9 @@ export const test = base.extend<{ step: Step; secondDevice: Page }, { device: An
     if (device) {
       resetApp()
       const page = await attach(device)
-      // The empty library is on the page, so the app has its device database open. A reload during that open
+      // The app shows the empty library only after it read its device database. A reload during that read
       // can lock the database, and then no book opens.
-      await page.getByRole('heading', { name: 'Your reader is ready' }).waitFor({ state: 'attached' })
+      await page.getByRole('heading', { name: 'Your reader is ready' }).waitFor()
       await page.evaluate((answers) => { for (const [k, v] of Object.entries(answers)) localStorage.setItem(k, v) }, ANSWERS)
       await page.reload()
       // A scenario that failed with the network off must not leave the device offline.

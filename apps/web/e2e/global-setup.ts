@@ -32,12 +32,16 @@ export default async function globalSetup() {
     }
     if (!existsSync(join(ROOT, '.env'))) throw new Error('The stack needs a .env file in the repository root. Run: cp .env.example .env')
     console.log('The stack of the scenarios (make e2e-stack). The first time it builds the images: some minutes.')
+    let reason: string | null
     try {
       await run('make', ['e2e-stack'], ROOT)
+      reason = await notReady(api, apiURL)
     } catch (e) {
-      throw new Error(`The stack did not start. Is Docker running? Is port 8080 free?\n${(e as Error).message}`)
+      // An API that runs outside Docker (`dotnet run`) holds the port. If it is ready, the run uses it.
+      reason = await notReady(api, apiURL)
+      if (reason) throw new Error(`The stack did not start. Is Docker running? Is port 8080 free?\n${(e as Error).message}`)
+      console.log('The stack did not start, but an API with the test sign-in is at this address: the run uses it.')
     }
-    let reason = await notReady(api, apiURL)
     for (let i = 0; i < 90 && reason; i++) {
       await new Promise((r) => setTimeout(r, 2000))
       reason = await notReady(api, apiURL)
