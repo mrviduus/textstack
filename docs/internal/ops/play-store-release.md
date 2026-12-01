@@ -28,6 +28,9 @@ gh workflow run android-release.yml -f upload=true -f track=production   # every
   `apps/android/eas.json`; `apps/android/app.json` holds only the EAS project id and the package. The Play service
   account stays on EAS, so no profile sets `serviceAccountKeyPath` and CI needs no key file. The workflow needs the
   `EXPO_TOKEN` secret for this step.
+- The run waits for the result of the submission. The submission can wait in the EAS queue for more than an hour,
+  so the job limit is 150 minutes. If a run stops before the result, read the submission page on expo.dev first.
+  Do not start a second run for the same change: it uploads a second build.
 - The profile name **is** the track (`submit.<profile>.android.track`): `internal`, `closed` (`alpha`),
   `production`, all with `releaseStatus: completed`. The workflow offers only `internal` and `production`.
 - `versionCode` = 100 + the workflow's run number. A re-run of a run has the same code, and Play refuses it:
