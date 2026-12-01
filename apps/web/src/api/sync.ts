@@ -229,13 +229,16 @@ export async function uploadBook(
   sendPart: SendPart,
   onProgress?: (percent: number) => void,
 ): Promise<UploadResponse & { existing?: boolean }> {
+  // A part sent again restarts its `loaded` at 0: the percent shown never goes back.
+  let shown = 0
+  const report = (percent: number) => { if (percent > shown) onProgress?.((shown = percent)) }
   const { bookId, format, found } = await uploadFile(file, maxPartBytes, {
     newId: () => crypto.randomUUID(),
     hash: () => sha256Hex(file),
     describe: () => describeBook(file),
     sendPart: ({ bookId, fileId, index, start, end }) => sendPart(`${API_BASE}${syncApi.partPath(bookId, fileId, index)}`, file.slice(start, end),
-      (loaded) => onProgress?.(((start + loaded) / file.size) * 100)),
-    skipped: ({ end }) => onProgress?.((end / file.size) * 100),
+      (loaded) => report(((start + loaded) / file.size) * 100)),
+    skipped: ({ end }) => report((end / file.size) * 100),
   })
   return found
     ? { userBookId: bookId, jobId: '', status: 'existing', existing: true, hasOriginalPdf: found.currentFile?.format === 'pdf' }
