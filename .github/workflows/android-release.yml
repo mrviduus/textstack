@@ -38,7 +38,9 @@ permissions:
 jobs:
   release:
     runs-on: ubuntu-latest
-    timeout-minutes: 40
+    # The build takes some minutes. `eas submit` then waits for the result, and the submission waits in the
+    # EAS queue first (73 minutes on 2026-12-01). A shorter limit cancels the run while the upload continues.
+    timeout-minutes: 150
     steps:
       - name: Upload needs the signing secrets
         if: ${{ inputs.upload }}
