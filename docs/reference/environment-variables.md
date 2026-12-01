@@ -59,7 +59,7 @@ The cache paths (`Tts__CachePath`, `Explain__CachePath`, `Translate__CachePath`)
 
 | Variable | Default | Maps to |
 |----------|---------|---------|
-| `ENABLE_TEST_AUTH` | `false` | Test auth endpoints for integration + E2E |
+| `ENABLE_TEST_AUTH` | `false` | The test sign-in endpoint, for the integration tests and the e2e scenarios (`make e2e-stack` sets it) |
 | `GUEST_SESSION_PERMIT_LIMIT` | `3` | `RateLimits__GuestSessionPermitLimit` (per IP / 5 min) |
 | `USER_LOGIN_PERMIT_LIMIT` | `10` | `RateLimits__UserLoginPermitLimit` (per IP / min) |
 | `CLIP_PERMIT_LIMIT` | `20` | `RateLimits__ClipPermitLimit` |

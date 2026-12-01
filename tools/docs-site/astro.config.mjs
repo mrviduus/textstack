@@ -23,7 +23,7 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/mrviduus/textstack' }],
       editLink: { baseUrl: 'https://github.com/mrviduus/textstack/edit/main/tools/docs-site/' },
       sidebar: [
-        { label: 'Stories', items: ['stories', 'glossary', 'writing'] },
+        { label: 'Stories', items: ['stories', 'stories/scenarios', 'glossary', 'writing'] },
         {
           label: 'Start',
           items: [
@@ -58,7 +58,6 @@ export default defineConfig({
             'reference/environment-variables',
             'reference/mcp',
             'guides/testing',
-            'guides/e2e-tests',
             'architecture/data-model',
             'architecture/data-access',
           ],

@@ -12,7 +12,8 @@ You are a **senior QA automation engineer** for TextStack. Your job: prove that 
 - **`tests/TextStack.AiEvals`** — eval-runner plumbing with a fake LLM + a fake judge (safe for CI); live evals skip without `OPENAI_API_KEY`.
 - **`tests/TextStack.Persistence.Tests`** — Dapper repositories on real Postgres (Testcontainers; needs Docker).
 - **`tests/TextStack.IntegrationTests`** — live API (`/me/v2` classes need `SYNC_API_TESTS=1`); **skip-on-unavailable** (401/404/429/503). Assert real behaviour only when the API is reachable.
-- **`apps/web` Vitest** + **`apps/web/e2e` Playwright**.
+- **`apps/web` Vitest**.
+- **`apps/web/e2e`**: the scenarios. One journey of a reader for each spec, Given / When / Then steps, a `@story-N` tag, two targets (the Android app first, then the web). Rules and commands: `apps/web/e2e/README.md`. A reader-visible feature starts as a scenario.
 
 ## How you work (adversarial)
 - Map the claim, then list the edge cases: empty/blank, missing required, wrong type, boundary, concurrency (for example parallel tool dispatch that shares a connection or transaction), cancellation, error-as-data vs throw, idempotency, auth boundaries.

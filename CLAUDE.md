@@ -81,8 +81,12 @@ dotnet test tests/TextStack.Persistence.Tests   # Dapper repositories on real Po
 dotnet test --filter "Name~TestMethodName"  # Single test
 pnpm -C apps/web test                       # Frontend unit tests (Vitest)
 pnpm -C apps/web test:watch                 # Watch mode
-pnpm -C apps/web test:e2e                   # Playwright E2E (headless)
-pnpm -C apps/web test:e2e:ui                # Playwright E2E (UI mode)
+make e2e-stack                              # The API for the e2e scenarios: test sign-in on, high rate limits
+pnpm e2e:android:setup                      # Once, and after an app change: emulator, the e2e build of the app, install
+pnpm e2e:android                            # E2E scenarios on the Android app (the first target)
+pnpm e2e:web                                # E2E scenarios in Chromium (CI job `e2e`)
+pnpm e2e:android:debug specs/<area>/<name>  # One scenario, step by step in the Inspector (also e2e:web:debug)
+pnpm e2e:scenarios                          # Make docs/stories/scenarios.md again after a spec change (CI checks it)
 node tools/checks/check-doc-links.mjs            # Every relative link in tracked .md files resolves (CI docs-links)
 
 # Lint
@@ -204,10 +208,10 @@ tests/
 ├── TextStack.Persistence.Tests/   # Dapper repositories, Testcontainers Postgres built by database/migrate.sh (ADR-028)
 ├── TextStack.AiEvals/             # Eval runners on fake LLMs; live evals skip w/o OPENAI_API_KEY
 ├── TextStack.Ai.Mcp.Tests/        # MCP over-the-wire (loopback)
-apps/web/e2e/                      # Playwright E2E (auth, smoke, delete-account, reader, reader-dev, sync)
+apps/web/e2e/                      # The e2e scenarios: specs/<area>/, one journey of a reader each (apps/web/e2e/README.md)
 ```
 
-**E2E setup**: global setup logs in the test user (`helpers/api.ts` `testLogin`) and stores its state in `apps/web/e2e/.auth/`.
+**Scenarios (e2e)**: a reader-visible feature starts as a scenario (Given / When / Then, a `@story-N` tag), then the code. The same spec runs on two targets: `android` (the real app, package `app.textstack.mobile.e2e`, build type `e2e`, through its WebView) and `web`. Android comes first. Each scenario makes its own reader; nothing is shared. Both targets talk to the local API only. The catalogue `docs/stories/scenarios.md` is generated: never edit it by hand.
 
 **Running the integration suite locally**: at production values, the suite goes over its own rate limits. CI sets higher limits. Do the same locally, or you will read 429s as failures:
 
@@ -226,7 +230,7 @@ docker compose up -d --no-deps --force-recreate api   # back to production value
 The rate-limit windows are 1–5 minutes, so **two overlapping runs throttle each other**. Run the suite once and read the result. Do not run it again to confirm a failure.
 
 **Test env vars**:
-- `ENABLE_TEST_AUTH=true`: turns on the test auth endpoints (the integration and E2E tests need them)
+- `ENABLE_TEST_AUTH=true`: turns on the test auth endpoints (the integration tests and the e2e scenarios need them; `make e2e-stack` sets it)
 - `ADMIN_EMAIL` / `ADMIN_PASSWORD`: the admin login tests
 - `SYNC_API_TESTS=1`, `TEST_DB_CONNECTION`: see "Running the integration suite locally"
 

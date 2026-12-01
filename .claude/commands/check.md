@@ -50,14 +50,16 @@ pnpm -C apps/android check:reader-frame
 
 Set `timeout: 300000` (5 min) on each Bash call. If a command needs more than 5 min, run it without a timeout and let it stream.
 
-## Step 3 — Optional E2E
+## Step 3 — Optional scenarios (e2e)
 
-E2E is slow. Run it only in one of these cases:
+The scenarios need the API (`make e2e-stack`). Run them only in one of these cases:
 - The owner passed `full`.
-- The changes touch `apps/web/src/pages/**` or `apps/web/e2e/**`.
+- The changes touch `apps/web/src/pages/**`, `apps/web/src/platform/**` or `apps/web/e2e/**`.
 
 ```bash
-pnpm -C apps/web test:e2e --reporter=line
+node apps/web/e2e/list-scenarios.mjs --check
+pnpm e2e:web
+pnpm e2e:android        # when a device or the emulator is ready (pnpm e2e:android:setup)
 ```
 
 ## Step 4 — Concise summary
@@ -69,7 +71,7 @@ Report in this exact format:
 ✅ Web         tsc + vitest + build (M tests, Zs)
 ⏸️  Admin       not touched, skipped
 ✅ Android     debug build + reader frame check
-⚠️  E2E         3 of 47 failed — see below
+⚠️  E2E         web: 1 of 3 scenarios failed — see below
 
 [failed details if any]
 [any warnings worth surfacing]
