@@ -44,8 +44,7 @@ One book in a reader's library. The reader **adds** a book.
 
 Not: upload (as a thing), user book, my book, document.
 In code: `books`. The old code says `UserBook`; it goes away with the move.
-Note: the app says "upload" until the new reading screen ships. The word changes together with
-that screen, not before.
+Note: the app still says "upload". The app text has not changed yet.
 
 ### Book file
 
@@ -65,6 +64,56 @@ Not: my books, shelf, collection.
 The screen where a book is read.
 
 Not: reader, reader screen, reading view, viewer.
+
+### Chapter
+
+One part of a book, as the book's own contents list names it. The reader sees a chapter by its title.
+
+Not: section, part.
+In code: `chapter_key`. `chapter_number` only sorts chapters; it is never shown.
+
+### Contents
+
+The list of a book's chapters on the reading screen. The reader jumps to a chapter from it.
+
+Not: TOC, table of contents, chapter list.
+In code: `toc`.
+
+### Reading settings
+
+How the reading screen looks on this device, for example the theme and the text size.
+
+Not: preferences, options.
+In code: `useReaderSettings`.
+
+### Search
+
+**Search in the book** finds words in the open book. **Search the library** finds a book in the library.
+
+Not: find, lookup.
+In code: `ReaderSearch`, `useLibrarySearch`.
+
+### Listen
+
+The reading screen reads a passage or a word aloud.
+
+Not: TTS, text to speech, read aloud, speech.
+In code: `tts`, `useTts`.
+
+### Finished
+
+The status of a book the reader read to the end, or marked as read. The three statuses are
+**not started**, **reading** and **finished**.
+
+Not: completed, done, read (as a status).
+In code: `useLibraryStatus`, `completedAt`.
+
+### Reading stats
+
+How much the reader read: minutes for each day, on the profile.
+
+Not: statistics, analytics, streaks.
+In code: `/me/v2/stats`, `ReadingStatsSection`.
 
 ### Reading position
 
@@ -99,7 +148,7 @@ A place in a book the reader chose to find again. A reader can have many in one 
 
 Not: reading position. The reading position says where to continue; there is one per book and it
 moves by itself. Not a highlight either.
-Note: bookmarks are their own feature. They come before the switch, on the new reading screen (#1314).
+Note: bookmarks are their own feature on the reading screen (#1314).
 
 ### Word
 
@@ -164,6 +213,29 @@ What a reader creates to keep their library on more than one device.
 
 Not: profile, library card, user.
 
+### Sign in, sign out
+
+The reader enters their account on a device, and leaves it. A reader **signs in** with an email and
+a password, or with Google.
+
+Not: log in, login, log out, logout.
+In code: `/auth/login`, `/auth/logout`. The app still says "Login" in one place.
+
+### Create an account, close an account
+
+A guest **creates an account** to keep what they have. A reader **closes an account** to delete it
+and everything in it.
+
+Not: register, sign up; delete account (as the name of the action; the app's button says it today).
+In code: `/auth/register`, `DELETE /me/account`.
+
+### Password reset
+
+The reader forgot the password. TextStack sends a link by email, and the reader sets a new password.
+
+Not: recovery, restore.
+In code: `/auth/forgot-password`, `/auth/reset-password`.
+
 ### Download, offline
 
 Two words for two things. To **download** is an action: the reader puts a book on the device.
@@ -216,6 +288,15 @@ no screens of its own. iOS has no app.
 
 Not: the mobile app, the Expo app (deleted 2026-11-30), the native app.
 In code: `apps/web`, `apps/android`, the platform seam `apps/web/src/platform/`.
+
+### Scenario, step
+
+A scenario is one journey of a reader, written as steps: Given, When, Then. Each scenario is a test
+that runs on the Android app and on the web app. A reader-visible feature starts as a scenario.
+[The scenarios](stories/scenarios.md) lists them.
+
+Not: e2e case, test case, spec (as the name of the journey).
+In code: `apps/web/e2e/specs/`.
 
 ### Device flow
 

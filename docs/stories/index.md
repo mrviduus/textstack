@@ -36,8 +36,8 @@ the app, in the code, in the changelog and in these docs.
 The tests of this story: [the scenarios](scenarios.md#story-1).
 
 1. The **Reader** picks a *book file* on their device. (today)
-2. **TextStack** checks if the reader already has this exact file. If yes, it offers to open the
-   book they have, or to cancel. It never replaces a book without asking. (owner)
+2. **TextStack** checks if the reader already has this exact file. If yes, it opens the book they
+   have. It makes no second copy, and it never replaces a book. (owner, 2026-11-30)
 3. TextStack adds the *book* to the reader's *library*. (today)
 4. The Reader opens the book. (today)
 5. The *reading screen* shows the first page. (today)
@@ -46,11 +46,14 @@ The tests of this story: [the scenarios](scenarios.md#story-1).
 **After the move:** the book opens straight from the file on the device. The reader does not wait
 for TextStack to prepare it, and does not need an account or a network. (owner)
 
-**Today:** the file goes to TextStack first. TextStack cuts it into chapters, and then the book
-can be opened. (today)
+**Today:** the reader's device opens the book file itself. TextStack does not cut the book into
+chapters and keeps no text of it. To add a book, the device needs a network: the file goes to
+TextStack, so that the reader's other devices get it. A reader with no account gets a guest
+session at that moment (Story 6). To read a book that is on the device, the reader needs no
+network (Story 7). (today)
 
-**Word:** the reader *adds* a book. The app still says "upload" today, and that is true today: the
-file goes to TextStack first. The app text changes together with the move.
+**Word:** the reader *adds* a book. The app still says "upload". The app text has not changed
+yet.
 
 Sources: `v2-target-model.md` (stories, identity decisions of 2026-10-28), `flows.md` "Upload a book".
 Existing picture: the "Upload a book" scenario of the architecture map.
@@ -120,8 +123,8 @@ The tests of this story: [the scenarios](scenarios.md#story-4).
 **Words:** *highlight* and *note*. The new database calls them "annotations"; that stays a
 technical name.
 
-A *bookmark* is not a highlight and not the reading position. It is its own feature, and it comes
-after the move. (owner)
+A *bookmark* is not a highlight and not the reading position. It is its own feature on the
+reading screen. (owner)
 
 Sources: `v2-target-model.md` highlights row and replacement decisions (owner, 2026-10-28 and 29).
 Existing picture: none.
@@ -166,8 +169,8 @@ Existing picture: the assistant scenario of the architecture map.
 
 The tests of this story: [the scenarios](scenarios.md#story-6).
 
-1. A **Reader** uses TextStack with no *account*. They are a *guest*. Their books stay on their
-   device. (owner)
+1. A **Reader** uses TextStack with no *account*. They are a *guest*. TextStack keeps a guest's
+   books, reading positions, words and highlights as it keeps an account's, with lower limits. (today)
 2. The guest creates an account. (today)
 3. **TextStack** moves everything the guest had into the account: books, reading positions,
    words and highlights. Nothing is lost and nothing is asked twice. (owner)
@@ -193,7 +196,8 @@ The tests of this story: [the scenarios](scenarios.md#story-7).
 2. The network goes away. (today)
 3. The Reader opens the book. The reading screen shows it from the device. It waits for no network
    and for no sign-in. (owner)
-4. The Reader reads, makes highlights and saves words. The device keeps them. (today)
+4. The Reader reads and makes highlights. The device keeps them. The words that the reader saved
+   before stay marked in the text. To save a new word, the reader needs the network. (owner, 2026-11-28)
 5. The network comes back. **TextStack** sends what the device kept to the reader's account. (today)
 6. A book that is not on the device cannot be opened with no network. TextStack says so in plain
    words. (today)

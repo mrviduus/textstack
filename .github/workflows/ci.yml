@@ -73,7 +73,7 @@ jobs:
   # so those paths behave exactly as before, and so does a PR whose diff this
   # step fails to read (fail open: a broken filter costs time, never coverage).
   #
-  # Required checks: backend, frontend, docker, e2e and reader are required, and a job
+  # Required checks: backend, frontend, docker, e2e, reader and docs-links are required, and a job
   # skipped by its own `if:` reports success to branch protection. That is also
   # true of a job skipped because a job it `needs` FAILED — which is why every
   # `if:` below starts with `!cancelled()` and the fail-open clause: without them
