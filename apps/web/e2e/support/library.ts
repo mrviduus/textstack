@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
 import type { Page } from '@playwright/test'
+import { pressBack } from './device'
 import { expect, target } from './test'
 
 /** The book file of the scenarios: three chapters (The Pond, The Woods, The Village). */
@@ -13,7 +14,7 @@ const FILE = {
 
 /** The first screen of a new reader: the home page on the web, the empty library in the Android app. */
 export async function expectFirstRun(page: Page) {
-  const invitation = target() === 'android'
+  const invitation = target(page) === 'android'
     ? page.getByRole('heading', { name: 'Your reader is ready' })
     : page.getByRole('button', { name: 'Upload your book' })
   await expect(invitation).toBeVisible()
@@ -21,7 +22,12 @@ export async function expectFirstRun(page: Page) {
 
 /** The file goes into the page's file field. The test cannot drive the file picker of the system. */
 export async function addBook(page: Page) {
-  await page.locator('input[type="file"]').first().setInputFiles(FILE)
+  const fileField = page.locator('input[type="file"]').first()
+  const uploadButton = page.getByRole('button', { name: 'Upload book' })
+  await expect(fileField.or(uploadButton).first()).toBeAttached()
+  // A screen with no file field: the "Upload book" button opens the dialog that has one.
+  if (!(await fileField.count())) await uploadButton.click()
+  await fileField.setInputFiles(FILE)
 }
 
 export const bookInLibrary = (page: Page) => page.getByRole('link', { name: BOOK.title, exact: true })
@@ -37,10 +43,43 @@ export async function openBook(page: Page) {
   if (await read.isVisible()) await read.click()
 }
 
-/** From the reading screen. On the web the way back can pass the page of the book. */
-export async function backToLibrary(page: Page) {
+/** The reader leaves the reading screen. On the web the screen behind it can be the home page or the page of the book. */
+async function leaveReadingScreen(page: Page) {
+  const bookText = page.getByTitle('Book text')
+  if (target(page) === 'android') {
+    // The Back button of the phone: the bars of the reading screen can be hidden. Back first closes an open panel.
+    // Only while the app is on the reading screen: one Back too many leaves the app.
+    await expect(async () => {
+      if (/\/read(\/|$)/.test(new URL(page.url()).pathname)) pressBack()
+      await expect(bookText).toBeHidden({ timeout: 3000 })
+    }).toPass({ timeout: 20_000 })
+    return
+  }
   await page.getByRole('link', { name: 'Back to the library' }).click()
-  const fromBookPage = page.getByRole('link', { name: '← Back to Library' })
-  await expect(bookInLibrary(page).or(fromBookPage).first()).toBeVisible()
-  if (await fromBookPage.isVisible()) await fromBookPage.click()
+  await expect(bookText).toBeHidden()
+}
+
+/** From the reading screen to the library. */
+export async function backToLibrary(page: Page) {
+  await leaveReadingScreen(page)
+  await page.getByRole('link', { name: /(^| )Library$/ }).first().click()
+}
+
+/** A new book, open on its first page. */
+export async function openNewBook(page: Page) {
+  await addBook(page)
+  await openBook(page)
+}
+
+/** From the reading screen to the vocabulary. */
+export async function openVocabulary(page: Page) {
+  await leaveReadingScreen(page)
+  await page.getByRole('link', { name: /(^| )Vocabulary$/ }).first().click()
+}
+
+/** From the reading screen to the Highlights page. In the Android app the way is through the profile. */
+export async function openHighlights(page: Page) {
+  await leaveReadingScreen(page)
+  if (target(page) === 'android') await page.getByRole('link', { name: /(^| )Profile$/ }).click()
+  await page.getByRole('link', { name: /Highlights/ }).first().click()
 }

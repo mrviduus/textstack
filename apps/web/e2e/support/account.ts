@@ -24,14 +24,23 @@ export async function registeredReader(): Promise<Reader> {
 
 /** The reader signs in with the form of the app. */
 export async function signInOnScreen(page: Page, reader: Reader) {
-  if (target() === 'android') await page.getByRole('link', { name: 'Profile' }).click()
+  if (target(page) === 'android') await page.getByRole('link', { name: 'Profile' }).click()
   await page.getByRole('button', { name: 'Sign in' }).click()
   const dialog = page.getByRole('dialog', { name: 'Sign in' })
   await dialog.getByLabel('Email').fill(reader.email)
   await dialog.getByLabel('Password').fill(reader.password)
   await dialog.getByRole('button', { name: 'Sign in' }).click()
   await expect(dialog).toBeHidden()
-  if (target() === 'android') await page.getByRole('link', { name: 'Library' }).click()
+  // The screen of a signed-in reader is there: it has no "Sign in" button.
+  await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0)
+  if (target(page) === 'android') await page.getByRole('link', { name: 'Library' }).click()
+}
+
+/** A new reader with an account, signed in on this device. */
+export async function signedInReader(page: Page): Promise<Reader> {
+  const reader = await registeredReader()
+  await signInOnScreen(page, reader)
+  return reader
 }
 
 /** The reading positions that the account holds on the server. */

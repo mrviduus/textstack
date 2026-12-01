@@ -1,4 +1,4 @@
-import type { Frame, Page } from '@playwright/test'
+import type { Frame, Locator, Page } from '@playwright/test'
 import { expect, target } from './test'
 import { BOOK } from './library'
 
@@ -14,24 +14,23 @@ export async function bookText(page: Page): Promise<string> {
   return texts.join('\n')
 }
 
-/** The first paragraph on the page that the reader sees: the reading position, in the reader's terms. */
-export async function pageText(page: Page): Promise<string> {
+/** The paragraphs on the page that the reader sees. */
+export async function paragraphsOnScreen(page: Page): Promise<string[]> {
   const width = await page.evaluate(() => innerWidth)
   for (const frame of sectionFrames(page)) {
     // A frame can detach while the screen loads a section: skip it.
     const box = await frame.frameElement().then((e) => e.boundingBox()).catch(() => null)
     if (!box) continue
-    const text = await frame.evaluate(({ x, width }) => {
-      for (const p of Array.from(document.querySelectorAll('p'))) {
-        const onScreen = Array.from(p.getClientRects()).some((r) => r.width > 0 && r.left + x >= 0 && r.left + x < width)
-        if (onScreen) return p.textContent ?? ''
-      }
-      return ''
-    }, { x: box.x, width }).catch(() => '')
-    if (text) return text
+    const texts = await frame.evaluate(({ x, width }) => Array.from(document.querySelectorAll('p'))
+      .filter((p) => Array.from(p.getClientRects()).some((r) => r.width > 0 && r.left + x >= 0 && r.left + x < width))
+      .map((p) => p.textContent ?? ''), { x: box.x, width }).catch(() => [] as string[])
+    if (texts.length) return texts
   }
-  return ''
+  return []
 }
+
+/** The first paragraph on the page that the reader sees: the reading position, in the reader's terms. */
+export const pageText = async (page: Page): Promise<string> => (await paragraphsOnScreen(page))[0] ?? ''
 
 export async function expectBookOpen(page: Page) {
   await expect(page.getByText(BOOK.title, { exact: true }).first()).toBeVisible({ timeout: 30_000 })
@@ -44,8 +43,126 @@ export async function turnPage(page: Page) {
   let before = ''
   await expect.poll(async () => (before = await pageText(page)), { message: 'the page on screen' }).not.toBe('')
   // The phone has a button at the edge of the page. On the web the bars hide while the reader reads: the arrow key.
-  if (target() === 'android') await page.getByRole('button', { name: 'Next page' }).click()
+  if (target(page) === 'android') await page.getByRole('button', { name: 'Next page' }).click()
   else await page.keyboard.press('ArrowRight')
   // No text: the section frame is between two layouts. That is not a new page.
   await expect.poll(async () => { const now = await pageText(page); return now !== '' && now !== before }, { message: 'the next page' }).toBe(true)
+}
+
+interface WordOnScreen { word: string; x: number; y: number; start: number; end: number }
+
+/**
+ * A word of the first paragraph (4 letters or more) in the middle of the screen: a tap at an edge turns the page.
+ * Two reads in a row must agree, so the layout holds still.
+ */
+export async function wordOnScreen(page: Page): Promise<WordOnScreen> {
+  const width = await page.evaluate(() => innerWidth)
+  const read = async (): Promise<WordOnScreen | null> => {
+    for (const frame of sectionFrames(page)) {
+      const box = await frame.frameElement().then((e) => e.boundingBox()).catch(() => null)
+      if (!box) continue
+      const found = await frame.evaluate(({ x, width, text }) => {
+        const p = Array.from(document.querySelectorAll('p')).find((e) => e.textContent?.includes(text))
+        const node = p?.firstChild
+        if (!(node instanceof Text)) return null
+        for (const m of node.data.matchAll(/\p{L}{4,}/gu)) {
+          const range = document.createRange()
+          range.setStart(node, m.index!)
+          range.setEnd(node, m.index! + m[0].length)
+          const b = range.getBoundingClientRect()
+          const centre = b.left + b.width / 2 + x
+          if (b.width > 0 && centre > width * 0.35 && centre < width * 0.65) {
+            return { word: m[0], x: b.left + b.width / 2, y: b.top + b.height / 2, start: m.index!, end: m.index! + m[0].length }
+          }
+        }
+        return null
+      }, { x: box.x, width, text: BOOK.firstPage }).catch(() => null)
+      if (found) return { ...found, x: box.x + found.x, y: box.y + found.y }
+    }
+    return null
+  }
+  let last = ''
+  let word: WordOnScreen | null = null
+  await expect.poll(async () => {
+    const before = last
+    word = await read()
+    last = JSON.stringify(word)
+    return word !== null && last === before
+  }, { message: 'a word in the middle of the first page' }).toBe(true)
+  return word!
+}
+
+/**
+ * The reader taps a word of the book. TextStack saves the word with its translation: this waits for the write
+ * that carries the translation, so the vocabulary has it when the reader opens it.
+ */
+export async function tapWord(page: Page): Promise<string> {
+  const word = await wordOnScreen(page)
+  // The translation goes with the save itself when it came first, or in a second write after the save.
+  const translated = page.waitForResponse((r) => {
+    const request = r.request()
+    if (request.method() === 'PATCH') return /\/me\/v2\/vocabulary\/words\/[0-9a-f-]{36}$/.test(r.url())
+    return request.method() === 'PUT' && r.url().endsWith('/me/v2/vocabulary/words') && /"translation":"[^"]/.test(request.postData() ?? '')
+  }, { timeout: 30_000 })
+  await page.mouse.click(word.x, word.y)
+  expect((await translated).ok(), 'the word is saved with its translation').toBeTruthy()
+  return word.word
+}
+
+/** The reader selects a word of the book, as a long press or a drag does. */
+export async function selectPassage(page: Page): Promise<WordOnScreen> {
+  const word = await wordOnScreen(page)
+  const done = await Promise.all(sectionFrames(page).map((frame) => frame.evaluate(({ text, start, end }) => {
+    const p = Array.from(document.querySelectorAll('p')).find((e) => e.textContent?.includes(text))
+    if (!p?.firstChild) return false
+    const range = document.createRange()
+    range.setStart(p.firstChild, start)
+    range.setEnd(p.firstChild, end)
+    document.getSelection()!.removeAllRanges()
+    document.getSelection()!.addRange(range)
+    return true
+  }, { text: BOOK.firstPage, start: word.start, end: word.end }).catch(() => false)))
+  expect(done.some(Boolean), 'the passage to select').toBe(true)
+  return word
+}
+
+/** The reader turns pages until the screen shows what the end of the chapter offers. */
+export async function readToTheEndOfTheChapter(page: Page, offer: Locator) {
+  await expect(async () => {
+    if (await offer.isVisible()) return
+    await turnPage(page)
+    // The screen learns of the end of the chapter a moment after the page turns: one more turn would pass it.
+    await expect(offer).toBeVisible({ timeout: 1000 })
+  }).toPass({ timeout: 80_000, intervals: [0] })
+}
+
+/** The reader marks the selected passage. The highlight is drawn when TextStack has kept it. */
+export async function highlightSelection(page: Page, colour: 'green' | 'yellow' | 'blue' | 'pink') {
+  const kept = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/me\/v2\/annotations\/[0-9a-f-]{36}$/.test(r.url()))
+  await page.getByRole('button', { name: `Highlight ${colour}` }).click()
+  expect((await kept).ok(), 'the highlight is kept').toBeTruthy()
+}
+
+/**
+ * The reader writes a note on the highlight at this point of the page, and TextStack keeps it.
+ * The Android app keeps a note on the device first and sends it with the next sync pass. Until then its
+ * Highlights page does not show the note (#1709), so this waits for the send.
+ */
+export async function writeNoteOnHighlight(page: Page, at: { x: number; y: number }, note: string) {
+  const kept = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/me\/v2\/annotations\/[0-9a-f-]{36}$/.test(r.url())
+    && (r.request().postData() ?? '').includes(note), { timeout: 60_000 })
+  await page.mouse.click(at.x, at.y)
+  await page.getByPlaceholder('Add a note...').fill(note)
+  await page.getByRole('button', { name: 'Save' }).click()
+  expect((await kept).ok(), 'the note is kept').toBeTruthy()
+}
+
+/**
+ * Turns one page, then waits until TextStack has the new reading position: a write that starts after the turn.
+ * The web app sends it at once. The Android app keeps it on the device and sends it with the next sync pass.
+ */
+export async function turnPageAndKeepThePosition(page: Page) {
+  await turnPage(page)
+  const sent = await page.waitForRequest((r) => r.method() === 'PUT' && /\/me\/v2\/books\/[0-9a-f-]{36}\/reading-state$/.test(r.url()), { timeout: 60_000 })
+  expect((await sent.response())?.ok(), 'the reading position is kept').toBeTruthy()
 }

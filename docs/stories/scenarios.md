@@ -50,25 +50,104 @@ pnpm e2e:web:debug specs/reading/reading-position
 
 [A reader comes back on another device](index.md#story-2-a-reader-comes-back-on-another-device)
 
-No scenario yet.
+### Reader signs in on a second device and continues from the saved reading position
+
+Area: reading. Runs on: Android and web. Code: [specs/reading/second-device.spec.ts](../../apps/web/e2e/specs/reading/second-device.spec.ts).
+
+1. Given a reader with an account who read two pages on the first device
+2. When the reader signs in on a second device
+3. And the reader opens the book on the second device
+4. Then the second device shows the page that the reader left on the first device
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/second-device
+pnpm e2e:web:debug specs/reading/second-device
+```
 
 ## Story 3
 
 [A reader meets a hard word](index.md#story-3-a-reader-meets-a-hard-word)
 
-No scenario yet.
+### Reader reviews a saved word and the review ends
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/review.spec.ts](../../apps/web/e2e/specs/vocabulary/review.spec.ts).
+
+1. Given a reader with one saved word, in the vocabulary
+2. When the reader starts a review
+3. Then the review shows the new word with its meaning
+4. When the reader continues and turns the card
+5. And the reader answers that they knew the word
+6. Then the review says that the answer is correct, and names the new stage of the word
+7. When the reader goes to the next word
+8. Then the review ends, with a way back to the vocabulary
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/review
+pnpm e2e:web:debug specs/vocabulary/review
+```
+
+### Reader taps a word, sees its translation and finds the word in the vocabulary
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/save-a-word.spec.ts](../../apps/web/e2e/specs/vocabulary/save-a-word.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader taps a word
+3. Then the reading screen shows the word with its translation
+4. When the reader opens the vocabulary
+5. Then the vocabulary shows the word with its translation
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/save-a-word
+pnpm e2e:web:debug specs/vocabulary/save-a-word
+```
 
 ## Story 4
 
 [A reader marks a passage](index.md#story-4-a-reader-marks-a-passage)
 
-No scenario yet.
+### Reader highlights a passage, writes a note and finds both on the Highlights page
+
+Area: highlights. Runs on: Android and web. Code: [specs/highlights/highlight-with-note.spec.ts](../../apps/web/e2e/specs/highlights/highlight-with-note.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader selects a passage and marks it green
+3. And the reader writes a note on the highlight
+4. When the reader opens the Highlights page
+5. Then the Highlights page shows the passage, the note and the book
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/highlight-with-note
+pnpm e2e:web:debug specs/highlights/highlight-with-note
+```
 
 ## Story 5
 
 [A reader talks about a chapter with their assistant](index.md#story-5-a-reader-talks-about-a-chapter-with-their-assistant)
 
-No scenario yet.
+### Reader shares a chapter with the assistant
+
+Area: assistant. Runs on: Android and web. Code: [specs/assistant/discuss-a-chapter.spec.ts](../../apps/web/e2e/specs/assistant/discuss-a-chapter.spec.ts).
+
+1. Given a reader with a connected assistant and a book open on the reading screen
+2. When the reader reads to the end of the first chapter
+3. Then the reading screen offers to discuss the chapter with the assistant
+4. When the reader shares the chapter
+5. Then the reading screen offers to open the chat about the chapter
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/assistant/discuss-a-chapter
+pnpm e2e:web:debug specs/assistant/discuss-a-chapter
+```
 
 ## Story 6
 

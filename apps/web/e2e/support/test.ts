@@ -1,10 +1,14 @@
-import { test as base, expect, _android, type AndroidDevice, type Page } from '@playwright/test'
+import { test as base, expect, _android, type AndroidDevice, type Browser, type Page } from '@playwright/test'
 import { attach, networkOn, resetApp, restartApp } from './device'
 
 export { expect }
 export type Target = 'android' | 'web'
-/** The target of the running scenario. Only `support/` reads it: a spec has no platform branch. */
-export const target = (): Target => base.info().project.name as Target
+const androidPages = new WeakSet<Page>()
+/**
+ * The target of a page. Only `support/` reads it: a spec has no platform branch. In an Android run, the page of a
+ * second device is a browser page, so the page says the target, not the run.
+ */
+export const target = (page: Page): Target => (androidPages.has(page) ? 'android' : 'web')
 export const API_URL = process.env.API_URL ?? 'http://localhost:8080'
 
 type Step = <T>(title: string, body: () => Promise<T>) => Promise<T>
@@ -27,6 +31,7 @@ let current: Page | undefined
 let androidDevice: AndroidDevice | null = null
 /** The page a step pauses on. A helper that opens the app again (a restart) sets the new page. */
 export const usePage = (page: Page) => { current = page; return page }
+const androidPage = (page: Page) => { androidPages.add(page); return usePage(page) }
 
 /**
  * The reader closes TextStack and opens it again. In the Android app the app restarts, and the page is a new one.
@@ -38,10 +43,18 @@ export async function openTextStackAgain(page: Page): Promise<Page> {
     return page
   }
   await restartApp()
-  return usePage(await attach(androidDevice))
+  return androidPage(await attach(androidDevice))
 }
 
-export const test = base.extend<{ step: Step }, { device: AndroidDevice | null }>({
+async function browserPage(browser: Browser, baseURL: string | undefined): Promise<Page> {
+  const context = await browser.newContext({ baseURL })
+  await context.addInitScript((answers) => { for (const [k, v] of Object.entries(answers)) localStorage.setItem(k, v) }, ANSWERS)
+  const page = await context.newPage()
+  await page.goto('/')
+  return page
+}
+
+export const test = base.extend<{ step: Step; secondDevice: Page }, { device: AndroidDevice | null }>({
   device: [async ({}, use, info) => {
     if (info.project.name !== 'android') return use(null)
     const [device] = await _android.devices()
@@ -58,15 +71,19 @@ export const test = base.extend<{ step: Step }, { device: AndroidDevice | null }
       await page.evaluate((answers) => { for (const [k, v] of Object.entries(answers)) localStorage.setItem(k, v) }, ANSWERS)
       await page.reload()
       // A scenario that failed with the network off must not leave the device offline.
-      try { await use(usePage(page)) } finally { networkOn() }
+      try { await use(androidPage(page)) } finally { networkOn() }
       return
     }
-    const context = await browser.newContext({ baseURL })
-    await context.addInitScript((answers) => { for (const [k, v] of Object.entries(answers)) localStorage.setItem(k, v) }, ANSWERS)
-    const page = await context.newPage()
-    await page.goto('/')
+    const page = await browserPage(browser, baseURL)
     await use(usePage(page))
-    await context.close()
+    await page.context().close()
+  },
+
+  /** A second device of the same reader: a browser with nothing in it, on both targets. */
+  secondDevice: async ({ browser, baseURL }, use) => {
+    const page = await browserPage(browser, baseURL)
+    await use(page)
+    await page.context().close()
   },
 
   /**

@@ -45,6 +45,9 @@ The scenario stops before each step. The terminal prints the step, and the Playw
 Press **Resume** in the Inspector to run the step, and look at the app: the emulator window for Android, the
 browser window for the web.
 
+In a scenario with a second device, the Inspector belongs to the first device. Resume there, and look at the
+second browser window.
+
 To watch a run with no stops, give it a pause after each step: `E2E_SLOW=700 pnpm e2e:android`.
 
 `pnpm e2e:web:ui` opens the Playwright UI mode for the web target.
@@ -79,6 +82,7 @@ CI runs `list-scenarios.mjs --check`: it fails when a rule is broken or when the
 | `support/test.ts` | `test` with the `page` of the target and `step`. |
 | `support/device.ts` | The Android device, through `adb`: reset, restart, network off and on. |
 | `support/account.ts`, `library.ts`, `readingScreen.ts` | What a reader does, as functions. |
+| `support/fakes.ts` | The answers of the services outside TextStack: the translation service, the assistant. |
 | `list-scenarios.mjs` | The catalogue and the rule check. |
 | `android-setup.mjs` | Makes a device ready. |
 | `fixtures/v2-sync.epub` | The book of the scenarios. `packages/reader` reads it too (`prodCsp.check.mjs`). |
