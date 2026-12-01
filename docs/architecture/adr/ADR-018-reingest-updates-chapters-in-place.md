@@ -1,7 +1,9 @@
 # ADR-018 — Re-ingestion updates chapters in place; reader data never cascades with chapters
 
-**Status:** Accepted · **Date:** 2026-10-05 · **PRs:** #715, #718 ·
+**Status:** Historical (was: Accepted) · **Date:** 2026-10-05 · **PRs:** #715, #718 ·
 **Write-up:** [changelog archive](https://github.com/mrviduus/textstack/blob/f465e6b0afa9fa5df1cc1cc8ca816f1cd22f9e74/docs/internal/changelog-archive/2026-H2.md#2026-10-05-reader-bug-hunt-r1-r2)
+
+> Removed: M6 deleted `ChapterReconciler` (PR #1412, 2026-11-17). The server keeps no chapters ([ADR-033](ADR-033-client-is-the-only-parser.md), migration [`0010`](../../../database/migrations/0010_drop_book_chapters_and_ingestion_jobs.up.sql)).
 
 ## Context
 

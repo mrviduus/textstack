@@ -1,9 +1,11 @@
 # ADR-010: SEO Backfill Automation
 
-**Status**: Proposed (implemented — `SeoTemplate`, `SeoBackfillJob`, `SeoBackfillSettings`, `AdminSeoBackfillEndpoints.cs`, `InternalSeoEndpoints.cs` exist as of 2026-10-04). Moved here from `docs/` on 2026-10-04.
+**Status**: Historical (was: Proposed, implemented — `SeoTemplate`, `SeoBackfillJob`, `SeoBackfillSettings`, `AdminSeoBackfillEndpoints.cs`, `InternalSeoEndpoints.cs` exist as of 2026-10-04). Moved here from `docs/` on 2026-10-04.
 **Date**: 2026-04-14
 **Deciders**: Vasyl
 **Supersedes**: partially overrides `docs/seo-content-task.md` (deleted, see git history) (manual tracker)
+
+> Removed at M6 (2026-11-17): PRs #1407 and #1412 deleted the SEO code, and the public catalog retired ([ADR-027](ADR-027-retire-public-catalog.md), [ADR-030](ADR-030-two-databases-one-cutover.md)).
 
 ## Context
 
