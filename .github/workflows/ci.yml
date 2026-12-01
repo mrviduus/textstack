@@ -553,6 +553,11 @@ jobs:
         working-directory: apps/android
         run: pnpm check:permissions
 
+      # `eas submit` (android-release.yml) reads app/build.gradle and refuses a build type with this setting:
+      # a release then fails at the Play upload. The e2e package id is set in `androidComponents`.
+      - name: No applicationIdSuffix in the app's build file
+        run: "test -f apps/android/android/app/build.gradle && ! grep -n applicationIdSuffix apps/android/android/app/build.gradle"
+
       # ReaderFrameClient.java serves the reader frame as frame.mjs (and nginx) do.
       - name: Reader frame check
         working-directory: apps/android

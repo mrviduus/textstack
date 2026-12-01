@@ -43,9 +43,16 @@ android {
         // Play app and a debug build. It talks to the local API only: src/e2e allows cleartext to localhost.
         e2e {
             initWith debug
-            applicationIdSuffix ".e2e"
             matchingFallbacks = ['debug']
         }
+    }
+}
+
+// The e2e app's package id. Set here, not as a suffix in the build type: `eas submit` (the Play upload of
+// android-release.yml) reads this file and refuses a build type that has a suffix.
+androidComponents {
+    onVariants(selector().withBuildType("e2e")) { variant ->
+        variant.applicationId.set("app.textstack.mobile.e2e")
     }
 }
 
