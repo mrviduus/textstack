@@ -45,6 +45,33 @@ describe('the shared V2 upload', () => {
     expect(calls.map((c) => c.method)).toEqual(['GET'])
   })
 
+  // An earlier upload broke after the import: the book is found by sha256 with no content.
+  const resumeRoutes = (parts: (path: string) => { status: number; body: string }) =>
+    vi.stubGlobal('fetch', vi.fn(async (url: string) => {
+      const path = url.replace(API, '')
+      const answer = path.includes('/by-sha256/')
+        ? { status: 200, body: JSON.stringify({ id: 'b1', currentFile: { id: 'f1', hasContent: false } }) }
+        : path.endsWith('/parts') ? parts(path) : { status: 200, body: '{}' }
+      return { ok: answer.status < 300, status: answer.status, text: async () => answer.body }
+    }))
+  const sentIndexes = async () => {
+    const sent: number[] = []
+    const skipped: number[] = []
+    await uploadFile({ name: 'a.epub', size: 7 }, 3, { ...io(async () => {}), sendPart: async (p) => { sent.push(p.index) }, skipped: (p) => { skipped.push(p.index) } })
+    return { sent, skipped }
+  }
+
+  it('uploadV2File_FoundBookWithStoredParts_SendsOnlyTheRest', async () => {
+    // Parts of 3 bytes: [0,3) [3,6) [6,7). Part 2 is stored with a wrong size (another chunking): sent again.
+    resumeRoutes(() => ({ status: 200, body: JSON.stringify([{ index: 0, size: 3 }, { index: 2, size: 3 }]) }))
+    expect(await sentIndexes()).toEqual({ sent: [1, 2], skipped: [0] })
+  })
+
+  it('uploadV2File_PartListingFails_SendsEveryPart', async () => {
+    resumeRoutes(() => ({ status: 500, body: '{}' }))
+    expect(await sentIndexes()).toEqual({ sent: [0, 1, 2], skipped: [] })
+  })
+
   it('uploadV2File_FormatGivenOrByExtension_SentOnTheImport', async () => {
     const bodies: { file: { format: string } }[] = []
     vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {

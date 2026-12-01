@@ -31,6 +31,21 @@ function stubXhr(statuses: number[], response: string) {
   return sent
 }
 
+const upload = () => uploadUserBook(new File([new Uint8Array([1, 2, 3, 4, 5])], 'b.epub')).catch((e) => e)
+
+/** A new book whose first part the server refuses with `status` and `response`. */
+async function refusedPart(status: number, response: string) {
+  const B = '00000000-0000-4000-8000-00000000b001'
+  vi.spyOn(crypto, 'randomUUID').mockReturnValueOnce(B).mockReturnValueOnce('00000000-0000-4000-8000-00000000f001')
+  fakeApi({
+    ...SYNC_ON,
+    'GET /me/v2/books/by-sha256/74f81fe167d99b4cb41d6d0ccda82278caee9f3e2f25d5e5a3936ff3dcec60d0': [{ status: 404 }],
+    [`PUT /me/v2/books/${B}`]: [{ status: 201, body: book(B, 'f') }],
+  })
+  await startSyncProbe()
+  stubXhr([status], response)
+}
+
 describe('uploadUserBook', () => {
   afterEach(() => {
     vi.restoreAllMocks()
@@ -53,5 +68,16 @@ describe('uploadUserBook', () => {
 
     expect(error).toBeInstanceOf(FileUploadError)
     expect(error).toMatchObject({ code: 'quota_exceeded', quota: { used: 9, limit: 10 } })
+  })
+
+  // nginx's body cap answers 413 with an HTML page: no quota numbers, so not "0 MB of 0 MB".
+  it("reads a part's 413 without a quota as a file too large", async () => {
+    await refusedPart(413, '<html>413 Request Entity Too Large</html>')
+    expect(await upload()).toMatchObject({ message: 'File is too large to upload. Try a smaller file.' })
+  })
+
+  it("shows the server's message of a refused part", async () => {
+    await refusedPart(409, JSON.stringify({ code: 'book_removed', message: 'The book was removed.' }))
+    expect(await upload()).toMatchObject({ message: 'The book was removed.' })
   })
 })

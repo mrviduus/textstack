@@ -71,6 +71,8 @@ export interface FileUploadIo {
   /** Lowercase hex SHA-256 of the file; asked again on `content_mismatch`. */
   hash(): Promise<string>
   sendPart(part: UploadPart): Promise<unknown>
+  /** A part the server already holds (resume): not sent, so the caller moves its progress past it. */
+  skipped?(part: UploadPart): void
   /** The last cancel point before the complete (mobile): it throws `aborted` once cancelled. */
   beforeComplete?(): Promise<void>
   /**
@@ -97,7 +99,7 @@ export interface UploadResult {
 /**
  * The same bytes already in the library open that book (`found`), its bytes sent first if it has
  * none (an earlier upload broke after the import). `content_mismatch` re-hashes (same hash: send
- * again once; changed: tell the reader); `incomplete_upload` re-sends every part once;
+ * again once; changed: tell the reader); `incomplete_upload` re-sends every part once; a found book's parts already on the server are not sent again (resume);
  * `quota_exceeded` carries `used/limit`. An error marked `aborted` (a cancel) removes the book this
  * upload imported: on V2 a book without bytes has no retry.
  * With `io.describe`, a new import carries the file's title (else the cleaned file name), author, language and
@@ -144,7 +146,8 @@ export async function uploadFile(file: { name: string; size: number; format?: Cl
       bookId = found.id
       fileId = found.currentFile.id
     }
-    await sendBytes(file.size, sha256, bookId, fileId, maxPartBytes, io)
+    // A found book's bytes: an earlier upload may have left parts (resume); a fresh import has none.
+    await sendBytes(file.size, sha256, bookId, fileId, maxPartBytes, io, !imported)
     const cover = imported && (await described)?.cover
     if (cover) await syncApi.putCover(bookId, jpegBytes(cover), 'image/jpeg').catch(() => {})
     return { bookId, format, found, sent: true }
@@ -158,13 +161,19 @@ export async function uploadFile(file: { name: string; size: number; format?: Cl
 export const jpegBytes = (dataUrl: string) => Uint8Array.from(atob(dataUrl.slice(dataUrl.indexOf(',') + 1)), (c) => c.charCodeAt(0))
 
 /** The parts, then the complete, with the retries `uploadFile` names. */
-async function sendBytes(size: number, sha256: string, bookId: string, fileId: string, maxPartBytes: number, io: FileUploadIo): Promise<void> {
+async function sendBytes(size: number, sha256: string, bookId: string, fileId: string, maxPartBytes: number, io: FileUploadIo, resume: boolean): Promise<void> {
   const partBytes = Math.max(1, maxPartBytes)
   const partCount = Math.max(1, Math.ceil(size / partBytes))
-  const sendAll = async () => {
+  // A stored part of the right size is skipped. Another chunking can match a size by chance: the complete's
+  // sha256 check catches it, and its retry sends every part. A failed listing sends every part.
+  const stored = resume ? await syncApi.listParts(bookId, fileId).catch(() => []) : []
+  const sendAll = async (skip: readonly syncApi.UploadedPart[]) => {
     for (let index = 0; index < partCount; index++) {
       const start = index * partBytes
-      await io.sendPart({ bookId, fileId, index, partCount, start, end: Math.min(start + partBytes, size) })
+      const end = Math.min(start + partBytes, size)
+      const part = { bookId, fileId, index, partCount, start, end }
+      if (skip.some((p) => p.index === index && p.size === end - start)) io.skipped?.(part)
+      else await io.sendPart(part)
     }
   }
   const quota = (e: unknown) => {
@@ -176,7 +185,7 @@ async function sendBytes(size: number, sha256: string, bookId: string, fileId: s
   // changed while it was read is the reader's to pick again.
   for (let retried = false; ; retried = true) {
     try {
-      await sendAll()
+      await sendAll(retried ? [] : stored)
       await io.beforeComplete?.()
     } catch (e) {
       throw quota(e)

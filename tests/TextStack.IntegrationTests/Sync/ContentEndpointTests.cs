@@ -95,6 +95,21 @@ public class ContentEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
     }
 
     [Fact]
+    public async Task ListParts_TwoOfThreePartsSent_ReturnsTheStoredIndexesAndSizes()
+    {
+        v2.Require();
+        var bytes = RandomBytes(120);
+        var (book, file) = await v2.ImportBytesAsync(v2.Alice, bytes);
+        await PartAsync(v2.Alice, book, file, 0, bytes[..50]);
+        await PartAsync(v2.Alice, book, file, 2, bytes[100..]);
+
+        var parts = await v2.SendAsync(v2.Alice, HttpMethod.Get, $"{Files(book, file)}/parts");
+
+        Assert.Equal(HttpStatusCode.OK, parts.Status);
+        Assert.Equal([(0, 50L), (2, 20L)], parts.Body.EnumerateArray().Select(p => (p.GetProperty("index").GetInt32(), p.GetProperty("size").GetInt64())));
+    }
+
+    [Fact]
     public async Task Part_SupersededFile_IsFileReplaced()
     {
         v2.Require();
@@ -182,6 +197,7 @@ public class ContentEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         SyncResponse[] answers =
         [
             await CompleteAsync(v2.Bob, book, file, 2),
+            await v2.SendAsync(v2.Bob, HttpMethod.Get, $"{Files(book, file)}/parts"),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"{Files(book, file)}/content"),
             await v2.SendAsync(v2.Bob, HttpMethod.Delete, $"{Files(book, file)}/content"),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"/me/v2/books/{book}/cover"),

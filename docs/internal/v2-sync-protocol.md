@@ -28,7 +28,7 @@ Decided here:
 | S1 | **Per-item writes from a client outbox**, no batch endpoint | every write is idempotent by id, revision guard or `operation_id` (reset and restore included, by `expectedRevision`); a batch adds a second error model |
 | S2 | **Pull = per-aggregate change feed** keyed by `(updated_at, id)` with a 30 s overlap | 4 synced aggregates, small per-user data; no change-log table to keep consistent with 24 others |
 | S3 | **The server computes SRS**; the client sends the answer, not the schedule | `SrsEngine` stays the one definition; no C#/TS twin to drift |
-| S4 | **File bytes go up in parts** over the existing parts protocol; not resumable across app kills | Cloudflare caps a request at ~100 MB; resume needs state nobody has asked for yet |
+| S4 | **File bytes go up in parts** over the existing parts protocol; resumable: the server lists the stored parts | Cloudflare caps a request at ~100 MB; the parts on disk are the only state a resume needs |
 | S5 | **409 bodies name why a write lost**: `stale_revision`, `reset`, `file_replaced`, `unknown_file`, `deleted`, `operation_conflict`, `duplicate_file`, `id_conflict`, `book_removed` | closes M1.2's QA gap: a stale device could not tell a move from a reset from a replacement |
 | S6 | **Schema deltas go to V2 migration `0001`** (`reading_state.reset_revision`, `ON UPDATE CASCADE` on every composite `(user_id, …)` FK, and the items the owner decisions and M1.3/M1.4 added — full list under [Changes required](#changes-required)) | the server cannot tell a reset from a move without the first; the guest merge cannot move rows without the second ([merge](#guest--account-merge)) |
 | S7 | **Shares, checkpoints, insights and reviews are not pulled**; they are online lists | they are written online (share, MCP) or are history the client does not show offline |
@@ -568,7 +568,7 @@ There is no server flag; other devices see `currentFile.hasContent`.
 4. **Download** `GET …/files/{fileId}/content`: the bytes with HTTP range support (a dropped download
    resumes for free); 404 `no_content` when not stored.
 
-**S4 — parts, not resumable across kills.** V2 reuses the legacy **protocol** (`ChunkedUploadStore`:
+**S4 — parts, resumable.** V2 reuses the legacy **protocol** (`ChunkedUploadStore`:
 client-chosen upload id, `{index:D5}.part`, Cloudflare's ~100 MB request cap, `MaxSingleUploadBytes`
 = 80 MB), with **the file id as the upload id**: no init call, no DB row, stale sweep after 1 day. It
 does **not** reuse the legacy store or quota: those parts live under `Path.GetTempPath()`
@@ -593,8 +593,10 @@ write each part to a cache file (`FileHandle.writeBytes`) and send it with the n
 | **Parts, retried per part, restart after a kill** (chosen) | reuses a protocol that exists; a flaky link re-sends one part | a kill mid-upload re-sends from part 0 |
 | Resumable (server lists stored parts, client skips them) | survives kills | one more endpoint and a part-listing contract; no evidence yet that 80 MB uploads die mid-way |
 
-Upgrade path, with no protocol break: `GET …/files/{fileId}/parts` returning stored indices and sizes.
-Add it when an upload failure rate shows up.
+**Resume (added 2026-12-01):** `GET …/files/{fileId}/parts` returns the stored indexes and sizes. A
+client that finds its book without content (an earlier upload broke) lists them and sends only the
+other parts. A stored part of the wrong size is sent again. The complete's sha256 check stays the only
+proof: after a `content_mismatch` the retry sends every part. The protocol did not break.
 
 **Replacement** (a new version of a book): the same path — `PUT /me/v2/books/{bookId}/files/{fileId}`
 with the new file's metadata and **`replacesFileId`** (the current file the client saw; null = first
@@ -894,6 +896,7 @@ All under `/me/v2`, `Features:V2Api`, V2 readiness filter (#1053), user or guest
 | M2.4 | `POST /books/{bookId}/checkpoints` · `GET /books/{bookId}/checkpoints?chapterKey=&cursor=&limit=` (wire: `{items, cursor, hasMore}`, the feeds' `ChangeFeedDto`; `cursor` null on the last page; paged internally by M1.4's `CheckpointPage`) · `DELETE /checkpoints/{id}` | checkpoint | 201 · 200 replay · 400 `invalid_payload` (`sharedChapterId` without `chapterKey`) · 409 `operation_conflict` / `unknown_file` · 422 `share_mismatch` · 404 `book_not_found` / `not_found` · 204 |
 | M2.4 | `PUT /books/{bookId}/checkpoint-saving` | `{enabled}` | 200 |
 | M2.6 | `PUT /books/{bookId}/files/{fileId}/parts/{index}` | bytes, `Content-Length` ≤ `maxPartBytes`, `index` 0–999 | 200 `{index, size}` · 411 `length_required` · 400 `invalid_payload` (index, part over `maxPartBytes`) · 413 `quota_exceeded` · 409 `file_replaced` / `unknown_file` / `book_removed` · 404 `book_not_found` |
+| M2.6 | `GET /books/{bookId}/files/{fileId}/parts` | — | 200 `[{index, size}]` by index (`[]` when none) · 409 `file_replaced` / `unknown_file` / `book_removed` · 404 `book_not_found` |
 | M2.6 | `POST /books/{bookId}/files/{fileId}/content` | `{partCount}` (1–1000) | 200 file (also a replay: already stored, no quota check) · 422 `content_mismatch` (parts deleted) · 400 `incomplete_upload` (parts kept) · 413 `quota_exceeded` (parts deleted) · 409 `file_replaced` (parts deleted) / `unknown_file` / `book_removed` (parts kept) · 404 `book_not_found`. Success queues the transitional extraction for `epub`/`pdf` |
 | M2.6 | `GET /books/{bookId}/files/{fileId}/content` | `Range` | 200/206 (`Accept-Ranges`, the current version or a merged-in older one still stored; `Cache-Control: private, no-store`, `nosniff` and a sandbox CSP, as `/storage`) · 404 `no_content` (no key, or the bytes missing on disk: logged as drift) · 409 `unknown_file` · 404 `book_not_found` |
 | ADR-033 P3 | `PUT /books/{bookId}/files/{fileId}/toc` | the file's `toc` array (shape above) | 204 (overwrite, unversioned, last writer wins; any version, removed book or not; a change to the current file's TOC bumps the book's `updatedAt`, never `revision`; the same TOC again bumps nothing) · 400 `invalid_payload` (`toc`) · 409 `unknown_file` · 404 `book_not_found` |

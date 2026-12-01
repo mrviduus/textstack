@@ -32,7 +32,7 @@ export function UploadForm({ onUploadComplete, initialFile, queueLabel }: Upload
     }
 
     // Pre-upload sanity check: a PDF picked mid-download is truncated and would
-    // not open. Block before spending the upload (server also 400s it).
+    // not open. Block before spending the upload (the server never parses it, ADR-033).
     if (!(await pdfFilePassesSanityCheck(file))) {
       emit('upload.failed', { reason: 'truncated_pdf_client' })
       setError(t('upload.dropzone.truncatedPdf'))

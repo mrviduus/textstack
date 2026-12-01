@@ -62,19 +62,21 @@ function uploadError(xhr: XMLHttpRequest): UploadError {
   let body: unknown
   try { body = JSON.parse(xhr.responseText) } catch {}
   if (xhr.status === 413) return new UploadError('File is too large to upload. Try a smaller file.', 413, body)
-  let error = `Upload failed: ${xhr.status}`
-  if ((body as { error?: string } | undefined)?.error) error = (body as { error: string }).error
-  return new UploadError(error, xhr.status, body)
+  // V2 answers `{code, message}`; the clip route still answers `{error}`.
+  const answer = body as { message?: string; error?: string } | undefined
+  return new UploadError(answer?.message || answer?.error || `Upload failed: ${xhr.status}`, xhr.status, body)
 }
 
-/** A V2 part: the same XHR send (progress, one retry); a 413 is the quota (`current` = `{used, limit}`). */
+/**
+ * A V2 part: the same XHR send (progress, one retry). A 413 with `current` (`{used, limit}`) is the quota; a 413
+ * without it is nginx's body cap, so the file is too large.
+ */
 async function sendPart(url: string, part: Blob, onLoaded: (loaded: number) => void): Promise<void> {
   try {
     await withOneRetry(() => send('PUT', url, part, onLoaded, 'application/octet-stream'))
   } catch (err) {
-    if (err instanceof UploadError && err.status === 413) {
-      throw new FileUploadError('quota_exceeded', (err.body as { current?: { used: number; limit: number } } | undefined)?.current)
-    }
+    const quota = err instanceof UploadError && err.status === 413 && (err.body as { current?: { used: number; limit: number } } | undefined)?.current
+    if (quota) throw new FileUploadError('quota_exceeded', quota)
     throw err
   }
 }
@@ -99,7 +101,7 @@ function send(
   })
 }
 
-// The `user-upload` limiter's window (per IP, 20 requests/min); a 429 waits it out once.
+// A 429 (nginx `api_limit`, or a server limiter) waits a minute, once.
 export const RATE_LIMIT_WAIT_MS = 60_000
 
 // A part can outlive the access cookie on a slow link (single POSTs auth once, up front): a 401 refreshes
