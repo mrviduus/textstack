@@ -186,6 +186,8 @@ jobs:
       - run: node tools/checks/check-doc-links.mjs
       # The scenario catalogue (docs/stories/scenarios.md) is what the e2e specs give, and each story links to it.
       - run: node apps/web/e2e/list-scenarios.mjs --check
+      # Every ADR file is in the index (docs/architecture/adr/README.md) and has a status line.
+      - run: node tools/checks/check-adr-index.mjs
 
   # The docs site (#1275) builds from docs/ with the tooling in tools/docs-site/. A page that
   # breaks the build (a bad link target, a diagram the loader chokes on) fails here,
