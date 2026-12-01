@@ -148,11 +148,13 @@ export async function retainedFile(bookId: string): Promise<{ uri: string; forma
 
 /**
  * The book's file retained here, as opening it would (`downloadBook`). `pull` runs first when the device's
- * library does not know the book's server file yet (a sync pass). Resolves to whether the file is here now.
+ * library does not know the book's server file yet, or knows it with no content yet (a sync pass). Resolves to whether the file is here now.
  */
 export async function retainBook(bookId: string, pull: () => Promise<unknown>): Promise<boolean> {
   const lib = deviceLocalLibrary()
-  if (!(await lib.book(bookId))?.server_file_id) await pull()
+  // Not known, or known from a pass that ran while the book's upload was not complete yet: no bytes to fetch then.
+  const known = await lib.book(bookId)
+  if (!known?.server_file_id || !known.has_content) await pull()
   await makeFileDirs()
   await downloadBook(lib, bookId, downloadIo)
   return (await booksOnDevice()).has(bookId)
