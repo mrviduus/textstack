@@ -24,14 +24,21 @@ export async function registeredReader(): Promise<Reader> {
 
 /** The reader signs in with the form of the app. */
 export async function signInOnScreen(page: Page, reader: Reader) {
-  if (target() === 'android') await page.getByRole('link', { name: 'Profile' }).click()
+  if (target(page) === 'android') await page.getByRole('link', { name: 'Profile' }).click()
   await page.getByRole('button', { name: 'Sign in' }).click()
   const dialog = page.getByRole('dialog', { name: 'Sign in' })
   await dialog.getByLabel('Email').fill(reader.email)
   await dialog.getByLabel('Password').fill(reader.password)
   await dialog.getByRole('button', { name: 'Sign in' }).click()
   await expect(dialog).toBeHidden()
-  if (target() === 'android') await page.getByRole('link', { name: 'Library' }).click()
+  if (target(page) === 'android') await page.getByRole('link', { name: 'Library' }).click()
+}
+
+/** A new reader with an account, signed in on this device. */
+export async function signedInReader(page: Page): Promise<Reader> {
+  const reader = await registeredReader()
+  await signInOnScreen(page, reader)
+  return reader
 }
 
 /** The reading positions that the account holds on the server. */
@@ -42,4 +49,9 @@ export async function accountReadingPositions(reader: Reader): Promise<unknown[]
   const { items } = (await response.json()) as { items: unknown[] }
   await api.dispose()
   return items
+}
+
+/** Waits until the reading position of the device is on the account: a second device can then read it. */
+export async function accountHasAReadingPosition(reader: Reader) {
+  await expect.poll(async () => (await accountReadingPositions(reader)).length, { timeout: 60_000, message: 'a reading position on the account' }).toBeGreaterThan(0)
 }

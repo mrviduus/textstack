@@ -79,6 +79,7 @@ CI runs `list-scenarios.mjs --check`: it fails when a rule is broken or when the
 | `support/test.ts` | `test` with the `page` of the target and `step`. |
 | `support/device.ts` | The Android device, through `adb`: reset, restart, network off and on. |
 | `support/account.ts`, `library.ts`, `readingScreen.ts` | What a reader does, as functions. |
+| `support/fakes.ts` | The answers of the services outside TextStack: the translation service, the assistant. |
 | `list-scenarios.mjs` | The catalogue and the rule check. |
 | `android-setup.mjs` | Makes a device ready. |
 | `fixtures/v2-sync.epub` | The book of the scenarios. `packages/reader` reads it too (`prodCsp.check.mjs`). |

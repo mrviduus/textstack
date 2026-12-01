@@ -40,6 +40,9 @@ export async function restartApp() {
   launch()
 }
 
+/** The Back button of the device. */
+export const pressBack = () => adb('shell', 'input', 'keyevent', 'BACK')
+
 /** No network: airplane mode, and no path to the API (`adb reverse` does not need the network). */
 export function networkOff() {
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable')

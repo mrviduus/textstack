@@ -1,7 +1,6 @@
 import { defineConfig, devices } from '@playwright/test'
 
-// One suite, two targets (README.md). `E2E_TARGET` is the target of this run: the package scripts set it.
-const target = process.env.E2E_TARGET === 'android' ? 'android' : 'web'
+// One suite, two targets (README.md).
 const baseURL = process.env.BASE_URL ?? 'http://localhost:5173'
 const apiURL = process.env.API_URL ?? 'http://localhost:8080'
 const isCI = !!process.env.CI
@@ -33,13 +32,12 @@ export default defineConfig({
     { name: 'web', grepInvert: /@android/, use: { ...devices['Desktop Chrome'] } },
   ],
 
-  webServer: target === 'web'
-    ? [{
-        // CI builds once in its own step (ci.yml e2e "Build web app"); every run serves that dist.
-        command: isCI ? 'pnpm preview --port 5173' : 'pnpm dev',
-        url: baseURL,
-        reuseExistingServer: !isCI,
-        env: { VITE_API_URL: apiURL },
-      }]
-    : [],
+  // The Android target needs the web app too: the second device of a reader is a browser.
+  webServer: [{
+    // CI builds once in its own step (ci.yml e2e "Build web app"); every run serves that dist.
+    command: isCI ? 'pnpm preview --port 5173' : 'pnpm dev',
+    url: baseURL,
+    reuseExistingServer: !isCI,
+    env: { VITE_API_URL: apiURL },
+  }],
 })
