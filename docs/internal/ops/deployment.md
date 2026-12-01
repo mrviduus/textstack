@@ -13,14 +13,13 @@ Cloudflare Tunnel (cloudflared daemon)
     │
     ▼
 Host nginx (port 80)
-    ├── textstack.app     → SSG/SPA static files + /api/ → :8080 + /mcp → :8090
+    ├── textstack.app     → SPA (dist/) + /reader/ + /api/ → :8080 + /mcp → :8090; catalog URLs 410
     └── textstack.dev     → admin panel :81 (auth-gated)
     │
     ▼
 Docker containers (localhost only)
     ├── API           (127.0.0.1:8080)
-    ├── Worker        (background jobs)
-    ├── SSG Worker    (pre-renders SEO pages)
+    ├── Worker        (retention cleanup)
     ├── Admin         (127.0.0.1:81)
     ├── Migrator      (runs once, then exits)
     ├── PostgreSQL    (pgvector/pgvector:pg16 image, internal only)
@@ -32,7 +31,7 @@ Docker containers (localhost only)
 
 - Ubuntu 22.04+ server
 - Docker & Docker Compose
-- Node.js 20+ with pnpm
+- Node.js at the version in `.nvmrc`, with corepack (pnpm). Only the fallback web build uses it.
 - Domain(s) registered with DNS provider
 - Cloudflare account (free tier)
 
@@ -122,7 +121,8 @@ Example `.env`:
 ```env
 POSTGRES_USER=textstack_prod
 POSTGRES_PASSWORD=<generated>
-POSTGRES_DB=textstack_prod
+POSTGRES_DB=postgres
+TEXTSTACK_DB=textstack_v2
 
 ASPNETCORE_ENVIRONMENT=Production
 
@@ -133,25 +133,12 @@ JWT_AUDIENCE=textstack.app
 GOOGLE_CLIENT_ID=<your-google-client-id>
 ```
 
-### 6. Build Frontend
+See `.env.example` for the full list. The migrator creates `TEXTSTACK_DB`.
 
-```bash
-cd apps/web
-pnpm install
-VITE_API_URL=/api VITE_CANONICAL_URL=https://textstack.app pnpm build
-cd ../..
-```
+### 6. Start Services
 
-### 7. Start Services
-
-```bash
-docker compose up -d --build
-```
-
-Or use Makefile:
-```bash
-make up
-```
+Merge to `main`, or run `gh workflow run deploy.yml`. The deploy workflow pulls the images and
+the web bundle, starts the containers and syncs nginx (see "Deployment").
 
 ## Verification Checklist
 
@@ -185,50 +172,35 @@ make status       # Show service status
 
 ### Deployment
 
-**Normal path: merge to `main`.** `.github/workflows/deploy.yml` runs on a self-hosted runner on
-the server: re-runs `backend` + `frontend` CI on the merged tree → pre-deploy backup → pull →
-build web (preserving the current `dist/ssg` across vite's wipe) → `docker compose up` → sync
-nginx config → health checks (API, frontend, MCP) → queue SSG rebuild and wait → validate SSG →
-restart systemd pollers → prune images. Do not deploy by hand over SSH.
+**Normal path: merge to `main`.** `.github/workflows/deploy.yml` does these steps:
+
+1. The `ci` job runs CI on the merged tree. The `images` job (`images.yml`) builds, secret-scans and
+   pushes the images and the web bundle to GHCR.
+2. The `deploy` job runs on a self-hosted runner on the server. It checks out the commit.
+3. It makes a pre-deploy dump of `textstack_v2`. A failed dump stops the deploy.
+4. It pulls the web bundle by digest, scans it, and swaps it into `apps/web/dist/`
+   (`infra/scripts/swap-web-dist.sh`).
+5. It pulls the images by digest and runs `docker compose --profile mcp up -d`. The migrator runs
+   first.
+6. It syncs the nginx config from `infra/nginx/textstack.conf`.
+7. It checks the API, the frontend, the MCP server and the CSP. Then it removes old images.
+
+If a pull fails, the server builds the web bundle and the images itself (the fallback steps).
+Never deploy by hand over SSH.
 
 Re-deploy or roll back without a merge: run the same workflow by hand.
 ```bash
 gh workflow run deploy.yml                                  # redeploy main
 gh workflow run deploy.yml -f rollback_commit=<sha>         # roll back
 ```
-(`make deploy` was deleted 2026-10: it had drifted from the workflow — no GPU overlay, no MCP profile.)
-
-Break-glass only:
-
-Or manually:
-```bash
-git pull origin main
-cd apps/web && pnpm install && VITE_API_URL=/api VITE_STORAGE_URL=https://textstack.app VITE_CANONICAL_URL=https://textstack.app VITE_GOOGLE_CLIENT_ID=<id> pnpm build
-docker compose up -d --build
-```
-
-### SSG Rebuild
-
-SSG pages are pre-rendered for SEO. Rebuild after content changes:
-
-```bash
-# Via Makefile on the server: queues a Full job for ssg-worker and follows it to the end
-make rebuild-ssg
-
-# Via Admin Panel (recommended)
-# Go to https://textstack.dev → SSG Rebuild → New Rebuild
-```
-
-The `ssg-worker` container automatically picks up rebuild jobs created via admin panel.
+The `rollback_commit` must be a commit on `main` (the `guard` job checks it).
+The web build's public values are in `apps/web/production.env`.
 
 ### Database Access
 
 ```bash
-# Connect to DB
-docker exec -it textstack_db_prod psql -U $POSTGRES_USER -d $POSTGRES_DB
-
-# Or with make (reads .env)
-. ./.env && docker exec -it textstack_db_prod psql -U $POSTGRES_USER -d $POSTGRES_DB
+# Connect to the app's database (reads the user from .env)
+docker compose exec db sh -c 'psql -U "$POSTGRES_USER" textstack_v2'
 ```
 
 ## Backup & Restore
@@ -254,12 +226,10 @@ GitHub Actions runs daily backup at 3 AM UTC (see `.github/workflows/backup.yml`
 
 ### Aspire Dashboard
 
-Access: `http://localhost:18888` (via SSH tunnel)
-
-Shows:
-- Distributed traces
-- Logs from all services
-- Metrics
+The dashboard is opt-in: `docker compose --profile observability up -d aspire-dashboard`.
+UI: `http://localhost:18888`. The app sends traces only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set.
+Production does not set it, so the dashboard shows nothing there.
+Errors go to Sentry (see the `operations` skill, "Telemetry").
 
 ### Health Endpoints
 
@@ -277,8 +247,8 @@ make logs
 # Specific service
 docker logs textstack_api_prod -f
 docker logs textstack_worker_prod -f
-docker logs textstack_ssg_worker -f
 docker logs textstack_admin_prod -f
+docker logs textstack_mcp_prod -f
 
 # Nginx
 sudo tail -f /var/log/nginx/error.log
@@ -303,8 +273,7 @@ free -h
 | 502 Bad Gateway | `docker ps` | Restart API container |
 | API errors | `docker logs textstack_api_prod` | Check logs for details |
 | DNS not resolving | `dig textstack.app` | Wait for propagation / check Cloudflare |
-| Permission denied | nginx logs | `chmod 755` on directories |
-| SSG not updating | Check ssg-worker logs | Trigger rebuild via admin |
+| Permission denied | nginx logs | `chmod 755` on directories; `make fix-permissions` for `data/` |
 
 ## Security Checklist
 
@@ -318,25 +287,12 @@ free -h
 
 ## Rollback Procedure
 
-Preferred: run the **Deploy** workflow manually (`workflow_dispatch`) with `rollback_commit=<sha>`.
+Run the **Deploy** workflow by hand with `rollback_commit=<sha>`:
+`gh workflow run deploy.yml -f rollback_commit=<sha>`.
 
-Manual fallback:
-```bash
-# 1. Stop current version
-docker compose down
-
-# 2. Restore previous code
-git checkout <previous-commit>
-
-# 3. Rebuild frontend
-cd apps/web && pnpm build && cd ../..
-
-# 4. Restore database (if needed)
-make restore FILE=/path/to/backup.sql.gz
-
-# 5. Start services
-docker compose up -d --build
-```
+A rollback does not revert the schema. If the bad commit changed the schema, run
+`make migrate-down V=<n>` first (schema first, then the code). If data is lost, restore a dump:
+`make migrate-drop CONFIRM=textstack_v2`, then `make restore FILE=<dump>`.
 
 ## File Locations
 
@@ -348,8 +304,9 @@ docker compose up -d --build
 | Nginx config | `/etc/nginx/sites-available/textstack` |
 | Nginx config source | `infra/nginx/textstack.conf` |
 | Frontend dist | `apps/web/dist/` |
-| SSG pages | `apps/web/dist/ssg/` |
-| Storage data | `data/storage/` |
+| Reader frame | `apps/web/dist/reader/` |
+| Storage data (avatars, covers) | `data/storage/` |
+| Book files | `data/library/` |
 | Database data | `data/postgres-prod/` |
 | Backups | `~/backups/textstack/` (`make backup`); nightly job: see `.github/workflows/backup.yml` |
 
@@ -357,4 +314,5 @@ docker compose up -d --build
 
 - [Environment Variables](../../reference/environment-variables.md)
 - [CI/CD Pipeline](../../../.github/workflows/)
-- [SSG Documentation](https://github.com/mrviduus/textstack/blob/f465e6b0afa9fa5df1cc1cc8ca816f1cd22f9e74/docs/internal/legacy/ssg-prerender.md)
+- [Delivery pipeline](../../architecture/delivery.md)
+- [Backup](backup.md)

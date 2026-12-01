@@ -1,15 +1,15 @@
 # V2 sync protocol
 
-**Status: Proposed PDD · 2026-10-30.** Slice M2.1 of [v2-plan.md](v2-plan.md), issue #1019. Binds
+**Status: In force: the contract of `/me/v2`.** Written 2026-10-30 as slice M2.1 of [v2-plan.md](v2/v2-plan.md), issue #1019. Binds
 M2.2–M2.7 and R6: they implement these decisions unless the owner overrules them; owner-only decisions
 are under [Unresolved questions](#unresolved-questions). Docs only: by itself it makes no code, schema
 or deploy change. The two schema deltas (S6) are decisions for V2 migration `0001`, not changes made
 here.
 
-**Bound by:** [ADR-031](../../architecture/adr/ADR-031-v2-schema.md) (rules 3, 5, 6; locator schemes; decided item 4) ·
-[ADR-030](../../architecture/adr/ADR-030-two-databases-one-cutover.md) · [ADR-029](../../architecture/adr/ADR-029-foliate-for-v2-epub.md) ·
-[ADR-019](../../architecture/adr/ADR-019-reader-position-rules.md) · [ADR-014](../../architecture/adr/ADR-014-guest-sessions.md) ·
-[data-access.md](../../architecture/data-access.md) · plan §4.4 (lifecycle contracts), §5.4 (old clients), §6.1 (merge).
+**Bound by:** [ADR-031](../architecture/adr/ADR-031-v2-schema.md) (rules 3, 5, 6; locator schemes; decided item 4) ·
+[ADR-030](../architecture/adr/ADR-030-two-databases-one-cutover.md) · [ADR-029](../architecture/adr/ADR-029-foliate-for-v2-epub.md) ·
+[ADR-019](../architecture/adr/ADR-019-reader-position-rules.md) · [ADR-014](../architecture/adr/ADR-014-guest-sessions.md) ·
+[data-access.md](../architecture/data-access.md) · plan §4.4 (lifecycle contracts), §5.4 (old clients), §6.1 (merge).
 **Describes code as merged:** `IReadingStateRepository`/`ReadingStateRepository`,
 `ILibraryRepository`/`LibraryRepository` (M1.2, #1015); the M1.3 annotation and vocabulary and M1.4
 discussion repositories. Deltas to all three: [Changes required](#changes-required).

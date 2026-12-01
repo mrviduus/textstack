@@ -1,5 +1,7 @@
 # V2 draft SQL — disposable PostgreSQL validation
 
+> **Historical (M6 done 2026-11-17).** The V2 program is finished: one database (`textstack_v2`), the V2 reader only, legacy dropped. Kept as the decision trail; current state: [`docs/STATUS.md`](../../STATUS.md).
+
 **2026-10-29 · Result: 32 checks passed after one draft-schema correction.**
 This is constraint/lifecycle validation, not an accepted migration or an application readiness claim.
 

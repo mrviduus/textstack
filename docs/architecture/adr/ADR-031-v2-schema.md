@@ -117,7 +117,7 @@ Allowed in `reading_state.current_locator` / `frontier_locator` and `annotations
 The two `textstack-*` schemes exist only for migrated rows and the transitional reader; no V2
 writer produces them. They are accepted on V2 writes from the transitional reader until R8
 ([#1040](https://github.com/mrviduus/textstack/issues/1040)) (M2.7a, owner decision 2026-11-02,
-#1112); the rules and the removal condition: [v2-sync-protocol.md](../../internal/v2/v2-sync-protocol.md)
+#1112); the rules and the removal condition: [v2-sync-protocol.md](../../internal/v2-sync-protocol.md)
 "Transitional locators".
 
 `quote` on `epub-cfi` (added 2026-10-30) resolves ADR-029's contradiction 1: its position model
@@ -129,7 +129,7 @@ keys, `prefix` and `suffix` (≤32 code points each), opaque to the server (`is_
 keys). The full selection is the annotation's `selected_text`, never `quote`: `quote` is the first ≤64
 **code points** at the CFI, cut on a code-point boundary (a lone surrogate has no UTF-8 form). Ids the
 reader mints (local books, highlights) are v4 UUIDs (rule 3). Wire rules:
-[v2-sync-protocol.md](../../internal/v2/v2-sync-protocol.md) "Annotations".
+[v2-sync-protocol.md](../../internal/v2-sync-protocol.md) "Annotations".
 
 ## Decision — disposition of every legacy table
 
@@ -311,7 +311,7 @@ the schema deltas; these are the ETL rules M3 implements and validates.
 ## Amended 2026-11-01 — migration `0001` ([#1086](https://github.com/mrviduus/textstack/issues/1086))
 
 The first change after the baseline, `database/v2/migrations/0001_sync_protocol_deltas`: what the
-[sync PDD](../../internal/v2/v2-sync-protocol.md) ("Changes required" item 1, "Owner decisions" 1, 5, 6, 12) and
+[sync PDD](../../internal/v2-sync-protocol.md) ("Changes required" item 1, "Owner decisions" 1, 5, 6, 12) and
 M1.4's findings ([#1047](https://github.com/mrviduus/textstack/issues/1047)) need. The baseline file
 is never edited (ADR-026); the rows and rules above read with these deltas:
 
@@ -428,7 +428,7 @@ stable key: `{"version":1,"scheme":"page-name","value":{"page":"<key>","index":N
 - SQL: migration `0006_page_name_scheme` adds `page-name` to `is_locator()`'s list (the envelope only;
   the quote rule already refuses a `quote` on it). Its down refuses while any row holds one.
 
-Wire rules: [v2-sync-protocol.md](../../internal/v2/v2-sync-protocol.md) "Page positions".
+Wire rules: [v2-sync-protocol.md](../../internal/v2-sync-protocol.md) "Page positions".
 
 ## Amended 2026-11-15 — the V2 reader's bookmarks are annotations ([#1314](https://github.com/mrviduus/textstack/issues/1314))
 
@@ -453,7 +453,7 @@ A V2 bookmark is an `annotations` row whose `color` is `bookmark`. **No table, n
 - Not where an annotation does not fit: a `page-name` place (CBZ, pre-paginated EPUB) and a PDF page
   take no bookmark yet ([#1350](https://github.com/mrviduus/textstack/issues/1350)).
 
-Wire rules: [v2-sync-protocol.md](../../internal/v2/v2-sync-protocol.md) "Annotations".
+Wire rules: [v2-sync-protocol.md](../../internal/v2-sync-protocol.md) "Annotations".
 
 ## Amended 2026-11-08 — `takedown_at` ([#1027](https://github.com/mrviduus/textstack/issues/1027))
 

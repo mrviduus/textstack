@@ -9,7 +9,7 @@ This skill was rewritten for one database at M6 (2026-11-17). These parts are go
 
 ## Key Concepts
 
-**A book is the reader's own.** `books` → `book_files` (one row per file version, any of epub, pdf, mobi, azw3, fb2, cbz) → reading state, highlights, vocabulary, shares, checkpoints, insights. Schema: [ADR-031](../../../docs/architecture/adr/ADR-031-v2-schema.md), `database/migrations/`. Sync contract: [`v2-sync-protocol.md`](../../../docs/internal/v2/v2-sync-protocol.md) (a revision per row, an `operation_id` per logical write, change feeds by cursor).
+**A book is the reader's own.** `books` → `book_files` (one row per file version, any of epub, pdf, mobi, azw3, fb2, cbz) → reading state, highlights, vocabulary, shares, checkpoints, insights. Schema: [ADR-031](../../../docs/architecture/adr/ADR-031-v2-schema.md), `database/migrations/`. Sync contract: [`v2-sync-protocol.md`](../../../docs/internal/v2-sync-protocol.md) (a revision per row, an `operation_id` per logical write, change feeds by cursor).
 
 **Upload flow**:
 1. The client hashes the file (sha256) and calls `GET /me/v2/books/by-sha256/{sha256}`. The same bytes are the same book.

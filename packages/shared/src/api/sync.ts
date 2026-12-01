@@ -1,7 +1,7 @@
 /**
  * The V2 sync API (`/me/v2/*`) for both clients: one typed
  * function per route, the wire shapes of `backend/src/Contracts/Sync/SyncDtos.cs` field by field.
- * The contract is docs/internal/v2/v2-sync-protocol.md. Platform-free: the caller's `initApi`
+ * The contract is docs/internal/v2-sync-protocol.md. Platform-free: the caller's `initApi`
  * decides cookies (web) or Bearer (mobile); `authFetch` retries a 401 once and nothing else.
  *
  * `revision` is a number: a V2 revision is a per-row write count (an int64 on the server) that stays

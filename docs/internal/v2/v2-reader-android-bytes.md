@@ -1,5 +1,7 @@
 # V2 reader on Android: book bytes without `file://`
 
+> **Historical (M6 done 2026-11-17).** The V2 program is finished: one database (`textstack_v2`), the V2 reader only, legacy dropped. Kept as the decision trail; current state: [`docs/STATUS.md`](../../STATUS.md).
+
 **Status:** built (owner decision 2026-11-11: option (a) as a `pnpm patch`), on the dev route; §5 is what was built
 and measured. Issue [#1228](https://github.com/mrviduus/textstack/issues/1228). §1–§3 are the investigation as
 written before the decision ("today" there means before #1228). Context: ADR-029 Decision 4 (`file://` is dev-only; owner direction

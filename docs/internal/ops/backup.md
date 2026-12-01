@@ -5,8 +5,8 @@
 | Data | Location (prod) | Method |
 |------|----------------|--------|
 | PostgreSQL | `./data/postgres-prod` | `pg_dump` inside `textstack_db_prod` → local + R2 |
-| Book files | `./data/storage` | `tar` locally; restic → R2 |
-| V2 library (`Storage:LibraryRoot`) | `./data/library` | `tar` locally (same archive); restic → R2 |
+| Avatars and covers | `./data/storage` | `tar` locally; restic → R2 |
+| Book files (`Storage:LibraryRoot`) | `./data/library` | `tar` locally (same archive); restic → R2 |
 | `.env` | repo root on the server | restic → R2 only |
 
 Local copies land in `~/backups/textstack/` on the server; the off-site copy is Cloudflare R2 (see below).
