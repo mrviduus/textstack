@@ -45,6 +45,9 @@ The scenario stops before each step. The terminal prints the step, and the Playw
 Press **Resume** in the Inspector to run the step, and look at the app: the emulator window for Android, the
 browser window for the web.
 
+In a scenario with a second device, the Inspector belongs to the first device. Resume there, and look at the
+second browser window.
+
 To watch a run with no stops, give it a pause after each step: `E2E_SLOW=700 pnpm e2e:android`.
 
 `pnpm e2e:web:ui` opens the Playwright UI mode for the web target.

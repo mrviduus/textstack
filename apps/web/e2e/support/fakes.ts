@@ -23,7 +23,7 @@ export async function fakeTranslation(page: Page) {
 /** The reader has one assistant connected (Claude). The chat itself never loads. */
 export async function fakeAssistant(page: Page) {
   await page.context().route('**/me/oauth/grants', (route) => answer(route, {
-    items: [{ id: 'g1', clientId: 'c1', clientName: 'Claude', scopes: [], createdAt: '2026-11-15T00:00:00Z', lastUsedAt: null }],
+    items: [{ id: 'g1', clientName: 'Claude', redirectHost: 'claude.ai', createdAt: '2026-11-15T00:00:00Z', lastUsedAt: null }],
   }))
   await page.context().route('https://claude.ai/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>chat</title>' }))
 }

@@ -23,8 +23,10 @@ export async function expectFirstRun(page: Page) {
 /** The file goes into the page's file field. The test cannot drive the file picker of the system. */
 export async function addBook(page: Page) {
   const fileField = page.locator('input[type="file"]').first()
+  const uploadButton = page.getByRole('button', { name: 'Upload book' })
+  await expect(fileField.or(uploadButton).first()).toBeAttached()
   // A screen with no file field: the "Upload book" button opens the dialog that has one.
-  if (!(await fileField.count())) await page.getByRole('button', { name: 'Upload book' }).click()
+  if (!(await fileField.count())) await uploadButton.click()
   await fileField.setInputFiles(FILE)
 }
 

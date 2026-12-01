@@ -31,6 +31,8 @@ export async function signInOnScreen(page: Page, reader: Reader) {
   await dialog.getByLabel('Password').fill(reader.password)
   await dialog.getByRole('button', { name: 'Sign in' }).click()
   await expect(dialog).toBeHidden()
+  // The screen of a signed-in reader is there: it has no "Sign in" button.
+  await expect(page.getByRole('button', { name: 'Sign in' })).toHaveCount(0)
   if (target(page) === 'android') await page.getByRole('link', { name: 'Library' }).click()
 }
 
@@ -49,9 +51,4 @@ export async function accountReadingPositions(reader: Reader): Promise<unknown[]
   const { items } = (await response.json()) as { items: unknown[] }
   await api.dispose()
   return items
-}
-
-/** Waits until the reading position of the device is on the account: a second device can then read it. */
-export async function accountHasAReadingPosition(reader: Reader) {
-  await expect.poll(async () => (await accountReadingPositions(reader)).length, { timeout: 60_000, message: 'a reading position on the account' }).toBeGreaterThan(0)
 }

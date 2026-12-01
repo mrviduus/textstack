@@ -93,12 +93,17 @@ export async function wordOnScreen(page: Page): Promise<WordOnScreen> {
 }
 
 /**
- * The reader taps a word of the book. TextStack saves the word, then adds the translation to it: this waits for
- * that second write, so the vocabulary has the translation when the reader opens it.
+ * The reader taps a word of the book. TextStack saves the word with its translation: this waits for the write
+ * that carries the translation, so the vocabulary has it when the reader opens it.
  */
 export async function tapWord(page: Page): Promise<string> {
   const word = await wordOnScreen(page)
-  const translated = page.waitForResponse((r) => r.request().method() === 'PATCH' && /\/me\/v2\/vocabulary\/words\/[0-9a-f-]{36}$/.test(r.url()), { timeout: 30_000 })
+  // The translation goes with the save itself when it came first, or in a second write after the save.
+  const translated = page.waitForResponse((r) => {
+    const request = r.request()
+    if (request.method() === 'PATCH') return /\/me\/v2\/vocabulary\/words\/[0-9a-f-]{36}$/.test(r.url())
+    return request.method() === 'PUT' && r.url().endsWith('/me/v2/vocabulary/words') && /"translation":"[^"]/.test(request.postData() ?? '')
+  }, { timeout: 30_000 })
   await page.mouse.click(word.x, word.y)
   expect((await translated).ok(), 'the word is saved with its translation').toBeTruthy()
   return word.word
@@ -126,7 +131,8 @@ export async function readToTheEndOfTheChapter(page: Page, offer: Locator) {
   await expect(async () => {
     if (await offer.isVisible()) return
     await turnPage(page)
-    expect(await offer.isVisible()).toBe(true)
+    // The screen learns of the end of the chapter a moment after the page turns: one more turn would pass it.
+    await expect(offer).toBeVisible({ timeout: 1000 })
   }).toPass({ timeout: 80_000, intervals: [0] })
 }
 
@@ -149,4 +155,14 @@ export async function writeNoteOnHighlight(page: Page, at: { x: number; y: numbe
   await page.getByPlaceholder('Add a note...').fill(note)
   await page.getByRole('button', { name: 'Save' }).click()
   expect((await kept).ok(), 'the note is kept').toBeTruthy()
+}
+
+/**
+ * Turns one page, then waits until TextStack has the new reading position: a write that starts after the turn.
+ * The web app sends it at once. The Android app keeps it on the device and sends it with the next sync pass.
+ */
+export async function turnPageAndKeepThePosition(page: Page) {
+  await turnPage(page)
+  const sent = await page.waitForRequest((r) => r.method() === 'PUT' && /\/me\/v2\/books\/[0-9a-f-]{36}\/reading-state$/.test(r.url()), { timeout: 60_000 })
+  expect((await sent.response())?.ok(), 'the reading position is kept').toBeTruthy()
 }
