@@ -1,4 +1,5 @@
 import type { Frame, Locator, Page } from '@playwright/test'
+import { showAppAgain } from './device'
 import { expect, target } from './test'
 import { BOOK } from './library'
 
@@ -168,4 +169,15 @@ export async function turnPageAndKeepThePosition(page: Page) {
   await turnPage(page)
   const sent = await page.waitForRequest((r) => r.method() === 'PUT' && /\/me\/v2\/books\/[0-9a-f-]{36}\/reading-state$/.test(r.url()), { timeout: 60_000 })
   expect((await sent.response())?.ok(), 'the reading position is kept').toBeTruthy()
+}
+
+/**
+ * The reader comes back to a book that stayed open on this device, after they read on another device.
+ * The two apps learn of the other device in different ways. The web app learns with its next write: the reader
+ * turns a page. The Android app compares times (ADR-019), so a page turn here would be the newest place: it learns
+ * with the sync pass that starts when the app shows again.
+ */
+export async function comeBackToTheBook(page: Page) {
+  if (target(page) === 'android') showAppAgain()
+  else await turnPage(page)
 }
