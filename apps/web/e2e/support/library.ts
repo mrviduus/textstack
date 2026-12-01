@@ -108,6 +108,13 @@ export async function bookOption(page: Page, option: 'Mark as finished' | 'Delet
 /** The vocabulary, from a screen that has the main links. On the web the Highlights page has them; in the Android app it is under the profile, so Back first. */
 export async function openVocabularyFromAnyScreen(page: Page) {
   const link = page.getByRole('link', { name: /(^| )Vocabulary$/ }).first()
-  if (!(await link.isVisible())) pressBack()
+  if (target(page) === 'android' && !(await link.isVisible())) pressBack()
   await link.click()
+}
+
+/** The library is loaded and has no book: it shows the panel that offers the first book. */
+export async function expectEmptyLibrary(page: Page) {
+  const offer = target(page) === 'android' ? 'Your reader is ready' : 'Drop your first book here'
+  await expect(page.getByRole('region', { name: offer })).toBeVisible()
+  await expect(bookInLibrary(page)).toBeHidden()
 }

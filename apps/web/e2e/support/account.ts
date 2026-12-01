@@ -60,13 +60,13 @@ export async function createAccountOnScreen(page: Page): Promise<Pick<Reader, 'e
   if (target(page) === 'android') await page.getByRole('link', { name: /(^| )Profile$/ }).click()
   else await page.getByRole('button', { name: 'Guest' }).click()
   await page.getByText('Create free account').click()
-  const dialog = page.getByRole('dialog')
-  const register = dialog.getByRole('button', { name: 'Register' })
-  if (await register.isVisible()) await register.click()
+  const dialog = page.getByRole('dialog', { name: 'Create account' })
   await dialog.getByLabel('Email').fill(reader.email)
   await dialog.getByLabel('Password').fill(reader.password)
   await dialog.getByRole('button', { name: 'Create account' }).click()
   await expect(dialog).toBeHidden()
+  // The reader is no longer a guest: TextStack no longer offers an account.
+  await expect(page.getByText('Create free account')).toHaveCount(0)
   return reader
 }
 
@@ -98,5 +98,5 @@ export async function trySignIn(page: Page, reader: Pick<Reader, 'email' | 'pass
 /** TextStack refuses the sign-in: the form stays, with a message. */
 export async function expectSignInRefused(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Sign in' })
-  await expect(dialog.getByText(/invalid|incorrect|wrong/i)).toBeVisible()
+  await expect(dialog.getByText(/invalid email or password/i)).toBeVisible()
 }

@@ -186,7 +186,8 @@ export async function comeBackToTheBook(page: Page) {
   else await turnPage(page)
 }
 
-/** The reader closes the popup of a word. */
+/** The reader closes the popup of a word. The popup also closes by itself after some seconds. */
 export async function closeWordPopup(page: Page) {
-  await page.getByRole('button', { name: 'Close' }).first().click()
+  const close = page.getByRole('button', { name: 'Close', exact: true }).first()
+  if (await close.isVisible()) await close.click().catch(() => { /* it closed by itself */ })
 }

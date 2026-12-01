@@ -1,6 +1,6 @@
 import { test, expect, openTextStackAgain } from '../../support/test'
 import { signedInReader } from '../../support/account'
-import { backToLibrary, bookInLibrary, bookOption, openLibrary, openNewBook, searchLibrary } from '../../support/library'
+import { backToLibrary, bookInLibrary, bookOption, expectEmptyLibrary, openLibrary, openNewBook, searchLibrary } from '../../support/library'
 import { expectBookOpen } from '../../support/readingScreen'
 
 test.describe('Library', () => {
@@ -37,11 +37,10 @@ test.describe('Library', () => {
       await page.getByRole('dialog', { name: 'Delete this book?' }).getByRole('button', { name: 'Delete' }).click()
     })
     await step('Then the library has no book, also after the reader opens it again', async () => {
-      await expect(bookInLibrary(page)).toBeHidden()
+      await expectEmptyLibrary(page)
       page = await openTextStackAgain(page)
       await openLibrary(page)
-      await expect(page.getByRole('button', { name: /Upload( a)? book/ }).first()).toBeVisible()
-      await expect(bookInLibrary(page)).toBeHidden()
+      await expectEmptyLibrary(page)
     })
   })
 })
