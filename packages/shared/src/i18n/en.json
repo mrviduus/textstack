@@ -324,6 +324,13 @@
     "empty": "No words saved yet. Select words while reading to add them.",
     "dueDate": "Due",
     "editTranslation": "Edit translation",
+    "stages": {
+      "0": "New",
+      "1": "Recognition",
+      "2": "Recall",
+      "3": "Context",
+      "4": "Mastered"
+    },
     "filters": {
       "search": "Search words..."
     },
