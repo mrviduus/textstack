@@ -64,8 +64,12 @@ export function AuthModal() {
 
   return (
     <div className="auth-overlay" onClick={handleClose}>
-      <div className="auth-modal" onClick={e => e.stopPropagation()}>
-        <button className="auth-modal__close" onClick={handleClose}>&times;</button>
+      <div
+        className="auth-modal" role="dialog" aria-modal="true"
+        aria-label={view === 'register' ? 'Create account' : view === 'login' ? 'Sign in' : 'Reset password'}
+        onClick={e => e.stopPropagation()}
+      >
+        <button className="auth-modal__close" aria-label="Close" onClick={handleClose}>&times;</button>
 
         {view === 'forgot-sent' ? (
           <div className="auth-modal__body">
@@ -82,7 +86,7 @@ export function AuthModal() {
             <h2 className="auth-modal__title">Reset password</h2>
             <form onSubmit={handleSubmit}>
               <input
-                type="email" className="auth-modal__input" placeholder="Email"
+                type="email" className="auth-modal__input" placeholder="Email" aria-label="Email"
                 value={email} onChange={e => setEmail(e.target.value)} required autoFocus
               />
               {error && <p className="auth-modal__error">{error}</p>}
@@ -112,17 +116,17 @@ export function AuthModal() {
             <form onSubmit={handleSubmit}>
               {view === 'register' && (
                 <input
-                  type="text" className="auth-modal__input" placeholder="Name (optional)"
+                  type="text" className="auth-modal__input" placeholder="Name (optional)" aria-label="Name"
                   value={name} onChange={e => setName(e.target.value)} autoFocus
                 />
               )}
               <input
-                type="email" className="auth-modal__input" placeholder="Email"
+                type="email" className="auth-modal__input" placeholder="Email" aria-label="Email"
                 value={email} onChange={e => setEmail(e.target.value)} required
                 autoFocus={view === 'login'}
               />
               <input
-                type="password" className="auth-modal__input" placeholder="Password"
+                type="password" className="auth-modal__input" placeholder="Password" aria-label="Password"
                 value={password} onChange={e => setPassword(e.target.value)} required
                 minLength={8}
               />

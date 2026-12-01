@@ -100,6 +100,7 @@ export function UploadForm({ onUploadComplete, initialFile, queueLabel }: Upload
       >
         <input
           type="file"
+          aria-label={t('upload.dropzone.pick')}
           accept={ACCEPT_ATTR}
           onChange={handleFileSelect}
           disabled={isUploading}
