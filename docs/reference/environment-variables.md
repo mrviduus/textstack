@@ -38,13 +38,13 @@ cp .env.example .env
 | `JWT_AUDIENCE` | Yes | — (no compose default) | JWT audience claim → `Jwt__Audience` |
 | `GOOGLE_CLIENT_ID` | Yes | — | Google OAuth client ID → `Google__ClientId` |
 | `GOOGLE_LEGACY_CLIENT_IDS` | No | empty | Comma-separated extra client IDs accepted during rotation |
-| `APPLE_BUNDLE_ID` | No | `app.textstack.mobile` | iOS bundle id, the audience Apple identity tokens must name → `Apple__BundleId`; Apple sign-in is refused if the setting ends up empty |
+| `APPLE_BUNDLE_ID` | No | `app.textstack.mobile` | The audience that an Apple identity token must name on `POST /auth/apple` → `Apple__BundleId`. The id comes from the deleted iOS app; no client signs in with Apple now. If the value is empty, the API refuses Apple sign-in |
 
 ### LLM / email / telemetry
 
 | Variable | Required | Default | Description |
 |----------|----------|---------|-------------|
-| `OPENAI_API_KEY` | For translate/explain/tutor | empty | → `OpenAI__ApiKey` (api **and** worker) |
+| `OPENAI_API_KEY` | For translate/explain | empty | → `OpenAI__ApiKey` (api only) |
 | `OPENAI_MODEL` | No | `gpt-4.1-mini` (in `OpenAiOptions`) | Default model (translate) → `OpenAI__Model`. Empty = the code default |
 | `OPENAI_EXPLAIN_MODEL` | No | `gpt-4.1-mini` (in `OpenAiOptions`) | Explain model → `OpenAI__Explain__Model`. Empty = the code default |
 | `RESEND_API_KEY` | For password reset | empty | → `Resend__ApiKey` |

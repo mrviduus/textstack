@@ -1,13 +1,14 @@
 # How a book moves through TextStack
 
-The runtime view. [README.md](index.md) lists the parts; this file shows how requests move
+The runtime view. [index.md](index.md) lists the parts; this file shows how requests move
 between them, one diagram per scenario (C4 "dynamic" view). Updated for V2-only on 2026-11-17.
 
 ## The map
 
-One API, one worker, one Postgres, three clients and an MCP bridge. Queues are Postgres tables
-that a worker polls; there is no broker. Everything runs on one home server behind a Cloudflare
-tunnel, and all ports bind to `127.0.0.1` — nginx is the only way in.
+One API, one worker, one Postgres, three clients (the web app, the Android app in a Capacitor shell,
+the browser extension) and an MCP bridge. There is no queue table and no broker: the worker only
+cleans up. Everything runs on one home server behind a Cloudflare tunnel, and all ports bind to
+`127.0.0.1` — nginx is the only way in.
 
 ```mermaid
 flowchart LR
@@ -25,7 +26,7 @@ flowchart LR
         api["api :8080<br/>ASP.NET Core · .NET 11<br/>REST · OAuth 2.1 · hosted jobs"]
         mcp["mcp-server :8090<br/>18 tools · HTTP bridge"]
         worker["worker<br/>retention · file sweeps"]
-        db[("Postgres 16 · textstack_v2<br/>queues = tables")]
+        db[("Postgres 16 · textstack_v2")]
         fs[("data/library · data/storage<br/>book files · covers<br/>+ tts/translate/explain caches")]
     end
 

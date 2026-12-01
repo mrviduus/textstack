@@ -2,8 +2,9 @@
 
 <img src="../assets/pixel-icons/architecture.svg" width="48" height="48" alt="">
 
-TextStack is one API, one background worker and one PostgreSQL, with three clients: a web app, an
-Android app and an MCP server for AI assistants. It is a modular monolith
+TextStack is one API, one background worker and one PostgreSQL. It has three clients: the web app,
+the Android app (the same web app in a Capacitor shell) and a browser extension. AI assistants
+come in through the MCP server, a bridge to the API. It is a modular monolith
 ([ADR-006](adr/006-modular-monolith.md)): one deployable backend, split into projects with strict
 dependency rules, checked by architecture tests ([ADR-034](adr/ADR-034-architecture-tests.md)).
 
@@ -24,7 +25,7 @@ New here? Read [a book's journey](story.md) first: the same system as a short st
 
 ## The parts
 
-Why one worker runs every queue, and what a second would take: [ADR-022](adr/ADR-022-one-consumer-per-queue.md), [ADR-023](adr/ADR-023-single-instance-no-fire-and-forget.md). How requests move between these parts: [flows.md](flows.md).
+Why only one worker instance runs, and what a second would take: [ADR-022](adr/ADR-022-one-consumer-per-queue.md), [ADR-023](adr/ADR-023-single-instance-no-fire-and-forget.md). How requests move between these parts: [flows.md](flows.md).
 
 ```
 Internet ─► Cloudflare (DNS + TLS) ─► Cloudflare Tunnel ─► nginx on host (:80)
@@ -96,10 +97,12 @@ bearer token themselves (`GetUserId`).
 
 | Host | Hosted services |
 |------|-----------------|
-| Worker | `SingleInstanceLock`, `RetentionCleanupWorker` (daily: expired tokens, AI traces > 30 d; stale upload parts every minute, orphan bytes daily), `HeartbeatWorker`, `AiProviderReadinessCheck` |
+| Worker | `SingleInstanceLock`, `RetentionCleanupWorker` (daily: expired tokens, AI traces > 30 d; stale upload parts every minute, orphan bytes daily), `HeartbeatWorker` |
 | Api | `EdgeTtsService` (cache cleanup) |
 
-All queues are Postgres tables polled by the consumer; there is no message broker.
+No hosted service polls a queue table, and there is no message broker. Migration
+`0010_drop_book_chapters_and_ingestion_jobs` dropped the last queue, `ingestion_jobs`, together with
+server-side parsing ([ADR-033](adr/ADR-033-client-is-the-only-parser.md)).
 
 ## Data stores
 

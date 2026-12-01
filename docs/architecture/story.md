@@ -13,7 +13,7 @@ flowchart LR
     desk["Librarian's desk<br/>takes every request"]
     cat[("Catalogue<br/>what you have and where you are")]
     stacks[("Stacks<br/>the book files")]
-    proc["Processing room<br/>prepares new books"]
+    proc["Caretaker's room<br/>clears out old things"]
     ref["Reference desk<br/>explains a word"]
     door["Assistant's door<br/>for your AI assistant"]
 
@@ -31,11 +31,12 @@ flowchart LR
 - **Catalogue** (the database): the list of your books, your reading position, your highlights,
   your words.
 - **Stacks** (file storage): the book files themselves.
-- **Processing room** (the worker): prepares a new book so it can be read. Works in the background.
+- **Caretaker's room** (the worker): throws away expired cards and stray pieces of files. It works
+  in the background and never opens a book.
 - **Reference desk** (outside services): explains or translates a word, and reads text aloud.
 - **Assistant's door** (the assistant bridge): a side door for your AI assistant. It needs a key.
 
-Nothing reaches the catalogue or the stacks except through the desk or the processing room.
+Nothing reaches the catalogue or the stacks except through the desk or the caretaker's room.
 
 ## Scene 1. You add a book
 
@@ -45,12 +46,15 @@ flowchart LR
     room -->|"2. hand it over"| desk["Librarian's desk"]
     desk -->|"3. put the file away"| stacks[("Stacks")]
     desk -->|"4. write a card"| cat[("Catalogue")]
-    proc["Processing room"] -->|"5. cut it into chapters"| cat
+    room -->|"5. send the list of chapters"| desk
+    desk -->|"6. add it to the card"| cat
 ```
 
 You pick a book file. The desk puts the file in the stacks and writes a card for it in the
-catalogue. You can read at once: the reading room opens the file itself. In the background the
-processing room cuts a copy into chapters, for your assistant.
+catalogue. You can read at once: the reading room opens the file itself. The reading room is the
+only place that opens a book. It sends the book's list of chapters to the desk, and the desk adds
+the list to the card. Your assistant sees only the chapter titles until you share a chapter
+(Scene 5).
 
 This is [story 1](../stories/index.md).
 
@@ -110,15 +114,18 @@ This is [story 2](../stories/index.md).
 ```mermaid
 flowchart LR
     you(["You"]) -->|"1. share a chapter"| room["Reading room"]
-    ai(["Your assistant"]) -->|"2. knock, with the key"| door["Assistant's door"]
-    door -->|"3. pass the request on"| desk["Librarian's desk"]
-    desk -->|"4. check the key, read what is allowed"| cat[("Catalogue")]
-    desk -->|"5. the chapter, earlier thoughts"| door
+    room -->|"2. send the chapter's text"| desk
+    ai(["Your assistant"]) -->|"3. knock, with the key"| door["Assistant's door"]
+    door -->|"4. pass the request on"| desk["Librarian's desk"]
+    desk -->|"5. check the key, read what is allowed"| cat[("Catalogue")]
+    desk -->|"6. the chapter, earlier thoughts"| door
 ```
 
 Your assistant never walks into the building. It knocks at its own door with the key you gave it.
-The door only passes requests on. The desk checks the key and decides what the assistant may see.
+The door only passes requests on. The desk checks the key and decides what the assistant can see.
 That is your own books, the chapters you shared, and what you worked out before.
+The reading room sends a chapter's text only when you share that chapter. The building keeps no
+other text of your books.
 
 What you and the assistant conclude is saved back the same way, through the desk.
 
