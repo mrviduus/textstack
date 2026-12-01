@@ -1,13 +1,14 @@
 // The seam's `vocabulary` and `highlights` on Android. Saving a word needs the network, as in the Expo app (owner
 // 2026-11-28): the web calls, in bearer mode here. The reader's marks read the device's `vocabulary` rows (server cards
 // a sync pass pulled, and each card this device's own saves answered with), so they show offline (#1271).
-import { highlightCoverUrl, highlightsApi, isOfflineError, type HighlightListItem, type VocabularyWordDto } from '@textstack/shared'
+import { capabilitiesFor, highlightCoverUrl, highlightsApi, isOfflineError, type HighlightListItem, type VocabularyWordDto } from '@textstack/shared'
 import * as web from '../../api/vocabulary'
 import type { Platform } from '../index'
 import { storedUser } from './account'
 import { getAccessToken } from './api'
 import { deviceLocalLibrary } from './deviceLibrary'
 import { syncSoon } from './library'
+import { pushBeforeSignOut } from './librarySync'
 import { resetSince } from './syncClient'
 
 /** The device rows may answer for this user: the library is theirs or nobody's (a failed wipe's rows are another's). */
@@ -70,6 +71,9 @@ const listItem = (h: { id: string; bookId: string; bookTitle: string; text: stri
   chapterId: null, userChapterId: null, chapterTitle: null, userChapterTitle: null, chapterSlug: null, userChapterSlug: null, deletedBookTitle: null,
 })
 
+/** How long the Highlights page waits for this device's unsent highlights to reach the server. */
+const UNSENT_HIGHLIGHTS_MS = 4000
+
 export const highlights: Platform['highlights'] = {
   /** The server's list online (every device's); offline, or with no session, this device's highlights. */
   async getAllHighlights(q) {
@@ -84,6 +88,16 @@ export const highlights: Platform['highlights'] = {
       return { items: all.slice(from, from + (q?.limit ?? 50)), totalCount: all.length }
     }
     if (!(await getAccessToken().catch(() => null))) return device()
+    // A highlight or a note this device has not sent yet (a pass sends it some seconds after the save) is not in
+    // the server's list (#1709): send the queue first. Bounded, and a failure goes on to the read.
+    try {
+      const user = await storedUser()
+      if (user && (await deviceLocalLibrary().outbox('annotation')).length > 0) {
+        await pushBeforeSignOut(user.id, capabilitiesFor(user).isGuest, UNSENT_HIGHLIGHTS_MS)
+      }
+    } catch (e) {
+      console.warn('[v2] unsent highlights not sent before the list:', e)
+    }
     try {
       return await highlightsApi.getAllHighlights(q)
     } catch (e) {

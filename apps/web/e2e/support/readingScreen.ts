@@ -144,17 +144,20 @@ export async function highlightSelection(page: Page, colour: 'green' | 'yellow' 
 }
 
 /**
- * The reader writes a note on the highlight at this point of the page, and TextStack keeps it.
- * The Android app keeps a note on the device first and sends it with the next sync pass. Until then its
- * Highlights page does not show the note (#1709), so this waits for the send.
+ * The reader writes a note on the highlight at this point of the page.
+ * The web app sends the note at once: this waits for that write. The Android app keeps the note on the device,
+ * and its Highlights page sends what is not sent yet before it reads the list (#1709): no wait here.
  */
 export async function writeNoteOnHighlight(page: Page, at: { x: number; y: number }, note: string) {
-  const kept = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/me\/v2\/annotations\/[0-9a-f-]{36}$/.test(r.url())
-    && (r.request().postData() ?? '').includes(note), { timeout: 60_000 })
+  const kept = target(page) === 'web'
+    ? page.waitForResponse((r) => r.request().method() === 'PUT' && /\/me\/v2\/annotations\/[0-9a-f-]{36}$/.test(r.url()) && (r.request().postData() ?? '').includes(note))
+    : null
   await page.mouse.click(at.x, at.y)
-  await page.getByPlaceholder('Add a note...').fill(note)
+  const field = page.getByPlaceholder('Add a note...')
+  await field.fill(note)
   await page.getByRole('button', { name: 'Save' }).click()
-  expect((await kept).ok(), 'the note is kept').toBeTruthy()
+  await expect(field).toBeHidden()
+  if (kept) expect((await kept).ok(), 'the note is kept').toBeTruthy()
 }
 
 /**

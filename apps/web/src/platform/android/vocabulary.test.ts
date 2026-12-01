@@ -18,6 +18,8 @@ vi.mock('./deviceLibrary', () => ({ deviceLocalLibrary: () => lib }))
 let saveAnswer: unknown = { outcome: 'saved', word: card }
 const syncSoon = vi.fn()
 vi.mock('./library', () => ({ syncSoon: () => syncSoon() }))
+const pushed = vi.fn(async () => {})
+vi.mock('./librarySync', () => ({ pushBeforeSignOut: (...a: unknown[]) => pushed(...(a as [])) }))
 vi.mock('../../api/vocabulary', () => ({
   saveWord: async () => saveAnswer,
   updateWord: async () => ({ ...card, translation: 'набережная' }),
@@ -39,6 +41,8 @@ describe('the Android vocabulary and highlights', () => {
     token = 'at'
     saveAnswer = { outcome: 'saved', word: card }
     syncSoon.mockClear()
+    pushed.mockClear()
+    serverHighlights = async () => ({ items: [{ id: 'server' }], totalCount: 1 })
   })
 
   it('saveWord_TheServerAnswersACard_ItIsMarkedFromTheDeviceWithNoNetwork', async () => {
@@ -90,6 +94,29 @@ describe('the Android vocabulary and highlights', () => {
     expect((await highlights.getAllHighlights({ offset: 1 })).items).toEqual([])
     token = null
     expect((await highlights.getAllHighlights()).totalCount).toBe(1)
+  })
+
+  // #1709: the reader writes a note and opens the Highlights page at once. The device sends a note some seconds
+  // after the save, so the server's list did not have it yet.
+  it('getAllHighlights_AHighlightThisDeviceHasNotSentYet_IsSentBeforeTheServersListIsRead', async () => {
+    const order: string[] = []
+    pushed.mockImplementation(async () => { order.push('push') })
+    serverHighlights = async () => { order.push('read'); return { items: [], totalCount: 0 } }
+
+    await highlights.getAllHighlights()
+    expect(order).toEqual(['read'])
+
+    const SHA = 'ef'.repeat(32)
+    let n = 0
+    const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
+    await lib.addOpened({ sha256: SHA, size: 10, title: 'Dune', author: '', originalName: 'b.epub', format: 'epub' }, newId)
+    const hl = { id: '0b6a2c1e-1111-4222-8333-444455557777', cfi: 'epubcfi(/6/14!/4/2/1:0)', index: 6, quote: 'bright', selectedText: 'bright cold', prefix: 'a ', suffix: ' day', color: 'yellow', note: 'a note', createdAt: 1, updatedAt: 1 }
+    await lib.writeEntry(SHA, JSON.stringify({ v: 1, book: { sha256: SHA, size: 10, name: 'b.epub' }, position: null, highlights: [hl] }), newId)
+    expect((await lib.outbox('annotation')).length).toBeGreaterThan(0)
+
+    order.length = 0
+    await highlights.getAllHighlights()
+    expect(order).toEqual(['push', 'read'])
   })
 
   it('coverUrl_NoCover_NullNeverThrows', () => {
