@@ -17,6 +17,7 @@ export function HeroSection() {
   const { isAuthenticated, ensureSession } = useAuth()
   const navigate = useNavigate()
   const [uploading, setUploading] = useState(false)
+  const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
   const [langPickerOpen, setLangPickerOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
@@ -46,15 +47,16 @@ export function HeroSection() {
       return
     }
     // Pre-upload sanity check: block a truncated PDF (picked mid-download)
-    // before spending the upload. Server also 400s it.
+    // before spending the upload (the server never parses it, ADR-033).
     if (!(await pdfFilePassesSanityCheck(file))) {
       setUploadError(t('upload.dropzone.truncatedPdf'))
       return
     }
+    setUploadProgress(0)
     setUploading(true)
     try {
       await ensureSession()
-      const result = await platform.library.uploadUserBook(file)
+      const result = await platform.library.uploadUserBook(file, setUploadProgress)
       navigate(`/${language}/library/my/${result.userBookId}`)
     } catch (err: any) {
       setUploadError(uploadErrorMessage(err, t) ?? (err.message || 'Upload failed'))
@@ -138,7 +140,7 @@ export function HeroSection() {
             {uploading ? (
               <span className="home-hero__cta-secondary" style={{ opacity: 0.7 }}>
                 <span className="material-icons-outlined" style={{ fontSize: 18, marginRight: 4 }}>hourglass_empty</span>
-                {t('guest.uploading')}
+                {t('guest.uploading')}{uploadProgress > 0 && ` ${Math.floor(uploadProgress)}%`}
               </span>
             ) : (
               <button
