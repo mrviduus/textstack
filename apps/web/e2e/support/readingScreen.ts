@@ -43,9 +43,11 @@ export async function expectBookOpen(page: Page) {
 export async function turnPage(page: Page) {
   let before = ''
   await expect.poll(async () => (before = await pageText(page)), { message: 'the page on screen' }).not.toBe('')
-  // The phone has a button at the edge of the page. On the web the bars hide while the reader reads: the arrow key.
-  if (target(page) === 'android') await page.getByRole('button', { name: 'Next page' }).click()
-  else await page.keyboard.press('ArrowRight')
+  // On the phone the reader taps the right edge of the page. On the web: the arrow key. Both work with the bars hidden.
+  if (target(page) === 'android') {
+    const [width, height] = await page.evaluate(() => [innerWidth, innerHeight])
+    await page.mouse.click(width * 0.93, height / 2)
+  } else await page.keyboard.press('ArrowRight')
   // No text: the section frame is between two layouts. That is not a new page.
   await expect.poll(async () => { const now = await pageText(page); return now !== '' && now !== before }, { message: 'the next page' }).toBe(true)
 }
@@ -54,15 +56,17 @@ interface WordOnScreen { word: string; x: number; y: number; start: number; end:
 
 /**
  * A word of the first paragraph (4 letters or more) in the middle of the screen: a tap at an edge turns the page.
+ * `nth`: the second such word (1), the third (2): for a scenario that needs two different words.
  * Two reads in a row must agree, so the layout holds still.
  */
-export async function wordOnScreen(page: Page): Promise<WordOnScreen> {
+export async function wordOnScreen(page: Page, nth = 0): Promise<WordOnScreen> {
   const width = await page.evaluate(() => innerWidth)
   const read = async (): Promise<WordOnScreen | null> => {
     for (const frame of sectionFrames(page)) {
       const box = await frame.frameElement().then((e) => e.boundingBox()).catch(() => null)
       if (!box) continue
-      const found = await frame.evaluate(({ x, width, text }) => {
+      const found = await frame.evaluate(({ x, width, text, nth }) => {
+        let skip = nth
         const p = Array.from(document.querySelectorAll('p')).find((e) => e.textContent?.includes(text))
         const node = p?.firstChild
         if (!(node instanceof Text)) return null
@@ -72,12 +76,12 @@ export async function wordOnScreen(page: Page): Promise<WordOnScreen> {
           range.setEnd(node, m.index! + m[0].length)
           const b = range.getBoundingClientRect()
           const centre = b.left + b.width / 2 + x
-          if (b.width > 0 && centre > width * 0.35 && centre < width * 0.65) {
+          if (b.width > 0 && centre > width * 0.35 && centre < width * 0.65 && skip-- <= 0) {
             return { word: m[0], x: b.left + b.width / 2, y: b.top + b.height / 2, start: m.index!, end: m.index! + m[0].length }
           }
         }
         return null
-      }, { x: box.x, width, text: BOOK.firstPage }).catch(() => null)
+      }, { x: box.x, width, text: BOOK.firstPage, nth }).catch(() => null)
       if (found) return { ...found, x: box.x + found.x, y: box.y + found.y }
     }
     return null
@@ -97,8 +101,8 @@ export async function wordOnScreen(page: Page): Promise<WordOnScreen> {
  * The reader taps a word of the book. TextStack saves the word with its translation: this waits for the write
  * that carries the translation, so the vocabulary has it when the reader opens it.
  */
-export async function tapWord(page: Page): Promise<string> {
-  const word = await wordOnScreen(page)
+export async function tapWord(page: Page, nth = 0): Promise<string> {
+  const word = await wordOnScreen(page, nth)
   // The translation goes with the save itself when it came first, or in a second write after the save.
   const translated = page.waitForResponse((r) => {
     const request = r.request()
@@ -180,4 +184,10 @@ export async function turnPageAndKeepThePosition(page: Page) {
 export async function comeBackToTheBook(page: Page) {
   if (target(page) === 'android') showAppAgain()
   else await turnPage(page)
+}
+
+/** The reader closes the popup of a word. The popup also closes by itself after some seconds. */
+export async function closeWordPopup(page: Page) {
+  const close = page.getByRole('button', { name: 'Close', exact: true }).first()
+  if (await close.isVisible()) await close.click().catch(() => { /* it closed by itself */ })
 }

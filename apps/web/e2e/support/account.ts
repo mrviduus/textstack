@@ -52,3 +52,51 @@ export async function accountReadingPositions(reader: Reader): Promise<unknown[]
   await api.dispose()
   return items
 }
+
+/** The guest creates an account with the form of the app. The email is new for each scenario. */
+export async function createAccountOnScreen(page: Page): Promise<Pick<Reader, 'email' | 'password'>> {
+  const reader = { email: uniqueEmail(), password: 'e2e-password-1' }
+  // The way to the offer: the profile in the Android app, the menu of the guest on the web.
+  if (target(page) === 'android') await page.getByRole('link', { name: /(^| )Profile$/ }).click()
+  else await page.getByRole('button', { name: 'Guest' }).click()
+  await page.getByText('Create free account').click()
+  const dialog = page.getByRole('dialog', { name: 'Create account' })
+  await dialog.getByLabel('Email').fill(reader.email)
+  await dialog.getByLabel('Password').fill(reader.password)
+  await dialog.getByRole('button', { name: 'Create account' }).click()
+  await expect(dialog).toBeHidden()
+  // The reader is no longer a guest: TextStack no longer offers an account.
+  await expect(page.getByText('Create free account')).toHaveCount(0)
+  return reader
+}
+
+/** The reader closes the account: the profile, "Delete account", the word DELETE, the confirmation. */
+export async function closeAccountOnScreen(page: Page) {
+  if (target(page) === 'android') {
+    await page.getByRole('link', { name: /(^| )Profile$/ }).click()
+  } else {
+    await page.getByRole('button', { name: 'E2E Reader' }).click()
+    await page.getByText('Edit profile').click()
+  }
+  await page.getByRole('button', { name: 'Delete account' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Delete your account?' })
+  await dialog.getByLabel('Type DELETE to confirm').fill('DELETE')
+  await dialog.getByRole('button', { name: 'Delete account' }).click()
+  await expect(dialog).toBeHidden()
+}
+
+/** The reader fills the sign-in form and sends it. What TextStack answers is the next step's. */
+export async function trySignIn(page: Page, reader: Pick<Reader, 'email' | 'password'>) {
+  if (target(page) === 'android') await page.getByRole('link', { name: /(^| )Profile$/ }).click()
+  await page.getByRole('button', { name: 'Sign in' }).click()
+  const dialog = page.getByRole('dialog', { name: 'Sign in' })
+  await dialog.getByLabel('Email').fill(reader.email)
+  await dialog.getByLabel('Password').fill(reader.password)
+  await dialog.getByRole('button', { name: 'Sign in' }).click()
+}
+
+/** TextStack refuses the sign-in: the form stays, with a message. */
+export async function expectSignInRefused(page: Page) {
+  const dialog = page.getByRole('dialog', { name: 'Sign in' })
+  await expect(dialog.getByText(/invalid email or password/i)).toBeVisible()
+}

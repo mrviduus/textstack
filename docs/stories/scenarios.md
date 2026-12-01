@@ -12,6 +12,27 @@ To run a scenario and see each step in the app, read [the tests guide](../guides
 
 [A reader brings a book and starts reading](index.md#story-1-a-reader-brings-a-book-and-starts-reading)
 
+### Reader finds a book in the library, marks it finished and deletes it
+
+Area: library. Runs on: Android and web. Code: [specs/library/find-and-delete-a-book.spec.ts](../../apps/web/e2e/specs/library/find-and-delete-a-book.spec.ts).
+
+1. Given a reader with an account and a book in the library
+2. When the reader searches the library for words that no book has
+3. Then the library shows no book
+4. When the reader searches the library for the title of the book
+5. Then the library shows the book
+6. When the reader marks the book as finished
+7. Then the Finished tab of the library shows the book
+8. When the reader deletes the book and confirms
+9. Then the library has no book, also after the reader opens it again
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/find-and-delete-a-book
+pnpm e2e:web:debug specs/library/find-and-delete-a-book
+```
+
 ### Guest adds a book and reads the first page
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/add-a-book.spec.ts](../../apps/web/e2e/specs/reading/add-a-book.spec.ts).
@@ -159,7 +180,40 @@ pnpm e2e:web:debug specs/assistant/discuss-a-chapter
 
 [A guest gets an account, and later closes it](index.md#story-6-a-guest-gets-an-account-and-later-closes-it)
 
-No scenario yet.
+### Reader closes the account and cannot sign in again
+
+Area: account. Runs on: Android and web. Code: [specs/account/close-the-account.spec.ts](../../apps/web/e2e/specs/account/close-the-account.spec.ts).
+
+1. Given a reader with an account and a book in the library
+2. When the reader closes the account and confirms with the word DELETE
+3. Then TextStack shows the first screen of a new reader
+4. When the reader signs in with the same email and password
+5. Then TextStack refuses the sign-in
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/close-the-account
+pnpm e2e:web:debug specs/account/close-the-account
+```
+
+### Guest creates an account and keeps the book, the reading position, the word and the highlight
+
+Area: account. Runs on: Android and web. Code: [specs/account/create-an-account.spec.ts](../../apps/web/e2e/specs/account/create-an-account.spec.ts).
+
+1. Given a guest who added a book, made a highlight, saved a word and turned a page
+2. When the guest creates an account
+3. Then the library shows the book
+4. And the book opens at the same reading position
+5. And the Highlights page shows the highlight
+6. And the vocabulary shows the word with its translation
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/create-an-account
+pnpm e2e:web:debug specs/account/create-an-account
+```
 
 ## Story 7
 

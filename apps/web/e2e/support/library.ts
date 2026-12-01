@@ -55,7 +55,12 @@ async function leaveReadingScreen(page: Page) {
     }).toPass({ timeout: 20_000 })
     return
   }
-  await page.getByRole('link', { name: 'Back to the library' }).click()
+  // The bars of the reading screen hide while the reader reads: Escape shows them.
+  await expect(async () => {
+    if (!(await bookText.isVisible())) return
+    await page.keyboard.press('Escape')
+    await page.getByRole('link', { name: 'Back to the library' }).click({ timeout: 2000 })
+  }).toPass({ timeout: 20_000 })
   await expect(bookText).toBeHidden()
 }
 
@@ -82,4 +87,34 @@ export async function openHighlights(page: Page) {
   await leaveReadingScreen(page)
   if (target(page) === 'android') await page.getByRole('link', { name: /(^| )Profile$/ }).click()
   await page.getByRole('link', { name: /Highlights/ }).first().click()
+}
+
+/** The library, from any screen that has the main links. */
+export async function openLibrary(page: Page) {
+  if (/\/library\/?$/.test(new URL(page.url()).pathname)) return
+  await page.getByRole('link', { name: /(^| )Library$/ }).first().click()
+}
+
+export async function searchLibrary(page: Page, words: string) {
+  await page.getByRole('searchbox', { name: 'Search your library…' }).or(page.getByPlaceholder('Search your library…')).first().fill(words)
+}
+
+/** One action of the book's "Options" menu. */
+export async function bookOption(page: Page, option: 'Mark as finished' | 'Delete') {
+  await page.getByRole('button', { name: 'Options' }).first().click()
+  await page.getByRole('menuitem', { name: option }).click()
+}
+
+/** The vocabulary, from a screen that has the main links. On the web the Highlights page has them; in the Android app it is under the profile, so Back first. */
+export async function openVocabularyFromAnyScreen(page: Page) {
+  const link = page.getByRole('link', { name: /(^| )Vocabulary$/ }).first()
+  if (target(page) === 'android' && !(await link.isVisible())) pressBack()
+  await link.click()
+}
+
+/** The library is loaded and has no book: it shows the panel that offers the first book. */
+export async function expectEmptyLibrary(page: Page) {
+  const offer = target(page) === 'android' ? 'Your reader is ready' : 'Drop your first book here'
+  await expect(page.getByRole('region', { name: offer })).toBeVisible()
+  await expect(bookInLibrary(page)).toBeHidden()
 }
