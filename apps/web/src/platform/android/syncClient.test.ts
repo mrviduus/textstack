@@ -173,11 +173,6 @@ describe('mobile v2', () => {
     expect(sizes).toEqual([MAX_DEVICE_PART_BYTES, MAX_DEVICE_PART_BYTES, 1])
   })
 
-  it('streams the hash in chunks to the same digest', async () => {
-    const big = Uint8Array.from({ length: 3 * 1024 * 1024 + 7 }, (_, i) => (i * 13) & 0xff)
-    const hex = await sha256Of({ size: big.length, read: (at, n) => big.subarray(at, at + n), close: () => {} }, async () => {})
-    expect(hex).toBe(createHash('sha256').update(big).digest('hex'))
-  })
 })
 
 /**

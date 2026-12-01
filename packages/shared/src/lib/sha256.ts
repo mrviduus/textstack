@@ -1,8 +1,7 @@
 /**
- * Incremental SHA-256 in plain JS, for a client with no streaming digest: mobile hashes a picked
- * book part by part (Hermes has no `crypto.subtle`, and expo-crypto digests a whole buffer), so the
- * file is never in memory at once. Web uses the browser's own digest. Lowercase hex out, as V2's
- * `sha256` (PDD "File sync upload protocol").
+ * Incremental SHA-256 in plain JS: `crypto.subtle` has no streaming digest, and a book can be 500 MB. The
+ * Android shell's device files and the web upload of a big book hash a slice at a time (`sha256Of`), so
+ * the file is never in memory at once. Lowercase hex out, as V2's `sha256` (PDD "File sync upload protocol").
  */
 const K = new Uint32Array([
   0x428a2f98, 0x71374491, 0xb5c0fbcf, 0xe9b5dba5, 0x3956c25b, 0x59f111f1, 0x923f82a4, 0xab1c5ed5,
@@ -81,4 +80,22 @@ export function createSha256(): Sha256 {
   }
 
   return { update, hex }
+}
+
+const HASH_CHUNK = 1024 * 1024
+
+/**
+ * Lowercase hex SHA-256 of `source`, read 1 MB at a time. `between` runs after each slice: a yield to the
+ * UI and a cancel point (it throws to stop).
+ */
+export async function sha256Of(
+  source: { size: number; read(offset: number, length: number): Uint8Array | Promise<Uint8Array> },
+  between?: () => Promise<void>,
+): Promise<string> {
+  const hash = createSha256()
+  for (let at = 0; at < source.size; at += HASH_CHUNK) {
+    hash.update(await source.read(at, Math.min(HASH_CHUNK, source.size - at)))
+    await between?.()
+  }
+  return hash.hex()
 }

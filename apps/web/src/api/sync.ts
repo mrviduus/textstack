@@ -6,7 +6,7 @@
  * (`createBooks`, `uploadFile`, #1121); this file caches, maps and gives them its IO.
  */
 import {
-  syncApi, ApiError, SYNC_OFF, shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError, mb,
+  syncApi, ApiError, SYNC_OFF, shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError, mb, sha256Of,
   type Book, type FileChapters, type ReadingState, type Annotation, type Word,
   type SyncSwitch,
 } from '@textstack/shared'
@@ -211,8 +211,17 @@ export function uploadErrorMessage(err: unknown, t: (key: string, vars?: Record<
   return t('upload.v2.quotaExceeded', { used: mb(err.quota?.used ?? 0), limit: mb(err.quota?.limit ?? 0) })
 }
 
-/** Lowercase hex SHA-256 of the file: the browser's own digest, the whole file in memory (≤ 500 MB). */
+/** Above it, the web hash streams (`sha256Of`): ~7× slower than the browser's digest, but flat memory. */
+const DIGEST_IN_MEMORY_BYTES = 64 * 1024 * 1024
+
+/**
+ * Lowercase hex SHA-256 of the file. Up to 64 MB the browser's own digest (fast, the file in memory); a
+ * bigger book a 1 MB slice at a time, never whole in memory (a 500 MB book in the Android WebView: ~2 s on desktop).
+ */
 export async function sha256Hex(file: Blob): Promise<string> {
+  if (file.size > DIGEST_IN_MEMORY_BYTES) {
+    return sha256Of({ size: file.size, read: async (at, length) => new Uint8Array(await file.slice(at, at + length).arrayBuffer()) })
+  }
   const digest = await crypto.subtle.digest('SHA-256', new Uint8Array(await file.arrayBuffer()))
   return Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, '0')).join('')
 }
@@ -221,7 +230,7 @@ type SendPart = (url: string, part: Blob, onLoaded: (loaded: number) => void) =>
 
 /**
  * An upload on V2: the shared sequence (`@textstack/shared` upload) over this tab's IO — the
- * browser's digest, the file's details read by the reader page (`describeBook`), `Blob.slice` parts through `sendPart` (the XHR sender with its progress and retry).
+ * file's hash (`sha256Hex`), the file's details read by the reader page (`describeBook`), `Blob.slice` parts through `sendPart` (the XHR sender with its progress and retry).
  */
 export async function uploadBook(
   file: File,
