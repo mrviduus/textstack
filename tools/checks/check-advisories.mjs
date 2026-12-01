@@ -122,7 +122,16 @@ export function strayLockfiles({ run = execFileSync } = {}) {
  * upstream the entry stops being true, and the note below it stops being an
  * excuse — so re-read these before extending the list, not after.
  */
-export const KNOWN = {}
+export const KNOWN = {
+  'GHSA-25mm-r35j-6hgm': {
+    since: '2026-12-01',
+    module: 'tar',
+    needs: '>=8.0.0',
+    why:
+      'Only inside @capacitor/cli (a dev tool for `cap sync`), and even its latest (9.0.0) asks for tar ^7.5.3. ' +
+      'The bug hangs an extraction after a bad entry: a build tool, never in the app or on the server.',
+  },
+}
 
 /**
  * Every resolved package in the lockfile, as `{ name: [versions] }`.
