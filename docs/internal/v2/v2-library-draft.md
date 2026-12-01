@@ -1,5 +1,7 @@
 # V2 library, vocabulary and MCP — SQL discussion
 
+> **Historical (M6 done 2026-11-17).** The V2 program is finished: one database (`textstack_v2`), the V2 reader only, legacy dropped. Kept as the decision trail; current state: [`docs/STATUS.md`](../../STATUS.md).
+
 **Status: Discussion · 2026-10-29.** Reviewable [SQL draft](v2-library-draft.sql), not an executable
 migration. No database was accessed or changed. Existing PDF support and production tables stay intact.
 

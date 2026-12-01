@@ -35,7 +35,7 @@ The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Progr
 
 **Account**: `GET/PUT /me/profile`, `POST/DELETE /me/profile/avatar`, `DELETE /me/account`, `GET/POST/DELETE /me/mcp/keys`
 
-**Sync API** `/me/v2` (`SyncGate` filter). Every route, payload and code is in `docs/internal/v2/v2-sync-protocol.md` "Endpoints".
+**Sync API** `/me/v2` (`SyncGate` filter). Every route, payload and code is in `docs/internal/v2-sync-protocol.md` "Endpoints".
 - status: `GET /status`
 - library: `GET /library/changes`, `GET /books/by-sha256/{sha256}`, `PUT/PATCH/DELETE /books/{id}`, `POST /books/{id}/restore`, `PUT /books/{id}/files/{fileId}` (replace)
 - bytes: `PUT /books/{id}/files/{fileId}/parts/{index}`, `POST|GET|DELETE /books/{id}/files/{fileId}/content`, `PUT|GET /books/{id}/cover`

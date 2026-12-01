@@ -12,7 +12,7 @@ Review page → GET /me/v2/vocabulary/due → SRS queue (due words)
 ```
 
 The server owns the word key (`WordKeys`) and the schedule; protocol in
-[`v2-sync-protocol.md`](../internal/v2/v2-sync-protocol.md) "Payloads → Vocabulary".
+[`v2-sync-protocol.md`](../internal/v2-sync-protocol.md) "Payloads → Vocabulary".
 
 ## SRS Stages
 

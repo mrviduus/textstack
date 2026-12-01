@@ -1,5 +1,7 @@
 # One parser = the client, A + TOC: audit and phases (ADR-033)
 
+> **Historical (M6 done 2026-11-17).** The V2 program is finished: one database (`textstack_v2`), the V2 reader only, legacy dropped. Kept as the decision trail; current state: [`docs/STATUS.md`](../../STATUS.md).
+
 **Status:** approved by the owner 2026-11-17 (answers in [ADR-033](../../architecture/adr/ADR-033-client-is-the-only-parser.md)). P1 = #1426.
 
 Paths: backend = `backend/src`, tests = `tests`. "Formats today" = what differs by format now.

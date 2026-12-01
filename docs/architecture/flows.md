@@ -74,7 +74,7 @@ sequenceDiagram
 
 - The server parses nothing (ADR-033): the reader opens the file itself and syncs its TOC, which
   `GET …/chapters` and the assistant read.
-- Sync protocol (revisions, `operation_id`, parts): [v2-sync-protocol.md](../internal/v2/v2-sync-protocol.md).
+- Sync protocol (revisions, `operation_id`, parts): [v2-sync-protocol.md](../internal/v2-sync-protocol.md).
 
 ## 2. Read a book
 

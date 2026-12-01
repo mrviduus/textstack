@@ -73,7 +73,8 @@ carries the permission. Supersede or deactivate that release instead of filling 
 
 ## Data Safety answers
 
-Written for the Expo app (deleted 2026-11-30, #1645). Check before use.
+Not checked since the move to the Capacitor shell. The answers were written for the Expo app (deleted
+2026-11-30, #1645). For example, the shell has no Expo updates, so it has no "Expo update client ID".
 
 **Submitted for review 2026-10-07** (Play Console → Publishing overview, exactly as below).
 

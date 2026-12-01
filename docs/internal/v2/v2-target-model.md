@@ -1,5 +1,7 @@
 # V2 target model
 
+> **Historical (M6 done 2026-11-17).** The V2 program is finished: one database (`textstack_v2`), the V2 reader only, legacy dropped. Kept as the decision trail; current state: [`docs/STATUS.md`](../../STATUS.md).
+
 **Status: Discussion · 2026-10-28.** For the owner and future ADR authors.
 This is a proposed domain model, not an accepted schema or permission to implement it.
 It separates owner direction, existing engineering decisions and questions still requiring a decision.

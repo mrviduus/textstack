@@ -1,5 +1,7 @@
 # M6 deletion plan — retire legacy
 
+> **Historical (M6 done 2026-11-17).** The V2 program is finished: one database (`textstack_v2`), the V2 reader only, legacy dropped. Kept as the decision trail; current state: [`docs/STATUS.md`](../../STATUS.md).
+
 Status: **Done 2026-11-17.** Merged: P0 #1395, O1 #1393, I1 #1398, A1 #1397, W1 #1401, M1 #1400, MCP #1399, B1 #1407,
 R #1409, B2 #1410, B3 #1412, F3 #1413; legacy database dropped 2026-11-17 18:24 UTC after the restore gate
 (the drop note, in git history; the archive: [backup.md](../ops/backup.md#the-legacy-archive-pre-v2)). **Order fix found on the day:**

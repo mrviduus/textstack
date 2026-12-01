@@ -1,5 +1,7 @@
 # Open a book and resume reading — current state
 
+> **Historical (M6 done 2026-11-17).** The V2 program is finished: one database (`textstack_v2`), the V2 reader only, legacy dropped. Kept as the decision trail; current state: [`docs/STATUS.md`](../../STATUS.md).
+
 **As of 2026-10-28.** Traced for [ADR-027](../../architecture/adr/ADR-027-retire-public-catalog.md) (Proposed, deferred to V2). It describes how the system works today and proposes nothing. The wider map is in [flows.md](../../architecture/flows.md#2-read-a-chapter).
 
 How much to trust each claim:

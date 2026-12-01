@@ -1,5 +1,7 @@
 # V2 schema overview
 
+> **Historical (M6 done 2026-11-17).** The V2 program is finished: one database (`textstack_v2`), the V2 reader only, legacy dropped. Kept as the decision trail; current state: [`docs/STATUS.md`](../../STATUS.md).
+
 **Status: Discussion · 2026-10-29.** A readable server schema proposal, not a migration.
 Owner clarification: roughly 20 tables is a simplicity guide, not a hard cap. Prefer clear ownership
 and understandable lifecycles to artificial merging. No database was accessed or changed.
