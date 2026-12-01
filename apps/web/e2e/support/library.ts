@@ -31,9 +31,9 @@ export async function openBook(page: Page) {
   const inLibrary = bookInLibrary(page)
   const read = page.getByRole('link', { name: /^(Start|Continue) Reading$/ })
   const bookText = page.getByTitle('Book text')
-  await expect(inLibrary.or(read).or(bookText)).toBeVisible({ timeout: 30_000 })
+  await expect(inLibrary.or(read).or(bookText).first()).toBeVisible({ timeout: 30_000 })
   if (await inLibrary.isVisible()) await inLibrary.click()
-  await expect(read.or(bookText)).toBeVisible({ timeout: 30_000 })
+  await expect(read.or(bookText).first()).toBeVisible({ timeout: 30_000 })
   if (await read.isVisible()) await read.click()
 }
 
@@ -41,6 +41,6 @@ export async function openBook(page: Page) {
 export async function backToLibrary(page: Page) {
   await page.getByRole('link', { name: 'Back to the library' }).click()
   const fromBookPage = page.getByRole('link', { name: '← Back to Library' })
-  await expect(bookInLibrary(page).or(fromBookPage)).toBeVisible()
+  await expect(bookInLibrary(page).or(fromBookPage).first()).toBeVisible()
   if (await fromBookPage.isVisible()) await fromBookPage.click()
 }

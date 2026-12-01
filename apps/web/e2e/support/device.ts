@@ -34,6 +34,7 @@ export function resetApp() {
  */
 export async function restartApp() {
   adb('shell', 'input', 'keyevent', 'HOME')
+  // The one fixed wait of the suite: the app shows no sign that its save in the background is done.
   await new Promise((r) => setTimeout(r, 1000))
   adb('shell', 'am', 'force-stop', PKG)
   launch()

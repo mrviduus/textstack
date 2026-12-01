@@ -28,7 +28,9 @@ if (!devices().length) {
   for (let i = 0; i < 120 && !devices().length; i++) await sleep(1000)
   if (!devices().length) throw new Error(`The emulator ${avd} did not start. List the emulators: ${join(sdk, 'emulator/emulator')} -list-avds`)
 }
-for (let i = 0; i < 180 && adb('shell', 'getprop', 'sys.boot_completed').trim() !== '1'; i++) await sleep(1000)
+const booted = () => adb('shell', 'getprop', 'sys.boot_completed').trim() === '1'
+for (let i = 0; i < 180 && !booted(); i++) await sleep(1000)
+if (!booted()) throw new Error('The device did not finish its start in 3 minutes.')
 
 if (!process.argv.includes('--no-build')) {
   console.log('The e2e build of the app (it talks to the local API only)…')

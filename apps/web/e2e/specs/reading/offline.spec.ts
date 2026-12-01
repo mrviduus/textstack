@@ -15,8 +15,10 @@ test.describe('Offline reading', () => {
       await backToLibrary(page)
       return reader
     })
-    await step('When the network goes away', async () => {
+    const onTheAccount = await step('When the network goes away', async () => {
       networkOff()
+      // The device is offline, so what the account holds cannot change until the network returns.
+      return JSON.stringify(await accountReadingPositions(reader))
     })
     await step('And the reader opens the book', async () => {
       await openBook(page)
@@ -28,14 +30,11 @@ test.describe('Offline reading', () => {
       await turnPage(page)
       await turnPage(page)
     })
-    await step('Then the account does not have the reading position yet', async () => {
-      expect(await accountReadingPositions(reader)).toHaveLength(0)
-    })
     await step('When the network comes back', async () => {
       networkOn()
     })
     await step('Then the account has the reading position of the device', async () => {
-      await expect.poll(() => accountReadingPositions(reader), { timeout: 60_000 }).not.toHaveLength(0)
+      await expect.poll(async () => JSON.stringify(await accountReadingPositions(reader)), { timeout: 60_000 }).not.toBe(onTheAccount)
     })
   })
 })

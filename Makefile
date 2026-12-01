@@ -89,11 +89,11 @@ test:
 	pnpm -C apps/web test
 
 # The API for the e2e scenarios (apps/web/e2e/README.md): test sign-in on, and rate limits a run does not reach.
-# `docker compose restart` does not read env vars again, so the container is made again.
+# compose makes the api container again when these values differ from the running ones. The database and the
+# migrator start first (the api depends on them), so a new checkout gets its schema.
 e2e-stack:
-	docker compose up -d db
 	ENABLE_TEST_AUTH=true GUEST_SESSION_PERMIT_LIMIT=200 USER_LOGIN_PERMIT_LIMIT=200 CLIP_PERMIT_LIMIT=200 \
-		ACCOUNT_DELETE_PERMIT_LIMIT=50 docker compose up -d --force-recreate --no-deps api
+		ACCOUNT_DELETE_PERMIT_LIMIT=50 docker compose up -d api
 
 lint:
 	dotnet format --verify-no-changes

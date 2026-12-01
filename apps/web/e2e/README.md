@@ -66,7 +66,7 @@ A reader-visible feature starts here: write the scenario first, agree on its ste
 6. A spec has no platform branch. When the two targets differ, the difference is in a `support/` function.
 7. Find a control by its role and its name, as a reader does. No test ids. The one exception is the text of the
    book, which is in frames that no role reaches (`support/readingScreen.ts`).
-8. No fixed waits. Each scenario makes its own reader.
+8. No fixed waits (one exception, stated in `support/device.ts`). Each scenario makes its own reader.
 9. Then run `pnpm e2e:scenarios` (the catalogue) and `pnpm -C apps/web e2e:typecheck`.
 
 CI runs `list-scenarios.mjs --check`: it fails when a rule is broken or when the catalogue is not current.

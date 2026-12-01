@@ -8,7 +8,7 @@
     "build:debug": "pnpm build:web && cap sync android && cd android && ./gradlew :app:assembleDebug",
     "check:permissions": "node scripts/check-android-permissions.mjs",
     "check:reader-frame": "node --experimental-strip-types scripts/check-reader-frame.mjs",
-    "build:e2e": "pnpm -C ../web build:android:e2e && cap sync android && cd android && ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk} ./gradlew :app:assembleE2e"
+    "build:e2e": "pnpm -C ../web build:android:e2e && cap sync android && (cd android && ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk} ./gradlew :app:assembleE2e) && pnpm build:web && cap sync android"
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "catalog:",

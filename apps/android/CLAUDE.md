@@ -10,6 +10,7 @@ pnpm build:web                # apps/web: tsc + VITE_TARGET=android build into a
 pnpm sync                     # cap sync android: copy the build and link the plugins into android/
 pnpm build:debug              # build:web + cap sync + ./gradlew :app:assembleDebug (debug APK)
 pnpm build:e2e                # the app the e2e scenarios drive: build type `e2e`, package app.textstack.mobile.e2e, local API only
+                              # it ends with build:web + sync again, so the next debug or release build has the production bundle
 pnpm check:permissions        # the merged release manifest's permissions (after ./gradlew :app:processReleaseMainManifest)
 pnpm check:reader-frame       # ReaderFrameClient.java serves the reader frame with the headers of frame.mjs
 ```

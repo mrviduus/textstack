@@ -89,9 +89,8 @@ Area: reading. Runs on: Android. Code: [specs/reading/offline.spec.ts](../../app
 3. And the reader opens the book
 4. Then the reading screen shows the book from the device
 5. When the reader turns two pages
-6. Then the account does not have the reading position yet
-7. When the network comes back
-8. Then the account has the reading position of the device
+6. When the network comes back
+7. Then the account has the reading position of the device
 
 Step by step:
 

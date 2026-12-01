@@ -1,5 +1,5 @@
 import { test as base, expect, _android, type AndroidDevice, type Page } from '@playwright/test'
-import { attach, resetApp, restartApp } from './device'
+import { attach, networkOn, resetApp, restartApp } from './device'
 
 export { expect }
 export type Target = 'android' | 'web'
@@ -57,7 +57,8 @@ export const test = base.extend<{ step: Step }, { device: AndroidDevice | null }
       const page = await attach(device)
       await page.evaluate((answers) => { for (const [k, v] of Object.entries(answers)) localStorage.setItem(k, v) }, ANSWERS)
       await page.reload()
-      await use(usePage(page))
+      // A scenario that failed with the network off must not leave the device offline.
+      try { await use(usePage(page)) } finally { networkOn() }
       return
     }
     const context = await browser.newContext({ baseURL })

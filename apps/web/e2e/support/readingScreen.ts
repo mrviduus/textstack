@@ -41,9 +41,11 @@ export async function expectBookOpen(page: Page) {
 
 /** Turns one page and waits for the new page. */
 export async function turnPage(page: Page) {
-  const before = await pageText(page)
+  let before = ''
+  await expect.poll(async () => (before = await pageText(page)), { message: 'the page on screen' }).not.toBe('')
   // The phone has a button at the edge of the page. On the web the bars hide while the reader reads: the arrow key.
   if (target() === 'android') await page.getByRole('button', { name: 'Next page' }).click()
   else await page.keyboard.press('ArrowRight')
-  await expect.poll(() => pageText(page), { message: 'the next page' }).not.toBe(before)
+  // No text: the section frame is between two layouts. That is not a new page.
+  await expect.poll(async () => { const now = await pageText(page); return now !== '' && now !== before }, { message: 'the next page' }).toBe(true)
 }
