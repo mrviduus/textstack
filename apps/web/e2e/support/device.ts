@@ -78,7 +78,7 @@ export async function attach(device: AndroidDevice): Promise<Page> {
     }
     await new Promise((r) => setTimeout(r, 500))
   }
-  throw new Error(`The app ${PKG} did not open. Run: pnpm e2e:android:setup`)
+  throw new Error(`The app ${PKG} did not open. Run: pnpm e2e:android:setup --force`)
 }
 
 /**
@@ -93,5 +93,5 @@ async function assertLocalApi(page: Page) {
     }
     return false
   })
-  if (!local) throw new Error('The installed e2e app does not talk to the local API. Run: pnpm e2e:android:setup')
+  if (!local) throw new Error('The installed e2e app does not talk to the local API. Run: pnpm e2e:android:setup --force')
 }

@@ -1,3 +1,4 @@
+import { join } from 'node:path'
 import { defineConfig, devices } from '@playwright/test'
 
 // One suite, two targets (README.md).
@@ -6,6 +7,15 @@ const apiURL = process.env.API_URL ?? 'http://localhost:8080'
 const isCI = !!process.env.CI
 // Step-by-step mode: a person resumes each step, so a test has no time limit.
 const steps = !!process.env.E2E_STEPS
+
+// "Debug Test" in VS Code (the Playwright extension sets PWDEBUG=console): the scenario stops before each step,
+// at the line of the step. These two variables are how the extension gives Playwright a Babel plugin for the
+// test files. They are not a public API: if a later Playwright does not read them, nothing stops, and a
+// breakpoint on the first step plus Step Over (F10) does the same.
+if (process.env.PWDEBUG === 'console') {
+  process.env.PW_TEST_SOURCE_TRANSFORM = join(import.meta.dirname, 'step-stops.cjs')
+  process.env.PW_TEST_SOURCE_TRANSFORM_SCOPE = join(import.meta.dirname, 'specs')
+}
 
 export default defineConfig({
   testDir: './specs',
