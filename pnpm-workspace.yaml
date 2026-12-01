@@ -53,7 +53,7 @@ catalog:
   jsdom: ^28.1.0
   react: 19.2.3
   react-dom: 19.2.3
-  react-router-dom: ^7.15.1
+  react-router-dom: ^7.18.7
   typescript: ~5.9.2
   vite: ^6.4.5
   vitest: ^4.1.12
