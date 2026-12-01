@@ -64,6 +64,19 @@ async function open(): Promise<Db> {
   await installMove()
   const { CapacitorSQLite, SQLiteConnection } = await import('@capacitor-community/sqlite')
   const sqlite = new SQLiteConnection(CapacitorSQLite)
+  // #1724: a page reload inside `withTransactionAsync` leaves its transaction open on the native connection. The
+  // open below then fails "database is locked (code 5)" until the app restarts. The closed page cannot commit it,
+  // so roll it back: its work is lost, as with any interrupted transaction. The native check is per thread; it
+  // works because Capacitor runs every plugin call on one handler thread, which outlives a reload.
+  const active = await CapacitorSQLite.isTransactionActive({ database: DB_NAME }).catch((e: unknown) => {
+    // A fresh launch has no connection yet, so nothing to roll back.
+    if (!String((e as Error)?.message ?? e).includes('No available connection')) console.warn('[db] transaction check failed:', e)
+    return null
+  })
+  if (active?.result) {
+    // A failed rollback must not stop the open: the close in the consistency check below frees the lock too.
+    await CapacitorSQLite.rollbackTransaction({ database: DB_NAME }).catch((e: unknown) => console.warn('[db] rollback failed:', e))
+  }
   // After a page reload the plugin's JS list is empty but the native connection is still open:
   // `checkConnectionsConsistency` closes native connections the JS list does not know, so a create cannot
   // fail with "Connection … already exists".

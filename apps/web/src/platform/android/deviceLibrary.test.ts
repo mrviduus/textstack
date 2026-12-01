@@ -15,7 +15,7 @@ let db: ReturnType<typeof memoryConnection> | null = null
 // The install move (the first open waits for it) is its own story: installMove.test.ts.
 vi.mock('./installMove', () => ({ installMove: async () => {} }))
 vi.mock('@capacitor-community/sqlite', () => ({
-  CapacitorSQLite: {},
+  CapacitorSQLite: { isTransactionActive: async () => ({ result: false }) },
   SQLiteConnection: class {
     checkConnectionsConsistency = async () => ({ result: false })
     isConnection = async () => ({ result: false })
