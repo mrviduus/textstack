@@ -30,21 +30,17 @@ the test code.
 
 The full guide is [apps/web/e2e/README.md](../../apps/web/e2e/README.md). In short:
 
+In VS Code, with the Playwright extension: open the Testing view and click **Debug Test** beside a scenario.
+The run starts the API, the emulator and the e2e build of the app when they are not ready. It stops before each
+step. Press Continue (F5), and look at the app.
+
+From a terminal:
+
 ```bash
-make e2e-stack           # the API, with the test sign-in
-pnpm e2e:android:setup   # once: emulator, the e2e build of the app, install
 pnpm e2e:android         # all scenarios on the Android app
 pnpm e2e:web             # all scenarios in Chromium
+pnpm e2e:android:debug specs/reading/add-a-book   # step by step, with the Playwright Inspector
 ```
-
-To see each step in the app, run one scenario step by step:
-
-```bash
-pnpm e2e:android:debug specs/reading/add-a-book
-pnpm e2e:web:debug specs/reading/add-a-book
-```
-
-The scenario stops before each step. Press Resume in the Playwright Inspector, and look at the app.
 
 The Android target uses its own build of the app (`app.textstack.mobile.e2e`). It talks to the API on your
 computer only. It installs beside the Play app.

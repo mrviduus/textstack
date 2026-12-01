@@ -15,7 +15,7 @@ pnpm check:permissions        # the merged release manifest's permissions (after
 pnpm check:reader-frame       # ReaderFrameClient.java serves the reader frame with the headers of frame.mjs
 ```
 
-From the repo root: `pnpm --filter textstack-android build:debug`. The e2e scenarios (`apps/web/e2e/README.md`) run on the real app: `pnpm e2e:android:setup`, then `pnpm e2e:android`. The `e2e` build type has its own source set (`android/app/src/e2e`: cleartext to `localhost` only, the name "TextStack E2E"); the release build has none of it. CI job `android` (`ci.yml`) runs the build and
+From the repo root: `pnpm --filter textstack-android build:debug`. The e2e scenarios (`apps/web/e2e/README.md`) run on the real app: `pnpm e2e:android` (it starts the emulator and builds the e2e app when they are not ready). The `e2e` build type has its own source set (`android/app/src/e2e`: cleartext to `localhost` only, the name "TextStack E2E"); the release build has none of it. CI job `android` (`ci.yml`) runs the build and
 both checks on every web or shell change.
 
 ## Where things are

@@ -1,5 +1,7 @@
+import { join } from 'node:path'
 import { test as base, expect, _android, type AndroidDevice, type Browser, type Page } from '@playwright/test'
 import { attach, networkOn, resetApp, restartApp } from './device'
+import { run } from './run'
 
 export { expect }
 export type Target = 'android' | 'web'
@@ -57,17 +59,23 @@ async function browserPage(browser: Browser, baseURL: string | undefined): Promi
 export const test = base.extend<{ step: Step; secondDevice: Page }, { device: AndroidDevice | null }>({
   device: [async ({}, use, info) => {
     if (info.project.name !== 'android') return use(null)
+    // The emulator starts, and the e2e app is built and installed, when they are not ready. When they are, this
+    // takes a second. The first time it takes some minutes, so the limit is long.
+    await run(process.execPath, [join(import.meta.dirname, '../android-setup.mjs')], join(import.meta.dirname, '..'))
     const [device] = await _android.devices()
     if (!device) throw new Error('No Android device. Run: pnpm e2e:android:setup')
     androidDevice = device
     await use(device)
     await device.close()
-  }, { scope: 'worker' }],
+  }, { scope: 'worker', timeout: 30 * 60_000 }],
 
   page: async ({ device, browser, baseURL }, use) => {
     if (device) {
       resetApp()
       const page = await attach(device)
+      // The empty library is on the page, so the app has its device database open. A reload during that open
+      // can lock the database, and then no book opens.
+      await page.getByRole('heading', { name: 'Your reader is ready' }).waitFor({ state: 'attached' })
       await page.evaluate((answers) => { for (const [k, v] of Object.entries(answers)) localStorage.setItem(k, v) }, ANSWERS)
       await page.reload()
       // A scenario that failed with the network off must not leave the device offline.
@@ -88,6 +96,7 @@ export const test = base.extend<{ step: Step; secondDevice: Page }, { device: An
 
   /**
    * A scenario step in domain words. A failure points at the step's line in the spec.
+   * A run under a debugger ("Debug Test" in VS Code) stops before each step: `step-stops.cjs` does that.
    * `E2E_STEPS=1`: the scenario stops before each step, and a person resumes it in the Inspector.
    * `E2E_SLOW=<ms>`: a pause after each step, to watch a run.
    */

@@ -52,14 +52,14 @@ Set `timeout: 300000` (5 min) on each Bash call. If a command needs more than 5 
 
 ## Step 3 — Optional scenarios (e2e)
 
-The scenarios need the API (`make e2e-stack`). Run them only in one of these cases:
+A run starts the API, the emulator and the e2e app by itself. Run the scenarios only in one of these cases:
 - The owner passed `full`.
 - The changes touch `apps/web/src/pages/**`, `apps/web/src/platform/**` or `apps/web/e2e/**`.
 
 ```bash
 node apps/web/e2e/list-scenarios.mjs --check
 pnpm e2e:web
-pnpm e2e:android        # when a device or the emulator is ready (pnpm e2e:android:setup)
+pnpm e2e:android        # it starts the emulator when no device is connected
 ```
 
 ## Step 4 — Concise summary

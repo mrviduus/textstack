@@ -81,9 +81,9 @@ dotnet test tests/TextStack.Persistence.Tests   # Dapper repositories on real Po
 dotnet test --filter "Name~TestMethodName"  # Single test
 pnpm -C apps/web test                       # Frontend unit tests (Vitest)
 pnpm -C apps/web test:watch                 # Watch mode
-make e2e-stack                              # The API for the e2e scenarios: test sign-in on, high rate limits
-pnpm e2e:android:setup                      # Once, and after an app change: emulator, the e2e build of the app, install
-pnpm e2e:android                            # E2E scenarios on the Android app (the first target)
+pnpm e2e:android                            # E2E scenarios on the Android app (the first target). A run starts the stack, the emulator and the e2e app by itself
+make e2e-stack                              # Only the API of the scenarios: test sign-in on, high rate limits
+pnpm e2e:android:setup --force              # Build and install the e2e app again, with no check
 pnpm e2e:web                                # E2E scenarios in Chromium (CI job `e2e`)
 pnpm e2e:android:debug specs/<area>/<name>  # One scenario, step by step in the Inspector (also e2e:web:debug)
 pnpm e2e:scenarios                          # Make docs/stories/scenarios.md again after a spec change (CI checks it)
