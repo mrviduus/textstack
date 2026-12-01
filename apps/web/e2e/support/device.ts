@@ -13,7 +13,7 @@ const ADB = join(process.env.ANDROID_HOME ?? join(homedir(), 'Library/Android/sd
 
 export function adb(...args: string[]): string {
   const serial = process.env.ANDROID_SERIAL
-  return execFileSync(ADB, [...(serial ? ['-s', serial] : []), ...args], { encoding: 'utf8' })
+  return execFileSync(ADB, [...(serial ? ['-s', serial] : []), ...args], { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] })
 }
 
 /** The app's `localhost:8080` is the API on this computer. */
@@ -37,6 +37,12 @@ export async function restartApp() {
   // The one fixed wait of the suite: the app shows no sign that its save in the background is done.
   await new Promise((r) => setTimeout(r, 1000))
   adb('shell', 'am', 'force-stop', PKG)
+  launch()
+}
+
+/** The reader leaves the app (Home) and comes back to it. The app stays alive: it starts a sync pass when it shows again. */
+export function showAppAgain() {
+  adb('shell', 'input', 'keyevent', 'HOME')
   launch()
 }
 

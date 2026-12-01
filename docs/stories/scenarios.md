@@ -50,7 +50,7 @@ pnpm e2e:web:debug specs/reading/reading-position
 
 [A reader comes back on another device](index.md#story-2-a-reader-comes-back-on-another-device)
 
-### Reader signs in on a second device and continues from the saved reading position
+### Reader signs in on a second device, continues from the saved reading position, and the first device offers the newer one
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/second-device.spec.ts](../../apps/web/e2e/specs/reading/second-device.spec.ts).
 
@@ -58,6 +58,11 @@ Area: reading. Runs on: Android and web. Code: [specs/reading/second-device.spec
 2. When the reader signs in on a second device
 3. And the reader opens the book on the second device
 4. Then the second device shows the page that the reader left on the first device
+5. When the reader reads two more pages on the second device
+6. And the reader comes back to the book on the first device
+7. Then the first device offers the newer reading position, and does not move by itself
+8. When the reader goes to the newer reading position
+9. Then the first device shows the page of the second device
 
 Step by step:
 
@@ -132,7 +137,7 @@ pnpm e2e:web:debug specs/highlights/highlight-with-note
 
 [A reader talks about a chapter with their assistant](index.md#story-5-a-reader-talks-about-a-chapter-with-their-assistant)
 
-### Reader shares a chapter with the assistant
+### Reader shares a chapter with the assistant and opens the chat
 
 Area: assistant. Runs on: Android and web. Code: [specs/assistant/discuss-a-chapter.spec.ts](../../apps/web/e2e/specs/assistant/discuss-a-chapter.spec.ts).
 
@@ -140,7 +145,8 @@ Area: assistant. Runs on: Android and web. Code: [specs/assistant/discuss-a-chap
 2. When the reader reads to the end of the first chapter
 3. Then the reading screen offers to discuss the chapter with the assistant
 4. When the reader shares the chapter
-5. Then the reading screen offers to open the chat about the chapter
+5. Then the reading screen says that the chapter is shared
+6. And the chat of the assistant opens with the book and the chapter
 
 Step by step:
 

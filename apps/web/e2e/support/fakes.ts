@@ -1,4 +1,5 @@
 import type { Page, Route } from '@playwright/test'
+import { expect, target } from './test'
 
 /** The services outside TextStack that a scenario does not call. The answer is made here. */
 
@@ -26,4 +27,21 @@ export async function fakeAssistant(page: Page) {
     items: [{ id: 'g1', clientName: 'Claude', redirectHost: 'claude.ai', createdAt: '2026-11-15T00:00:00Z', lastUsedAt: null }],
   }))
   await page.context().route('https://claude.ai/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>chat</title>' }))
+}
+
+/**
+ * The reader opens the chat. On the web the chat is a new browser tab: its address names the assistant, the book and
+ * the chapter. The Android app gives the address to the browser of the phone, which the test does not drive (and the
+ * address would go to the real service): there the check stops at the control that opens the chat.
+ */
+export async function expectTheChatOpens(page: Page, about: { book: string; chapter: string }) {
+  const open = page.getByRole('button', { name: /Open the chat/ }).or(page.getByRole('link', { name: /Open the chat/ })).first()
+  await expect(open).toBeVisible()
+  if (target(page) === 'android') return
+  const tab = page.waitForEvent('popup')
+  await open.click()
+  const chat = new URL((await tab).url())
+  expect(chat.origin + chat.pathname).toBe('https://claude.ai/new')
+  expect(chat.searchParams.get('q')).toContain(`"${about.book}"`)
+  expect(chat.searchParams.get('q')).toContain(`"${about.chapter}"`)
 }

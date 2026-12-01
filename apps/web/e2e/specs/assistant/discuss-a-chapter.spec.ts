@@ -1,11 +1,11 @@
 import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
-import { fakeAssistant } from '../../support/fakes'
-import { openNewBook } from '../../support/library'
+import { expectTheChatOpens, fakeAssistant } from '../../support/fakes'
+import { BOOK, openNewBook } from '../../support/library'
 import { expectBookOpen, readToTheEndOfTheChapter } from '../../support/readingScreen'
 
 test.describe('Discuss a chapter', () => {
-  test('Reader shares a chapter with the assistant', { tag: ['@story-5'] }, async ({ page, step }) => {
+  test('Reader shares a chapter with the assistant and opens the chat', { tag: ['@story-5'] }, async ({ page, step }) => {
     await step('Given a reader with a connected assistant and a book open on the reading screen', async () => {
       await fakeAssistant(page)
       await signedInReader(page)
@@ -22,8 +22,11 @@ test.describe('Discuss a chapter', () => {
     await step('When the reader shares the chapter', async () => {
       await discuss.click()
     })
-    await step('Then the reading screen offers to open the chat about the chapter', async () => {
-      await expect(page.getByRole('button', { name: /Open the chat/ }).or(page.getByRole('link', { name: /Open the chat/ })).first()).toBeVisible()
+    await step('Then the reading screen says that the chapter is shared', async () => {
+      await expect(page.getByText('The chapter is shared with your assistant.')).toBeVisible()
+    })
+    await step('And the chat of the assistant opens with the book and the chapter', async () => {
+      await expectTheChatOpens(page, { book: BOOK.title, chapter: 'The Pond' })
     })
   })
 })
