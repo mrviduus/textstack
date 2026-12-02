@@ -235,7 +235,7 @@ export function HighlightsPage({ embedded }: { embedded?: boolean } = {}) {
                   <div className="highlights-page__book-info">
                     <span className="highlights-page__book-title">{group.bookTitle}</span>
                     <span className="highlights-page__book-count">
-                      {t('highlights.highlightCount').replace('{count}', String(group.highlights.length))}
+                      {group.highlights.length === 1 ? t('highlights.highlightCountOne') : t('highlights.highlightCount').replace('{count}', String(group.highlights.length))}
                     </span>
                   </div>
                   <span className={`highlights-page__chevron ${collapsedBooks.has(group.bookId) ? '' : 'highlights-page__chevron--open'}`}>

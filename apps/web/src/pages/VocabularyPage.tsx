@@ -171,7 +171,7 @@ export function VocabularyPage() {
   const practiceLabel = () => {
     const label = t('vocabulary.startPractice')
     const count = total > 0 ? Math.min(batchSize, total) : 0
-    return count > 0 ? `${label} (${count} ${t('vocabulary.practice.wordsUnit')})` : label
+    return count > 0 ? `${label} (${count} ${t(count === 1 ? 'vocabulary.practice.wordUnit' : 'vocabulary.practice.wordsUnit')})` : label
   }
 
   return (
@@ -275,7 +275,7 @@ export function VocabularyPage() {
             <div className="vocab-list__header">
               <div className="vocab-list__heading">
                 <h2 className="vocab-list__title">{t('vocabulary.listTitle')}</h2>
-                <span className="vocab-list__count">{t('vocabulary.listCount').replace('{n}', String(total))}</span>
+                <span className="vocab-list__count">{total === 1 ? t('vocabulary.listCountOne') : t('vocabulary.listCount').replace('{n}', String(total))}</span>
               </div>
               <p className="vocab-list__hint" title={t('vocabulary.srsHint')}>
                 <span aria-hidden>↻</span> {t('vocabulary.srsHint')}
