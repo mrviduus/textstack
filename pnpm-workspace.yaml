@@ -5,8 +5,12 @@
 # with it. pnpm 11 reads its settings from this file, not from `.npmrc`.
 nodeLinker: hoisted
 
-# No `overrides:` block. A forced version inside another package's tree quiets an audit and can break a build.
-# The findings that stay are listed, with the reason for each, in tools/checks/check-advisories.mjs (`KNOWN`).
+# Overrides force a version inside another package's tree. That can break a build, so keep the list short. Each
+# entry says why. Findings that stay are listed, with the reason for each, in tools/checks/check-advisories.mjs (`KNOWN`).
+overrides:
+  # @capacitor/cli asks for tar ^7, and tar 7 has open HIGH advisories. The CLI calls only `tar.extract({ file, cwd })`
+  # (cap add, iOS templates), which tar 8 keeps. Remove this when @capacitor/cli asks for tar 8.
+  tar: 8.0.4
 
 packages:
   - apps/web
@@ -20,8 +24,8 @@ packages:
 # been failing locally with ERR_PNPM_IGNORED_BUILDS. One list now, in the place
 # pnpm actually looks.
 allowBuilds:
-  esbuild: true          # vite's bundler; nothing builds without it
-  '@sentry/cli': true    # fetches the CLI binary used for source-map upload
+  esbuild: true # vite's bundler; nothing builds without it
+  '@sentry/cli': true # fetches the CLI binary used for source-map upload
 
 # Referenced from a package.json as "typescript": "catalog:".
 #
