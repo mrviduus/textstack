@@ -11,32 +11,30 @@ changes its row here.
 ## Tables
 
 22 tables, created and migrated by `migrator` ([database/](../../database/README.md)).
-The Origin column names the legacy table each one came from (the legacy database was dropped 2026-11-17).
-
-| Module | Table | A row is | Origin |
-|---|---|---|---|
-| Identity | `users` | an account: reader, guest or staff (`role`) | `users` + `admin_users` |
-| | `user_refresh_tokens` | a session | `user_refresh_tokens` + `admin_refresh_tokens` |
-| | `password_reset_tokens` | a reset code | same |
-| | `oauth_clients` | a registered MCP client | same |
-| | `oauth_authorization_requests` | a pending OAuth authorization | same (+ `user_id` FK) |
-| | `oauth_grants` | an MCP OAuth token pair | same |
-| | `device_authorizations` | a device-flow login attempt | same |
-| | `mcp_access_keys` | a `tsk_…` connect key | same |
-| Library | `books` | a library entry | `user_books` (same id) + catalog `user_libraries` pairs (no file) |
-| | `book_files` | an exact file version | `user_book_files` (same id) |
-| Reading | `reading_state` | the accepted position + frontier for one book | `user_books.progress_*` |
-| | `reading_sessions` | a reading interval | `reading_sessions` |
-| Annotations | `annotations` | a highlight + note, or an unanchored quotation | `highlights` |
-| Vocabulary | `vocabulary_words` | one card per owner/language/word_key | `vocabulary_words` |
-| | `vocabulary_examples` | a source sentence for a card | `vocabulary_words.sentence` / `book_title` |
-| | `vocabulary_reviews` | one answer | `vocabulary_reviews` |
-| Discussion | `shared_chapters` | an explicit chapter snapshot for MCP | new |
-| | `discussion_checkpoints` | one saved stage of a discussion | new |
-| | `book_insight` | an assistant conclusion or chapter review | `book_insight` (one `book_id`) |
-| Ops | `llm_traces` | one LLM call | same |
-| | `eval_runs` | one eval score | same |
-| | `admin_settings` | one runtime knob | same |
+| Module | Table | A row is |
+|---|---|---|
+| Identity | `users` | an account: reader, guest or staff (`role`) |
+| | `user_refresh_tokens` | a session |
+| | `password_reset_tokens` | a reset code |
+| | `oauth_clients` | a registered MCP client |
+| | `oauth_authorization_requests` | a pending OAuth authorization |
+| | `oauth_grants` | an MCP OAuth token pair |
+| | `device_authorizations` | a device-flow login attempt |
+| | `mcp_access_keys` | a `tsk_…` connect key |
+| Library | `books` | a library entry |
+| | `book_files` | an exact file version |
+| Reading | `reading_state` | the accepted position + frontier for one book |
+| | `reading_sessions` | a reading interval |
+| Annotations | `annotations` | a highlight + note, or an unanchored quotation |
+| Vocabulary | `vocabulary_words` | one card per owner/language/word_key |
+| | `vocabulary_examples` | a source sentence for a card |
+| | `vocabulary_reviews` | one answer |
+| Discussion | `shared_chapters` | an explicit chapter snapshot for MCP |
+| | `discussion_checkpoints` | one saved stage of a discussion |
+| | `book_insight` | an assistant conclusion or chapter review |
+| Ops | `llm_traces` | one LLM call |
+| | `eval_runs` | one eval score |
+| | `admin_settings` | one runtime knob |
 
 ## Core relationships
 

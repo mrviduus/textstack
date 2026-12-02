@@ -57,7 +57,7 @@ Not drawn: admin shell (`textstack.dev`), migrator, Sentry, Aspire dashboard.
 sequenceDiagram
     autonumber
     actor U as Reader
-    participant c as Web / Mobile
+    participant c as Web / Android
     participant api
     participant fs as data/library
     participant db as Postgres
@@ -85,14 +85,14 @@ Detailed behavior: [open a book and resume](../internal/v2/reader-open-resume.md
 sequenceDiagram
     autonumber
     actor U as Reader
-    participant c as Web / Mobile
+    participant c as Web / Android
     participant api
     participant db as Postgres
     participant cache as disk cache
     participant ext as Edge TTS / OpenAI
 
     U->>c: open book
-    alt mobile, file on the phone
+    alt Android, file on the phone
         c->>c: open the retained file, render in the reader page
     else web
         c->>api: GET /api/me/v2/books/{id}/files/{fileId}/content
@@ -109,7 +109,7 @@ sequenceDiagram
     api-->>c: audio / text
 ```
 
-- Mobile reads offline: the file and the local library live on the device; sync runs beside it.
+- The Android app reads offline: the file and the local library live on the device; sync runs beside it.
 - The reader is our foliate-js fork in a sandboxed page ([ADR-029](adr/ADR-029-foliate-for-v2-epub.md), [ADR-032](adr/ADR-032-one-engine-foliate-fork.md)).
 - Every paid or slow call (TTS, translate, explain) is behind a disk cache, so a repeat costs nothing.
 
@@ -151,7 +151,7 @@ See [index.md](index.md#background-work).
 
 | Who | How they prove identity | Where it is checked |
 |-----|-------------------------|---------------------|
-| Web / mobile users | JWT access (60 min) + rotating refresh. Google, Apple, email or guest | Endpoints call `GetUserId` |
+| Web and Android users | JWT access (60 min) + rotating refresh. Google, Apple, email or guest | Endpoints call `GetUserId` |
 | Claude, ChatGPT | OAuth 2.1 + PKCE, hashed `tso_`/`tsr_` tokens, scope `library` | API (`McpKeyAuth`); the bridge only forwards |
 | Extension, stdio MCP | Device-flow JWT or `tsk_` connect key | API (`McpKeyAuth`) |
 | Admin | Separate `admin_access_token` cookie | `AdminAuthMiddleware` on `/admin/*` |

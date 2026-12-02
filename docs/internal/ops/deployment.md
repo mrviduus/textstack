@@ -314,5 +314,5 @@ A rollback does not revert the schema. If the bad commit changed the schema, run
 
 - [Environment Variables](../../reference/environment-variables.md)
 - [CI/CD Pipeline](../../../.github/workflows/)
-- [Delivery pipeline](../../architecture/delivery.md)
+- [Delivery pipeline](delivery.md)
 - [Backup](backup.md)

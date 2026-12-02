@@ -5,7 +5,7 @@
 > **Status: Proposed · 2026-10-30.** Approved by the owner as the V2 program plan on 2026-10-30. It authorizes no production, schema or deploy change by itself; every slice below ships as its own PR with its own ADR/PDD where marked.
 > Audience: the owner (this is the golden path to study) and the agent sessions that execute one slice each.
 
-**Start here:** [v2-architecture.md](../../architecture/v2.md) → this plan → the slice you own.
+**Start here:** [v2-architecture.md](v2-overview.md) → this plan → the slice you own.
 **Owner decisions:** [v2-target-model.md](v2-target-model.md) plus the 2026-10-29 answers recorded in §1.3.
 **Bound by:** ADR-026 (SQL-first migrations) · ADR-028 (Dapper + repositories; **port in progress, pilot = `book_insight` only**) · ADR-025 (reader engine; amended by R0, retires after R8) · [ADR-032](../../architecture/adr/ADR-032-one-engine-foliate-fork.md) (one engine: foliate-js fork, every format) · ADR-027 + [catalog-retirement-plan.md](https://github.com/mrviduus/textstack/blob/f465e6b0afa9fa5df1cc1cc8ca816f1cd22f9e74/docs/internal/legacy/catalog-retirement-plan.md) (research input, reused in §5) · [epub-engine-prototype.md](epub-engine-prototype.md) · [mcp-discussion-checkpoints.md](mcp-discussion-checkpoints.md).
 

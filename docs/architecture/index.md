@@ -9,7 +9,7 @@ come in through the MCP server, a bridge to the API. It is a modular monolith
 dependency rules, checked by architecture tests ([ADR-034](adr/ADR-034-architecture-tests.md)).
 
 Production runs V2 only since 2026-11-17: one database (`textstack_v2`), one reader (our foliate-js
-fork). The plan that got here, kept as history: [v2.md](v2.md),
+fork). The plan that got here, kept as history: [v2.md](../internal/v2/v2-overview.md),
 [ADR-030](adr/ADR-030-two-databases-one-cutover.md). Current state: [STATUS.md](../STATUS.md).
 
 New here? Read [a book's journey](story.md) first: the same system as a short story with pictures.
@@ -20,7 +20,7 @@ New here? Read [a book's journey](story.md) first: the same system as a short st
 2. [flows.md](flows.md): how a request moves between the parts, one diagram per scenario.
 3. [data-model.md](data-model.md) and [data-access.md](data-access.md): the tables and the rules for reading and writing them.
 4. [frontend.md](frontend.md): the apps and the shared packages.
-5. [delivery.md](delivery.md): how a commit reaches production.
+5. [delivery.md](../internal/ops/delivery.md): how a commit reaches production.
 6. [adr/](adr/): why each load-bearing choice was made.
 
 ## The parts
@@ -57,7 +57,7 @@ Docker services (docker-compose.yml, all bound to 127.0.0.1):
 | `Api` | Minimal API endpoints (`Api/Endpoints/`), middleware |
 | `Worker` | Background host: retention cleanup, file sweeps. Parses no books (ADR-033) |
 | `Tts/TextStack.Tts` | Edge TTS WebSocket client + disk cache |
-| `Vocabulary/TextStack.Vocabulary` | SRS engine, review cards, distractor generator |
+| `Vocabulary/TextStack.Vocabulary` | SRS engine, review cards |
 | `Ai/TextStack.Ai.Core` | AI abstractions (`ILlmService` etc.) |
 | `Ai/TextStack.Ai.Llm` | `ModelGateway`: OpenAI clients, routing, tracing, budgets |
 | `Ai/TextStack.Ai.Evals`, `Ai/TextStack.Ai.EvalSuite` | Eval framework + runners |
@@ -137,7 +137,7 @@ Details: [frontend.md](frontend.md).
 | Google / Apple sign-in | OAuth login | Email/password and guest still work |
 | Sentry | Errors from api, worker, MCP server, web, the Android shell (no-op without DSN) | — |
 | Cloudflare | DNS, TLS, tunnel to the home server | Site down |
-| GitHub Actions | CI, image builds and deploy on merge to `main` ([delivery.md](delivery.md)) | No deploys |
+| GitHub Actions | CI, image builds and deploy on merge to `main` ([delivery.md](../internal/ops/delivery.md)) | No deploys |
 | EAS submit / Google Play | Uploads the Android shell's signed AAB to Play (`android-release.yml`) | No Android releases; installed apps keep working |
 
 ## Feature notes

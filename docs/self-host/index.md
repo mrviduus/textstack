@@ -11,7 +11,7 @@ packaged yet.** This page says what works, what is missing and when that changes
 Follow [Run TextStack locally](../start/run-locally.md). In about 20 minutes you have the backend in
 Docker and the web app on a dev server, for one person on one machine. That setup gives you:
 
-- Add EPUB and PDF books and read them.
+- Add books (EPUB, MOBI, AZW3, FB2, CBZ, PDF) and read them.
 - Highlights, vocabulary and reviews.
 - Read aloud (text-to-speech). It needs no key.
 - Guest use and email/password accounts.
