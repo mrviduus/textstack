@@ -153,7 +153,7 @@ describe('ReaderHost discuss chapter (#1316)', () => {
     expect(share).not.toHaveBeenCalled()
     await answer({ text: 'Beta\n\nBeta begins.', cut: false })
 
-    expect(share.mock.calls).toEqual([['b1', { operationId: expect.stringMatching(/^[0-9a-f-]{36}$/), fileId: 'f1', chapterKey: 'toc-1', chapterTitle: 'Beta', chapterText: 'Beta\n\nBeta begins.', notes: [], language: 'en' }]])
+    expect(share.mock.calls).toEqual([['b1', { operationId: expect.stringMatching(/^[0-9a-f-]{36}$/), fileId: 'f1', chapterKey: 'toc-1', chapterTitle: 'Beta', chapterText: 'Beta\n\nBeta begins.', notes: [{ kind: 'position', fraction: 0.4 }], language: 'en' }]])
     expect(screen.getByRole('status')).toHaveTextContent('The chapter is shared with your assistant.')
     expect(opened).not.toHaveBeenCalled()
     expect(screen.getByTestId('v2-discuss-open')).toHaveFocus()

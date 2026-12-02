@@ -7,12 +7,69 @@
 import { MAX_BRIEF_CHARS } from './assistantHandoff'
 import { connectedAssistants } from './chapterReview'
 import { clip } from '../reader/textAnchor'
+import { spineIndexOf } from '../reader/localSync'
 import { ApiError, isOfflineError } from '../api/client'
 import { syncErrorOf, type Share, type ShareWrite } from '../api/sync'
 
 /** The server's caps on a share's title and language (`SyncLimits.MaxChapterTitle`, `MaxLanguage`). */
 const MAX_CHAPTER_TITLE = 500
 const MAX_LANGUAGE = 16
+/** The server's cap on a share's notes, as UTF-8 bytes of the JSON array (`SyncLimits.MaxNotesBytes`). */
+const MAX_NOTES_BYTES = 64 * 1024
+
+/**
+ * One element of a share's `notes` (#1749 wave 1): a highlight of this chapter with the reader's note on it, or how
+ * far the reader is in the book (a fraction 0..1, so the assistant knows what is a spoiler).
+ */
+export type DiscussNote =
+  | { kind: 'highlight'; text: string; note?: string; color?: string }
+  | { kind: 'position'; fraction: number }
+
+/** A highlight as the host lists it: its text may be cut (`MAX_LIST_TEXT`). */
+export interface DiscussHighlight { id: string; cfi: string; text: string; color?: string }
+
+/** Text with no whitespace: a selection and the chapter's text may join blocks with different separators. */
+const bare = (s: string) => s.replace(/\s+/g, '')
+
+/**
+ * Under this many characters (whitespace left out), a quote may be found in many chapters (a word, "Yes"): it is
+ * kept only when its locator is in the chapter's section too.
+ */
+const SHORT_QUOTE = 30
+
+/**
+ * The notes of a share: the highlights of this chapter with their notes, then the reading position. A highlight is
+ * placed by its text, which works for every format. A short quote must also be in the chapter's section
+ * (`spineIndexOf` of its locator), so a word from a later chapter does not carry its note (a spoiler) here.
+ * Highlights in the cut part of a long chapter are not in `chapterText`, so they are left out. Highlights that do
+ * not fit the server's cap are left out too (the position is counted first).
+ */
+export function chapterNotes(
+  chapterText: string,
+  section: number,
+  highlights: readonly DiscussHighlight[],
+  noteOf: (id: string) => string | null,
+  fraction: number | null | undefined,
+): DiscussNote[] {
+  const text = bare(chapterText)
+  const position: DiscussNote[] = typeof fraction === 'number' && fraction >= 0 && fraction <= 1
+    ? [{ kind: 'position', fraction: Math.round(fraction * 1000) / 1000 }]
+    : []
+  const notes: DiscussNote[] = []
+  let bytes = new TextEncoder().encode(JSON.stringify(position)).length
+  for (const h of highlights) {
+    const quote = bare(h.text)
+    if (!quote || !text.includes(quote)) continue
+    if (quote.length < SHORT_QUOTE && spineIndexOf(h.cfi) !== section) continue
+    const note = noteOf(h.id)
+    const item: DiscussNote = { kind: 'highlight', text: h.text, ...(note ? { note } : {}), ...(h.color ? { color: h.color } : {}) }
+    const size = new TextEncoder().encode(JSON.stringify(item)).length + 1
+    if (bytes + size > MAX_NOTES_BYTES) continue
+    bytes += size
+    notes.push(item)
+  }
+  return [...notes, ...position]
+}
 
 /** The id line of a V2 handoff: the book, and the share the chat is about. The vocabulary is the MCP server's instructions'. */
 export const shareIdLine = (bookId: string, shareId: string) => `(TextStack: book ${bookId}, share ${shareId})`
@@ -92,6 +149,8 @@ export interface DiscussChapter {
   author?: string | null
   /** The book's language as the page read it; left out when it does not fit the server's cap (`MAX_LANGUAGE`). */
   language?: string | null
+  /** The share's notes, made from the chapter's text once the page gave it (`chapterNotes`); none when left out. */
+  notes?: (chapterText: string) => DiscussNote[]
 }
 
 export interface DiscussDeps {
@@ -125,7 +184,7 @@ export async function shareChapterForDiscuss(chapter: DiscussChapter, deps: Disc
       chapterKey: chapter.chapterKey,
       chapterTitle: chapter.chapterTitle ? clip(chapter.chapterTitle, MAX_CHAPTER_TITLE) : null,
       chapterText: text,
-      notes: [],
+      notes: chapter.notes?.(text) ?? [],
       language: chapter.language && chapter.language.length <= MAX_LANGUAGE ? chapter.language : null,
     })
   } catch (e) {

@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CHAPTER_TEXT_MS, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, syncTocIfMissing, syncApi, type PagePosition, type FileDetails } from '@textstack/shared'
+import { CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, syncTocIfMissing, syncApi, type PagePosition, type FileDetails } from '@textstack/shared'
 // Deep imports of packages/reader source: the page and its helpers live there (ADR-032).
 import { createOpenTracker, isBookKey, type Take } from '../../../../../packages/reader/src/openTracker.mjs'
 import { READER_FRAME_PATH } from '../../../../../packages/reader/src/framePath.mjs'
@@ -1022,6 +1022,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     const asker = account.current
     const key = chapterKey(chapter)
     if (!book || !open) return
+    const [highlights, fraction] = [highlightList, timePlace?.fraction]
     // One run per chapter, taken at once: two clicks in one tick make one share.
     const release = discussLocks.take(key)
     if (!release) return
@@ -1039,7 +1040,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       grants: listOAuthGrants,
       serverBook: async () => ({ bookId: book.bookId, fileId: book.fileId }),
       share: (server) => discuss.discuss(
-        { ...chapter, ...server, chapterKey: key, chapterTitle: title, bookTitle: book.title, author: book.author, language: book.language },
+        {
+          ...chapter, ...server, chapterKey: key, chapterTitle: title, bookTitle: book.title, author: book.author, language: book.language,
+          // #1749 wave 1: what the reader marked in this chapter, and how far they are (as at the tap).
+          notes: (text) => chapterNotes(text, chapter.section, highlights, noteFor, fraction),
+        },
         current,
       ),
       current,

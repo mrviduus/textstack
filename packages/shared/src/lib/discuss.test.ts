@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ApiError, networkError } from '../api/client'
 import type { Share, ShareWrite } from '../api/sync'
 import { MAX_BRIEF_CHARS, handoffUrl } from './assistantHandoff'
-import { CHAPTER_TEXT_MS, SHARE_MS, DiscussError, buildDiscussBrief, createDiscussLocks, createDiscuss, discussFailureOf, runDiscuss, shareChapterForDiscuss, withDeadline, type DiscussDeps, type DiscussRun, type DiscussShared } from './discuss'
+import { CHAPTER_TEXT_MS, SHARE_MS, DiscussError, buildDiscussBrief, chapterNotes, createDiscussLocks, createDiscuss, discussFailureOf, runDiscuss, shareChapterForDiscuss, withDeadline, type DiscussDeps, type DiscussRun, type DiscussShared } from './discuss'
 
 const BOOK = '77777777-7777-4777-8777-777777777777'
 const FILE = '88888888-8888-4888-8888-888888888888'
@@ -60,6 +60,13 @@ describe('shareChapterForDiscuss', () => {
       shareId: SHARE, cut: false,
       brief: `I'm reading "Dracula" by Bram Stoker in TextStack, at the chapter "Chapter II". Read the chapter I shared first, then let's talk about it.\n\n(TextStack: book ${BOOK}, share ${SHARE})`,
     })
+  })
+  it('sends the notes made from the text the page gave', async () => {
+    const d = deps()
+    const notes = vi.fn((text: string) => [{ kind: 'position' as const, fraction: text.length / 100 }])
+    await shareChapterForDiscuss({ ...chapter, notes }, d.deps)
+    expect(notes).toHaveBeenCalledWith('It was the night.')
+    expect(d.share.mock.calls[0][1].notes).toEqual([{ kind: 'position', fraction: 0.17 }])
   })
   it('carries a cut chapter as cut, into the message too', async () => {
     const shared = await shareChapterForDiscuss(chapter, deps({ chapterText: async () => ({ text: 'First part.', cut: true }) }).deps)
@@ -309,5 +316,46 @@ describe('createDiscussLocks', () => {
     expect(fresh).not.toBeNull()
     old()
     expect(locks.take('toc-1')).toBeNull()
+  })
+})
+
+describe('chapterNotes', () => {
+  const text = 'Chapter II\n\nIt was the night of the storm.\nThe castle  stood dark against the sky. Yes.'
+  const notes = new Map([['h2', 'Why dark?'], ['h4', 'so she was the killer']])
+  const noteOf = (id: string) => notes.get(id) ?? null
+  const SECTION = 3
+  const inSection = 'epubcfi(/6/8!/4/2)'
+  const later = 'epubcfi(/6/20!/4/2)'
+
+  it('keeps the highlights of this chapter with their notes, then where the reader is', () => {
+    const highlights = [
+      { id: 'h1', cfi: inSection, text: 'the night of the storm', color: 'yellow' },
+      { id: 'h2', cfi: later, text: 'The castle stood dark against the sky.', color: 'green' },
+      { id: 'h3', cfi: later, text: 'a line from another chapter', color: 'pink' },
+    ]
+    expect(chapterNotes(text, SECTION, highlights, noteOf, 0.42345)).toEqual([
+      { kind: 'highlight', text: 'the night of the storm', color: 'yellow' },
+      { kind: 'highlight', text: 'The castle stood dark against the sky.', note: 'Why dark?', color: 'green' },
+      { kind: 'position', fraction: 0.423 },
+    ])
+  })
+  it('matches a quote across blocks joined with other whitespace', () => {
+    expect(chapterNotes(text, SECTION, [{ id: 'h1', cfi: inSection, text: 'storm. The castle' }], noteOf, null)).toHaveLength(1)
+  })
+  it('keeps a short quote only from its own section: a word of a later chapter does not carry its note here', () => {
+    const yes = (id: string, cfi: string) => ({ id, cfi, text: 'Yes' })
+    expect(chapterNotes(text, SECTION, [yes('h4', later), yes('h5', 'page:3'), yes('h6', inSection)], noteOf, null))
+      .toEqual([{ kind: 'highlight', text: 'Yes' }])
+  })
+  it('has no position when the page gave no fraction, and no highlight of empty text', () => {
+    expect(chapterNotes(text, SECTION, [{ id: 'h1', cfi: inSection, text: '  ' }], noteOf, null)).toEqual([])
+  })
+  it('leaves out highlights over the server cap of 64 KB', () => {
+    const long = 'x'.repeat(1000)
+    const many = Array.from({ length: 100 }, (_, i) => ({ id: `h${i}`, cfi: inSection, text: long }))
+    const kept = chapterNotes(long, SECTION, many, () => null, 0.5)
+    expect(new TextEncoder().encode(JSON.stringify(kept)).length).toBeLessThanOrEqual(64 * 1024)
+    expect(kept.at(-1)).toEqual({ kind: 'position', fraction: 0.5 })
+    expect(kept.length).toBeGreaterThan(50)
   })
 })

@@ -71,6 +71,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         Assert.True(instructions!.IndexOf("get_shared_chapter", StringComparison.Ordinal) < instructions.IndexOf("get_my_book", StringComparison.Ordinal));
         Assert.Contains("1. Short questions with options", instructions);
         Assert.Contains("one digit", instructions);
+        Assert.Contains("start from those highlights", instructions);
 
         var listed = await client.ListToolsAsync(cancellationToken: Ct);
 

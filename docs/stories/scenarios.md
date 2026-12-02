@@ -163,11 +163,13 @@ pnpm e2e:web:debug specs/highlights/highlight-with-note
 Area: assistant. Runs on: Android and web. Code: [specs/assistant/discuss-a-chapter.spec.ts](../../apps/web/e2e/specs/assistant/discuss-a-chapter.spec.ts).
 
 1. Given a reader with a connected assistant and a book open on the reading screen
-2. When the reader reads to the end of the first chapter
-3. Then the reading screen offers to discuss the chapter with the assistant
-4. When the reader shares the chapter
-5. Then the reading screen says that the chapter is shared
-6. And the chat of the assistant opens with the book and the chapter, and asks the assistant to read the shared chapter
+2. When the reader highlights a passage of the first chapter and writes a note on it
+3. When the reader reads to the end of the first chapter
+4. Then the reading screen offers to discuss the chapter with the assistant
+5. When the reader shares the chapter
+6. Then the shared chapter carries the highlight, its note and how far the reader is
+7. And the reading screen says that the chapter is shared
+8. And the chat of the assistant opens with the book and the chapter, and asks the assistant to read the shared chapter
 
 Step by step:
 
