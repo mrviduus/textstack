@@ -1,0 +1,46 @@
+# Read
+
+Open a book from your library. The reading screen shows the page where you stopped.
+
+<img src="../assets/help/reading-screen.png" width="240" alt="The reading screen with its bars: contents, search, bookmark and settings at the top, the chapter and the time left at the bottom">
+
+## Turn pages
+
+- On a phone: tap the right edge of the page for the next page, and the left edge for the page before.
+- On a computer: use the arrow keys, or click the edges.
+- Tap the middle of the page to show or hide the bars.
+
+The top bar has the contents of the book, search, the bookmark and the settings. The bottom bar shows
+the chapter and the time left in it.
+
+## Change the look
+
+Open the settings of the reading screen. You can change:
+
+- the theme: Light, Sepia, Dark or Auto;
+- the font, the font size, the line height and the text alignment;
+- the reading mode;
+- the speed of the voice that reads aloud;
+- inline translations: a small translation next to each word that you saved.
+
+Some books, for example comics and PDFs, have a fixed layout. In those books only the theme applies.
+
+## Your place in the book
+
+TextStack remembers your place as you read. Close the book or the app, and the book opens again
+at the same page.
+
+With an account, your place goes to your other devices too. If you read further on another device,
+TextStack does not jump by itself. It tells you that there is a newer place, and you choose.
+
+Your progress is the furthest point you read. It does not go back when you turn back some pages.
+
+## Bookmarks
+
+A bookmark keeps a place that you want to find again. It is not your reading place. Open
+**Bookmarks** in the top bar to add one, or to go to one.
+
+## Listen
+
+TextStack can read aloud. Select a passage and select the speaker button, or select the speaker
+next to a word that you tapped.

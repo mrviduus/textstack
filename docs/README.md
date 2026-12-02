@@ -3,10 +3,18 @@
 TextStack is a library you carry with you. You add a book, read it on the web or on Android, save
 the words you do not know, and talk about a chapter with your AI assistant.
 
-These pages are for people who run TextStack or change it. If you only want to read books, the app
-is at [textstack.app](https://textstack.app/).
+## You read books
 
-## Start with the stories
+The app is at [textstack.app](https://textstack.app/), and on
+[Google Play](https://play.google.com/store/apps/details?id=app.textstack.mobile) for Android.
+
+[Help](help/index.md): add a book, read with no network, save words, talk with your assistant.
+
+## You run TextStack or change it
+
+The rest of these pages are for you.
+
+### Start with the stories
 
 Eight short stories say how people use TextStack. No code, no technical names. Read them first: the
 words in them are the words of the whole project.
@@ -14,7 +22,7 @@ words in them are the words of the whole project.
 - [The stories of TextStack](stories/index.md)
 - [The words of TextStack](glossary.md): one word for one thing, and the list of areas.
 
-## What do you want to do?
+### What do you want to do?
 
 <table>
   <tr>

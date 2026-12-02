@@ -31,6 +31,10 @@ export default defineConfig({
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/mrviduus/textstack' }],
       editLink: { baseUrl: 'https://github.com/mrviduus/textstack/edit/main/tools/docs-site/' },
       sidebar: [
+        {
+          label: 'Help',
+          items: ['help', 'help/add-a-book', 'help/read', 'help/read-offline', 'help/highlights', 'help/words', 'help/assistant', 'help/account'],
+        },
         { label: 'Stories', items: ['stories', 'stories/scenarios', 'glossary', 'writing'] },
         {
           label: 'Start',
