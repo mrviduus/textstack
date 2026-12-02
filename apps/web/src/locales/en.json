@@ -308,7 +308,8 @@
     "android": "Android app",
     "ai": "AI assistants",
     "about": "About",
-    "developers": "Developers"
+    "developers": "Developers",
+    "help": "Help"
   },
   "mcp": {
     "seoTitle": "Connect TextStack to your AI assistant (MCP)",

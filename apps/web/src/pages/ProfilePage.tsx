@@ -5,6 +5,7 @@ import { useDarkMode, type ThemeMode } from '../hooks/useDarkMode'
 import { useTranslation } from '../hooks/useTranslation'
 import { GuestDeleteDialog } from '../components/auth/GuestDeleteDialog'
 import { ProfileEditor } from '../components/auth/ProfileModal'
+import { HELP_URL } from '../components/Footer'
 import { LocalizedLink } from '../components/LocalizedLink'
 import { VocabReminderRow } from '../components/profile/VocabReminderRow'
 import { SeoHead } from '../components/SeoHead'
@@ -70,6 +71,11 @@ export function ProfilePage() {
       </div>
       {/* With no session too: the reminder is the device's, and a reader who signed out can still turn it off. */}
       <VocabReminderRow />
+      <a href={HELP_URL} className="profile-page__row" target="_blank" rel="noopener noreferrer">
+        <span className="material-icons-outlined" aria-hidden="true">help_outline</span>
+        <span className="profile-page__row-label">{t('footer.help')}</span>
+        <span className="material-icons-outlined profile-page__chevron" aria-hidden="true">open_in_new</span>
+      </a>
       {rows(INFO)}
       {user && (isGuest ? (
         // A guest has no way back in: the way out is the deletion of the guest data, behind a confirm.
