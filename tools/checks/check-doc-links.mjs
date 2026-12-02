@@ -7,11 +7,9 @@ import { execFileSync } from 'node:child_process'
 import { existsSync, readFileSync } from 'node:fs'
 import { dirname, join, normalize } from 'node:path'
 
-// packages: their old paths are fixed in #1239.
-const SKIP = /^packages\//
 const files = execFileSync('git', ['ls-files', '--', '*.md'], { encoding: 'utf8' })
   .split('\n')
-  .filter((f) => f && !SKIP.test(f) && existsSync(f))
+  .filter((f) => f && existsSync(f))
 
 const LINK = /\]\(\s*<?([^)\s>]+)|<(?:img|a)\s[^>]*?(?:src|href)="([^"]+)"/g
 const broken = []

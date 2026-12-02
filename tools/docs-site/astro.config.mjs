@@ -1,6 +1,13 @@
 // The TextStack docs site (#1275). Content is the plain Markdown in ../../docs; this folder is tooling only.
 import { defineConfig } from 'astro/config'
 import starlight from '@astrojs/starlight'
+import { readdirSync } from 'node:fs'
+
+// Starlight's `autogenerate` finds pages by their path under src/content/docs; ours load from ../../docs (#1704).
+const adrs = readdirSync(new URL('../../docs/architecture/adr/', import.meta.url))
+  .filter((f) => f.endsWith('.md') && f !== 'README.md')
+  .sort()
+  .map((f) => `architecture/adr/${f.slice(0, -3)}`)
 
 export default defineConfig({
   // GitHub Pages serves a project under /<repo>/; a custom domain serves it at /.
@@ -49,7 +56,7 @@ export default defineConfig({
             'architecture/auth',
             'architecture/security',
             'architecture/vocabulary-srs',
-            { label: 'Decisions', collapsed: true, items: [{ autogenerate: { directory: 'architecture/adr' } }] },
+            { label: 'Decisions', collapsed: true, items: ['architecture/adr', ...adrs] },
           ],
         },
         {
