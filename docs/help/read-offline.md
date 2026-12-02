@@ -2,7 +2,7 @@
 
 On the Android app, a book that is on your phone opens with no network and with no sign-in.
 
-<img src="../assets/help/reading-screen.png" width="240" alt="A book open on the reading screen of the Android app">
+<img src="../assets/help/reading-screen.png" width="240" alt="A book open on the reading screen">
 
 
 ## What works with no network

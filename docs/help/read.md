@@ -2,7 +2,7 @@
 
 Open a book from your library. The reading screen shows the page where you stopped.
 
-<img src="../assets/help/reading-screen.png" width="240" alt="The reading screen with its bars: contents, search, bookmark and settings at the top, the chapter and the time left at the bottom">
+<img src="../assets/help/reading-screen.png" width="240" alt="Letter 1 of Frankenstein on the reading screen. The top bar has contents, search, bookmark and settings; the bottom bar has the chapter and the time left">
 
 ## Turn pages
 
@@ -12,6 +12,8 @@ Open a book from your library. The reading screen shows the page where you stopp
 
 The top bar has the contents of the book, search, the bookmark and the settings. The bottom bar shows
 the chapter and the time left in it.
+
+<img src="../assets/help/contents.png" width="240" alt="The contents of Frankenstein in a sheet over the page, the current letter marked">
 
 ## Change the look
 

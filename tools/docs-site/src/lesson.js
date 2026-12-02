@@ -50,3 +50,10 @@ function paint() {
   } else if (!allHere && note) note.remove()
 }
 paint()
+
+// The home page's lesson cards (no side menu there): "1 of 3 lessons done", from the saved ticks.
+for (const el of document.querySelectorAll('.lesson-progress[data-lessons]')) {
+  const done = Object.entries(state).filter(([path, ticks]) =>
+    path.includes(`/start/${el.dataset.lessons}-`) && Array.isArray(ticks) && ticks.length > 0 && ticks.every(Boolean)).length
+  el.textContent = `${done} of ${el.dataset.total} lessons done`
+}

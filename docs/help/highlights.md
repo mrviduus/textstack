@@ -7,7 +7,7 @@
 
 The passage stays marked in the book.
 
-<img src="../assets/help/highlight.png" width="240" alt="A word marked green on the reading screen">
+<img src="../assets/help/highlight.png" width="240" alt="A passage of Frankenstein marked green, with the note field open over the page">
 
 
 ## Write a note
@@ -20,6 +20,6 @@ to a highlight.
 Open **Highlights**: on a phone from the **Profile** tab, on a computer from the top bar. The page shows your highlights and notes from every book, with the
 book each one came from. You can search them and filter them by colour.
 
-<img src="../assets/help/highlights-page.png" width="240" alt="The Highlights page with one highlight and its note">
+<img src="../assets/help/highlights-page.png" width="240" alt="The Highlights page with the green passage of Frankenstein and its note">
 
 

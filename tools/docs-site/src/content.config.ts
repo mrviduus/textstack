@@ -40,6 +40,19 @@ function rewriteLinks(md: string, rel: string, base: string): string {
     .replace(/(<(?:img|a)\s[^>]*?(?:src|href)=")([^"]+)/g, (_, pre, t) => pre + fix(t))
 }
 
+/** The home page: a splash with a picture of the reading screen and the two ways in. */
+const home = (base: string) => ({
+  template: 'splash',
+  hero: {
+    tagline: 'Help for readers, and the guide for the people who run TextStack or change it.',
+    image: { html: `<img class="hero-shot" src="${base}assets/help/reading-screen.png" alt="The reading screen of TextStack">` },
+    actions: [
+      { text: 'Help for readers', link: `${base}help/`, icon: 'right-arrow' },
+      { text: 'Run it locally', link: `${base}start/run-locally/`, variant: 'minimal' },
+    ],
+  },
+})
+
 const repoDocs: Loader = {
   name: 'repo-docs',
   async load({ store, parseData, renderMarkdown, generateDigest, config, watcher }) {
@@ -54,7 +67,7 @@ const repoDocs: Loader = {
         const body = rewriteLinks(h1 ? raw.replace(h1[0], '') : raw, rel, base)
         const id = idOf(rel)
         const filePath = path.relative(fileURLToPath(config.root), file)
-        const data = await parseData({ id, data: { title: h1?.[1] ?? id }, filePath })
+        const data = await parseData({ id, data: { title: h1?.[1] ?? id, ...(id === 'index' ? home(base) : {}) }, filePath })
         store.set({
           id, data, body, filePath,
           digest: generateDigest(raw),
