@@ -1,7 +1,7 @@
 # How a book moves through TextStack
 
-The runtime view. [index.md](index.md) lists the parts; this file shows how requests move
-between them, one diagram per scenario (C4 "dynamic" view). Updated for V2-only on 2026-11-17.
+[index.md](index.md) lists the parts. This page shows how a request moves between them, one
+picture per scene.
 
 ## The map
 
@@ -145,7 +145,45 @@ sequenceDiagram
 ## 4. Background work
 
 Hosted services in api and worker: retention cleanup, the library's file sweeps, the TTS cache sweep.
-See [index.md](index.md#background-work).
+See [index.md](index.md#where-the-data-lives).
+
+## 5. Save a word and review it
+
+```mermaid
+sequenceDiagram
+    autonumber
+    actor U as Reader
+    participant c as Web / Android
+    participant api
+    participant db as Postgres
+
+    U->>c: save a word on the reading screen
+    c->>api: PUT /api/me/v2/vocabulary/words
+    api->>db: vocabulary_words (+ the sentence in vocabulary_examples)
+    U->>c: open Practice
+    c->>api: GET /api/me/v2/vocabulary/due
+    U->>c: Forgot / Almost / Knew
+    c->>api: POST /api/me/v2/vocabulary/reviews
+    api->>api: SrsEngine.Calculate: the next stage and the next date
+    api->>db: vocabulary_reviews + the word's new schedule
+```
+
+The server keeps the schedule. Only "Knew" counts as a correct answer. Each word is at one of five
+stages, and each stage waits longer before the word comes back:
+
+1. **New**: comes back at once. One correct answer moves it on.
+2. **Recognition**: 1 day.
+3. **Recall**: 3 days.
+4. **Context**: 7 days.
+5. **Mastered**: 14 days, then twice as long after each correct answer, up to 60 days.
+
+From Recognition to Context, a word needs two correct answers in a row to move on. A wrong answer
+moves the word one stage back, and it comes back in 1 day. A Mastered word goes back to Recall. A
+wrong answer at New or Recognition keeps the stage, and the word comes back in 12 hours. After three
+correct answers in a row at Mastered, the word leaves the review queue.
+
+The rules are in `backend/src/Vocabulary/TextStack.Vocabulary/SrsEngine.cs`. The sync rules for
+words: [v2-sync-protocol.md](../internal/v2-sync-protocol.md) "Payloads → Vocabulary".
 
 ## Trust boundaries
 

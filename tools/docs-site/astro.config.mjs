@@ -58,7 +58,6 @@ export default defineConfig({
             'architecture/frontend',
             'architecture/auth',
             'architecture/security',
-            'architecture/vocabulary-srs',
             {
               label: 'Decisions',
               collapsed: true,

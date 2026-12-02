@@ -56,7 +56,6 @@ network (Story 7). (today)
 yet.
 
 Sources: `v2-target-model.md` (stories, identity decisions of 2026-10-28), `flows.md` "Upload a book".
-Existing picture: the "Upload a book" scenario of the architecture map.
 
 ---
 
@@ -80,7 +79,6 @@ The tests of this story: [the scenarios](scenarios.md#story-2).
 exact words on screen are not written yet.
 
 Sources: `v2-target-model.md` "Optional cloud sync" (owner, 2026-10-28), `reader-open-resume.md`.
-Existing picture: the "Read a chapter" scenario of the architecture map.
 
 ---
 
@@ -103,8 +101,7 @@ The tests of this story: [the scenarios](scenarios.md#story-3).
 **Words:** the list is the *vocabulary*, one item is a *word*, the practice is a *review*.
 "Flashcards" is one way to do a review, not another name for it.
 
-Sources: `v2-target-model.md` story 1 and the vocabulary row (owner), [vocabulary-srs.md](../architecture/vocabulary-srs.md).
-Existing picture: flow 6b in the system map of the 2026-10 review.
+Sources: `v2-target-model.md` story 1 and the vocabulary row (owner), [flows.md](../architecture/flows.md#5-save-a-word-and-review-it).
 
 ---
 
@@ -127,7 +124,6 @@ A *bookmark* is not a highlight and not the reading position. It is its own feat
 reading screen. (owner)
 
 Sources: `v2-target-model.md` highlights row and replacement decisions (owner, 2026-10-28 and 29).
-Existing picture: none.
 
 ---
 
@@ -161,7 +157,6 @@ Assistant already has.
 
 Sources: `mcp-discussion-checkpoints.md` "Domain story" (owner, 2026-10-29), `v2-target-model.md`
 story 2 and 3, the assistant-handoff log (git history).
-Existing picture: the assistant scenario of the architecture map.
 
 ---
 
@@ -184,7 +179,6 @@ The tests of this story: [the scenarios](scenarios.md#story-6).
 
 Sources: `v2-sync-protocol.md` "Guest → account merge" and "Sign-out, account deletion" (owner
 decisions 2 and 3), ADR-014, the delete-account page of the app.
-Existing picture: none.
 
 ---
 
@@ -206,7 +200,6 @@ The tests of this story: [the scenarios](scenarios.md#story-7).
 is no network. Two words for two things. (owner)
 
 Sources: the reading-path rule in `CLAUDE.md`, `apps/android/CLAUDE.md`.
-Existing picture: none.
 
 ---
 
@@ -225,7 +218,6 @@ The tests of this story: [the scenarios](scenarios.md#story-8).
 The areas are one list now. It is in the [glossary](../glossary.md).
 
 Sources: `start/first-pr.md`, `.github/release.yml`.
-Existing picture: the delivery diagram in `internal/ops/delivery.md`.
 
 ---
 
