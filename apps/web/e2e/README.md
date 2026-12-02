@@ -100,6 +100,10 @@ second browser window.
 
 To watch a run with no stops, give it a pause after each step: `E2E_SLOW=700 pnpm e2e:android`.
 
+To take a picture of the screen after each step, give a folder: `E2E_SHOTS=/tmp/shots pnpm e2e:android`. The pictures of
+the help pages (`docs/assets/help/`) come from such a run. A picture takes some time on Android, so a scenario that
+waits for a short time can fail in this mode.
+
 `pnpm e2e:web:ui` opens the Playwright UI mode for the web target.
 
 ## Write a scenario

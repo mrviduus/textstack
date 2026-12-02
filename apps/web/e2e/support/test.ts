@@ -17,6 +17,7 @@ type Step = <T>(title: string, body: () => Promise<T>) => Promise<T>
 
 const STEPS = !!process.env.E2E_STEPS
 const SLOW = Number(process.env.E2E_SLOW ?? 0)
+const SHOTS = process.env.E2E_SHOTS
 
 /**
  * The first-visit questions are answered, so they do not cover the scenario: the cookie banner, the reading
@@ -99,14 +100,21 @@ export const test = base.extend<{ step: Step; secondDevice: Page }, { device: An
    * A run under a debugger ("Debug Test" in VS Code) stops before each step: `step-stops.cjs` does that.
    * `E2E_STEPS=1`: the scenario stops before each step, and a person resumes it in the Inspector.
    * `E2E_SLOW=<ms>`: a pause after each step, to watch a run.
+   * `E2E_SHOTS=<folder>`: a picture of the screen after each step, `<folder>/<target>/<scenario>-<n>.png`. The help
+   * pages take their pictures from such a run (docs/help).
    */
-  step: async ({ page: _ }, use) => {
+  step: async ({ page: _ }, use, info) => {
+    let n = 0
     await use((title, body) => base.step(title, async () => {
       if (STEPS) {
         console.log(`\n▶ ${title}`)
         await current?.pause()
       }
       const result = await body()
+      if (SHOTS) {
+        const name = info.title.toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60)
+        await current?.screenshot({ path: join(SHOTS, info.project.name, `${name}-${++n}.png`) })
+      }
       if (SLOW) await new Promise((r) => setTimeout(r, SLOW))
       return result
     }, { box: true }))
