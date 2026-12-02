@@ -2,73 +2,58 @@
 
 <img src="../assets/pixel-icons/architecture.svg" width="48" height="48" alt="">
 
-TextStack is one API, one background worker and one PostgreSQL. It has three clients: the web app,
-the Android app (the same web app in a Capacitor shell) and a browser extension. AI assistants
-come in through the MCP server, a bridge to the API. It is a modular monolith
-([ADR-006](adr/006-modular-monolith.md)): one deployable backend, split into projects with strict
-dependency rules, checked by architecture tests ([ADR-034](adr/ADR-034-architecture-tests.md)).
+New here? Read [a book's journey](story.md) first. It tells the same thing as a short story with
+pictures. This page gives the technical names.
 
-Production runs V2 only since 2026-11-17: one database (`textstack_v2`), one reader (our foliate-js
-fork). The plan that got here, kept as history: [v2.md](../internal/v2/v2-overview.md),
-[ADR-030](adr/ADR-030-two-databases-one-cutover.md). Current state: [STATUS.md](../STATUS.md).
+## TextStack in one paragraph
 
-New here? Read [a book's journey](story.md) first: the same system as a short story with pictures.
+TextStack is one server program (the API), one background program (the worker) and one PostgreSQL
+database. Three apps talk to the API: the web app, the Android app and a browser extension. The
+Android app is the same web app inside a thin native frame (Capacitor). An AI assistant comes in
+through the MCP server, a small bridge to the API. The book files stay on disk, beside the database.
+The apps open the books. The server never reads the text of a book
+([ADR-033](adr/ADR-033-client-is-the-only-parser.md)).
+
+The backend is one program, split into projects with strict rules about who may use whom. Tests
+check the rules ([ADR-006](adr/006-modular-monolith.md), [ADR-034](adr/ADR-034-architecture-tests.md)).
+
+What is in progress now: [STATUS.md](../STATUS.md).
 
 ## Read in this order
 
 1. This page: the parts and what each one does.
-2. [flows.md](flows.md): how a request moves between the parts, one diagram per scenario.
-3. [data-model.md](data-model.md) and [data-access.md](data-access.md): the tables and the rules for reading and writing them.
+2. [flows.md](flows.md): how a request moves between the parts, one picture per scene.
+3. [data-model.md](data-model.md) and [data-access.md](data-access.md): the tables, and the rules
+   to read and write them.
 4. [frontend.md](frontend.md): the apps and the shared packages.
-5. [delivery.md](../internal/ops/delivery.md): how a commit reaches production.
-6. [adr/](adr/): why each load-bearing choice was made.
+5. [Decisions](adr/README.md): why each large choice was made.
 
-## The parts
-
-Why only one worker instance runs, and what a second would take: [ADR-022](adr/ADR-022-one-consumer-per-queue.md), [ADR-023](adr/ADR-023-single-instance-no-fire-and-forget.md). How requests move between these parts: [flows.md](flows.md).
+## How a request gets in
 
 ```
-Internet ─► Cloudflare (DNS + TLS) ─► Cloudflare Tunnel ─► nginx on host (:80)
-   textstack.app ─┬─ SPA (apps/web/dist) + reader frame (dist/reader/)
-                  ├─ /api/*  → api        :8080
-                  └─ /mcp    → mcp-server :8090
-   textstack.dev  ── admin SPA            :81   (noindex, JWT login)
-
-Docker services (docker-compose.yml, all bound to 127.0.0.1):
-  db          pgvector/pgvector:pg16 — Postgres 16, database textstack_v2
-  migrator    one-shot: applies the plain-SQL migrations in database/ (ADR-026); api waits for it
-  api         HTTP API + the TTS cache sweep
-  worker      retention cleanup + the library's file sweeps
-  admin       nginx serving the admin SPA
-  mcp-server  MCP↔HTTP bridge (profile `mcp`; prod deploy enables it)
-  aspire-dashboard  OpenTelemetry UI (profile `observability`)
+Internet ─► Cloudflare (DNS + TLS) ─► Cloudflare Tunnel ─► nginx on the home server
+   textstack.app ─┬─ the web app + the reading screen's frame
+                  ├─ /api/*  → api
+                  └─ /mcp    → mcp-server
+   textstack.dev  ── admin app
 ```
+
+Everything runs on one home server. All programs listen only on `127.0.0.1`, so nginx is the only
+way in. Each program is a Docker service in `docker-compose.yml`:
+
+- **db**: PostgreSQL 16, the database `textstack_v2`.
+- **migrator**: runs once at start. It applies the SQL files in `database/`
+  ([ADR-026](adr/ADR-026-sql-first-migrations.md)). The API waits for it.
+- **api**: the HTTP API. It also clears the old read-aloud audio.
+- **worker**: removes expired data and stray file parts. Only one worker runs
+  ([ADR-023](adr/ADR-023-single-instance-no-fire-and-forget.md)).
+- **mcp-server**: the bridge for AI assistants. It keeps no data.
+- **admin**: the admin app on `textstack.dev`, a login and an empty home page.
+- **aspire-dashboard**: shows traces on a developer's machine. Production does not run it.
 
 ## Backend projects
 
-`backend/src/` — all in `textstack.sln`, target `net11.0`.
-
-| Project | Role |
-|---------|------|
-| `Domain` | Entities, enums, value objects |
-| `Contracts` | Request/response DTOs, MCP manifest. No references |
-| `Application` | Services + repository interfaces, `IFileStorageService`. References Domain, Contracts, Vocabulary, Ai.Core, Ai.Llm |
-| `Infrastructure` | Dapper repositories over one `AppDataSource` (`Persistence/`, [ADR-028](adr/ADR-028-dapper-and-repositories.md)), `LibraryFileStore`, `LocalFileStorageService`, `ResendEmailService`, `ImageOptimizer` |
-| `Api` | Minimal API endpoints (`Api/Endpoints/`), middleware |
-| `Worker` | Background host: retention cleanup, file sweeps. Parses no books (ADR-033) |
-| `Tts/TextStack.Tts` | Edge TTS WebSocket client + disk cache |
-| `Vocabulary/TextStack.Vocabulary` | SRS engine, review cards |
-| `Ai/TextStack.Ai.Core` | AI abstractions (`ILlmService` etc.) |
-| `Ai/TextStack.Ai.Llm` | `ModelGateway`: OpenAI clients, routing, tracing, budgets |
-| `Ai/TextStack.Ai.Evals`, `Ai/TextStack.Ai.EvalSuite` | Eval framework + runners |
-| `Ai/TextStack.Ai.Mcp` | MCP server; references only `Contracts`, talks to the API over HTTP |
-
-Deleted and gone from the solution: `TextStack.Epub` (2026-09-28), `TextStack.Search.Meilisearch`
-and `search_documents` (2026-10-01), `TextStack.Ai.Rag` and all chat/RAG features (2026-09-10),
-`TextStack.Search` and EF Core (M6, 2026-11-17), `TextStack.Ai.Tools` and `TextStack.Ai.Agents` (#1625).
-Empty `bin/obj` folders of those may still exist in local checkouts.
-
-## Dependency rules
+All projects are in `backend/src/` and in `textstack.sln`. The arrows show who may use whom:
 
 ```
 Api ──► Application ──► Domain ◄── Infrastructure
@@ -78,82 +63,67 @@ Api ──► Application ──► Domain ◄── Infrastructure
                         Worker
 ```
 
-- Domain: no framework or package dependencies.
-- Infrastructure implements Application interfaces.
-- Api/Worker compose everything via DI.
+- **Domain**: the records of the product (book, highlight, word). It uses no framework.
+- **Contracts**: the shapes of requests and responses, and the list of assistant tools.
+- **Application**: what the product does. It names the repositories it needs but does not
+  write SQL.
+- **Infrastructure**: the SQL (Dapper, [ADR-028](adr/ADR-028-dapper-and-repositories.md)), the
+  book files on disk, email.
+- **Api** and **Worker**: the two programs. They put the other projects together.
+- **Tts**: reads text aloud with Edge TTS.
+- **Vocabulary**: the review schedule of saved words ([flows.md](flows.md#5-save-a-word-and-review-it)).
+- **Ai.\***: the calls to OpenAI, the evals, and the MCP server. The MCP server uses only
+  `Contracts` and talks to the API over HTTP.
 
-## Request pipeline (`Api/Program.cs`, order matters)
+## The request pipeline
+
+Each request goes through these steps in `Api/Program.cs`. The order matters:
 
 `ForwardedHeaders` → `Cors` → `AppVersion` → `ExceptionMiddleware` → `UserStoragePolicy` →
-`StaticFiles(/storage)` → `/health`, `/health/ready` → `Routing` → `WriteFreeze` (off unless configured) →
-`McpKeyAuth` → `RateLimiter` → `AccountGuard` → `GuestActivity` (10-min debounce) → `AdminAuth` (only `/admin/*`) → `PathGates`
-(`/me/*` needs a user, `/internal/*` only from the Docker network; [ADR-024](adr/ADR-024-auth-fails-closed-by-path.md)) → endpoints.
+`StaticFiles(/storage)` → `/health`, `/health/ready` → `Routing` → `WriteFreeze` →
+`McpKeyAuth` → `RateLimiter` → `AccountGuard` → `GuestActivity` → `AdminAuth` → `PathGates` →
+endpoints.
 
-The rate limiter must sit after `UseRouting`; before it, every per-endpoint policy was inert
-(comment in `Program.cs`). There is no ASP.NET authentication middleware — endpoints read the
-bearer token themselves (`GetUserId`).
+Two rules come from this order:
 
-## Background work
+- The rate limiter comes after routing. Before routing, it cannot see which limit an endpoint has.
+- `PathGates` closes by path: `/me/*` needs a signed-in reader, and `/internal/*` answers only
+  inside the Docker network ([ADR-024](adr/ADR-024-auth-fails-closed-by-path.md)).
 
-| Host | Hosted services |
-|------|-----------------|
-| Worker | `SingleInstanceLock`, `RetentionCleanupWorker` (daily: expired tokens, AI traces > 30 d; stale upload parts every minute, orphan bytes daily), `HeartbeatWorker` |
-| Api | `EdgeTtsService` (cache cleanup) |
+There is no ASP.NET authentication middleware. Each endpoint reads the token itself (`GetUserId`).
 
-No hosted service polls a queue table, and there is no message broker. Migration
-`0010_drop_book_chapters_and_ingestion_jobs` dropped the last queue, `ingestion_jobs`, together with
-server-side parsing ([ADR-033](adr/ADR-033-client-is-the-only-parser.md)).
+## Where the data lives
 
-## Data stores
+- **The database**: books, reading positions, highlights, words, accounts. About 27 tables
+  ([data-model.md](data-model.md)).
+- **`./data/library`**: the book files. They are outside the public folder, so no URL serves them
+  directly.
+- **`./data/storage`**: avatars and book covers, served at `/storage`
+  ([ADR-001](adr/001-storage-bind-mounts.md)).
+- **Disk caches** (`./data/tts-cache`, `explain-cache`, `translate-cache`): a second request for
+  the same audio or the same explanation costs nothing.
+- **On the reader's device**: the web app keeps highlights, translations and audio in the browser
+  (IndexedDB). The Android app also keeps the book files and a local library, so it reads with no
+  network.
 
-| Store | What |
-|-------|------|
-| PostgreSQL 16 | `textstack_v2`, ~27 tables ([data-model.md](data-model.md)) |
-| `./data/storage` (bind mount, [ADR-001](adr/001-storage-bind-mounts.md)) | Avatars + upload covers, served at `/storage` |
-| `./data/library` | Book files, outside the public root (`LibraryFileStore`) |
-| `./data/tts-cache`, `./data/explain-cache`, `./data/translate-cache` | SHA256-keyed disk caches |
-| Web IndexedDB (`offlineDb.ts`) | Highlights, translations, explains, TTS audio, pending vocabulary |
-| Android shell files + local library (`apps/web/src/platform/android/hostStorage.ts`, `localLibrary.ts`) | Book files and their rows, read offline |
+The worker runs no queue, and there is no message broker. It wakes on a timer and removes old data.
 
-## Clients and shared code
+## Outside services
 
-| Path | What |
-|------|------|
-| `apps/web` | React 19 + Vite SPA; hosts the reader page (`ReaderHost`). Its `android` build is the Android app's UI |
-| `apps/admin` | Admin shell on `textstack.dev`: login and an empty home |
-| `apps/android` | The Android shell (Capacitor) around the `android` build of `apps/web` ([ADR-035](adr/ADR-035-one-ui-web-app-in-android-shell.md)) |
-| `packages/reader` | Shared renderer, protocol, generated page and reader tests |
-| `packages/shared` | `@textstack/shared` — API client, types, i18n, reader progress logic (source alias, not published) |
+TextStack still works when one of them is down. Only that one feature stops.
 
-Details: [frontend.md](frontend.md).
-
-## External dependencies
-
-| Service | Used for | Failure mode |
-|---------|----------|--------------|
-| OpenAI | Translate (`gpt-4.1-mini`), Explain (`gpt-4.1-mini`) | Feature returns error; reading unaffected |
-| Edge TTS (`speech.platform.bing.com`, no key) | Text-to-speech | No audio |
-| Resend | Password reset, admin alert emails | No email |
-| Google / Apple sign-in | OAuth login | Email/password and guest still work |
-| Sentry | Errors from api, worker, MCP server, web, the Android shell (no-op without DSN) | — |
-| Cloudflare | DNS, TLS, tunnel to the home server | Site down |
-| GitHub Actions | CI, image builds and deploy on merge to `main` ([delivery.md](../internal/ops/delivery.md)) | No deploys |
-| EAS submit / Google Play | Uploads the Android shell's signed AAB to Play (`android-release.yml`) | No Android releases; installed apps keep working |
-
-## Feature notes
-
-**TTS**: `useTts()` → IndexedDB → `GET /api/tts` → `EdgeTtsService` disk cache → `EdgeTtsClient`
-WebSocket. Server key `SHA256(text+voice+rate)`.
-
-## ADRs
-
-All in [adr/](adr/). Numbering is inconsistent (three files numbered 007, `0001` beside `001`,
-mixed `NNN-` / `ADR-NNN-` prefixes, no 008/009). The [index](adr/README.md) lists every ADR with
-its status.
+- **OpenAI** (`gpt-4.1-mini`): translate and explain. If it is down, reading still works.
+- **Edge TTS**: reads text aloud. It needs no key.
+- **Resend**: sends password reset and admin emails.
+- **Google and Apple**: sign-in. Email and password, and guests, still work without them.
+- **Sentry**: collects errors from all programs and apps. Without a key it does nothing.
+- **Cloudflare**: DNS, TLS and the tunnel to the home server. If it is down, the site is down.
+- **GitHub Actions**: checks each pull request, and deploys each merge to `main`.
+- **Google Play**: gets each Android release. Installed apps keep working without it.
 
 ## See also
 
-- [flows.md](flows.md) — runtime view: upload, read, MCP, background AI
-- [data-model.md](data-model.md) — entity map + PII
-- [frontend.md](frontend.md) — apps and packages
-- [admin](auth.md#admin)
+- [flows.md](flows.md): upload, read, the assistant, words.
+- [frontend.md](frontend.md): the apps and the packages.
+- [auth.md](auth.md): sign-in, guests and accounts.
+- [Decisions](adr/README.md): the ADRs that are in force, and the history.

@@ -219,7 +219,7 @@ The reader enters their account on a device, and leaves it. A reader **signs in*
 a password, or with Google.
 
 Not: log in, login, log out, logout.
-In code: `/auth/login`, `/auth/logout`. The app still says "Login" in one place.
+In code: `/auth/login`, `/auth/logout`.
 
 ### Create an account, close an account
 
@@ -334,10 +334,7 @@ highlights on the phone is a Highlights change.
 In code: the folders are Library, Reading, Annotations, Vocabulary, Discussion, Identity. They
 match the six reader areas one to one.
 
-## What changes when
+## Names that do not change
 
-- **Now:** these docs.
-- **With the new screens:** the text in the app.
-- **After the old code is removed:** names in the code.
-- **Never, only for a word:** database tables, saved history, and the names of the assistant's
-  tools. The "In code" lines cover them.
+Database tables, saved history and the names of the assistant's tools keep their old names. The "In
+code" lines map them to the words above.
