@@ -35,12 +35,16 @@ export interface DiscussBriefInput {
  */
 const clipTitle = (s: string, n: number) => (s.length <= n ? s : `${clip(s, n - 1).trimEnd()}…`)
 
-/** The opening message the reader sees and sends: one sentence, the cut said in words, the id line. Titles are clipped so the id line survives the cap. */
+/**
+ * The opening message the reader sees and sends: where the reader is, the request to read the share, the cut said in
+ * words, the id line. Titles are clipped so the id line survives the cap. The request is in the message itself, not
+ * only in the MCP server's instructions: ChatGPT did not follow those and read the contents instead (#1749).
+ */
 export function buildDiscussBrief(input: DiscussBriefInput): string {
   const author = input.author ? ` by ${clipTitle(input.author, 120)}` : ''
   const where = input.chapterTitle ? `, at the chapter "${clipTitle(input.chapterTitle, 200)}"` : ''
   const cut = input.cut ? ' It is a long chapter: only its first part is shared.' : ''
-  const brief = `I'm reading "${clipTitle(input.title, 200)}"${author} in TextStack${where}. Let's talk about it.${cut}\n\n${shareIdLine(input.bookId, input.shareId)}`
+  const brief = `I'm reading "${clipTitle(input.title, 200)}"${author} in TextStack${where}. Read the chapter I shared first, then let's talk about it.${cut}\n\n${shareIdLine(input.bookId, input.shareId)}`
   // Unreachable with the clips above (under 800 characters); kept so a later edit cannot push the id line out unseen.
   if (brief.length > MAX_BRIEF_CHARS) throw new Error('discuss brief over the URL cap')
   return brief

@@ -67,6 +67,10 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         foreach (var name in new[] { "search_my_library", "get_my_insights", "save_insight", "get_shared_chapter", "save_checkpoint", "add_vocabulary_words" })
             Assert.Contains(name, instructions);
         Assert.Contains("(TextStack: book <bookId>, share <shareId>)", instructions);
+        // #1749: a shared chapter is read before anything else, and the reader can answer by number on a phone.
+        Assert.True(instructions!.IndexOf("get_shared_chapter", StringComparison.Ordinal) < instructions.IndexOf("get_my_book", StringComparison.Ordinal));
+        Assert.Contains("1. Short questions with options", instructions);
+        Assert.Contains("one digit", instructions);
 
         var listed = await client.ListToolsAsync(cancellationToken: Ct);
 
@@ -219,7 +223,8 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         AssertOk(book);
         Assert.Equal(["replication", "partitioning"], Json(book).GetProperty("chapters").EnumerateArray().Select(c => c.GetProperty("slug").GetString()));
         Assert.False(Json(book).GetProperty("chapters")[0].TryGetProperty("wordCount", out _));
-        Assert.Contains("get_shared_chapter", Json(book).GetProperty("note").GetString());
+        // #1749: the note points to the share already in the message, not only to a share yet to come.
+        Assert.Contains("read it now with get_shared_chapter", Json(book).GetProperty("note").GetString());
         Assert.Equal($"Bearer {McpServerHarness.TestJwt}", _harness.Stub.Last("v2_library")!.Authorization);
         Assert.Equal($"/me/v2/books/{bookId}/files/{StubBackend.UserFileId}/chapters", _harness.Stub.Last("v2_chapters")!.PathAndQuery);
 

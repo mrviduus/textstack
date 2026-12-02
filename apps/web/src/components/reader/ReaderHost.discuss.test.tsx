@@ -158,7 +158,7 @@ describe('ReaderHost discuss chapter (#1316)', () => {
     expect(opened).not.toHaveBeenCalled()
     expect(screen.getByTestId('v2-discuss-open')).toHaveFocus()
     await click('v2-discuss-open')
-    const brief = `I'm reading "Dracula" by Bram Stoker in TextStack, at the chapter "Beta". Let's talk about it.\n\n(TextStack: book b1, share ${SHARE})`
+    const brief = `I'm reading "Dracula" by Bram Stoker in TextStack, at the chapter "Beta". Read the chapter I shared first, then let's talk about it.\n\n(TextStack: book b1, share ${SHARE})`
     expect(opened.mock.calls).toEqual([[`https://claude.ai/new?q=${encodeURIComponent(brief)}`, '_blank', 'noopener,noreferrer']])
   })
 
@@ -179,7 +179,7 @@ describe('ReaderHost discuss chapter (#1316)', () => {
     await answer({ text: 'First part.', cut: true })
     expect(screen.getByRole('status')).toHaveTextContent('This chapter is long: only its first part was shared with your assistant.')
     await click('v2-discuss-open')
-    expect(decodeURIComponent(String(opened.mock.calls[0][0]))).toContain("Let's talk about it. It is a long chapter: only its first part is shared.\n\n(TextStack: book b1, share ")
+    expect(decodeURIComponent(String(opened.mock.calls[0][0]))).toContain("then let's talk about it. It is a long chapter: only its first part is shared.\n\n(TextStack: book b1, share ")
   })
 
   it('discuss_ShareFailsOffline_SaidWithRetry_NoChatOffered_RetryReplaysTheSameOperation', async () => {

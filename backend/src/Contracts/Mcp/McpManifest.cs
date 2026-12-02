@@ -48,10 +48,10 @@ public static class McpManifestCatalog
             "Fetch one of the signed-in user's UPLOADED books by bookId (from search_my_library): "
             + "its metadata and its table of contents, in reading order (requires authentication). Each "
             + "chapter carries a chapterId (for save_my_highlight) and a slug (for save_insight and "
-            + "set_book_progress). It has no chapter text: to discuss a chapter's text, ask the user to "
-            + "share it from the TextStack reader (\"Discuss this chapter\"), then read it with "
-            + "get_shared_chapter. A book with no chapters has not been opened in the reader yet: ask the "
-            + "user to open it once."),
+            + "set_book_progress). It has no chapter text. If the user's message has an id line with "
+            + "\"share <shareId>\", the chapter is already shared: read it with get_shared_chapter. "
+            + "Otherwise ask the user to share it from the TextStack reader (\"Discuss this chapter\"). "
+            + "A book with no chapters has not been opened in the reader yet: ask the user to open it once."),
         new("list_my_vocabulary",
             "List the signed-in user's saved vocabulary words, optionally filtered by SRS stage or search (requires authentication). "
             + "Each word carries its id, which is what update_vocabulary_word and delete_vocabulary_word take."),

@@ -25,7 +25,7 @@ test.describe('Discuss a chapter', () => {
     await step('Then the reading screen says that the chapter is shared', async () => {
       await expect(page.getByText('The chapter is shared with your assistant.')).toBeVisible()
     })
-    await step('And the chat of the assistant opens with the book and the chapter', async () => {
+    await step('And the chat of the assistant opens with the book and the chapter, and asks the assistant to read the shared chapter', async () => {
       await expectTheChatOpens(page, { book: BOOK.title, chapter: 'The Pond' })
     })
   })

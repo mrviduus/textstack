@@ -246,8 +246,9 @@ public sealed partial class McpToolCatalog
     };
 
     private const string ShareToRead =
-        "Chapter text is not available here. To discuss a chapter's text, ask the user to share it from the TextStack "
-        + "reader (\"Discuss this chapter\"), then read it with get_shared_chapter.";
+        "Chapter text is not in this result. If the user's message has an id line with \"share <shareId>\", the "
+        + "chapter is already shared: read it now with get_shared_chapter. Otherwise ask the user to share it from the "
+        + "TextStack reader (\"Discuss this chapter\").";
 
     private const string NoTocYet =
         "No chapters yet: ask the user to open the book once in the TextStack reader, which lists its chapters.";
