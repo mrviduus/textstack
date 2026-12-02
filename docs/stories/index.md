@@ -225,7 +225,7 @@ The tests of this story: [the scenarios](scenarios.md#story-8).
 The areas are one list now. It is in the [glossary](../glossary.md).
 
 Sources: `start/first-pr.md`, `.github/release.yml`.
-Existing picture: the delivery diagram in `architecture/delivery.md`.
+Existing picture: the delivery diagram in `internal/ops/delivery.md`.
 
 ---
 

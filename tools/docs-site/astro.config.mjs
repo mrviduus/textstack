@@ -1,13 +1,14 @@
 // The TextStack docs site (#1275). Content is the plain Markdown in ../../docs; this folder is tooling only.
 import { defineConfig } from 'astro/config'
 import starlight from '@astrojs/starlight'
-import { readdirSync } from 'node:fs'
+import { readFileSync } from 'node:fs'
 
-// Starlight's `autogenerate` finds pages by their path under src/content/docs; ours load from ../../docs (#1704).
-const adrs = readdirSync(new URL('../../docs/architecture/adr/', import.meta.url))
-  .filter((f) => f.endsWith('.md') && f !== 'README.md')
-  .sort()
-  .map((f) => `architecture/adr/${f.slice(0, -3)}`)
+// The ADR index (docs/architecture/adr/README.md) gives each ADR's status. Starlight's `autogenerate` does not find
+// pages that load from ../../docs (#1704), so the two groups are built here: decisions in force, and history.
+const adrs = { now: [], history: [] }
+for (const [, file, status] of readFileSync(new URL('../../docs/architecture/adr/README.md', import.meta.url), 'utf8')
+  .matchAll(/^\|[^|]*\|[^|]*\]\(([^)]+)\.md\)[^|]*\|\s*([^|]+)\|/gm))
+  adrs[/^(Accepted|Done)/.test(status) ? 'now' : 'history'].push(`architecture/adr/${file}`)
 
 export default defineConfig({
   // GitHub Pages serves a project under /<repo>/; a custom domain serves it at /.
@@ -51,12 +52,18 @@ export default defineConfig({
             'architecture',
             'architecture/flows',
             'architecture/frontend',
-            'architecture/delivery',
-            'architecture/v2',
             'architecture/auth',
             'architecture/security',
             'architecture/vocabulary-srs',
-            { label: 'Decisions', collapsed: true, items: ['architecture/adr', ...adrs] },
+            {
+              label: 'Decisions',
+              collapsed: true,
+              items: [
+                'architecture/adr',
+                ...adrs.now,
+                { label: 'History', collapsed: true, items: adrs.history },
+              ],
+            },
           ],
         },
         {

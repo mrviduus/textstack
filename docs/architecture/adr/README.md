@@ -51,6 +51,8 @@ The date is the date of the decision, from the file. "—" means that the file g
 - **Superseded by ADR-NNN**: a later ADR replaced the decision.
 - **Historical**: the decision no longer holds. Its subject was removed, or later work overtook it. A note under the status tells what removed it. Read the ADR as history.
 
+The docs site reads the Status column of the table above. It lists the Accepted and Done ADRs under "Decisions", and the others under "History".
+
 ## Numbers
 
 The numbers are not clean, and the file names stay as they are. Code comments, issues and old pull requests link to them.

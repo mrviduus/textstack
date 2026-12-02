@@ -22,7 +22,7 @@ This skill was updated for M6 (2026-11-17): one database, no SSG, no systemd pol
   - In parallel: `ci` (merged-tree) and `images` (`images.yml`: build → `infra/scripts/scan-image-secrets.sh` gate → push `ghcr.io/mrviduus/textstack-<svc>:<sha>`, outputs digests). The `web` job pushes `textstack-web` as a `FROM scratch` image.
   - Then the self-hosted `deploy` job: checkout → fatal pre-deploy dump of `textstack_v2` → fetch and scan the web bundle with the server's real values → `infra/scripts/swap-web-dist.sh` (`index.html` last) → pull `name@digest` (the migrator runs first; api/worker wait for it) → sync nginx → health checks (API, frontend, MCP) → CSP live check.
   - A rollback (`rollback_commit`) must be hex and on `origin/main` (`guard` job).
-  - Pipeline, deps, controls: `docs/architecture/delivery.md`, ADR-020.
+  - Pipeline, deps, controls: `docs/internal/ops/delivery.md`, ADR-020.
 - **Pins**: every action is pinned by commit SHA (`# vX.Y`), and every pulled image by `tag@sha256:…`. Dependabot moves them. Every workflow has a read-only/none top-level `permissions:`. Widen it per job only.
 - **backup.yml** runs daily at 3 AM UTC.
   - It makes a `textstack_v2` dump (fatal if absent or incomplete; legacy is archived and no longer dumped) and a storage tar.gz. It keeps the 2 newest of each.
@@ -106,4 +106,4 @@ The write-back exists because the reasoning happens in Claude/ChatGPT. There, th
 - One shared scrubber (`backend/src/Observability/TextStack.Observability/SentryScrubber.cs`) strips tokens (`ts[kocr]_`, Bearer, JWT), `/mcp/k/<key>`, query strings and SQL.
 - No DSN = off.
 
-**Traces/metrics:** the app registers OpenTelemetry only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Locally, that is the Aspire Dashboard (`--profile observability`, UI `localhost:18888`, OTLP `:18889`). It is unset in production, because nothing receives it. Details: `docs/architecture/delivery.md` § Observability.
+**Traces/metrics:** the app registers OpenTelemetry only when `OTEL_EXPORTER_OTLP_ENDPOINT` is set. Locally, that is the Aspire Dashboard (`--profile observability`, UI `localhost:18888`, OTLP `:18889`). It is unset in production, because nothing receives it. Details: `docs/internal/ops/delivery.md` § Observability.

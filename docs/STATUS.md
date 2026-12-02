@@ -19,15 +19,15 @@ TextStack is a personal library: you upload your own books and read them. The pu
 | **Backups** | Nightly `textstack_v2` dump + storage and library to Cloudflare R2 (restic), monthly restore drill. [`backup.md`](internal/ops/backup.md). The legacy archive (`pre-v2-cutover`) is kept outside restic and on the owner's Mac. |
 | **AI platform** | Translate and Explain on OpenAI. The conversation happens in the reader's own assistant. |
 | **Assistant handoff (MCP)** | 18 tools (`backend/src/Contracts/Mcp/McpManifest.cs`) over stdio + streamable HTTP, all on `/me/v2`; OAuth sign-in ([ADR-017](architecture/adr/ADR-017-mcp-oauth-authorization-server.md)) or connect key. The catalog and retired tools went at M6 (D6, NuGet 2.0.0). [`mcp.md`](reference/mcp.md). |
-| **Observability** | Sentry on API, Worker, MCP server, the web app and the Android shell (tag `service: android`); OpenTelemetry → Aspire locally only. [`delivery.md`](architecture/delivery.md#observability). |
+| **Observability** | Sentry on API, Worker, MCP server, the web app and the Android shell (tag `service: android`); OpenTelemetry → Aspire locally only. [`delivery.md`](internal/ops/delivery.md#observability). |
 | **Entitlements & guests** | `UserTier { Guest, Free, Supporter, Staff }`, config-driven quotas; guests get a real server session that registering promotes in place ([ADR-014](architecture/adr/ADR-014-guest-sessions.md)). |
 | **Android** | **In production on Google Play** since 2026-11-30 (1.2.0, version code 106): the Android shell (`apps/android`, Capacitor) around the android build of the web app ([ADR-035](architecture/adr/ADR-035-one-ui-web-app-in-android-shell.md)). Releases are manual (`android-release.yml`); there is no OTA. Runbook: [`play-store-release.md`](internal/ops/play-store-release.md). |
 | **Admin** | `apps/admin` at textstack.dev is a shell: login and an empty home (M6 D2). Knobs are edited by SQL. |
-| **Delivery** | Build once on GitHub, deploy by digest ([ADR-020](architecture/adr/ADR-020-build-once-deploy-by-digest.md), [`delivery.md`](architecture/delivery.md)); secret-scanned images; fatal pre-deploy dump; pinned actions. One Node version in `.nvmrc`, one pnpm workspace with a version catalog, weekly dependency refresh PR. |
+| **Delivery** | Build once on GitHub, deploy by digest ([ADR-020](architecture/adr/ADR-020-build-once-deploy-by-digest.md), [`delivery.md`](internal/ops/delivery.md)); secret-scanned images; fatal pre-deploy dump; pinned actions. One Node version in `.nvmrc`, one pnpm workspace with a version catalog, weekly dependency refresh PR. |
 
 ## V2 — done
 
-The V2 program ([#1013](https://github.com/mrviduus/textstack/issues/1013)) finished on 2026-11-17: M5, the switch, and M6, legacy retirement, the same day ([plan](internal/v2/m6-deletion-plan.md); the legacy archive: [backup.md](internal/ops/backup.md#the-legacy-archive-pre-v2)). The plan and its audits are kept as history ([`v2-plan.md`](internal/v2/v2-plan.md), [`architecture/v2.md`](architecture/v2.md)). Post-M6 text cleanup (wave 20, #1420–#1422): comments, docs, skills and agents describe the V2-only system.
+The V2 program ([#1013](https://github.com/mrviduus/textstack/issues/1013)) finished on 2026-11-17: M5, the switch, and M6, legacy retirement, the same day ([plan](internal/v2/m6-deletion-plan.md); the legacy archive: [backup.md](internal/ops/backup.md#the-legacy-archive-pre-v2)). The plan and its audits are kept as history ([`v2-plan.md`](internal/v2/v2-plan.md), [`architecture/v2.md`](internal/v2/v2-overview.md)). Post-M6 text cleanup (wave 20, #1420–#1422): comments, docs, skills and agents describe the V2-only system.
 
 ## In flight
 

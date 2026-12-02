@@ -1,7 +1,7 @@
 # Delivery pipeline
 
 How a commit reaches production, what it depends on, and what keeps a secret out of it.
-Decision record: [ADR-020](adr/ADR-020-build-once-deploy-by-digest.md). Source review: 2026-10-06,
+Decision record: [ADR-020](../../architecture/adr/ADR-020-build-once-deploy-by-digest.md). Source review: 2026-10-06,
 after #742. Verified against `.github/workflows/` on 2026-10-06; web bundle section 2026-10-07.
 
 ## Goal
@@ -71,7 +71,7 @@ Compressed size (what CI pushes and the server pulls), after #748:
 | api | `aspnet:11.0-alpine` | ~93 MB | single-RID publish (`linux-musl-<arch>`) |
 | worker | `aspnet:11.0-alpine` | ~110 MB | no Node/browser, no book parsers (ADR-033); ICU on |
 | admin | `nginx-unprivileged:stable-alpine` | ~26 MB | static `dist` on :81, SPA fallback |
-| migrator | `alpine:3.24` | ~22 MB | `postgresql16-client` + `database/` (`migrate.sh` and the SQL files, [ADR-026](adr/ADR-026-sql-first-migrations.md)); was an EF Core migrations bundle (~89 MB) until 2026-10-26, and the full SDK (~1.4 GB) before 2026-10-07 |
+| migrator | `alpine:3.24` | ~22 MB | `postgresql16-client` + `database/` (`migrate.sh` and the SQL files, [ADR-026](../../architecture/adr/ADR-026-sql-first-migrations.md)); was an EF Core migrations bundle (~89 MB) until 2026-10-26, and the full SDK (~1.4 GB) before 2026-10-07 |
 | mcp-server | `aspnet:11.0-alpine` | ~53 MB | Sentry added +0.35 MB |
 | web | `scratch` | ~3.8 MB on disk | `apps/web/dist` (vite output + `public/`) under `/dist`; no OS, no shell, never started |
 
@@ -114,7 +114,7 @@ What reaches the owner, and what deliberately does not exist.
 | Errors | Sentry, one project (`dotnet-aspnetcore`), filtered by the `service` tag: `api`, `worker`, `mcp-server` | api, worker, mcp-server: anything logged at Error (the API's unhandled exceptions arrive through `ExceptionMiddleware`'s `LogError`). mcp-server logs one when a tool's mapping breaks — before 2026-10-07 that branch reported nothing. |
 | Request traces | Sentry, API only: 20 % of `http.server` (`SentryBootstrap` default; compose does not forward `Sentry__TracesSampleRate`), every AI agent run, never `/health` | Latency and the AI routing spans. No other service sends transactions. |
 | Android shell errors | Sentry, DSN from the repo variable `ANDROID_SENTRY_DSN` (set by `android-release.yml`), tag `service: android` | The web bundle inside the shell, with the web scrubber (`apps/web/src/lib/sentry.ts`). A debug build reports nothing. |
-| Uptime | `health-check.yml` every 5 min (GitHub email); UptimeRobot (see [`uptime-monitoring.md`](../internal/ops/uptime-monitoring.md)) | Both hosts, API body, readiness, schema |
+| Uptime | `health-check.yml` every 5 min (GitHub email); UptimeRobot (see [`uptime-monitoring.md`](uptime-monitoring.md)) | Both hosts, API body, readiness, schema |
 | Metrics | **none in production** | — |
 
 **OpenTelemetry is off in production.** Traces, metrics and logs are exported over OTLP only when
@@ -201,7 +201,7 @@ environment reports nothing on any service.
 - **The deploy gate does not check the schema.** It waits on `/health` (liveness). The migrator
   exiting non-zero already stops the deploy (`api` needs `service_completed_successfully`); any other
   schema behind the build is caught by `health-check.yml` "Schema matches the build" within 5 min, not
-  by the deploy ([ADR-021](adr/ADR-021-migrations-owned-by-the-migrator.md)).
+  by the deploy ([ADR-021](../../architecture/adr/ADR-021-migrations-owned-by-the-migrator.md)).
 - **Free disk space** in `images.yml` stays until the slim Dockerfiles land and a run shows the room.
 - **GHCR packages are public**: they expose OS patch levels and the deploy cadence. Accepted.
 - **GHCR retention** (`ghcr-retention.yml`, weekly + manual dry run). Public packages cost nothing
@@ -244,10 +244,10 @@ environment reports nothing on any service.
 | Which server values the web scan treats as secret | `deploy.yml` "Secret scan web dist" (the awk name filter) |
 | An action version | Let Dependabot do it; by hand: `gh api repos/<owner>/<repo>/commits/<tag> --jq .sha`, keep the `# vX.Y` comment |
 | A pulled image version | `docker-compose.yml` `image: name:tag@sha256:…` (Dependabot weekly); restic/scanner/Makefile by hand |
-| Pre-deploy backup | `deploy.yml` step "Pre-deploy backup" (before the web swap or build); nightly + R2: `backup.yml`; drill: `restore-drill.yml`; ops: [`backup.md`](../internal/ops/backup.md) |
+| Pre-deploy backup | `deploy.yml` step "Pre-deploy backup" (before the web swap or build); nightly + R2: `backup.yml`; drill: `restore-drill.yml`; ops: [`backup.md`](backup.md) |
 | Rollback | Actions → Deploy → Run workflow → `rollback_commit` = a SHA on main |
 | Workflow permissions | top-level `permissions:` stays read/none; widen per job |
 | GHCR retention | `ghcr-retention.yml` env (`KEEP_NEWEST`, `KEEP_DAYS`, `DEPLOYS`, `MAX_DELETE`, `PACKAGES` = `SERVICES` in `images.yml` + `web`); rules in `infra/scripts/ghcr-retention.mjs`. Preview: Actions → GHCR retention → Run workflow (dry run is the default) |
-| Database schema / rollback | Only the `migrator` service migrates ([ADR-021](adr/ADR-021-migrations-owned-by-the-migrator.md)); rollback `docker compose run --rm migrator down <version>` ([ADR-026](adr/ADR-026-sql-first-migrations.md)) with the **current** image, **before** `rollback_commit`. Behind-schema alarm: `health-check.yml` step "Schema matches the build" |
+| Database schema / rollback | Only the `migrator` service migrates ([ADR-021](../../architecture/adr/ADR-021-migrations-owned-by-the-migrator.md)); rollback `docker compose run --rm migrator down <version>` ([ADR-026](../../architecture/adr/ADR-026-sql-first-migrations.md)) with the **current** image, **before** `rollback_commit`. Behind-schema alarm: `health-check.yml` step "Schema matches the build" |
 | What Sentry may receive | .NET: `backend/src/Observability/TextStack.Observability/SentryScrubber.cs` (+ `McpHosts.ConfigureSentry`); web and the Android shell: `apps/web/src/lib/sentry.ts`. Change both together, and the privacy policy if the promise changes |
 | OpenTelemetry export | `OTEL_EXPORTER_OTLP_ENDPOINT` in the server `.env` (unset = off) |

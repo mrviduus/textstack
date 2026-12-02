@@ -1,7 +1,7 @@
 # User Authentication
 
 Google, Apple and email/password sign-in, plus anonymous **guest** sessions. JWT access token +
-rotating refresh token. Web keeps both in HttpOnly cookies; mobile (`X-Client: mobile`) gets them in
+rotating refresh token. Web keeps both in HttpOnly cookies; the Android app (`X-Client: mobile`) gets them in
 the response body and stores them in SecureStore.
 
 Checked against code 2026-11-17. Guest posture and its rejected alternatives:
@@ -17,7 +17,7 @@ Client ──POST /auth/{google|apple|login|register|guest}──▶ API
            │                                               3. if a guest bearer came along: promote (register) or merge (sign-in)
            ◀── access JWT (60 min) + refresh token (365 d; guest 30 d)
                web: HttpOnly cookies `access_token`, `refresh_token`
-               mobile: JSON body
+               Android: JSON body
 ```
 
 - **Refresh** — `POST /auth/refresh` (cookie) or `/auth/refresh-mobile` (body). The old refresh row
