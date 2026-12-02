@@ -314,8 +314,13 @@ accepted: two devices answering the same card offline both advance it.
 | `chapterKey` | string | yes | non-blank |
 | `chapterTitle` | string | no | |
 | `chapterText` | string | yes | non-blank; bounded (≤ 200 KB) |
-| `notes` | json array | yes | may be `[]`; the selected annotations as the client renders them |
+| `notes` | json array | yes | may be `[]`; ≤ 64 KB; the elements are below |
 | `language` | string | no | |
+
+The server checks only that `notes` is a JSON array. The reading screen sends these elements (`chapterNotes`, `packages/shared/src/lib/discuss.ts`):
+
+- `{ "kind": "highlight", "text", "note"?, "color"? }`: a highlight whose text is in this chapter's text, with the reader's note on it. `text` may be cut to 200 characters.
+- `{ "kind": "position", "fraction" }`: how far the reader is in the book, 0 to 1, at the time of the share. The assistant uses it to know what is a spoiler.
 
 `POST` answers (201, 200 replay) omit `chapterText`, which the caller sent; a 409's `current` keeps it; `GET /shares/{id}` returns it (#1352).
 
