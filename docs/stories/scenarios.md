@@ -167,7 +167,7 @@ Area: assistant. Runs on: Android and web. Code: [specs/assistant/discuss-a-chap
 3. Then the reading screen offers to discuss the chapter with the assistant
 4. When the reader shares the chapter
 5. Then the reading screen says that the chapter is shared
-6. And the chat of the assistant opens with the book and the chapter
+6. And the chat of the assistant opens with the book and the chapter, and asks the assistant to read the shared chapter
 
 Step by step:
 

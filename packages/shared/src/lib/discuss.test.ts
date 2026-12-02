@@ -14,14 +14,14 @@ describe('buildDiscussBrief', () => {
 
   it('is one sentence and the book and share ids', () => {
     expect(buildDiscussBrief(input)).toBe(
-      `I'm reading "Dracula" by Bram Stoker in TextStack, at the chapter "Chapter II". Let's talk about it.\n\n(TextStack: book ${BOOK}, share ${SHARE})`)
+      `I'm reading "Dracula" by Bram Stoker in TextStack, at the chapter "Chapter II". Read the chapter I shared first, then let's talk about it.\n\n(TextStack: book ${BOOK}, share ${SHARE})`)
   })
   it('names no chapter in a book with no contents, and no author when there is none', () => {
     expect(buildDiscussBrief({ ...input, author: null, chapterTitle: null })).toBe(
-      `I'm reading "Dracula" in TextStack. Let's talk about it.\n\n(TextStack: book ${BOOK}, share ${SHARE})`)
+      `I'm reading "Dracula" in TextStack. Read the chapter I shared first, then let's talk about it.\n\n(TextStack: book ${BOOK}, share ${SHARE})`)
   })
   it('says in words that a long chapter is shared in part', () => {
-    expect(buildDiscussBrief({ ...input, cut: true })).toContain(`Let's talk about it. It is a long chapter: only its first part is shared.\n\n(TextStack:`)
+    expect(buildDiscussBrief({ ...input, cut: true })).toContain(`then let's talk about it. It is a long chapter: only its first part is shared.\n\n(TextStack:`)
   })
   it('keeps the id line whatever the book calls itself, and carries its titles as text', () => {
     const brief = buildDiscussBrief({ ...input, title: 'T'.repeat(5000), author: 'A'.repeat(5000), chapterTitle: '<img src=x onerror=alert(1)>' + 'C'.repeat(5000), cut: true })
@@ -58,7 +58,7 @@ describe('shareChapterForDiscuss', () => {
     expect(d.share.mock.calls).toEqual([[BOOK, { operationId: OP, fileId: FILE, chapterKey: 'toc-3', chapterTitle: 'Chapter II', chapterText: 'It was the night.', notes: [], language: 'en' }]])
     expect(shared).toEqual({
       shareId: SHARE, cut: false,
-      brief: `I'm reading "Dracula" by Bram Stoker in TextStack, at the chapter "Chapter II". Let's talk about it.\n\n(TextStack: book ${BOOK}, share ${SHARE})`,
+      brief: `I'm reading "Dracula" by Bram Stoker in TextStack, at the chapter "Chapter II". Read the chapter I shared first, then let's talk about it.\n\n(TextStack: book ${BOOK}, share ${SHARE})`,
     })
   })
   it('carries a cut chapter as cut, into the message too', async () => {
