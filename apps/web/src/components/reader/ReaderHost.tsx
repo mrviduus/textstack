@@ -1043,7 +1043,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         {
           ...chapter, ...server, chapterKey: key, chapterTitle: title, bookTitle: book.title, author: book.author, language: book.language,
           // #1749 wave 1: what the reader marked in this chapter, and how far they are (as at the tap).
-          notes: (text) => chapterNotes(text, highlights, noteFor, fraction),
+          notes: (text) => chapterNotes(text, chapter.section, highlights, noteFor, fraction),
         },
         current,
       ),

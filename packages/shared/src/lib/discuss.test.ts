@@ -320,29 +320,40 @@ describe('createDiscussLocks', () => {
 })
 
 describe('chapterNotes', () => {
-  const text = 'Chapter II\n\nIt was the night of the storm.\nThe castle  stood dark against the sky.'
-  const notes = new Map([['h2', 'Why dark?']])
+  const text = 'Chapter II\n\nIt was the night of the storm.\nThe castle  stood dark against the sky. Yes.'
+  const notes = new Map([['h2', 'Why dark?'], ['h4', 'so she was the killer']])
   const noteOf = (id: string) => notes.get(id) ?? null
+  const SECTION = 3
+  const inSection = 'epubcfi(/6/8!/4/2)'
+  const later = 'epubcfi(/6/20!/4/2)'
 
   it('keeps the highlights of this chapter with their notes, then where the reader is', () => {
     const highlights = [
-      { id: 'h1', text: 'the night of the storm', color: 'yellow' },
-      { id: 'h2', text: 'The castle stood dark', color: 'green' },
-      { id: 'h3', text: 'a line from another chapter', color: 'pink' },
+      { id: 'h1', cfi: inSection, text: 'the night of the storm', color: 'yellow' },
+      { id: 'h2', cfi: later, text: 'The castle stood dark against the sky.', color: 'green' },
+      { id: 'h3', cfi: later, text: 'a line from another chapter', color: 'pink' },
     ]
-    expect(chapterNotes(text, highlights, noteOf, 0.42345)).toEqual([
+    expect(chapterNotes(text, SECTION, highlights, noteOf, 0.42345)).toEqual([
       { kind: 'highlight', text: 'the night of the storm', color: 'yellow' },
-      { kind: 'highlight', text: 'The castle stood dark', note: 'Why dark?', color: 'green' },
+      { kind: 'highlight', text: 'The castle stood dark against the sky.', note: 'Why dark?', color: 'green' },
       { kind: 'position', fraction: 0.423 },
     ])
   })
+  it('matches a quote across blocks joined with other whitespace', () => {
+    expect(chapterNotes(text, SECTION, [{ id: 'h1', cfi: inSection, text: 'storm. The castle' }], noteOf, null)).toHaveLength(1)
+  })
+  it('keeps a short quote only from its own section: a word of a later chapter does not carry its note here', () => {
+    const yes = (id: string, cfi: string) => ({ id, cfi, text: 'Yes' })
+    expect(chapterNotes(text, SECTION, [yes('h4', later), yes('h5', 'page:3'), yes('h6', inSection)], noteOf, null))
+      .toEqual([{ kind: 'highlight', text: 'Yes' }])
+  })
   it('has no position when the page gave no fraction, and no highlight of empty text', () => {
-    expect(chapterNotes(text, [{ id: 'h1', text: '  ' }], noteOf, null)).toEqual([])
+    expect(chapterNotes(text, SECTION, [{ id: 'h1', cfi: inSection, text: '  ' }], noteOf, null)).toEqual([])
   })
   it('leaves out highlights over the server cap of 64 KB', () => {
     const long = 'x'.repeat(1000)
-    const many = Array.from({ length: 100 }, (_, i) => ({ id: `h${i}`, text: long }))
-    const kept = chapterNotes(long, many, () => null, 0.5)
+    const many = Array.from({ length: 100 }, (_, i) => ({ id: `h${i}`, cfi: inSection, text: long }))
+    const kept = chapterNotes(long, SECTION, many, () => null, 0.5)
     expect(new TextEncoder().encode(JSON.stringify(kept)).length).toBeLessThanOrEqual(64 * 1024)
     expect(kept.at(-1)).toEqual({ kind: 'position', fraction: 0.5 })
     expect(kept.length).toBeGreaterThan(50)
