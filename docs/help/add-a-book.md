@@ -4,15 +4,16 @@ You bring your own books. TextStack has no shop and no catalogue.
 
 ## Add a book
 
-<img src="../assets/help/library-empty.png" width="240" alt="An empty library, with the button to upload a book">
+<img src="../assets/help/library-empty.png" width="240" alt="The first screen of TextStack on the web, with the button Upload your book">
 
 1. Open the **Library**.
 2. On a phone, select **+** at the bottom. On a computer, select **Upload book**. In an empty
-   library, you can also select the big upload button. Then choose a file on your device.
+   library, you can also select the big upload button. On your first visit to the web app, select
+   **Upload your book**. Then choose a file on your device.
 3. Wait until the book shows in the library. A big book takes some seconds.
 4. Select the book, then **Start Reading**.
 
-<img src="../assets/help/library.png" width="240" alt="The library with one book and its reading progress">
+<img src="../assets/help/library.png" width="240" alt="The library with Frankenstein, its cover and its reading progress">
 
 
 You can add the same file again. TextStack sees that you already have it and opens the book you have.

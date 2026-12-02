@@ -7,6 +7,8 @@ You need an account for this.
 
 ## Connect your assistant, once
 
+<img src="../assets/help/assistant.png" width="240" alt="The page Connect TextStack to your AI assistant, with the address to copy">
+
 1. In TextStack, open **Profile**, then **Connect an assistant**.
 2. Copy the address that the page shows.
 3. Paste it into your assistant:

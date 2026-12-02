@@ -7,49 +7,68 @@ the words you do not know, and talk about a chapter with your AI assistant.
 
 The app is at [textstack.app](https://textstack.app/), and on
 [Google Play](https://play.google.com/store/apps/details?id=app.textstack.mobile) for Android.
+All help pages: [Help](help/index.md).
 
-[Help](help/index.md): add a book, read with no network, save words, talk with your assistant.
+<div class="cards">
+  <a class="card" href="help/add-a-book.md">
+    <img src="assets/help/library-empty.png" alt="">
+    <strong>Add a book</strong>
+    <span>EPUB, MOBI, AZW3, FB2, CBZ or PDF, from your device.</span>
+  </a>
+  <a class="card" href="help/read.md">
+    <img src="assets/help/reading-screen.png" alt="" style="object-position: 50% 45%">
+    <strong>Read</strong>
+    <span>Turn pages, change the text size, listen.</span>
+  </a>
+  <a class="card" href="help/words.md">
+    <img src="assets/help/word.png" alt="" style="object-position: 50% 75%">
+    <strong>Save words</strong>
+    <span>Tap a word, see what it means, practise it later.</span>
+  </a>
+  <a class="card" href="help/highlights.md">
+    <img src="assets/help/highlight.png" alt="" style="object-position: 50% 72%">
+    <strong>Highlights and notes</strong>
+    <span>Mark a passage in a colour and add a note.</span>
+  </a>
+  <a class="card" href="help/read-offline.md">
+    <img src="assets/help/library.png" alt="">
+    <strong>Read with no network</strong>
+    <span>On Android, your books stay on the phone.</span>
+  </a>
+  <a class="card" href="help/account.md">
+    <img src="assets/help/account.png" alt="">
+    <strong>Your account</strong>
+    <span>Guest or account, and how to close it.</span>
+  </a>
+</div>
 
 ## You run TextStack or change it
 
-The rest of these pages are for you.
+Start with [the stories](stories/index.md): eight short stories say how people use TextStack, with no
+code. The [glossary](glossary.md) gives one word for each thing.
 
-### Start with the stories
-
-Eight short stories say how people use TextStack. No code, no technical names. Read them first: the
-words in them are the words of the whole project.
-
-- [The stories of TextStack](stories/index.md)
-- [The words of TextStack](glossary.md): one word for one thing, and the list of areas.
-
-### What do you want to do?
-
-<table>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="start/run-locally.md"><img src="assets/pixel-icons/start-here.svg" width="48" height="48" alt=""></a>
-      <h3><a href="start/run-locally.md">Run it locally</a></h3>
-      Three short lessons, from a copy of the code to a book open on your screen.
-    </td>
-    <td width="50%" valign="top">
-      <a href="start/first-pr.md"><img src="assets/pixel-icons/contribute.svg" width="48" height="48" alt=""></a>
-      <h3><a href="start/first-pr.md">Ship a first PR</a></h3>
-      Three short lessons: pick the work, change and check, open the pull request.
-    </td>
-  </tr>
-  <tr>
-    <td width="50%" valign="top">
-      <a href="self-host/index.md"><img src="assets/pixel-icons/self-host.svg" width="48" height="48" alt=""></a>
-      <h3><a href="self-host/index.md">Self-host</a></h3>
-      It runs locally today. Production self-hosting is not packaged yet: what works, what is missing.
-    </td>
-    <td width="50%" valign="top">
-      <a href="architecture/index.md"><img src="assets/pixel-icons/architecture.svg" width="48" height="48" alt=""></a>
-      <h3><a href="architecture/index.md">See how it works</a></h3>
-      The parts of TextStack and how a book moves between them.
-    </td>
-  </tr>
-</table>
+<div class="cards">
+  <a class="card card-icon" href="start/run-locally.md">
+    <img src="assets/pixel-icons/start-here.svg" alt="">
+    <strong>Run it locally</strong>
+    <span>Three short lessons, from a copy of the code to a book open on your screen. <em class="lesson-progress" data-lessons="run" data-total="3"></em></span>
+  </a>
+  <a class="card card-icon" href="start/first-pr.md">
+    <img src="assets/pixel-icons/contribute.svg" alt="">
+    <strong>Ship a first pull request</strong>
+    <span>Three short lessons: pick the work, change and check, open the pull request. <em class="lesson-progress" data-lessons="pr" data-total="3"></em></span>
+  </a>
+  <a class="card card-icon" href="architecture/story.md">
+    <img src="assets/pixel-icons/architecture.svg" alt="">
+    <strong>See how it works</strong>
+    <span>A book's journey through TextStack, as a short story with pictures.</span>
+  </a>
+  <a class="card card-icon" href="self-host/index.md">
+    <img src="assets/pixel-icons/self-host.svg" alt="">
+    <strong>Self-host</strong>
+    <span>What works on your own server today, and what is missing.</span>
+  </a>
+</div>
 
 ## Look something up
 
