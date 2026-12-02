@@ -28,6 +28,7 @@ describe('the Profile page', () => {
     expect(auth.openAuthModal).toHaveBeenCalledWith('login')
     expect(screen.queryByText('the profile form')).toBeNull()
     expect(screen.getByRole('link', { name: /privacy/i })).toHaveAttribute('href', expect.stringContaining('/privacy'))
+    expect(screen.getByRole('link', { name: /help/i })).toHaveAttribute('href', 'https://docs.textstack.app/help/')
     expect(screen.queryByRole('link', { name: /highlights/i })).toBeNull()
     expect(screen.queryByRole('button', { name: /sign out/i })).toBeNull()
   })

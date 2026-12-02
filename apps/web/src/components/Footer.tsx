@@ -5,6 +5,8 @@ import { platform } from '../platform'
 
 // The docs site, built from docs/ (#1275).
 const DOCS_URL = 'https://docs.textstack.app/'
+/** Help for readers, on the docs site (#1323). The Profile page links to it too. */
+export const HELP_URL = `${DOCS_URL}help/`
 
 export function Footer() {
   const { t } = useTranslation()
@@ -29,6 +31,7 @@ export function Footer() {
           <nav className="site-footer__col" aria-labelledby="footer-col-app">
             <h2 id="footer-col-app" className="site-footer__heading">{t('footer.colApp')}</h2>
             {platform.siteChrome && <a href={PLAY_URL} className="site-footer__link" target="_blank" rel="noopener noreferrer">{t('footer.android')} ↗</a>}
+            <a href={HELP_URL} className="site-footer__link" target="_blank" rel="noopener noreferrer">{t('footer.help')} ↗</a>
             <LocalizedLink to="/mcp" className="site-footer__link">{t('footer.ai')}</LocalizedLink>
             <LocalizedLink to="/changelog" className="site-footer__link">{t('footer.changelog')}</LocalizedLink>
           </nav>
