@@ -1550,7 +1550,9 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
    The phone layout (#1664): a phone-width screen, the Android app too.
    The panels open in components/Sheet.tsx (ReaderPanel); the bars are compact.
    =========================================== */
-.reader-sheet {
+/* `.sheet` (sheet.css, loaded later) takes the app's theme. A reader panel takes the reader's theme, so this rule
+   needs both classes: else an app in dark mode draws a light-theme panel's dark text on a dark sheet. */
+.sheet.reader-sheet {
   background: var(--reader-bg);
   color: var(--reader-text);
 }
