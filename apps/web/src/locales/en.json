@@ -581,6 +581,7 @@
     "search": "Search highlights...",
     "note": "Note",
     "highlightCount": "{count} highlights",
+    "highlightCountOne": "1 highlight",
     "filterByColor": "Filter by color",
     "loadMore": "Load more",
     "loadFailed": "Could not load your highlights."
@@ -615,6 +616,7 @@
     "interval": "Next interval: {n} days",
     "listTitle": "My vocabulary",
     "listCount": "{n} words",
+    "listCountOne": "1 word",
     "srsHint": "Spaced repetition — each word returns when it's due for review.",
     "columns": {
       "word": "Word",
@@ -625,7 +627,8 @@
     "fromBook": "from {title}",
     "practice": {
       "length": "Length",
-      "wordsUnit": "words"
+      "wordsUnit": "words",
+      "wordUnit": "word"
     },
     "filters": {
       "pending": "Pending",

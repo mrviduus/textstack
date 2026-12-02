@@ -1394,6 +1394,26 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   color: var(--reader-text);
 }
 
+/* The colours of the highlight in the note editor (PdfHighlightPopup): a tap changes the colour. */
+.pdf-hl-popup__swatches {
+  display: flex;
+  gap: 8px;
+  padding: 8px 10px 0;
+}
+
+.pdf-hl-popup__swatch {
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  border: 2px solid transparent;
+  cursor: pointer;
+  padding: 0;
+}
+
+.pdf-hl-popup__swatch--active {
+  border-color: var(--reader-text);
+}
+
 .note-editor__textarea {
   width: 100%;
   min-height: 80px;
