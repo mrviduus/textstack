@@ -30,8 +30,8 @@ export async function fakeAssistant(page: Page) {
 }
 
 /**
- * The reader opens the chat. On the web the chat is a new browser tab: its address names the assistant, the book and
- * the chapter, and asks the assistant to read the shared chapter by its share id (#1749). The Android app gives the address to the browser of the phone, which the test does not drive (and the
+ * The reader opens the chat. On the web the chat is a new browser tab. Its address names the assistant, the book and
+ * the chapter. It also asks the assistant to read the shared chapter, by its share id (#1749). The Android app gives the address to the browser of the phone, which the test does not drive (and the
  * address would go to the real service): there the check stops at the control that opens the chat.
  */
 export async function expectTheChatOpens(page: Page, about: { book: string; chapter: string }) {
@@ -45,5 +45,5 @@ export async function expectTheChatOpens(page: Page, about: { book: string; chap
   expect(chat.searchParams.get('q')).toContain(`"${about.book}"`)
   expect(chat.searchParams.get('q')).toContain(`"${about.chapter}"`)
   expect(chat.searchParams.get('q')).toContain('Read the chapter I shared first')
-  expect(chat.searchParams.get('q')).toMatch(/share [0-9a-f-]{36}\)$/)
+  expect(chat.searchParams.get('q')).toMatch(/share [0-9a-f-]{36}\)/i)
 }

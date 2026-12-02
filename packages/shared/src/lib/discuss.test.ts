@@ -12,7 +12,7 @@ const OP = '0be7a000-0000-4000-8000-000000000001'
 describe('buildDiscussBrief', () => {
   const input = { title: 'Dracula', author: 'Bram Stoker', bookId: BOOK, shareId: SHARE, chapterTitle: 'Chapter II', cut: false }
 
-  it('is one sentence and the book and share ids', () => {
+  it('says where the reader is, asks to read the share, and carries the ids', () => {
     expect(buildDiscussBrief(input)).toBe(
       `I'm reading "Dracula" by Bram Stoker in TextStack, at the chapter "Chapter II". Read the chapter I shared first, then let's talk about it.\n\n(TextStack: book ${BOOK}, share ${SHARE})`)
   })
