@@ -101,6 +101,11 @@ export interface Platform {
   haptic(kind: 'light' | 'success' | 'error'): void
   /** The daily vocabulary reminder, a notification of the Android app. Absent on the website. */
   vocabReminder?: VocabReminder
+  /**
+   * Android: the installed version and build number, and when the app's web bundle was built (an ISO time). The
+   * Profile tab shows them. Absent on the website.
+   */
+  appBuild?(): Promise<{ version: string; build: string; builtAt: string }>
   /** Google sign-in. Web: Google Identity Services. Android: the native account chooser. */
   google: {
     /** Sets up the sign-in once. `onIdToken` gets the Google id token of each sign-in. False: not offered. */

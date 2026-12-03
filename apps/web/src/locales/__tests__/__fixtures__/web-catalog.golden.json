@@ -425,6 +425,7 @@
   "privacy.transfersBody": "Several of the providers above — OpenAI, Microsoft, Open Library, Google, Apple, Resend, Sentry, Expo and Cloudflare — process data in the United States and elsewhere. Using the features that depend on them transfers your data there.",
   "privacy.transfersHeading": "International transfers",
   "privacy.updated": "Last updated: 2 December 2026",
+  "profile.version": "Version",
   "profile.vocabReminder.afternoon": "Afternoon",
   "profile.vocabReminder.evening": "Evening",
   "profile.vocabReminder.label": "Daily review reminder",

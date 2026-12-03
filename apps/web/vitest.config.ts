@@ -14,6 +14,7 @@ export default defineConfig({
       // Before the bare name: an alias matches by prefix. The PDF layout, loaded lazily with pdf.js (Phase 5).
     },
   },
+  define: { __BUILD_TIME__: JSON.stringify('2026-12-03T14:05:00.000Z') },
   test: {
     environment: 'jsdom',
     globals: true,
