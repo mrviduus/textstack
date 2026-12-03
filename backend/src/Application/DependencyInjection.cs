@@ -169,6 +169,13 @@ public static class DependencyInjection
         services.Configure<JwtSettings>(configuration.GetSection(JwtSettings.SectionName));
         services.Configure<GoogleSettings>(configuration.GetSection(GoogleSettings.SectionName));
         services.Configure<AppleSettings>(configuration.GetSection(AppleSettings.SectionName));
+        // An empty value binds to 0, and a 0-minute token locks every admin out: fail at start instead.
+        // The upper limits keep a typo (minutes for days) from making a session that never ends.
+        services.AddOptions<AdminSessionSettings>()
+            .Bind(configuration.GetSection(AdminSessionSettings.SectionName))
+            .Validate(s => s.AccessTokenMinutes is >= 1 and <= 1440 && s.RefreshTokenDays is >= 1 and <= 365,
+                "Admin:AccessTokenMinutes must be 1..1440 and Admin:RefreshTokenDays 1..365.")
+            .ValidateOnStart();
         return services;
     }
 }

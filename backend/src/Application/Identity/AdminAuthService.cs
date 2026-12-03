@@ -1,8 +1,7 @@
 using Microsoft.Extensions.Logging;
 using Application.Identity;
-using Application.AdminSettings;
 using Domain.Identity;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 
 namespace Application.Identity;
 
@@ -14,35 +13,32 @@ namespace Application.Identity;
 public sealed class AdminAuthService(
     IUserRepository users,
     ISessionTokenRepository sessions,
-    IAdminSessionLifetimes settings,
-    IMemoryCache cache,
+    IOptions<AdminSessionSettings> settings,
     JwtTokens tokens,
     TimeProvider clock,
     ILogger<AdminAuthService>? logger = null) : IAdminAuthService
 {
-    private static readonly TimeSpan SettingsCacheDuration = TimeSpan.FromMinutes(5);
-
     public async Task<AdminAuthResult?> LoginAsync(string email, string password, CancellationToken ct)
     {
         var admin = await users.GetByEmailAsync(email, ct);
         if (admin is not { Role: UserAccount.AdminRole, PasswordHash: { } verified } || !PasswordHashing.Matches(password, verified, logger, admin.Id))
             return null;
         var (raw, hash) = JwtTokens.NewOpaqueToken();
-        var (_, days) = await SessionSettingsAsync(ct);
+        var days = RefreshTokenDays;
         // Null: a reset changed the password since it was checked.
         var now = clock.GetUtcNow(); // before the write: also the token's iat
         return await sessions.IssueAsync(admin.Id, hash, now.AddDays(days), verified, null, SessionKind.Admin, ct) is null
             ? null
-            : await ResultAsync(admin, raw, now, ct);
+            : Result(admin, raw, now);
     }
 
     public async Task<AdminAuthResult?> RefreshTokenAsync(string refreshToken, CancellationToken ct)
     {
         var (raw, hash) = JwtTokens.NewOpaqueToken();
-        var (_, days) = await SessionSettingsAsync(ct);
+        var days = RefreshTokenDays;
         var now = clock.GetUtcNow();
         var refreshed = await sessions.RefreshAsync(DeviceCodes.HashToken(refreshToken), hash, SessionKind.Admin, _ => now.AddDays(days), now, ct);
-        return refreshed is { Outcome: SessionRefreshOutcome.Rotated, User: { } admin } ? await ResultAsync(admin, raw, now, ct) : null;
+        return refreshed is { Outcome: SessionRefreshOutcome.Rotated, User: { } admin } ? Result(admin, raw, now) : null;
     }
 
     public Task<bool> LogoutAsync(string refreshToken, CancellationToken ct) =>
@@ -62,21 +58,13 @@ public sealed class AdminAuthService(
 
     public (Guid? adminId, AdminRole? role) ValidateAccessToken(string accessToken) => tokens.ValidateAdminAccessToken(accessToken);
 
-    public async Task<int> GetAccessTokenExpiryMinutesAsync(CancellationToken ct = default) => (await SessionSettingsAsync(ct)).Minutes;
+    public int AccessTokenMinutes => settings.Value.AccessTokenMinutes;
 
-    public async Task<int> GetRefreshTokenExpiryDaysAsync(CancellationToken ct = default) => (await SessionSettingsAsync(ct)).Days;
+    public int RefreshTokenDays => settings.Value.RefreshTokenDays;
 
-    /// <summary>The admin panel's token lifetimes, cached for five minutes as legacy caches them.</summary>
-    private async Task<(int Minutes, int Days)> SessionSettingsAsync(CancellationToken ct) =>
-        await cache.GetOrCreateAsync("v2-admin-session-settings", async entry =>
-        {
-            entry.AbsoluteExpirationRelativeToNow = SettingsCacheDuration;
-            return await settings.GetAsync(ct);
-        });
-
-    private async Task<AdminAuthResult> ResultAsync(UserAccount admin, string refreshToken, DateTimeOffset issuedAt, CancellationToken ct) => new(
+    private AdminAuthResult Result(UserAccount admin, string refreshToken, DateTimeOffset issuedAt) => new(
         ToDto(admin),
-        tokens.MintAdminAccessToken(admin.Id, admin.Email, AdminRole.Admin, (await SessionSettingsAsync(ct)).Minutes, issuedAt),
+        tokens.MintAdminAccessToken(admin.Id, admin.Email, AdminRole.Admin, AccessTokenMinutes, issuedAt),
         refreshToken);
 
     private static AdminUserDto ToDto(UserAccount admin) => new(admin.Id, admin.Email, AdminRole.Admin, admin.CreatedAt);

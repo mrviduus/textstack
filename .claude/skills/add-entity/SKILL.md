@@ -7,8 +7,8 @@ description: Add a new table to TextStack — plain SQL migration, Dapper reposi
 
 One database (`textstack_v2`), Dapper over one `AppDataSource` (ADR-028), plain SQL migrations (ADR-026).
 No EF Core, no stored procedures, no `.sql` files for queries. SQL is inline, next to the method that
-runs it (`docs/architecture/data-access.md` rule 13). Copy the smallest example that exists:
-`AdminSettingsRepository` + `AdminSettingsRepositoryTests`.
+runs it (`docs/architecture/data-access.md` rule 13). Copy a small example:
+`WishlistRepository` + `WishlistRepositoryTests`.
 
 ## Steps
 

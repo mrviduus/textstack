@@ -4,7 +4,6 @@ using Application.Common.Interfaces;
 using Application.Discussion;
 using Application.Identity;
 using Application.Library;
-using Application.AdminSettings;
 using Application.Reading;
 using Application.Transitional;
 using Application.Vocabulary;
@@ -34,8 +33,7 @@ public class DataAccessRegistrationTests
             typeof(Application.Friends.IFriendRepository),
             typeof(Application.Friends.IBookGrantRepository),
             typeof(UserRepository), typeof(IAccountMergeRepository), typeof(LlmTraceWriter),
-            typeof(IAdminSettingsRepository),
-            typeof(IAccountLookup), typeof(IReadingPositionReset), typeof(IAdminSessionLifetimes)];
+            typeof(IAccountLookup), typeof(IReadingPositionReset)];
         foreach (var port in v2Ports)
             Assert.NotNull(services.GetRequiredService(port));
         var open = await Assert.ThrowsAsync<InvalidOperationException>(() =>
@@ -67,7 +65,6 @@ public class DataAccessRegistrationTests
         Assert.NotNull(services.GetService<UserRepository>());
         Assert.NotNull(services.GetService<IAccountMergeRepository>());
         Assert.NotNull(services.GetService<LlmTraceWriter>());
-        Assert.NotNull(services.GetService<IAdminSettingsRepository>());
     }
 
     [Theory]
