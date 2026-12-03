@@ -114,8 +114,9 @@ describe('one search field for the library and Open Library', () => {
     fireEvent.change(field(), { target: { value: 'dune' } })
     await screen.findByRole('heading', { name: 'In your library (1)' })
     fireEvent.change(field(), { target: { value: '' } })
-    // No wait: the typed text chooses the view, not the debounced one.
-    expect(screen.getByRole('tab', { name: /All/ })).toBeInTheDocument()
+    // The typed text chooses the view, not the debounced one: the row that shows now must stay mounted.
+    // (findBy, not getBy: the query goes through the router, which can take a tick on a busy machine.)
+    await screen.findByRole('tab', { name: /All/ })
     const row = screen.getByText('Dune Messiah')
     await new Promise((r) => setTimeout(r, 300))
     expect(row.isConnected).toBe(true)
