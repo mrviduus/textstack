@@ -27,7 +27,7 @@ vi.mock('../../components/library/UploadBookListItem', () => ({
 }))
 
 import { LibraryPage } from '../LibraryPage'
-import { CatalogSearchPage } from '../CatalogPage'
+import { CatalogSearchPage } from '../CatalogSearchPage'
 
 const book = { id: 'b1', title: 'Dune Messiah', author: 'Frank Herbert', tags: [], status: 'Ready', progressPercent: 0.42, createdAt: '2026-11-01T00:00:00Z' }
 const dune = { workKey: 'OL1W', title: 'Dune', author: 'Frank Herbert', coverId: null, firstPublishYear: 1965 }

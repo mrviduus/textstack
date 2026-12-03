@@ -1,6 +1,5 @@
 import type { WishlistItem } from '@textstack/shared'
-import { LocalizedLink } from '../LocalizedLink'
-import { CatalogCover } from './CatalogCover'
+import { CatalogBookLink } from '../catalog/CatalogBookLink'
 
 /** The "Want to read" tab of the library (#1752): books found in Open Library, not in the library yet. */
 export function WantToReadList({ items, onRemove, t }: {
@@ -17,14 +16,8 @@ export function WantToReadList({ items, onRemove, t }: {
       ) : (
         <ul className="catalog-results">
           {items.map((item) => (
-            <li key={item.id} className="want-to-read__item">
-              <LocalizedLink to={`/catalog/works/${item.workKey}`} className="catalog-book">
-                <CatalogCover title={item.title} coverId={item.coverId} />
-                <span className="catalog-book__text">
-                  <span className="catalog-book__title">{item.title}</span>
-                  {item.author && <span className="catalog-book__author"> {item.author}</span>}
-                </span>
-              </LocalizedLink>
+            <li key={item.id}>
+              <CatalogBookLink book={item} />
               <button
                 type="button"
                 className="want-to-read__remove"

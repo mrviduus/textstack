@@ -45,8 +45,8 @@ public sealed class TelegramBot(HttpClient http, TelegramSettings settings, ITel
             {
                 inline_keyboard = new[]
                 {
-                    new[] { new { text = "Friends", callback_data = TelegramLinks.FriendCallback(requestId, friends: true) } },
-                    new[] { new { text = "Cancel", callback_data = TelegramLinks.FriendCallback(requestId, friends: false) } },
+                    new[] { new { text = "Accept", callback_data = TelegramLinks.FriendCallback(requestId, friends: true) } },
+                    new[] { new { text = "Decline", callback_data = TelegramLinks.FriendCallback(requestId, friends: false) } },
                 },
             },
         };

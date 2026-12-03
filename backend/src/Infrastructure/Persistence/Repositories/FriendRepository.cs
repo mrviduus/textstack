@@ -51,13 +51,15 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // Title only: Open Library and the book files write authors in different ways. Another spelling of the title does
     // not match; a link table filled by a worker is the upgrade. A friend shows also when not discoverable (friends
     // see each other), with the place in their matching book (as companions; the latest of several copies). A
-    // stranger's fraction is never read.
+    // stranger's fraction is never read. Friends first, then the readers who touched their copy most lately: with more
+    // than 50, the active ones show.
     private const string Readers = """
         WITH candidates AS (
-            SELECT DISTINCT b.user_id FROM books b
-            WHERE b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = lower(@title)),
+            SELECT b.user_id, max(b.updated_at) AS touched FROM books b
+            WHERE b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = lower(@title)
+            GROUP BY b.user_id),
         readers AS (
-            SELECT u.id, u.name, u.picture, u.discoverable,
+            SELECT u.id, u.name, u.picture, u.discoverable, c.touched,
                 EXISTS (SELECT FROM friendships WHERE user_a = least(u.id, @userId) AND user_b = greatest(u.id, @userId)) AS is_friend
             FROM candidates c JOIN users u ON u.id = c.user_id AND NOT u.is_guest)
         SELECT r.id AS user_id, r.name, r.picture AS avatar_url, r.is_friend,
@@ -69,7 +71,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             WHERE r.is_friend AND b.user_id = r.id AND b.removed_at IS NULL AND lower(btrim(b.title)) = lower(@title)
             ORDER BY rs.updated_at DESC LIMIT 1) p ON true
         WHERE r.discoverable OR r.is_friend
-        ORDER BY r.is_friend DESC, r.name NULLS LAST, r.id
+        ORDER BY r.is_friend DESC, r.touched DESC, r.id
         LIMIT 50
         """;
 

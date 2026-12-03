@@ -35,6 +35,16 @@ All help pages: [Help](help/index.md).
     <strong>Read with no network</strong>
     <span>On Android, your books stay on the phone.</span>
   </a>
+  <a class="card" href="help/find-a-book.md">
+    <img src="assets/help/search.png" alt="">
+    <strong>Find a book</strong>
+    <span>Search Open Library, and keep a book to read next.</span>
+  </a>
+  <a class="card" href="help/friends.md">
+    <img src="assets/help/who-reads.png" alt="">
+    <strong>Friends</strong>
+    <span>See who reads a book, and let a friend read yours.</span>
+  </a>
   <a class="card" href="help/account.md">
     <img src="assets/help/account.png" alt="">
     <strong>Your account</strong>
@@ -44,7 +54,7 @@ All help pages: [Help](help/index.md).
 
 ## You run TextStack or change it
 
-Start with [the stories](stories/index.md): eight short stories say how people use TextStack, with no
+Start with [the stories](stories/index.md): thirteen short stories say how people use TextStack, with no
 code. The [glossary](glossary.md) gives one word for each thing.
 
 <div class="cards">

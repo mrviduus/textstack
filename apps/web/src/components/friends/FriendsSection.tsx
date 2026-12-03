@@ -1,58 +1,9 @@
 import { useEffect, useId, useState } from 'react'
-import { friendsApi, getStorageUrl, type FriendsState } from '@textstack/shared'
+import { friendsApi, type FriendsState } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
 import { emitDataChange, useDataChange } from '../../lib/dataEvents'
-
-/** A reader's photo, or the first letter of the name. */
-export function ReaderAvatar({ name, avatarUrl }: { name: string; avatarUrl: string | null }) {
-  const src = getStorageUrl(avatarUrl)
-  return src
-    ? <img className="reader-avatar" src={src} alt="" />
-    : <span className="reader-avatar reader-avatar--empty" aria-hidden="true">{name.trim()[0]?.toUpperCase() ?? '?'}</span>
-}
-
-/**
- * The switch "Show me on book cards" (off by default). A tap saves it at once, with no Save. The profile shows it,
- * and so does an empty "Who reads this book" on a book card.
- */
-export function DiscoverableSwitch({ value, onChange }: { value: boolean; onChange: (value: boolean) => void }) {
-  const { t } = useTranslation()
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-  const toggle = async () => {
-    setBusy(true)
-    setFailed(false)
-    try {
-      await friendsApi.setDiscoverable(!value)
-      onChange(!value)
-    } catch {
-      setFailed(true)
-    } finally {
-      setBusy(false)
-    }
-  }
-  return (
-    <>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={value}
-        aria-label={t('profile.friends.discoverable')}
-        className="profile-page__row"
-        disabled={busy}
-        onClick={() => void toggle()}
-      >
-        <span className="material-icons-outlined" aria-hidden="true">visibility</span>
-        <span className="profile-page__row-label">
-          {t('profile.friends.discoverable')}
-          <span className="profile-page__row-sub">{t('profile.friends.discoverableWhy')}</span>
-        </span>
-        <span className={`profile-page__switch${value ? ' active' : ''}`} aria-hidden="true" />
-      </button>
-      {failed && <p className="profile-modal__error" role="alert">{t('profile.friends.failed')}</p>}
-    </>
-  )
-}
+import { DiscoverableSwitch } from './DiscoverableSwitch'
+import { ReaderAvatar } from './ReaderAvatar'
 
 /**
  * The profile's "Friends" part (#1758, #1771), for an account: the switch "Show me on book cards", the friend

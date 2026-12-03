@@ -1,7 +1,6 @@
-import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { OPENED_AT_KEY, capabilitiesFor, catalogApi, parseOpenedAt, type ReadingProgressDto, type WishlistItem } from '@textstack/shared'
+import { OPENED_AT_KEY, capabilitiesFor, catalogApi, parseOpenedAt, type WishlistItem } from '@textstack/shared'
 import { readItem } from '../lib/safeLocalStorage'
 import { useHighlightedBook } from '../hooks/useHighlightedBook'
 import { useLanguage } from '../context/LanguageContext'
@@ -11,10 +10,11 @@ import { UploadDropZone } from '../components/library/UploadDropZone'
 import { LibrarySidebar } from '../components/library/LibrarySidebar'
 import { useLibrarySource } from '../hooks/useLibrarySource'
 import { LibraryStatusTabs } from '../components/library/LibraryStatusTabs'
-import { LibrarySearch, LibrarySearchResults } from '../components/library/LibrarySearch'
+import { LibrarySearch, LibrarySearchResults } from '../components/library/search'
 import { useLibrarySort } from '../hooks/useLibrarySort'
 import { useLibraryStatus } from '../hooks/useLibraryStatus'
 import { useLibrarySearch } from '../hooks/useLibrarySearch'
+import { NO_PROGRESS, NO_SAVED, useLibraryFind } from '../hooks/useLibraryFind'
 import {
   matchesQuery, parseQuery, buildLibraryEntries, countEntries, filterEntries, sortEntries, type LibraryEntry,
 } from '@textstack/shared'
@@ -29,19 +29,15 @@ import { LibraryToolbar } from '../components/library/LibraryToolbar'
 import { UploadBookListItem } from '../components/library/UploadBookListItem'
 import { emitDataChanges, useDataChange } from '../lib/dataEvents'
 import { WantToReadList } from '../components/library/WantToReadList'
+import { openUpload } from '../lib/openUpload'
 
 type ViewMode = 'list' | 'grid'
 
-/** The library is uploads only: no saved catalog books, no catalog progress (the entry helpers are shared with mobile). */
-const NO_SAVED: never[] = []
-const NO_PROGRESS: Record<string, ReadingProgressDto> = {}
-
 export function LibraryPage() {
-  const { isAuthenticated, isLoading: authLoading, user, openAuthModal, ensureSession } = useAuth()
+  const { isAuthenticated, isLoading: authLoading, user, openAuthModal } = useAuth()
   // Android lists the books on the device with no session.
   const canList = isAuthenticated || platform.library.withoutSession
-  const { language, getLocalizedPath } = useLanguage()
-  const navigate = useNavigate()
+  const { language } = useLanguage()
   const { t } = useTranslation()
   const librarySource = useLibrarySource()
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -138,40 +134,7 @@ export function LibraryPage() {
     })
   }
   // The one search field (#1770): with text, the library shows the matches of all tabs, then Open Library.
-  // The words as typed (parseQuery lowercases them), with no `tag:` filters.
-  const catalogWords = query.replace(/\btag:[a-z0-9-]+\b/gi, '').replace(/\s+/g, ' ').trim()
-  const [catalogFailed, setCatalogFailed] = useState(false)
-  const catalogBusy = useRef(false)
-  const searchCatalog = async () => {
-    // A second Enter while the first one runs does nothing.
-    if (!catalogWords || catalogBusy.current) return
-    catalogBusy.current = true
-    try {
-      // The catalog asks the API: start a guest session first, as an upload does (Android with no session).
-      if (!(await ensureSession())) { setCatalogFailed(true); return }
-      navigate(getLocalizedPath(`/catalog?q=${encodeURIComponent(catalogWords)}`))
-    } finally {
-      catalogBusy.current = false
-    }
-  }
-  // Only free words open the results; a tag alone (from the sidebar) keeps the normal, filtered library.
-  // The typed text chooses the view, not the debounced one: when the reader clears the field, the normal list is
-  // back at once, and a row that the reader taps is not mounted again 150 ms later. Only the filter is debounced.
-  const searching = parseQuery(query).text !== ''
-  // The matches of all tabs, filtered by the debounced text and sorted once per change. Before the first debounce
-  // the text has no words: no match yet, not every book.
-  const debouncedWords = parseQuery(queryD).text !== ''
-  const { foundBooks, foundWanted } = useMemo(() => {
-    if (!debouncedWords) return { foundBooks: [], foundWanted: [] }
-    const matches = (b: { title: string; author?: string | null; tags?: string[] | null }) => matchesQuery(b, queryD)
-    const books = sortEntries(buildLibraryEntries(NO_SAVED, userBooks, 'uploads'), sort, NO_PROGRESS, parseOpenedAt(readItem(OPENED_AT_KEY)))
-      .flatMap((c) => (c.kind === 'upload' && matches(c.book) ? [c.book] : []))
-    return { foundBooks: books, foundWanted: wishlist.filter((w) => matches({ title: w.title, author: w.author, tags: [] })) }
-  }, [debouncedWords, queryD, userBooks, wishlist, sort])
-
-  // The results hide the list: leave selection mode, so Cmd+A never selects books the reader cannot see.
-  const exitSelection = selection.exit
-  useEffect(() => { if (searching) exitSelection() }, [searching, exitSelection])
+  const find = useLibraryFind({ query, debouncedQuery: queryD, userBooks, wishlist, sort, onSearching: selection.exit })
 
   const onSelectAllVisible = () => selection.selectAll(sortedUserBooks.map(b => ({ id: b.id })))
 
@@ -264,7 +227,7 @@ export function LibraryPage() {
 
           return (
             <div id="library-grid" style={{ scrollMarginTop: '90px' }}>
-              <LibrarySearch value={query} onChange={setQuery} onSubmit={() => void searchCatalog()} />
+              <LibrarySearch value={query} onChange={setQuery} onSubmit={find.searchCatalog} />
 
               {!isAuthenticated && totalRaw > 0 && (
                 <div className="library-signed-out" role="status">
@@ -275,13 +238,13 @@ export function LibraryPage() {
                 </div>
               )}
 
-              {searching ? (
+              {find.searching ? (
                 <LibrarySearchResults
-                  words={catalogWords}
-                  books={foundBooks}
-                  wanted={foundWanted}
+                  words={find.catalogWords}
+                  books={find.foundBooks}
+                  wanted={find.foundWanted}
                   language={language}
-                  onSearchCatalog={() => void searchCatalog()}
+                  onSearchCatalog={find.searchCatalog}
                   onBookChange={fetchUserBooks}
                 />
               ) : (<>
@@ -358,16 +321,16 @@ export function LibraryPage() {
       {!selection.active && (
         <button
           className="library-fab"
-          onClick={() => window.dispatchEvent(new Event('textstack:open-upload'))}
+          onClick={openUpload}
           aria-label="Upload book"
         >
           <span className="material-icons-outlined">add</span>
         </button>
       )}
 
-      {catalogFailed && <Toast message={t('catalog.unavailable')} onClose={() => setCatalogFailed(false)} />}
+      {find.catalogFailed && <Toast message={t('catalog.unavailable')} onClose={find.clearCatalogFailed} />}
 
-      {selection.active && !searching && (
+      {selection.active && !find.searching && (
         <BulkActionBar
           count={selection.count}
           onCancel={selection.exit}

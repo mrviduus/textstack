@@ -45,7 +45,7 @@ export interface ReaderCount {
 }
 
 /** The API sends null for an account with no name; the screens show this in its place. */
-const NO_NAME = 'A reader'
+export const NO_NAME = 'A reader'
 
 export async function getFriends(): Promise<FriendsState> {
   const state = await authFetch<FriendsState>('/me/v2/friends')

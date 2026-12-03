@@ -1,11 +1,11 @@
 ---
 name: features
-description: How TextStack's product features work end to end — books and upload flow, chapters (the synced TOC), reading sessions, translate/explain/TTS, vocabulary SRS, guest sessions and merge, email/password auth, highlights. Use when you change or debug one of these features, or before you add a new one beside them.
+description: How TextStack's product features work end to end — books and upload flow, chapters (the synced TOC), reading sessions, translate/explain/TTS, vocabulary SRS, guest sessions and merge, email/password auth, highlights, catalog search and "Want to read", friends, Telegram, book grants and companions, Android live updates. Use when you change or debug one of these features, or before you add a new one beside them.
 ---
 
 # Key concepts and features
 
-This skill was rewritten for one database at M6 (2026-11-17). These parts are gone: the catalog (works, editions, authors, genres), SEO, SSG, auto publish, reading goals/achievements, the tutor and the legacy reading screen. Some can come back on V2: #1366.
+This skill was rewritten for one database at M6 (2026-11-17). These parts are gone: the old public catalog (works, editions, authors, genres; the Open Library search in "Catalog, friends and grants" is new), SEO, SSG, auto publish, reading goals/achievements, the tutor and the legacy reading screen. Some can come back on V2: #1366.
 
 ## Key Concepts
 
@@ -63,6 +63,37 @@ The bytes land under `data/library` (`LibraryFileStore.cs`). The browser extensi
 - `ResendEmailService` sends password resets. The page is `apps/web/src/pages/ResetPasswordPage.tsx`, on the web and in the Android app.
 
 **Highlights**: highlights live on `/me/v2/annotations` (colours, notes). Bookmarks are annotations of colour `bookmark` (ADR-031 Amended 2026-11-15). The Highlights page reads `GET /me/highlights/all`. In the Android app, the page reads this device's highlights when it is offline or has no session (`apps/web/src/platform/android/vocabulary.ts`).
+
+## Catalog, friends and grants (stories 9–12)
+
+The catalog and friends plan (#1752) added these features in four waves. Reader help: `docs/help/find-a-book.md`, `docs/help/friends.md`. The decision: [ADR-036](../../../docs/architecture/adr/ADR-036-friends-and-book-grants.md). Every route is under `/me/v2`; `backend/CLAUDE.md` has the full list.
+
+**Catalog search and "Want to read"** (story 9, #1752, #1770, #1771). A guest can do this too.
+- The API asks Open Library: `GET /catalog/search?q=`, `GET /catalog/works/{workKey}` (`CatalogEndpoints.cs`, `OpenLibraryCatalog.cs`: a 5 s timeout, a 1 h cache, 502 `catalog_unavailable`). Rate limit `catalog`: 30 per minute per user. The browser loads the covers straight from `covers.openlibrary.org`.
+- "Want to read": `GET /wishlist`, `PUT/DELETE /wishlist/{id}` (`WishlistService.cs`). Table `wishlist_items` (`0014_wishlist_items`), unique on `(user_id, ol_work_key)`. A remove is a hard delete. The guest → account merge moves the items.
+- One search field (#1770): the library field shows the reader's own books first, then "Search Open Library for …". Logic: `apps/web/src/hooks/useLibraryFind.ts`. Components: `apps/web/src/components/library/search/` (`LibrarySearch`, `LibrarySearchResults`, `bookChip`). The search starts a guest session first if there is none.
+- Screens: routes `/catalog` and `/catalog/works/:workKey` (`pages/CatalogSearchPage.tsx`, `pages/CatalogWorkPage.tsx`, both thin). The parts are in `components/catalog/`: `CatalogSearch`, `CatalogWorkCard`, `BookReaders`, `BackLink`, `NeedsSession`, `CatalogBookLink`, `CatalogCover`, `useWantToRead`. Helpers `workPath`, `toggleWanted`, `ownedCopy`: `apps/web/src/lib/catalog.ts`. The tab: `components/library/WantToReadList.tsx`. Styles: `styles/catalog.css`, `styles/library-search.css`. Client: `packages/shared/src/api/catalog.ts`.
+- The card's main button is "Open" if the library has a book with the same title and author (`ownedCopy`), else "Want to read". "Have the file? Upload it" shows for a wanted book and opens the upload dialog.
+- Tests: `specs/library/want-to-read.spec.ts` (the scenario answers the catalog routes itself; it never calls Open Library), `OpenLibraryCatalogTests`, `WishlistRepositoryTests`, `CatalogSearchPage.test.tsx`, `LibraryPage.search.test.tsx`.
+
+**Telegram** (story 10, #1754). Account only.
+- `GET/DELETE /me/telegram`, `POST /me/telegram/link` (`TelegramEndpoints.cs`, `TelegramLinks.cs`). The bot posts to `POST /telegram/webhook` (secret header of `setWebhook`). Table `telegram_links` (`0015_telegram_links`): a hashed one-time code for 10 minutes, then the chat id. Config `TELEGRAM_BOT_TOKEN`.
+- Screen: `components/profile/TelegramRow.tsx`. Tests: `specs/account/connect-telegram.spec.ts`, `TelegramLinksTests`, `TelegramLinkRepositoryTests`.
+
+**Friends** (story 11, #1758, #1771). Account only: a guest gets 403 `account_required`; the client asks `capabilitiesFor(user).canUseFriends`.
+- `GET /friends`, `PUT /friends/discoverable`, `GET /catalog/works/{workKey}/readers?title=&author=`, `POST /catalog/readers/counts` (at most 50 works, one SQL round trip), `PUT /friend-requests/{id}` (10 per day per user), `POST /friend-requests/{id}/decide` (`friends` or `cancel`). Code: `FriendsEndpoints.cs`, `Application/Friends/FriendService.cs`, `FriendRepository.cs`.
+- Tables (`0016_friends`): `users.discoverable` (default false), `friend_requests`, `friendships` (`user_a < user_b`). The readers query matches the trimmed title, and the author when both have one, with no case. A friend shows also when not discoverable, with the `fraction` of their book.
+- Telegram: a new request goes at once, best effort, to the receiver's chat. The buttons say "Friends" and "Cancel" (`TelegramBot.cs`); the app says "Accept" and "Decline". The in-app list is the record.
+- Screens: "Who reads this book" is `components/catalog/BookReaders.tsx`. The profile parts are in `components/friends/` (`FriendsSection`, `DiscoverableSwitch`, `ReaderAvatar`); styles `styles/friends.css`. The badge with the count of waiting requests is in `components/TabBar.tsx`. Client: `packages/shared/src/api/friends.ts` (`NO_NAME`, "A reader", is the name of a reader with no name).
+- Tests: `specs/account/read-together.spec.ts`, `FriendServiceTests`, `FriendRepositoryTests`, `CatalogWorkPage.test.tsx`, `FriendsSection.test.tsx`, `TabBar.test.tsx`.
+
+**Grants and companions** (story 12, #1763). Only the owner grants, only to a friend.
+- `GET /books/{id}/grants`, `PUT/DELETE /books/{id}/grants/{friendUserId}` (30 per day per user; 409 `grant_limit` at 5 friends; 404 `no_content` when the server has no bytes of the file), `GET /books/{id}/companions`. Code: `BookGrantService.cs`, `BookGrantRepository.cs`.
+- Table `book_grants` (`0017_book_grants`). A grant writes, in one transaction, a `books` row of the friend (`origin.kind = grant`) and a `book_files` row with the owner's `server_storage_key`. No bytes are copied, and the quota skips grant rows. A revoke sets `revoked_at` and `removed_at` on the friend's book; the next sync drops it, also from the phone. A byte sweep must check every live row before it deletes a stored file.
+- Screens: "Who can read" in the book menu (`components/library/WhoCanRead.tsx`, opened from `BookActionMenu.tsx`). The feed's book carries `sharedBy`; the library rows and the book page show "From {name}". The top line of the reading screen is `components/reader/Companions.tsx`: "{name} · {N}%", percent only, nothing offline or on an error. Client: `packages/shared/src/api/grants.ts`.
+- Tests: `specs/library/share-with-friend.spec.ts` (Android and web), `specs/library/friend-reads-granted-book.spec.ts` (Android, also offline), `BookGrantServiceTests`, `BookGrantRepositoryTests`, `WhoCanRead.test.tsx`.
+
+**Android live updates** (story 13, [ADR-037](../../../docs/architecture/adr/ADR-037-android-live-updates.md)). A change to these screens reaches the Android app as a signed bundle at the next start of the app, with no Play release. Only a change to native code needs a raise of `nativeLevel` and a Play release. Code: `apps/web/src/platform/android/liveUpdate.ts`; tests `specs/reading/live-update.spec.ts`, `live-update-rollback.spec.ts`.
 
 **Removed, for the record**:
 - dictionary (2026-10-03);

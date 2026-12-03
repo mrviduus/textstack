@@ -1,0 +1,83 @@
+/* Friends (#1758): a reader's photo, and the group headings of the friends part. */
+.reader-avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.reader-avatar--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--color-brand) 14%, transparent);
+  color: var(--color-brand);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-page__group {
+  margin: 1.25rem 4px 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+/* "Who can read" (#1763): one row per friend (photo, name, checkbox), no bullets. */
+.who-can-read__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.who-can-read__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.who-can-read__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who-can-read__row input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+
+.who-can-read__note {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}
+
+/* "Friends" above "Edit profile" (#1771). */
+.profile-friends {
+  margin-bottom: 2rem;
+}
+
+.profile-friends .profile-page__rows {
+  margin-top: 0;
+}
+
+/* "Add friends from a book card first.": a link to the library search (#1771). */
+.who-can-read__find {
+  padding: 0;
+  font: inherit;
+  color: var(--color-brand);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}

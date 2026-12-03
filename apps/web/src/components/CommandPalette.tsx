@@ -14,6 +14,7 @@ import {
 } from '../lib/commands'
 import type { UserBook } from '../api/userBooks'
 import { platform } from '../platform'
+import { openUpload } from '../lib/openUpload'
 
 interface Props {
   open: boolean
@@ -57,7 +58,7 @@ export function CommandPalette({ open, onClose }: Props) {
     switch (id) {
       case 'action.upload':
         onClose()
-        window.dispatchEvent(new Event('textstack:open-upload'))
+        openUpload()
         break
       case 'action.toggleTheme':
         toggleTheme()

@@ -12,7 +12,7 @@ const api = vi.hoisted(() => ({
 }))
 vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), catalogApi: api.catalog, friendsApi: api.friends }))
 
-import { CatalogSearchPage } from './CatalogPage'
+import { CatalogSearchPage } from './CatalogSearchPage'
 
 const dune = { workKey: 'OL1W', title: 'Dune', author: 'Frank Herbert', coverId: null, firstPublishYear: 1965 }
 const emma = { workKey: 'OL2W', title: 'Emma', author: 'Jane Austen', coverId: null, firstPublishYear: 1815 }

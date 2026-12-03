@@ -25,8 +25,8 @@ const UserBookDetailPage = lazy(() => import('./pages/UserBookDetailPage').then(
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
 const VocabularyPage = lazy(() => import('./pages/VocabularyPage').then(m => ({ default: m.VocabularyPage })))
 const VocabularyReviewPage = lazy(() => import('./pages/VocabularyReviewPage').then(m => ({ default: m.VocabularyReviewPage })))
-const CatalogSearchPage = lazy(() => import('./pages/CatalogPage').then(m => ({ default: m.CatalogSearchPage })))
-const CatalogWorkPage = lazy(() => import('./pages/CatalogPage').then(m => ({ default: m.CatalogWorkPage })))
+const CatalogSearchPage = lazy(() => import('./pages/CatalogSearchPage').then(m => ({ default: m.CatalogSearchPage })))
+const CatalogWorkPage = lazy(() => import('./pages/CatalogWorkPage').then(m => ({ default: m.CatalogWorkPage })))
 const HighlightsPage = lazy(() => import('./pages/HighlightsPage').then(m => ({ default: m.HighlightsPage })))
 import { Layout } from './components/Layout'
 import { AuthModal } from './components/auth/AuthModal'
@@ -39,12 +39,15 @@ import { useTranslation } from './hooks/useTranslation'
 import { AppStarted } from './components/AppStarted'
 import './styles/theme.css'
 import './styles/reader.css'
+import './styles/library-search.css'
 import './styles/books.css'
+import './styles/catalog.css'
 import './styles/vocabulary.css'
 import './styles/highlights.css'
 import './styles/chapter-review.css'
 import './styles/auth.css'
 import './styles/profile.css'
+import './styles/friends.css'
 import './styles/dropzone.css'
 import './styles/app-shell.css'
 import './styles/sheet.css'

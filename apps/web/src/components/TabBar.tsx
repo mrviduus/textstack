@@ -7,6 +7,7 @@ import { useLanguage } from '../context/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'
 import { platform } from '../platform'
 import { LocalizedLink } from './LocalizedLink'
+import { openUpload } from '../lib/openUpload'
 
 const PHONE = '(max-width: 640px)'
 
@@ -97,8 +98,8 @@ export function TabBar() {
           type="button"
           className="tab-bar__add"
           aria-label={t('upload.button')}
-          // The header's UploadButton owns the upload dialog and listens for this event (no session: a guest one first).
-          onClick={() => window.dispatchEvent(new Event('textstack:open-upload'))}
+          // No session: the upload dialog starts a guest one first.
+          onClick={openUpload}
         >
           <span className="material-icons-outlined" aria-hidden="true">add</span>
         </button>

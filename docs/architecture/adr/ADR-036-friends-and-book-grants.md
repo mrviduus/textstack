@@ -2,6 +2,9 @@
 
 **Status:** Accepted · **Date:** 2026-12-03 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (`books`, `book_files`), [ADR-033](ADR-033-client-is-the-only-parser.md) (the server keeps the book file, not its text), [ADR-014](ADR-014-guest-sessions.md) (guest policy) · **Issues:** #1758 (friends), #1763 (grants)
 
+**Note (#1771, 2026-12-03):** the screens now say "Who reads this book", "Add friend", "Accept" and "Decline".
+The older words below ("Readers", "Read together", "Friends"/"Cancel") name the same actions.
+
 ## Context
 
 Readers want to read a book together: find another reader of the same book, become friends, let the

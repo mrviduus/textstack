@@ -15,7 +15,7 @@ vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()
 vi.mock('../platform', () => ({ platform: { library: api.library } }))
 
 import { ApiError } from '@textstack/shared'
-import { CatalogWorkPage } from './CatalogPage'
+import { CatalogWorkPage } from './CatalogWorkPage'
 
 const work = { workKey: 'OL1W', title: 'E2E V2 sync', author: 'E2E Author', coverId: null, firstPublishYear: null, description: null }
 const vasyl = { userId: 'u2', name: 'Vasyl', avatarUrl: null, isFriend: false, requested: false, fraction: null }

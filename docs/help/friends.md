@@ -1,0 +1,98 @@
+# Friends
+
+Find other readers of the same book, become friends, and let a friend read one of your books. Then you
+both see how far the other is.
+
+Friends need an account. A guest sees **Create an account to see who reads this book** on a book card.
+See [Your account](account.md).
+
+## Show me on book cards
+
+Readers who are not your friends see you only when you turn this on. It is off until you turn it on.
+
+1. Open **Profile**.
+2. Turn on **Show me on book cards**.
+
+Then a reader who opens the card of a book you have sees your name and photo. Turn the switch off at
+any time.
+
+Your friends always see you on the card of a book you have, also with the switch off. They also see
+how far you are in the book, in percent.
+
+## Who reads this book
+
+<img src="../assets/help/who-reads.png" width="240" alt="The book card with Who reads this book: Vasyl and the button Add friend">
+
+Find a book and open its book card: see [Find a book](find-a-book.md). Under **Who reads this book**,
+the card shows your friends and the readers that show themselves, if they have the book. Friends come first, for example
+**Vasyl · friend · 40%**.
+
+Select **Add friend** next to a name. The button then says **Request sent**.
+
+If nobody shows the book yet, the card says so. The switch **Show me on book cards** is there too.
+
+## A friend request
+
+<img src="../assets/help/friend-request.png" width="240" alt="The profile with a friend request from Anya, the buttons Accept and Decline, and the number 1 on the Profile tab">
+
+When a reader sends you a request, a number shows on the **Profile** tab of your phone. The number is
+the count of requests that wait.
+
+1. Open **Profile**.
+2. Under **Friend requests**, find the request, for example "Anya wants to read Dune together".
+3. Select **Accept**, or **Decline**.
+
+After **Accept**, the reader is under **Friends** on your profile.
+
+### In Telegram
+
+You can get the requests in Telegram too.
+
+1. Open **Profile** and select **Connect Telegram**.
+2. Select **Open Telegram**, and press **Start** in the TextStack bot.
+
+A request then comes to that chat with two buttons. **Friends** accepts the request. **Cancel**
+declines it. To stop the messages, select **Disconnect** on the Profile tab.
+
+## Let a friend read a book
+
+<img src="../assets/help/who-can-read.png" width="320" alt="Who can read: the list of friends, each with a checkbox, Anya checked">
+
+1. Open the **Library**.
+2. Open the menu of your book, and select **Who can read**.
+3. Check a friend.
+
+The friend can read the book at once. To take the book back, uncheck the friend. The book goes from the
+friend's library after the next sync.
+
+- A book can have 5 friends who read it, at most.
+- Only your own books have **Who can read**. A friend cannot give your book to somebody else.
+- If the book is only on your phone, add it to the server first. The list then says **Upload the book to
+  the server first**.
+- If you remove the book or close your account, your friends lose the book too.
+
+## A book from a friend
+
+<img src="../assets/help/from-friend.png" width="240" alt="The library of Anya with the book and the line From Vasyl">
+
+The book shows in your library with **From Vasyl**, the name of your friend. You read your friend's
+file: TextStack makes no copy, and the book does not count in your storage. Your place, highlights and
+words in the book are your own.
+
+On your Android phone, the book stays on the phone after you open it once. Then you can read it with no
+network.
+
+## Where you both are
+
+<img src="../assets/help/companion.png" width="320" alt="The top line of the reading screen: the book, the chapter, and Vasyl · 11%">
+
+When you read a book that you share with a friend, the top line of the reading screen shows where the
+friend is, for example **Vasyl · 40%**. It shows the percent, not the page. With no network, the top
+line shows nothing, and you read as usual.
+
+## Your privacy
+
+Readers who are not your friends see your name and photo only if you turn on **Show me on book
+cards**. Only friends see how far you are in a book. A friend gets your book only when you check them in **Who can read**, and
+you can take it back at any time. You answer for the books you let friends read. More: the
+[privacy policy](https://textstack.app/en/privacy) and the [terms](https://textstack.app/en/terms).

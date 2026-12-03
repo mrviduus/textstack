@@ -33,7 +33,7 @@ export default defineConfig({
       sidebar: [
         {
           label: 'Help',
-          items: ['help', 'help/add-a-book', 'help/read', 'help/read-offline', 'help/highlights', 'help/words', 'help/assistant', 'help/account'],
+          items: ['help', 'help/add-a-book', 'help/find-a-book', 'help/read', 'help/read-offline', 'help/highlights', 'help/words', 'help/assistant', 'help/friends', 'help/account'],
         },
         { label: 'Stories', items: ['stories', 'stories/scenarios', 'glossary', 'writing'] },
         {
