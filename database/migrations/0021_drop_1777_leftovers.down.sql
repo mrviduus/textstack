@@ -1,9 +1,9 @@
--- Undoes 0021_drop_1777_leftovers: the four tables and the column come back as 0020 left them. friendships,
+-- Undoes 0021_drop_1777_leftovers: the four tables come back as 0020 left them. friendships,
 -- book_grants and telegram_links are filled from the facts the new code keeps (friend_requests, books, users), so
--- the code before #1777 reads the same friends, grants and chats. admin_settings comes back EMPTY and review_json
--- NULL: their old rows come back only from a backup taken before 0021 ran.
+-- the code before #1777 reads the same friends, grants and chats. admin_settings comes back EMPTY: its old rows come
+-- back only from a backup taken before 0021 ran.
 
--- 4. Friends and grants, as 0016 and 0017 made them, with the table comments of 0020.
+-- 3. Friends and grants, as 0016 and 0017 made them, with the table comments of 0020.
 CREATE TABLE public.friendships (
     user_a uuid NOT NULL,
     user_b uuid NOT NULL,
@@ -55,7 +55,7 @@ FROM public.books b
 JOIN public.books o ON o.id::text = b.origin->>'ownerBookId' AND o.user_id::text = b.origin->>'ownerUserId'
 WHERE b.origin->>'kind' = 'grant';
 
--- 3. The Telegram chats and link codes, as 0015 made the table, with the comment of 0019.
+-- 2. The Telegram chats and link codes, as 0015 made the table, with the comment of 0019.
 CREATE TABLE public.telegram_links (
     user_id uuid NOT NULL,
     code_hash varchar(64),
@@ -77,7 +77,7 @@ SELECT id, telegram_code_hash, telegram_code_expires_at, telegram_chat_id, teleg
 FROM public.users
 WHERE telegram_code_hash IS NOT NULL OR telegram_chat_id IS NOT NULL;
 
--- 2. The runtime settings, EMPTY, as 0000 left the table.
+-- 1. The runtime settings, EMPTY, as 0000 left the table.
 CREATE TABLE public.admin_settings (
     key varchar(100) NOT NULL,
     value varchar(500) NOT NULL,
@@ -86,10 +86,3 @@ CREATE TABLE public.admin_settings (
 );
 COMMENT ON TABLE public.admin_settings IS
     'Ops. One runtime setting edited from the admin panel.';
-
--- 1. The chapter review column, NULL, with its CHECK of 0001 and the comment of 0000.
-ALTER TABLE public.book_insight ADD COLUMN review_json jsonb;
-ALTER TABLE public.book_insight
-    ADD CONSTRAINT ck_book_insight_review_chapter CHECK (review_json IS NULL OR chapter_slug IS NOT NULL);
-COMMENT ON TABLE public.book_insight IS
-    'Discussion. An assistant conclusion about a book or chapter, or a chapter review (ADR-016); one per book and chapter.';
