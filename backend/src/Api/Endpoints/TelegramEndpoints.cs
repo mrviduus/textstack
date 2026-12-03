@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Api.Extensions;
+using Application.Friends;
 using Application.Identity;
 using Application.Telegram;
 using Contracts.Telegram;
@@ -9,7 +10,7 @@ namespace Api.Endpoints;
 /// <summary>
 /// Telegram for an account (#1754). The Profile tab gets a bot link with a one-time code; the reader presses Start;
 /// Telegram posts the update to <c>/telegram/webhook</c>, and the code becomes the reader's chat. The answer to the
-/// webhook carries the bot's reply, so this wave makes no call to Telegram.
+/// webhook carries the bot's reply. A tap on a friend request button (#1758) also comes here.
 /// </summary>
 public static class TelegramEndpoints
 {
@@ -49,7 +50,7 @@ public static class TelegramEndpoints
     /// An update from Telegram. Only a request with the secret of <c>setWebhook</c> counts. Telegram sends an update
     /// again until it gets a 200, so every update it may send answers 200.
     /// </summary>
-    private static async Task<IResult> Webhook(HttpContext http, TelegramSettings bot, ITelegramLinkRepository links, CancellationToken ct)
+    private static async Task<IResult> Webhook(HttpContext http, TelegramSettings bot, ITelegramLinkRepository links, IFriendRepository friends, CancellationToken ct)
     {
         if (!bot.Configured || !TelegramLinks.SameSecret(http.Request.Headers[SecretHeader].ToString(), bot.WebhookSecret!))
             return Results.NotFound();
@@ -58,6 +59,7 @@ public static class TelegramEndpoints
         try { update = await JsonSerializer.DeserializeAsync<JsonElement>(http.Request.Body, cancellationToken: ct); }
         catch (JsonException) { return Results.Ok(); }
 
+        if (TelegramLinks.FriendRequestCallback(update) is { } tap) return await DecideAsync(tap, links, friends, ct);
         if (TelegramLinks.PrivateMessage(update) is not var (chatId, text)) return Results.Ok();
         if (!text.StartsWith("/start", StringComparison.Ordinal)) return Results.Ok();
         if (TelegramLinks.StartCode(text) is not { } code)
@@ -66,6 +68,21 @@ public static class TelegramEndpoints
         return await links.CompleteLinkAsync(DeviceCodes.HashToken(code), chatId, ct) is null
             ? Reply(chatId, "This link is old. Open the Profile tab in TextStack and tap \"Connect Telegram\" again.")
             : Reply(chatId, "TextStack is connected. Friend requests will come here.");
+    }
+
+    /// <summary>
+    /// A tap on Friends or Cancel under a friend request (#1758). Only the receiver's own linked chat decides; the
+    /// message then says what happened. Anything else answers 200 with no reply.
+    /// </summary>
+    private static async Task<IResult> DecideAsync(FriendRequestTap tap, ITelegramLinkRepository links, IFriendRepository friends, CancellationToken ct)
+    {
+        if (await links.GetUserByChatAsync(tap.ChatId, ct) is not { } userId
+            || await friends.DecideAsync(userId, tap.RequestId, tap.Friends, ct) is not { } decided)
+            return Results.Ok();
+        var text = decided.Status == FriendRequest.Accepted
+            ? $"You and {(string.IsNullOrWhiteSpace(decided.FromName) ? "this reader" : decided.FromName)} are friends now."
+            : "Request declined.";
+        return Results.Json(new { method = "editMessageText", chat_id = tap.ChatId, message_id = tap.MessageId, text });
     }
 
     /// <summary>The bot's reply, as the answer to the webhook (Telegram runs it as a sendMessage call).</summary>

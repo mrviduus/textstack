@@ -33,5 +33,6 @@ public static partial class ServiceCollectionExtensions
             .AddSingleton<DiscussionSyncService>()
             .AddSingleton<InsightSyncService>()
             .AddSingleton<Application.Catalog.WishlistService>()
+            .AddSingleton<Application.Friends.FriendService>()
             .AddSingleton<ClipService>();
 }

@@ -1,0 +1,65 @@
+namespace Application.Friends;
+
+/// <summary>One row of <c>friend_requests</c>, with the sender's name and picture when a query reads them.</summary>
+public sealed class FriendRequest
+{
+    public const string Pending = "pending";
+    public const string Accepted = "accepted";
+    public const string Cancelled = "cancelled";
+
+    public Guid Id { get; init; }
+    public Guid FromUserId { get; init; }
+    public Guid ToUserId { get; init; }
+    public string? WorkKey { get; init; }
+    public string? BookTitle { get; init; }
+    public string Status { get; init; } = Pending;
+    public DateTimeOffset CreatedAt { get; init; }
+    public string? FromName { get; init; }
+    public string? FromAvatarUrl { get; init; }
+}
+
+/// <summary>Another account as the caller sees it: a friend, or a reader of a book.</summary>
+public sealed class FriendAccount
+{
+    public Guid UserId { get; init; }
+    public string? Name { get; init; }
+    public string? AvatarUrl { get; init; }
+    public bool IsFriend { get; init; }
+    public bool Requested { get; init; }
+}
+
+public sealed record FriendsOverview(bool Discoverable, IReadOnlyList<FriendAccount> Friends,
+    IReadOnlyList<FriendRequest> Incoming, IReadOnlyList<FriendRequest> Outgoing);
+
+public enum RequestOutcome { Created, Existing, AlreadyFriends, IdConflict, NotFound }
+
+/// <summary><c>friend_requests</c>, <c>friendships</c> and <c>users.discoverable</c>. Every method is for an account, never a guest.</summary>
+public interface IFriendRepository
+{
+    Task<FriendsOverview> ListAsync(Guid userId, CancellationToken ct);
+
+    Task SetDiscoverableAsync(Guid userId, bool discoverable, CancellationToken ct);
+
+    /// <summary>The discoverable accounts, not the caller, with a live book of this title (trimmed, any case). No author match.</summary>
+    Task<IReadOnlyList<FriendAccount>> ReadersAsync(Guid userId, string title, CancellationToken ct);
+
+    /// <summary>
+    /// Adds the request. The book title is kept only when the receiver has a live book of that title (their
+    /// spelling, at most 200 characters). Existing answers with a row already there:
+    /// <list type="bullet">
+    /// <item>a replay of the id;</item>
+    /// <item>the sender's pending request to the receiver;</item>
+    /// <item>the receiver's pending request to the sender, which this accepts: the two are friends;</item>
+    /// <item>the sender's request the receiver declined in the last 30 days (no new request).</item>
+    /// </list>
+    /// NotFound: the receiver is not a discoverable account (or is the sender). The request is set only for Created
+    /// and Existing.
+    /// </summary>
+    Task<(RequestOutcome Outcome, FriendRequest? Request)> RequestAsync(FriendRequest request, CancellationToken ct);
+
+    /// <summary>
+    /// The receiver decides a pending request; accepted makes the pair friends. A request decided already answers
+    /// as it is. Null: no such request to this user. The result carries the sender's name.
+    /// </summary>
+    Task<FriendRequest?> DecideAsync(Guid userId, Guid id, bool friends, CancellationToken ct);
+}

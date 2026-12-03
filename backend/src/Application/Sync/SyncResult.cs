@@ -46,6 +46,7 @@ public sealed record SyncResult(int Status, object? Body)
     public static readonly SyncResult TocNotSynced = new(SyncCodes.StatusOf(SyncCodes.ChapterNotFound),
         new SyncError(SyncCodes.ChapterNotFound, "This book's chapters are not known yet: open the book once in the reader."));
     public static readonly SyncResult Unavailable = Fail(SyncCodes.Unavailable);
+    public static readonly SyncResult AccountRequired = Fail(SyncCodes.AccountRequired);
 
     public static SyncResult BookRemoved(Book book) => Fail(SyncCodes.BookRemoved, book.Revision, book.ToDto());
     public static SyncResult DuplicateFile(Book book) => Fail(SyncCodes.DuplicateFile, book.Revision, book.ToDto());
@@ -92,6 +93,8 @@ public static class SyncCodes
     public const string LengthRequired = "length_required";
     public const string Unavailable = "v2_unavailable";
     public const string ReviewExists = "review_exists";
+    public const string AccountRequired = "account_required";
+    public const string AlreadyFriends = "already_friends";
 
     public static int StatusOf(string code) => Table(code).Status;
 
@@ -120,6 +123,8 @@ public static class SyncCodes
         LengthRequired => (411, "Send the part with its Content-Length."),
         Unavailable => (503, "Sync is paused; reading is unaffected."),
         ReviewExists => (409, "This chapter has a structured review, which an insight does not replace."),
+        AccountRequired => (403, "Create a free account to use this."),
+        AlreadyFriends => (409, "You are friends already."),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Not a code of the sync protocol."),
     };
 }

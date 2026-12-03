@@ -14,6 +14,15 @@ public sealed class TelegramLinkRepository(AppDataSource dataSource) : ITelegram
         return await conn.QuerySingleOrDefaultAsync<long?>(new CommandDefinition(SelectChat, new { userId }, cancellationToken: ct));
     }
 
+    // CompleteLinkAsync keeps one account per chat.
+    private const string SelectUser = "SELECT user_id FROM telegram_links WHERE chat_id = @chatId LIMIT 1";
+
+    public async Task<Guid?> GetUserByChatAsync(long chatId, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        return await conn.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition(SelectUser, new { chatId }, cancellationToken: ct));
+    }
+
     // A guest gets no row: friends and messages are for an account. A new code replaces the old one; the chat stays
     // until Start with the new code. Codes nobody used go first (any reader's): no worker sweeps the table.
     private const string Start = """

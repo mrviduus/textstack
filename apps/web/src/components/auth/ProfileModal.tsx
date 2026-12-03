@@ -8,6 +8,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { ReadingStatsSection } from './ReadingStatsSection'
 import { TelegramRow } from '../profile/TelegramRow'
+import { FriendsSection } from '../profile/FriendsSection'
 
 /**
  * The reader's profile: photo, name, native language, the reading numbers and the account's deletion. The dialog
@@ -181,7 +182,7 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
           </form>
           <ReadingStatsSection />
           {/* Here, not on the page only: the web's way to the profile is this dialog (#1754). */}
-          {canUseFriends && <div className="profile-page__rows"><TelegramRow /></div>}
+          {canUseFriends && <div className="profile-page__rows"><TelegramRow /><FriendsSection /></div>}
           {children}
           {canDeleteAccount && (
             <section className="profile-modal__danger-zone">

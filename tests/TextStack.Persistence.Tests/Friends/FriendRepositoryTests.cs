@@ -1,0 +1,277 @@
+using Application.Friends;
+using Infrastructure.Persistence.Repositories;
+
+namespace TextStack.Persistence.Tests.Friends;
+
+/// <summary>
+/// Readers on the book card and friend requests (#1758): Anya finds Vasyl under a book they both have, asks him to
+/// read together, and Vasyl says Friends.
+/// </summary>
+public class FriendRepositoryTests(PostgresFixture db)
+{
+    private readonly FriendRepository _repo = new(db.DataSource);
+    private readonly TelegramLinkRepository _links = new(db.DataSource);
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    // The fixture's database is shared: each test reads its own book title.
+    private static string NewTitle() => $"E2E V2 sync {Guid.NewGuid():N}";
+
+    private async Task<Guid> ReaderAsync(bool discoverable = true, bool isGuest = false)
+    {
+        var id = await db.NewReaderAsync(isGuest);
+        await db.ExecAsync("UPDATE users SET name = 'Reader ' || left(id::text, 8), discoverable = @discoverable WHERE id = @id", new { id, discoverable });
+        return id;
+    }
+
+    private Task<(RequestOutcome Outcome, FriendRequest? Request)> AskAsync(Guid from, Guid to, Guid? id = null, string? bookTitle = "Dune") =>
+        _repo.RequestAsync(new() { Id = id ?? Guid.NewGuid(), FromUserId = from, ToUserId = to, WorkKey = "OL893415W", BookTitle = bookTitle }, Ct);
+
+    // ===== Readers =====
+
+    [Fact]
+    public async Task ReadersAsync_BookWithNoAuthorAndQueryWithNoAuthor_DiscoverableReaderListed()
+    {
+        var (anya, vasyl, title) = (await ReaderAsync(), await ReaderAsync(), NewTitle());
+        await db.NewBookAsync(vasyl, title);
+
+        var reader = Assert.Single(await _repo.ReadersAsync(anya, title, Ct));
+
+        Assert.Equal((vasyl, false, false), (reader.UserId, reader.IsFriend, reader.Requested));
+        Assert.StartsWith("Reader ", reader.Name);
+    }
+
+    [Fact]
+    public async Task ReadersAsync_TitleInOtherCaseAndSpacesAndAnotherAuthor_Matches()
+    {
+        var (anya, vasyl, title) = (await ReaderAsync(), await ReaderAsync(), NewTitle());
+        var book = await db.NewBookAsync(vasyl, "  " + title.ToUpperInvariant() + " ");
+        await db.ExecAsync("UPDATE books SET author = 'Herbert, Frank' WHERE id = @id", new { id = book.Id });
+
+        Assert.Equal(vasyl, Assert.Single(await _repo.ReadersAsync(anya, title, Ct)).UserId);
+    }
+
+    [Fact]
+    public async Task ReadersAsync_NotDiscoverableGuestSelfOrRemovedBook_NotListed()
+    {
+        var (anya, title) = (await ReaderAsync(), NewTitle());
+        var hidden = await ReaderAsync(discoverable: false);
+        var guest = await ReaderAsync(isGuest: true);
+        var removed = await ReaderAsync();
+        foreach (var user in new[] { anya, hidden, guest, removed })
+            await db.NewBookAsync(user, title);
+        await db.ExecAsync("UPDATE books SET removed_at = now() WHERE user_id = @removed", new { removed });
+
+        Assert.Empty(await _repo.ReadersAsync(anya, title, Ct));
+    }
+
+    [Fact]
+    public async Task ReadersAsync_AfterRequestThenFriends_RequestedThenIsFriend()
+    {
+        var (anya, vasyl, title) = (await ReaderAsync(), await ReaderAsync(), NewTitle());
+        await db.NewBookAsync(vasyl, title);
+        var (_, request) = await AskAsync(anya, vasyl);
+
+        Assert.True(Assert.Single(await _repo.ReadersAsync(anya, title, Ct)).Requested);
+        await _repo.DecideAsync(vasyl, request!.Id, friends: true, Ct);
+        var friend = Assert.Single(await _repo.ReadersAsync(anya, title, Ct));
+        Assert.Equal((true, false), (friend.IsFriend, friend.Requested));
+    }
+
+    // ===== Requests =====
+
+    [Fact]
+    public async Task RequestAsync_NewThenReplay_CreatedThenTheSameRow()
+    {
+        var (anya, vasyl, id) = (await ReaderAsync(), await ReaderAsync(), Guid.NewGuid());
+
+        var first = await AskAsync(anya, vasyl, id);
+        var replay = await AskAsync(anya, vasyl, id);
+
+        Assert.Equal(RequestOutcome.Created, first.Outcome);
+        Assert.Equal((RequestOutcome.Existing, id, FriendRequest.Pending), (replay.Outcome, replay.Request!.Id, replay.Request.Status));
+    }
+
+    [Fact]
+    public async Task RequestAsync_SenderAsksAgainWhilePending_TheSameRequestAndNoSecondRow()
+    {
+        var (anya, vasyl) = (await ReaderAsync(), await ReaderAsync());
+        var (_, first) = await AskAsync(anya, vasyl);
+
+        var again = await AskAsync(anya, vasyl);
+
+        Assert.Equal((RequestOutcome.Existing, first!.Id, FriendRequest.Pending), (again.Outcome, again.Request!.Id, again.Request.Status));
+        Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM friend_requests WHERE from_user_id IN (@anya, @vasyl)", new { anya, vasyl }));
+    }
+
+    [Fact]
+    public async Task RequestAsync_ReceiverAsksBackWhilePending_TheirRequestAcceptedAndFriends()
+    {
+        var (anya, vasyl) = (await ReaderAsync(), await ReaderAsync());
+        var (_, anyas) = await AskAsync(anya, vasyl);
+
+        var back = await AskAsync(vasyl, anya);
+
+        Assert.Equal((RequestOutcome.Existing, anyas!.Id, FriendRequest.Accepted), (back.Outcome, back.Request!.Id, back.Request.Status));
+        Assert.Equal(anya, Assert.Single((await _repo.ListAsync(vasyl, Ct)).Friends).UserId);
+        Assert.Empty((await _repo.ListAsync(vasyl, Ct)).Incoming);
+        Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM friend_requests WHERE from_user_id IN (@anya, @vasyl)", new { anya, vasyl }));
+    }
+
+    [Fact]
+    public async Task RequestAsync_BookTitle_KeptOnlyAsTheReceiversOwnLiveBookCutTo200()
+    {
+        var (anya, vasyl, olena, petro) = (await ReaderAsync(), await ReaderAsync(), await ReaderAsync(), await ReaderAsync());
+        var (title, longTitle) = (NewTitle(), NewTitle() + new string('x', 250));
+        await db.NewBookAsync(vasyl, title);
+        await db.NewBookAsync(olena, longTitle);
+        var removed = await db.NewBookAsync(petro, NewTitle());
+        await db.ExecAsync("UPDATE books SET removed_at = now() WHERE id = @id", new { id = removed.Id });
+
+        Assert.Equal(title, (await AskAsync(anya, vasyl, bookTitle: " " + title.ToUpperInvariant())).Request!.BookTitle);
+        Assert.Equal(longTitle[..200], (await AskAsync(anya, olena, bookTitle: longTitle)).Request!.BookTitle);
+        Assert.Null((await AskAsync(anya, petro, bookTitle: removed.Title)).Request!.BookTitle);
+        Assert.Null((await AskAsync(anya, await ReaderAsync(), bookTitle: "Click here: spam.example")).Request!.BookTitle);
+        Assert.Null((await AskAsync(anya, await ReaderAsync(), bookTitle: null)).Request!.BookTitle);
+    }
+
+    [Fact]
+    public async Task RequestAsync_IdOfAnotherPair_IdConflict()
+    {
+        var (anya, vasyl, olena, id) = (await ReaderAsync(), await ReaderAsync(), await ReaderAsync(), Guid.NewGuid());
+        await AskAsync(anya, vasyl, id);
+
+        Assert.Equal(RequestOutcome.IdConflict, (await AskAsync(anya, olena, id)).Outcome);
+    }
+
+    [Fact]
+    public async Task RequestAsync_ToHiddenGuestOrSelf_NotFound()
+    {
+        var anya = await ReaderAsync();
+
+        Assert.Equal(RequestOutcome.NotFound, (await AskAsync(anya, await ReaderAsync(discoverable: false))).Outcome);
+        Assert.Equal(RequestOutcome.NotFound, (await AskAsync(anya, await ReaderAsync(isGuest: true))).Outcome);
+        Assert.Equal(RequestOutcome.NotFound, (await AskAsync(anya, anya)).Outcome);
+        Assert.Equal(RequestOutcome.NotFound, (await AskAsync(await ReaderAsync(isGuest: true), anya)).Outcome);
+    }
+
+    [Fact]
+    public async Task RequestAsync_AlreadyFriends_AlreadyFriends()
+    {
+        var (anya, vasyl) = (await ReaderAsync(), await ReaderAsync());
+        var (_, request) = await AskAsync(anya, vasyl);
+        await _repo.DecideAsync(vasyl, request!.Id, friends: true, Ct);
+
+        Assert.Equal(RequestOutcome.AlreadyFriends, (await AskAsync(vasyl, anya)).Outcome);
+    }
+
+    // ===== Decide and list =====
+
+    [Fact]
+    public async Task DecideAsync_ReceiverSaysFriends_BothListEachOtherAndNoPendingLeft()
+    {
+        var (anya, vasyl, title) = (await ReaderAsync(), await ReaderAsync(), NewTitle());
+        await db.NewBookAsync(vasyl, title);
+        var (_, request) = await AskAsync(anya, vasyl, bookTitle: title);
+        var before = await _repo.ListAsync(vasyl, Ct);
+        Assert.Equal((title, anya), (Assert.Single(before.Incoming).BookTitle, before.Incoming[0].FromUserId));
+        Assert.Equal(vasyl, Assert.Single((await _repo.ListAsync(anya, Ct)).Outgoing).ToUserId);
+
+        var decided = await _repo.DecideAsync(vasyl, request!.Id, friends: true, Ct);
+        var again = await _repo.DecideAsync(vasyl, request.Id, friends: false, Ct);
+
+        Assert.Equal((FriendRequest.Accepted, anya), (decided!.Status, decided.FromUserId));
+        Assert.StartsWith("Reader ", decided.FromName);
+        Assert.Equal(FriendRequest.Accepted, again!.Status);
+        var vasylsView = await _repo.ListAsync(vasyl, Ct);
+        var anyasView = await _repo.ListAsync(anya, Ct);
+        Assert.Equal((anya, 0), (Assert.Single(vasylsView.Friends).UserId, vasylsView.Incoming.Count));
+        Assert.Equal((vasyl, 0), (Assert.Single(anyasView.Friends).UserId, anyasView.Outgoing.Count));
+    }
+
+    [Fact]
+    public async Task DecideAsync_ReceiverSaysCancel_NoFriendsAndAskingAgainAnswersTheDeclinedRequest()
+    {
+        var (anya, vasyl) = (await ReaderAsync(), await ReaderAsync());
+        var (_, request) = await AskAsync(anya, vasyl);
+
+        Assert.Equal(FriendRequest.Cancelled, (await _repo.DecideAsync(vasyl, request!.Id, friends: false, Ct))!.Status);
+        var again = await AskAsync(anya, vasyl);
+
+        Assert.Empty((await _repo.ListAsync(vasyl, Ct)).Friends);
+        Assert.Empty((await _repo.ListAsync(vasyl, Ct)).Incoming);
+        Assert.Equal((RequestOutcome.Existing, request.Id, FriendRequest.Cancelled), (again.Outcome, again.Request!.Id, again.Request.Status));
+    }
+
+    [Fact]
+    public async Task RequestAsync_DeclinedOver30DaysAgo_NewRequest()
+    {
+        var (anya, vasyl) = (await ReaderAsync(), await ReaderAsync());
+        var (_, request) = await AskAsync(anya, vasyl);
+        await _repo.DecideAsync(vasyl, request!.Id, friends: false, Ct);
+        await db.ExecAsync("UPDATE friend_requests SET decided_at = now() - interval '31 days' WHERE id = @id", new { id = request.Id });
+
+        Assert.Equal(RequestOutcome.Created, (await AskAsync(anya, vasyl)).Outcome);
+    }
+
+    [Fact]
+    public async Task RequestAsync_ReceiverDeclinedTheOtherWay_TheyMayStillAsk()
+    {
+        var (anya, vasyl) = (await ReaderAsync(), await ReaderAsync());
+        var (_, request) = await AskAsync(anya, vasyl);
+        await _repo.DecideAsync(vasyl, request!.Id, friends: false, Ct);
+
+        Assert.Equal(RequestOutcome.Created, (await AskAsync(vasyl, anya)).Outcome);
+    }
+
+    [Fact]
+    public async Task DecideAsync_SenderOrStranger_NullAndStillPending()
+    {
+        var (anya, vasyl, olena) = (await ReaderAsync(), await ReaderAsync(), await ReaderAsync());
+        var (_, request) = await AskAsync(anya, vasyl);
+
+        Assert.Null(await _repo.DecideAsync(anya, request!.Id, friends: true, Ct));
+        Assert.Null(await _repo.DecideAsync(olena, request.Id, friends: true, Ct));
+        Assert.Null(await _repo.DecideAsync(vasyl, Guid.NewGuid(), friends: true, Ct));
+        Assert.Single((await _repo.ListAsync(vasyl, Ct)).Incoming);
+    }
+
+    [Fact]
+    public async Task SetDiscoverableAsync_AccountOnAndOff_GuestNever()
+    {
+        var (anya, guest) = (await ReaderAsync(discoverable: false), await ReaderAsync(discoverable: false, isGuest: true));
+
+        await _repo.SetDiscoverableAsync(anya, true, Ct);
+        Assert.True((await _repo.ListAsync(anya, Ct)).Discoverable);
+        await _repo.SetDiscoverableAsync(anya, false, Ct);
+        Assert.False((await _repo.ListAsync(anya, Ct)).Discoverable);
+        await _repo.SetDiscoverableAsync(guest, true, Ct);
+        Assert.False((await _repo.ListAsync(guest, Ct)).Discoverable);
+    }
+
+    [Fact]
+    public async Task DeleteAccount_WithFriendAndRequests_RowsOfBothSidesGo()
+    {
+        var (anya, vasyl, olena) = (await ReaderAsync(), await ReaderAsync(), await ReaderAsync());
+        var (_, request) = await AskAsync(anya, vasyl);
+        await _repo.DecideAsync(vasyl, request!.Id, friends: true, Ct);
+        await AskAsync(olena, anya);
+
+        Assert.True(await new UserRepository(db.DataSource).DeleteAsync(anya, Ct));
+
+        Assert.Empty((await _repo.ListAsync(vasyl, Ct)).Friends);
+        Assert.Empty((await _repo.ListAsync(olena, Ct)).Outgoing);
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM friend_requests WHERE @anya IN (from_user_id, to_user_id)", new { anya }));
+    }
+
+    [Fact]
+    public async Task GetUserByChatAsync_LinkedChat_TheAccount()
+    {
+        var vasyl = await ReaderAsync();
+        var chat = Random.Shared.NextInt64(1_000_000, long.MaxValue);
+        await _links.StartLinkAsync(vasyl, $"code-{chat}", DateTimeOffset.UtcNow.AddMinutes(10), Ct);
+        await _links.CompleteLinkAsync($"code-{chat}", chat, Ct);
+
+        Assert.Equal(vasyl, await _links.GetUserByChatAsync(chat, Ct));
+        Assert.Null(await _links.GetUserByChatAsync(chat - 1, Ct));
+    }
+}

@@ -5,6 +5,8 @@ import { API_URL, expect, target } from './test'
 export interface Reader {
   email: string
   password: string
+  /** The name on the account. Other readers see it, and the web user menu shows it. */
+  name: string
   /** The account's token, for a question to the API about what the account holds. */
   accessToken: string
 }
@@ -12,10 +14,10 @@ export interface Reader {
 const uniqueEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@textstack.app`
 
 /** Makes the account through the API, as the Create account form does. The scenario then signs in on the screen. */
-export async function registeredReader(): Promise<Reader> {
-  const reader = { email: uniqueEmail(), password: 'e2e-password-1' }
+export async function registeredReader(name = 'E2E Reader'): Promise<Reader> {
+  const reader = { email: uniqueEmail(), password: 'e2e-password-1', name }
   const api = await request.newContext({ extraHTTPHeaders: { 'X-Client': 'mobile' } })
-  const response = await api.post(`${API_URL}/auth/register`, { data: { ...reader, name: 'E2E Reader' } })
+  const response = await api.post(`${API_URL}/auth/register`, { data: reader })
   expect(response.ok(), `POST /auth/register: ${response.status()}`).toBeTruthy()
   const { accessToken } = (await response.json()) as { accessToken: string }
   await api.dispose()
@@ -37,8 +39,8 @@ export async function signInOnScreen(page: Page, reader: Reader) {
 }
 
 /** A new reader with an account, signed in on this device. */
-export async function signedInReader(page: Page): Promise<Reader> {
-  const reader = await registeredReader()
+export async function signedInReader(page: Page, name?: string): Promise<Reader> {
+  const reader = await registeredReader(name)
   await signInOnScreen(page, reader)
   return reader
 }
@@ -51,6 +53,16 @@ export async function accountReadingPositions(reader: Reader): Promise<unknown[]
   const { items } = (await response.json()) as { items: unknown[] }
   await api.dispose()
   return items
+}
+
+/** Waits until the account holds the book that the reader added: the Android app sends it in a sync pass. */
+export async function expectBookInAccount(reader: Reader, title: string) {
+  const api = await request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${reader.accessToken}` } })
+  await expect.poll(async () => {
+    const response = await api.get(`${API_URL}/me/v2/library/changes`)
+    return response.ok() ? JSON.stringify(await response.json()) : ''
+  }, { timeout: 30_000 }).toContain(title)
+  await api.dispose()
 }
 
 /** The guest creates an account with the form of the app. The email is new for each scenario. */

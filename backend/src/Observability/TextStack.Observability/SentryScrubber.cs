@@ -139,7 +139,7 @@ public static class SentryScrubber
         {
             span.Description = span.Operation?.StartsWith("db", StringComparison.OrdinalIgnoreCase) == true
                 ? Redacted
-                : StripQuery(span.Description);
+                : StripQuery(RedactSecrets(span.Description));
         }
 
         return transaction;
@@ -247,6 +247,8 @@ public static class SentryScrubber
     [
         (new(@"\bBearer\s+[^\s""',;]+", RegexOptions.Compiled | RegexOptions.IgnoreCase), "Bearer " + Redacted),
         (new(@"/mcp/k/[^\s/?#""']+", RegexOptions.Compiled), "/mcp/k/" + Redacted),
+        // The Telegram bot token in a Bot API path: /bot<id>:<secret>/sendMessage (#1758).
+        (new(@"/bot[0-9]+:[A-Za-z0-9_-]+", RegexOptions.Compiled), "/bot" + Redacted),
         (new(@"\bts[kocr]_[A-Za-z0-9_-]+", RegexOptions.Compiled), Redacted),
         (new(@"\beyJ[A-Za-z0-9_-]+\.[A-Za-z0-9_-]+\.[A-Za-z0-9_-]*", RegexOptions.Compiled), Redacted),
     ];

@@ -42,9 +42,15 @@ builder.Services.AddHttpClient<Api.Services.OpenLibraryCatalog>(http =>
     http.DefaultRequestHeaders.UserAgent.ParseAdd(Api.Services.OpenLibraryCatalog.UserAgent);
 });
 
-// The Telegram bot (#1754): no bot name or secret, no Telegram.
+// The Telegram bot (#1754): no bot name or secret, no Telegram. No token, no friend request messages (#1758).
 builder.Services.AddSingleton(new Application.Telegram.TelegramSettings(
-    builder.Configuration["Telegram:BotUsername"], builder.Configuration["Telegram:WebhookSecret"]));
+    builder.Configuration["Telegram:BotUsername"], builder.Configuration["Telegram:WebhookSecret"], builder.Configuration["Telegram:BotToken"]));
+// The token is in the URL path: no request logs for this client.
+builder.Services.AddHttpClient<Api.Services.TelegramBot>(http =>
+{
+    http.BaseAddress = Api.Services.TelegramBot.BaseAddress;
+    http.Timeout = TimeSpan.FromSeconds(5);
+}).RemoveAllLoggers();
 
 // OAuth CIMD fetches go to URLs strangers choose — SSRF-guarded handler (ADR-017).
 builder.Services.AddHttpClient<Api.Services.ClientMetadataFetcher>(http => http.Timeout = TimeSpan.FromSeconds(5))
@@ -363,6 +369,7 @@ app.MapTtsEndpoints();
 app.MapSyncEndpoints();
 app.MapCatalogEndpoints();
 app.MapTelegramEndpoints();
+app.MapFriendsEndpoints();
 app.MapCompatEndpoints();
 
 // CLI: create-admin command. One role since ADR-031 decided 7 (editor and moderator collapsed to admin).

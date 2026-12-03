@@ -573,3 +573,29 @@ div.profile-page__row {
   min-height: 44px;
   cursor: default;
 }
+
+/* Friends (#1758): a reader's photo, and the group headings of the friends part. */
+.reader-avatar {
+  flex: none;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  object-fit: cover;
+}
+
+.reader-avatar--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: color-mix(in srgb, var(--color-brand) 14%, transparent);
+  color: var(--color-brand);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.profile-page__group {
+  margin: 1.25rem 4px 0.25rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
