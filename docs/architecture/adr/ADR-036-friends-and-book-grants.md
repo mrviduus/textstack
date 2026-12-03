@@ -5,6 +5,13 @@
 **Note (#1771, 2026-12-03):** the screens now say "Who reads this book", "Add friend", "Accept" and "Decline".
 The older words below ("Readers", "Read together", "Friends"/"Cancel") name the same actions.
 
+**Note (#1777, slice S4, 2026-12-03):** grants and friendships are derived facts now. Two accounts are friends while
+the pair has an accepted `friend_requests` row. A grant is the friend's `books` row with `origin.kind = grant`. The
+code no longer uses the tables `friendships` and `book_grants`; they drop one deploy later (S4b). Updated for the
+derived model: the guard table in section 4 (the rows "At most 5 live grants per book", "The owner can take a grant
+back at any time" and "The owner removes the book or the account") and the Consequences. Sections 2 and 3 still name
+the two tables as they were first built.
+
 ## Context
 
 Readers want to read a book together: find another reader of the same book, become friends, let the
@@ -55,11 +62,11 @@ request fails or the phone is offline, the top line shows nothing. The request n
 |---|---|
 | Visibility on book cards is opt-in and off by default | `users.discoverable DEFAULT false` |
 | Only the owner grants, only to a friend, one explicit check per friend | `PUT /me/v2/books/{id}/grants/{friendUserId}`: 404 if not a friend or not the caller's own book |
-| At most 5 live grants per book | checked in the insert SQL; 409 `grant_limit` |
-| The owner can take a grant back at any time | `DELETE …/grants/{friendUserId}`: `revoked_at` set, the grantee's book gets `removed_at` |
+| At most 5 live grants per book | checked in the insert SQL, under the lock of the owner's book row: it counts the friends' live `books` rows of that book; 409 `grant_limit` |
+| The owner can take a grant back at any time | `DELETE …/grants/{friendUserId}`: the grantee's book gets `removed_at` and stops naming the owner's file and cover |
 | A grantee cannot share further | a granted book has no "Who can read"; its grant and file-replace calls return 404 |
 | The quota counts only for the owner | the quota query skips grant rows |
-| The owner removes the book or the account: the grants go too | same transaction; foreign keys `ON DELETE CASCADE` |
+| The owner removes the book or the account: the grants go too | an explicit revoke in the same transaction: `LibraryRepository.RemoveAsync`, `UserRepository.DeleteAsync`. No database FK ties a grant to the owner's book (#1777). The friend's book is held by the FK of its own `books` row to the friend |
 | Terms and DMCA | Terms: the reader answers for the books they share. A DMCA removal of a book also removes its grants. |
 
 When a grantee's book gets `removed_at`, the next Android sync drops it from the phone.
@@ -91,9 +98,15 @@ When a grantee's book gets `removed_at`, the next Android sync drops it from the
 
 ## Consequences
 
-- Friends and grants add three tables (`friend_requests`, `friendships`, `book_grants`) and one
+- Friends and grants added three tables (`friend_requests`, `friendships`, `book_grants`) and one
   column (`users.discoverable`). The existing book code needs no change for a grantee to read.
+- Since S4 (#1777, migration `0020`), grants and friendships are derived: friends are the accepted
+  `friend_requests` (one per pair, a unique index), and a grant is the friend's `books` row
+  (`origin.ownerBookId`, two indexes). `friendships` and `book_grants` drop in S4b.
+- No database FK ties a grant to the owner's book any more. The guard is the explicit revoke on the
+  owner's removal and account delete. A new removal path must call `BookGrantRepository.Revoke` too.
 - A stored file can now have more than one `book_files` row. Every byte sweep must check all live
   rows before it deletes a stored file.
 - The owner's removal path must remove the grantees' books in the same transaction. A new removal
   path (for example, an admin DMCA tool) must do the same.
+- A future "unfriend" sets the accepted request's status to `ended` (a new CHECK value). It is not built.

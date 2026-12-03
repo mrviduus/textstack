@@ -4,47 +4,51 @@ using Dapper;
 namespace Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Dapper implementation of <see cref="IBookGrantRepository"/>: <c>book_grants</c>, and the grantee's books and
-/// book_files rows a grant makes. The grantee's rows name the owner's stored bytes and cover; no file is copied.
+/// Dapper implementation of <see cref="IBookGrantRepository"/>: the grantee's books and book_files rows a grant
+/// makes. The grantee's rows name the owner's stored bytes and cover; no file is copied. A grant is the grantee's
+/// books row with <c>origin = {kind: grant, ownerUserId, ownerBookId}</c>; it is live while that row is not removed
+/// (#1777: no book_grants table). Indexes: <c>ix_books_grant_owner_book_id</c> (every grant of a book) and the
+/// unique <c>ix_books_grant_owner_book_id_user_id</c> (the live ones: one per book and friend).
 /// </summary>
 public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRepository
 {
     /// <summary>
-    /// Ends the live grants that <paramref name="where"/> selects (SQL over <c>book_grants</c>, a constant): each
+    /// Ends the grants that <paramref name="where"/> selects (SQL over the grantee's <c>books b</c>, a constant): each
     /// grantee's book is removed and stops naming the owner's bytes and cover, so no download and no byte delete
-    /// of the grantee reaches them. One statement; run it in the transaction of the change that causes it.
-    /// clock_timestamp(), not now(): the grantee's feed pages by updated_at, and now() is the start of a
-    /// transaction that may commit after a reader's feed read already passed that time (as the merge does).
+    /// of the grantee reaches them. A granted book that is removed already but still names a key (the grantee just
+    /// removed it) is cleaned too; one with nothing left to clean is not touched again. One statement; run it in the
+    /// transaction of the change that causes it. clock_timestamp(), not now(): the grantee's feed pages by
+    /// updated_at, and now() is the start of a transaction that may commit after a reader's feed read already passed
+    /// that time (as the merge does).
     /// </summary>
     internal static string Revoke(string where) => $"""
         WITH revoked AS (
-            UPDATE book_grants SET revoked_at = now()
-            WHERE revoked_at IS NULL AND ({where})
-            RETURNING grantee_user_id, grantee_book_id
-        ), unkeyed AS (
-            UPDATE book_files f SET server_storage_key = NULL
-            FROM revoked r
-            WHERE f.user_id = r.grantee_user_id AND f.book_id = r.grantee_book_id AND f.server_storage_key IS NOT NULL
+            UPDATE books b SET removed_at = COALESCE(b.removed_at, clock_timestamp()), cover_key = NULL, cover_updated_at = NULL, updated_at = clock_timestamp()
+            WHERE b.origin->>'kind' = 'grant' AND ({where})
+              AND (b.removed_at IS NULL OR b.cover_key IS NOT NULL
+                   OR EXISTS (SELECT FROM book_files k WHERE k.user_id = b.user_id AND k.book_id = b.id AND k.server_storage_key IS NOT NULL))
+            RETURNING b.user_id, b.id
         )
-        UPDATE books b SET removed_at = COALESCE(b.removed_at, clock_timestamp()), cover_key = NULL, cover_updated_at = NULL, updated_at = clock_timestamp()
+        UPDATE book_files f SET server_storage_key = NULL
         FROM revoked r
-        WHERE b.user_id = r.grantee_user_id AND b.id = r.grantee_book_id
+        WHERE f.user_id = r.user_id AND f.book_id = r.id AND f.server_storage_key IS NOT NULL
         """;
+
+    /// <summary>SQL: the grantee's book <c>b</c> is a grant of @bookId (an owner's book).</summary>
+    internal const string GrantOfBook = "b.origin->>'kind' = 'grant' AND b.origin->>'ownerBookId' = @bookId::text";
 
     private const string OwnLiveBook =
         $"EXISTS (SELECT FROM books b WHERE b.user_id = @userId AND b.id = @bookId AND b.removed_at IS NULL AND {LibraryRepository.NotGranted})";
 
-    private const string IsFriend =
-        "EXISTS (SELECT FROM friendships f WHERE f.user_a = least(@userId, u.id) AND f.user_b = greatest(@userId, u.id))";
+    private static readonly string IsFriend = FriendRepository.AreFriendsSql("@userId", "u.id");
 
-    private const string CanRead =
-        "EXISTS (SELECT FROM book_grants g WHERE g.owner_book_id = @bookId AND g.grantee_user_id = u.id AND g.revoked_at IS NULL)";
+    // A live grant of the book to the friend u.
+    private const string CanRead = $"EXISTS (SELECT FROM books b WHERE {GrantOfBook} AND b.removed_at IS NULL AND b.user_id = u.id)";
 
     private const string List = $"""
         SELECT {OwnLiveBook};
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, {CanRead} AS can_read
-        FROM friendships f JOIN users u ON u.id = CASE WHEN f.user_a = @userId THEN f.user_b ELSE f.user_a END
-        WHERE f.user_a = @userId OR f.user_b = @userId
+        {FriendRepository.FromFriendsOfUser}
         ORDER BY u.name NULLS LAST, u.id;
         """;
 
@@ -63,7 +67,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         FOR UPDATE
         """;
 
-    private const string SelectFriend = $"""
+    private static readonly string SelectFriend = $"""
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, {CanRead} AS can_read
         FROM users u WHERE u.id = @friendUserId AND {IsFriend};
         {Stored};
@@ -72,17 +76,18 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
     private const string Stored =
         "SELECT EXISTS (SELECT FROM book_files WHERE user_id = @userId AND book_id = @bookId AND is_current AND server_storage_key IS NOT NULL)";
 
-    // The limit is in the insert: no row of src when the book has @limit live grants. The friend's book gets the
-    // owner's metadata, cover and current file; its origin names the owner's book. The file row is locked FOR SHARE
-    // with its key present: a "stop syncing" of the owner either waits for this commit (then the friend's row keeps
-    // the bytes) or commits first (then src is empty, and the caller reads why). clock_timestamp(): see Revoke.
-    private const string Insert = """
+    // The limit is in the insert: no row of src when the book has @limit live grantee books (the count's own b is
+    // the grantee's). The friend's book gets the owner's metadata, cover and current file; its origin names the
+    // owner's book. The file row is locked FOR SHARE with its key present: a "stop syncing" of the owner either waits
+    // for this commit (then the friend's row keeps the bytes) or commits first (then src is empty, and the caller
+    // reads why). clock_timestamp(): see Revoke.
+    private const string Insert = $"""
         WITH src AS (
             SELECT b.title, b.author, b.language, b.cover_key, b.cover_updated_at,
                    f.sha256, f.byte_size, f.original_name, f.format, f.page_count, f.toc, f.server_storage_key
             FROM books b JOIN book_files f ON f.user_id = b.user_id AND f.book_id = b.id AND f.is_current
             WHERE b.user_id = @userId AND b.id = @bookId AND f.server_storage_key IS NOT NULL
-              AND (SELECT count(*) FROM book_grants WHERE owner_book_id = @bookId AND revoked_at IS NULL) < @limit
+              AND (SELECT count(*) FROM books b WHERE {GrantOfBook} AND b.removed_at IS NULL) < @limit
             FOR SHARE OF f
         ), nb AS (
             INSERT INTO books (id, user_id, title, author, language, cover_key, cover_updated_at, origin, created_at, updated_at)
@@ -90,14 +95,11 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
                    jsonb_build_object('kind', 'grant', 'ownerUserId', @userId::text, 'ownerBookId', @bookId::text), clock_timestamp(), clock_timestamp()
             FROM src
             RETURNING id
-        ), nf AS (
-            INSERT INTO book_files (id, user_id, book_id, sha256, byte_size, original_name, format, page_count, toc, server_storage_key, is_current, created_at)
-            SELECT @granteeFileId, @friendUserId, nb.id, src.sha256, src.byte_size, src.original_name, src.format, src.page_count, src.toc,
-                   src.server_storage_key, true, now()
-            FROM src, nb
         )
-        INSERT INTO book_grants (id, owner_user_id, owner_book_id, grantee_user_id, grantee_book_id, granted_at)
-        SELECT @grantId, @userId, @bookId, @friendUserId, nb.id, now() FROM nb
+        INSERT INTO book_files (id, user_id, book_id, sha256, byte_size, original_name, format, page_count, toc, server_storage_key, is_current, created_at)
+        SELECT @granteeFileId, @friendUserId, nb.id, src.sha256, src.byte_size, src.original_name, src.format, src.page_count, src.toc,
+               src.server_storage_key, true, now()
+        FROM src, nb
         """;
 
     public async Task<(GrantOutcome Outcome, GrantFriend? Friend)> GrantAsync(Guid userId, Guid bookId, Guid friendUserId, int limit, CancellationToken ct)
@@ -110,7 +112,6 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
             limit,
             granteeBookId = Guid.NewGuid(),
             granteeFileId = Guid.NewGuid(),
-            grantId = Guid.NewGuid(),
         };
         await using var tx = await dataSource.BeginAsync(ct);
         var conn = tx.Connection;
@@ -135,7 +136,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         return (GrantOutcome.Created, new GrantFriend { UserId = friend.UserId, Name = friend.Name, AvatarUrl = friend.AvatarUrl, CanRead = true });
     }
 
-    private static readonly string RevokeOne = Revoke("owner_user_id = @userId AND owner_book_id = @bookId AND grantee_user_id = @friendUserId");
+    private static readonly string RevokeOne = Revoke($"{GrantOfBook} AND b.origin->>'ownerUserId' = @userId::text AND b.user_id = @friendUserId");
 
     public async Task RevokeAsync(Guid userId, Guid bookId, Guid friendUserId, CancellationToken ct)
     {
@@ -145,14 +146,14 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
 
     // The owner sees the live grantees; a grantee sees only the owner (one friend never learns of the owner's other
     // friends). Each one's place is in their own copy.
-    private const string Companions = """
+    private const string Companions = $"""
         SELECT EXISTS (SELECT FROM books WHERE user_id = @userId AND id = @bookId);
         WITH members AS (
-            SELECT owner_user_id AS user_id, owner_book_id AS book_id FROM book_grants
-            WHERE grantee_user_id = @userId AND grantee_book_id = @bookId AND revoked_at IS NULL
+            SELECT CAST(b.origin->>'ownerUserId' AS uuid) AS user_id, CAST(b.origin->>'ownerBookId' AS uuid) AS book_id FROM books b
+            WHERE b.user_id = @userId AND b.id = @bookId AND b.origin->>'kind' = 'grant' AND b.removed_at IS NULL
             UNION ALL
-            SELECT grantee_user_id, grantee_book_id FROM book_grants
-            WHERE owner_user_id = @userId AND owner_book_id = @bookId AND revoked_at IS NULL
+            SELECT b.user_id, b.id FROM books b
+            WHERE {GrantOfBook} AND b.removed_at IS NULL AND b.origin->>'ownerUserId' = @userId::text
         )
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, rs.book_fraction AS fraction, rs.updated_at
         FROM members m JOIN users u ON u.id = m.user_id

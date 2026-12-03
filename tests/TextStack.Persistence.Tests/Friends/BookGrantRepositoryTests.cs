@@ -21,8 +21,14 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         return id;
     }
 
-    private Task FriendsAsync(Guid a, Guid b) =>
-        db.ExecAsync("INSERT INTO friendships (user_a, user_b) VALUES (least(@a, @b), greatest(@a, @b))", new { a, b });
+    // Friends = an accepted request of the pair.
+    private Task FriendsAsync(Guid a, Guid b) => db.ExecAsync("""
+        INSERT INTO friend_requests (id, from_user_id, to_user_id, status, decided_at)
+        VALUES (gen_random_uuid(), @a, @b, 'accepted', now())
+        """, new { a, b });
+
+    private Task<long> LiveGrantsAsync(string where, object args) =>
+        db.ScalarAsync<long>($"SELECT count(*) FROM books b WHERE b.origin->>'kind' = 'grant' AND b.removed_at IS NULL AND {where}", args);
 
     private static string KeyOf(Book book) => $"library/{book.UserId}/{book.Id}/{book.CurrentFile!.Id}.epub";
 
@@ -148,7 +154,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
 
         Assert.Empty(await _library.ListAsync(anya, Ct));
         Assert.Null(await _grants.ListAsync(vasyl, book.Id, Ct));
-        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM book_grants WHERE owner_book_id = @id AND revoked_at IS NULL", new { id = book.Id }));
+        Assert.Equal(0L, await LiveGrantsAsync("b.origin->>'ownerBookId' = @id::text", new { id = book.Id }));
     }
 
     [Fact]
@@ -177,7 +183,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         var gone = (await _library.GetAsync(anya, copy.Id, Ct))!;
         Assert.NotNull(gone.RemovedAt);
         Assert.Null(gone.CurrentFile!.ServerStorageKey);
-        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM book_grants WHERE owner_user_id = @vasyl", new { vasyl }));
+        Assert.Equal(0L, await LiveGrantsAsync("b.origin->>'ownerUserId' = @vasyl::text", new { vasyl }));
     }
 
     [Fact]

@@ -22,7 +22,7 @@ public sealed class Companion
 public enum GrantOutcome { Created, Existing, NotFound, NoContent, Limit }
 
 /// <summary>
-/// <c>book_grants</c> (#1763): the owner of a book lets a friend read it. A grant gives the friend a books row
+/// Book grants (#1763): the owner of a book lets a friend read it. A grant gives the friend a books row
 /// and a book_files row that name the owner's stored bytes (no copy of the file). Every method is for an account.
 /// </summary>
 public interface IBookGrantRepository
