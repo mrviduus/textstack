@@ -34,6 +34,12 @@ on:
           `sha256:<digest>` of textstack-web (the web `dist/`), pulled the same way.
           Empty when nothing was published — the server then builds the web itself.
         value: ${{ jobs.web.outputs.digest }}
+    secrets:
+      ANDROID_BUNDLE_SIGNING_KEY:
+        description: >-
+          The private key (PEM) that signs the Android live update bundle (#1762). Without it, the web
+          image has no bundle. docs/internal/ops/play-store-release.md has the details.
+        required: false
   workflow_dispatch:
     inputs:
       ref:
@@ -187,7 +193,7 @@ jobs:
   # disk cleanup.
   web:
     runs-on: ubuntu-latest
-    # ~3 min.
+    # ~3 min, ~5 min with the Android bundle.
     timeout-minutes: 20
     permissions:
       contents: read
@@ -201,6 +207,10 @@ jobs:
         with:
           ref: ${{ inputs.ref || github.sha }}
           persist-credentials: false
+          # The Android bundle takes its build time from the history (step "Android bundle"). Commits and
+          # trees only, no file contents of old commits.
+          fetch-depth: 0
+          filter: blob:none
 
       - name: Resolve tag
         id: tag
@@ -262,15 +272,59 @@ jobs:
       - name: Build web
         if: steps.exists.outputs.found == 'false'
         run: |
+          # In a file: the Android bundle step reads the same canaries.
           for n in $( { sed -n 's/^\([A-Z_][A-Z0-9_]*\)=.*/\1/p' .env.example
               grep -ohE '\$\{[A-Z_][A-Z0-9_]*' docker-compose.yml .github/docker-compose.ci.yml | cut -c3-
             } | sort -u | grep -vxE 'IMAGE_REGISTRY|IMAGE_TAG|GIT_SHA'); do
-            export "$n=CANARY_SECRET_$n"
-          done
+            echo "export $n=CANARY_SECRET_$n"
+          done > "$RUNNER_TEMP/canaries.sh"
+          . "$RUNNER_TEMP/canaries.sh"
           set -a; . apps/web/production.env; set +a
           # Sentry's release: the commit this bundle is built from (apps/web/src/lib/sentry.ts).
           VITE_SENTRY_RELEASE="$IMAGE_TAG" pnpm --filter textstack-web build
           du -sh apps/web/dist
+
+      # The Android live update bundle (#1762, ADR-037): the android build, synced as for the APK (cordova.js
+      # and cordova_plugins.js; no Gradle). The phones download it from /android-bundles/ of this image.
+      # The stop switch: the repository variable ANDROID_BUNDLES=off (docs/internal/ops/play-store-release.md).
+      - name: Android bundle
+        id: bundle
+        if: steps.exists.outputs.found == 'false' && vars.ANDROID_BUNDLES != 'off'
+        env:
+          HAS_KEY: ${{ secrets.ANDROID_BUNDLE_SIGNING_KEY != '' }}
+          BUNDLE_SENTRY_DSN: ${{ vars.ANDROID_SENTRY_DSN }}
+        run: |
+          set -euo pipefail
+          if [ "$HAS_KEY" != true ]; then
+            echo "::notice::no ANDROID_BUNDLE_SIGNING_KEY: this image has no Android bundle"; exit 0
+          fi
+          . "$RUNNER_TEMP/canaries.sh"
+          # The bundle id is a hash of the files, and it must change only when the app changes. So no
+          # changelog.json (new on every merge; the APK has none either), and the build time and Sentry
+          # release come from the last commit that touched the bundle's inputs, not from this commit. The
+          # inputs are those of codeStamp() in apps/web/e2e/android-setup.mjs, with no e2e specs, docs or tests.
+          rm -f apps/web/public/changelog.json
+          src=$(git log -1 --format=%H -- apps/web packages apps/android pnpm-lock.yaml pnpm-workspace.yaml package.json .nvmrc \
+            ':!apps/web/e2e' ':!*.md' ':!*.test.ts' ':!*.test.tsx' ':!*.test.mjs' ':!*/__tests__/*')
+          [ -n "$src" ] || { echo "::error::no source commit for the Android bundle"; exit 1; }
+          BUILD_TIME=$(date -u -d "@$(git show -s --format=%ct "$src")" +%Y-%m-%dT%H:%M:%S.000Z)
+          export BUILD_TIME VITE_SENTRY_RELEASE="$src" VITE_SENTRY_DSN="$BUNDLE_SENTRY_DSN"
+          echo "bundle source: $src, built at $BUILD_TIME"
+          pnpm --filter textstack-android build:web
+          pnpm -C apps/android exec cap sync android
+          # Before the zip: the scan cannot read inside it.
+          infra/scripts/scan-image-secrets.sh --dir apps/android/android/app/src/main/assets/public
+          { echo "built=true"; echo "build_time=$BUILD_TIME"; } >> "$GITHUB_OUTPUT"
+
+      # The key is in this step only. It writes /android-bundles/<level>/ into the web dist, which the scan
+      # below then checks too.
+      - name: Sign and publish the Android bundle
+        if: steps.bundle.outputs.built == 'true'
+        env:
+          ANDROID_BUNDLE_SIGNING_KEY: ${{ secrets.ANDROID_BUNDLE_SIGNING_KEY }}
+          # The manifest's buildTime: the same value as the bundle's own.
+          BUILD_TIME: ${{ steps.bundle.outputs.build_time }}
+        run: node apps/android/scripts/publish-bundle.mjs apps/android/android/app/src/main/assets/public apps/web/dist
 
       # The whole dist: token shapes, private keys, secret-named
       # files and the canaries. Gates the push.

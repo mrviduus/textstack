@@ -16,7 +16,8 @@ vi.stubEnv('VITE_LIVE_UPDATE_URL', 'https://example.test/android-bundles')
 
 const { checkForBundle } = await import('./liveUpdate')
 
-const MANIFEST = { id: 'abc1234', nativeLevel: 1, checksum: 'ff', signature: 'c2ln' }
+// Newer than the running bundle's __BUILD_TIME__ (vitest.config.ts: 2026-12-03T14:05:00.000Z).
+const MANIFEST = { id: 'abc1234', nativeLevel: 1, checksum: 'ff', signature: 'c2ln', buildTime: '2026-12-04T09:00:00.000Z' }
 const serve = (status: number, body: unknown = MANIFEST) =>
   vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify(body), { status })))
 
@@ -74,12 +75,38 @@ describe('the live update check', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
-  it('a refused zip (bad signature): not set for the next start, and never downloaded again', async () => {
+  it('a zip refused once (a cut download): not set, and downloaded again at the next check', async () => {
     plugin.downloadBundle.mockRejectedValueOnce(new Error('Signature verification failed.'))
     await expect(checkForBundle()).rejects.toThrow('Signature')
     expect(plugin.setNextBundle).not.toHaveBeenCalled()
+    expect(await checkForBundle()).toBe('abc1234')
+    expect(plugin.downloadBundle).toHaveBeenCalledTimes(2)
+  })
+
+  it('a zip refused twice (bad signature): never downloaded again', async () => {
+    plugin.downloadBundle.mockRejectedValue(new Error('Signature verification failed.'))
+    await expect(checkForBundle()).rejects.toThrow('Signature')
+    await expect(checkForBundle()).rejects.toThrow('Signature')
+    plugin.downloadBundle.mockReset()
     expect(await checkForBundle()).toBeNull()
-    expect(plugin.downloadBundle).toHaveBeenCalledTimes(1)
+    expect(plugin.downloadBundle).not.toHaveBeenCalled()
+    expect(plugin.setNextBundle).not.toHaveBeenCalled()
+  })
+
+  it('the refusals of another id do not block this one', async () => {
+    localStorage.setItem('liveUpdate:refusals', JSON.stringify({ def5678: 2 }))
+    expect(await checkForBundle()).toBe('abc1234')
+  })
+
+  it.each([
+    ['older', '2026-12-01T00:00:00.000Z'],
+    ['the same', '2026-12-03T14:05:00.000Z'],
+    ['missing', undefined],
+    ['not a date', 'soon'],
+  ])('a manifest build time that is %s: not newer than the running bundle, so no download', async (_, buildTime) => {
+    serve(200, { ...MANIFEST, buildTime })
+    expect(await checkForBundle()).toBeNull()
+    expect(plugin.downloadBundle).not.toHaveBeenCalled()
   })
 
   it('a failed request is not a refusal: the next check downloads again', async () => {

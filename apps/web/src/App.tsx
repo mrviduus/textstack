@@ -36,7 +36,7 @@ import { AndroidAppBanner } from './components/AndroidAppBanner'
 import { Toast } from './components/Toast'
 import { CommandPaletteProvider } from './components/CommandPaletteProvider'
 import { useTranslation } from './hooks/useTranslation'
-import { useAppStarted } from './hooks/useAppStarted'
+import { AppStarted } from './components/AppStarted'
 import './styles/theme.css'
 import './styles/reader.css'
 import './styles/books.css'
@@ -78,6 +78,9 @@ function GuestMergeSkippedToast() {
   )
 }
 
+/** The reader screen. AppStarted beside it: the app started when the screen commits (#1762); Layout does the same. */
+const readerScreen = <><ReaderPage /><AppStarted /></>
+
 function LanguageRoutes() {
   const { lang } = useParams<{ lang: string }>()
 
@@ -95,9 +98,9 @@ function LanguageRoutes() {
         <Routes>
           {/* The reader has its own bars: no header, footer or tab bar. The chapter slug (old links) is
               ignored: the book opens at its synced place. /read-v2: an alias. */}
-          <Route path="/library/my/:id/read" element={<ReaderPage />} />
-          <Route path="/library/my/:id/read/:chapterSlug" element={<ReaderPage />} />
-          <Route path="/library/my/:id/read-v2" element={<ReaderPage />} />
+          <Route path="/library/my/:id/read" element={readerScreen} />
+          <Route path="/library/my/:id/read/:chapterSlug" element={readerScreen} />
+          <Route path="/library/my/:id/read-v2" element={readerScreen} />
           <Route element={<Layout />}>
             {/* The Android app has no landing page: it opens on the library. */}
             <Route index element={platform.appShell ? <Navigate to="library" replace /> : <HomePage />} />
@@ -164,7 +167,6 @@ function AppRoutes() {
 }
 
 function App() {
-  useAppStarted()
   return (
     <BrowserRouter>
       <AuthProvider>

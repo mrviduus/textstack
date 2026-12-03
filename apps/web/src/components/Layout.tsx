@@ -1,6 +1,7 @@
 import { Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
+import { AppStarted } from './AppStarted'
 import { platform } from '../platform'
 import { Footer } from './Footer'
 import { Header } from './Header'
@@ -23,6 +24,8 @@ export function Layout() {
       <div className="app-main">
         <Suspense fallback={null}>
           <Outlet />
+          {/* After the page's chunk loaded and the page committed: the live update bundle started (#1762). */}
+          <AppStarted />
         </Suspense>
       </div>
       {!platform.appShell && <Footer />}

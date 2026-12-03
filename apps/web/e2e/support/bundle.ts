@@ -12,10 +12,12 @@ import { openProfile } from './telegram'
 /**
  * The live updates (#1762): a test bundle of the Android app, signed with the test key of fixtures/ (the e2e app
  * has its public key: TEXTSTACK_E2E=1 in apps/android capacitor.config.ts). A local server gives it to the app at
- * `http://localhost:8090/android-bundles/1/` (VITE_LIVE_UPDATE_URL of android.e2e.env), through `adb reverse`.
+ * `http://localhost:8090/android-bundles/<level>/` (VITE_LIVE_UPDATE_URL of android.e2e.env), through `adb reverse`.
  * Only the `android` project calls this module.
  */
-const NATIVE_LEVEL = 1
+/** The level of the app, as publish-bundle.mjs reads it. */
+const NATIVE_LEVEL = Number(readFileSync(new URL('../../../android/capacitor.config.ts', import.meta.url), 'utf8').match(/nativeLevel:\s*(\d+)/)?.[1])
+if (!Number.isInteger(NATIVE_LEVEL) || NATIVE_LEVEL < 1) throw new Error('apps/android/capacitor.config.ts has no nativeLevel')
 const KEY = readFileSync(new URL('../fixtures/live-update-test.key.pem', import.meta.url), 'utf8')
 /** The build time that a new bundle shows on the Profile tab: "2 Jan 2030" (midday UTC: the same day in most time zones). */
 export const NEW_BUILD_TIME = '2030-01-02T12:00:00.000Z'
@@ -40,6 +42,8 @@ async function publish(root: string): Promise<string> {
     nativeLevel: NATIVE_LEVEL,
     checksum: createHash('sha256').update(bytes).digest('hex'),
     signature: sign('sha256', bytes, KEY).toString('base64'),
+    // The app takes only a bundle newer than its own (liveUpdate.ts).
+    buildTime: NEW_BUILD_TIME,
   }
   const base = `/android-bundles/${NATIVE_LEVEL}`
   await serveFile(`${base}/${id}.zip`, bytes)
@@ -54,13 +58,14 @@ async function publish(root: string): Promise<string> {
 export async function publishNewBundle(): Promise<string> {
   const root = installedBundle()
   const assets = join(root, 'assets')
-  const marked = readdirSync(assets).filter((f) => f.endsWith('.js')).filter((f) => {
+  // Vite puts the `__BUILD_TIME__` literal at every use (the version row, the newer-only rule): change all of them.
+  const times = new Set<string>()
+  for (const f of readdirSync(assets).filter((f) => f.endsWith('.js'))) {
     const js = readFileSync(join(assets, f), 'utf8')
-    const changed = js.replace(/"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z"/, JSON.stringify(NEW_BUILD_TIME))
+    const changed = js.replace(/"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z"/g, (time) => { times.add(time); return JSON.stringify(NEW_BUILD_TIME) })
     if (changed !== js) writeFileSync(join(assets, f), changed)
-    return changed !== js
-  })
-  if (marked.length !== 1) throw new Error(`The build time is in ${marked.length} scripts of the bundle, not in one.`)
+  }
+  if (times.size !== 1) throw new Error(`The bundle has ${times.size} build times, not one: ${[...times].join(', ')}.`)
   const reader = join(root, 'reader')
   const script = readdirSync(reader).find((f) => /^page\..+\.js$/.test(f))
   if (!script) throw new Error('The bundle has no reader page script.')

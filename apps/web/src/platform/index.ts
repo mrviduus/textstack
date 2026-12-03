@@ -66,7 +66,7 @@ export interface Platform {
    */
   ready?(): Promise<void>
   /**
-   * After the app's first real render (`useAppStarted` in App), never after the error fallback; it never throws. Android: the bundle started, so no rollback, and a look for a newer
+   * After the first route screen commits (`AppStarted` in Layout and the reader route), never after the error fallback; it never throws. Android: the bundle started, so no rollback, and a look for a newer
    * bundle (the live updates, #1762). The website has none.
    */
   appStarted?(): void

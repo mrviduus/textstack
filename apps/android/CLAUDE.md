@@ -34,7 +34,7 @@ both checks on every web or shell change.
   `eas submit` with the `track` profile of `eas.json`.
 - `gh workflow run android-release.yml -f upload=true -f track=production`. Production goes to every user at 100%.
 - versionCode = 100 + the run number. A re-run has the same code: start a new run.
-- **Live updates (#1762).** The web bundle updates over the air once S3 publishes the bundles and the APK has the
+- **Live updates (#1762).** Each deploy publishes a signed web bundle (`images.yml`). An APK takes it as a live update when it has the
   public key (`live-update.pub.pem`; `apps/web/src/platform/android/liveUpdate.ts`). A new bundle starts at the
   next cold start. A native change (a plugin, the Java code, the manifest) needs a raise of `nativeLevel` in
   `capacitor.config.ts` and a new release run. Play has no rollback: the fix is a new run.
