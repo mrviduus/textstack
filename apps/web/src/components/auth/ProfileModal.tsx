@@ -8,7 +8,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { ReadingStatsSection } from './ReadingStatsSection'
 import { TelegramRow } from '../profile/TelegramRow'
-import { FriendsSection } from '../profile/FriendsSection'
+import { FriendsSection } from '../friends/FriendsSection'
 
 /**
  * The reader's profile: photo, name, native language, the reading numbers and the account's deletion. The dialog

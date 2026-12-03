@@ -2,6 +2,7 @@ import { useState } from 'react'
 import type { VocabReminderSettings } from '../../platform'
 import { platform } from '../../platform'
 import { useTranslation } from '../../hooks/useTranslation'
+import { SwitchRow } from './SwitchRow'
 
 /** The three times of day the reminder can come at: [name, hour, minute]. */
 const TIMES: [string, number, number][] = [['morning', 8, 0], ['afternoon', 12, 30], ['evening', 19, 0]]
@@ -40,21 +41,14 @@ export function VocabReminderRow() {
 
   return (
     <>
-      <button
-        type="button"
-        role="switch"
-        aria-checked={settings.enabled}
-        className="profile-page__row"
-        disabled={busy}
-        onClick={() => void apply({ ...settings, enabled: !settings.enabled })}
-      >
-        <span className="material-icons-outlined" aria-hidden="true">notifications</span>
-        <span className="profile-page__row-label">
-          {t('profile.vocabReminder.label')}
-          <span className="profile-page__row-sub">{settings.enabled ? clock(settings.hour, settings.minute) : t('profile.vocabReminder.offSubtitle')}</span>
-        </span>
-        <span className={`profile-page__switch${settings.enabled ? ' active' : ''}`} aria-hidden="true" />
-      </button>
+      <SwitchRow
+        icon="notifications"
+        label={t('profile.vocabReminder.label')}
+        sub={settings.enabled ? clock(settings.hour, settings.minute) : t('profile.vocabReminder.offSubtitle')}
+        checked={settings.enabled}
+        busy={busy}
+        onToggle={() => void apply({ ...settings, enabled: !settings.enabled })}
+      />
       {settings.enabled && (
         <div className="profile-page__row profile-page__row--chips" role="group" aria-label={t('profile.vocabReminder.label')}>
           {TIMES.map(([name, hour, minute]) => {

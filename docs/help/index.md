@@ -13,11 +13,13 @@ computer, the same places are in the bar at the top.
 ## What do you want to do?
 
 - [Add a book](add-a-book.md): the file types and the limits.
+- [Find a book](find-a-book.md) in Open Library, and keep it to read next.
 - [Read](read.md): turn pages, change the look, come back to your place on any device.
 - [Read with no network](read-offline.md), on your Android phone.
 - [Highlight a passage and write a note](highlights.md).
 - [Save a word and practise it](words.md).
 - [Talk about a chapter with your assistant](assistant.md).
+- [Friends](friends.md): find other readers of a book, and let a friend read your book.
 - [Your account](account.md): a guest, an account, and how to close it.
 
 ## Something does not work

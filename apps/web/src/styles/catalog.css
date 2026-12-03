@@ -1,0 +1,257 @@
+/* ===== Catalog: Open Library search, book card, "Want to read" (#1752) ===== */
+.catalog-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 96px;
+}
+
+.catalog-page__title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+.catalog-page__source,
+.catalog-page__status,
+.catalog-book__author,
+.catalog-book__year,
+.catalog-work__author,
+.catalog-work__year,
+.catalog-readers__state,
+.catalog-readers__empty {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.catalog-work__want:disabled,
+.catalog-book__want:disabled,
+.catalog-readers__button:disabled {
+  opacity: 0.6;
+}
+
+.catalog-search {
+  display: flex;
+  gap: 8px;
+}
+
+.catalog-search__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.catalog-search__button,
+.catalog-work__want {
+  padding: 10px 16px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--color-brand);
+  border: 1px solid var(--color-brand);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.catalog-work__want--on {
+  color: var(--color-brand);
+  background: transparent;
+}
+
+.catalog-results {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.catalog-results > li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.catalog-book__readers {
+  color: var(--color-text-secondary);
+  font-size: 13px;
+}
+
+/* The quick "Want to read" toggle of a search result row: 44px, a touch target. */
+.catalog-book__want {
+  flex-shrink: 0;
+  width: 44px;
+  height: 44px;
+  font-size: 20px;
+  color: var(--color-text-secondary);
+  background: transparent;
+  border: 1px solid var(--color-border);
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.catalog-book__want--on {
+  color: var(--color-brand);
+  border-color: var(--color-brand);
+}
+
+.catalog-book {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.catalog-book__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.catalog-book__title {
+  font-weight: 600;
+}
+
+.catalog-cover {
+  width: 48px;
+  height: 72px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.catalog-cover--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+}
+
+.catalog-work {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.catalog-work .catalog-cover {
+  width: 160px;
+  height: 240px;
+  font-size: 48px;
+}
+
+.catalog-work__title {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.catalog-work__author,
+.catalog-work__year {
+  margin: 4px 0;
+}
+
+.catalog-work__want {
+  margin: 12px 0;
+}
+
+.catalog-work__description {
+  text-align: left;
+  white-space: pre-line;
+  line-height: 1.6;
+}
+
+.want-to-read__remove {
+  padding: 8px;
+  color: var(--color-text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}
+
+/* "Readers" on the book card (#1758). */
+.catalog-readers {
+  align-self: stretch;
+  text-align: left;
+}
+
+.catalog-readers__title {
+  margin: 8px 0;
+  font-size: 1.1rem;
+}
+
+.catalog-readers__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.catalog-readers__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.catalog-readers__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.catalog-readers__button {
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-brand);
+  background: transparent;
+  border: 1px solid var(--color-brand);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+/* The book card's back link, its "Open" link, and its one-line text buttons (#1771). */
+.catalog-work__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.catalog-work__open {
+  display: inline-block;
+  min-width: 120px;
+  text-decoration: none;
+}
+
+.catalog-work__upload {
+  display: block;
+  margin: 0 auto 12px;
+  padding: 4px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-brand);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.catalog-readers__empty {
+  margin: 0 0 4px;
+}
+
+.catalog-readers .profile-page__row {
+  width: 100%;
+}

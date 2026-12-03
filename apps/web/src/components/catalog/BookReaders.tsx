@@ -1,0 +1,107 @@
+import { useEffect, useState } from 'react'
+import { ApiError, friendsApi, type BookReader, type CatalogWork } from '@textstack/shared'
+import { useTranslation } from '../../hooks/useTranslation'
+import { emitDataChange } from '../../lib/dataEvents'
+import { DiscoverableSwitch } from '../friends/DiscoverableSwitch'
+import { ReaderAvatar } from '../friends/ReaderAvatar'
+
+/**
+ * "Who reads this book" (#1758, #1771): the readers who show themselves on book cards and have this book (same
+ * title, and same author when both have one). Friends come first. "Add friend" sends a friend request. With
+ * nobody in the list, the section says so and shows the switch "Show me on book cards".
+ */
+export function BookReaders({ work }: { work: CatalogWork }) {
+  const { t } = useTranslation()
+  const [readers, setReaders] = useState<BookReader[] | null>(null)
+  const [discoverable, setDiscoverable] = useState<boolean | null>(null)
+  const [busy, setBusy] = useState<string | null>(null)
+  const [failed, setFailed] = useState(false)
+
+  useEffect(() => {
+    let live = true
+    // Friends first, once, when the list comes. The sort is stable: the API's order stays inside each group.
+    friendsApi.listReaders(work.workKey, work.title, work.author).then(
+      (r) => { if (live) setReaders([...r].sort((a, b) => Number(b.isFriend) - Number(a.isFriend))) },
+      () => {},
+    )
+    return () => { live = false }
+  }, [work.workKey, work.title, work.author])
+
+  const empty = readers?.length === 0
+  useEffect(() => {
+    if (!empty) return
+    // Only an empty list shows the switch, so only then ask for its state.
+    let live = true
+    friendsApi.getFriends().then((s) => { if (live) setDiscoverable(s.discoverable) }, () => {})
+    return () => { live = false }
+  }, [empty])
+
+  // No answer yet, or no answer at all (offline): no section.
+  if (readers === null) return null
+
+  const update = (userId: string, change: Partial<BookReader>) =>
+    setReaders((list) => list?.map((r) => (r.userId === userId ? { ...r, ...change } : r)) ?? null)
+
+  const request = async (reader: BookReader) => {
+    setBusy(reader.userId)
+    setFailed(false)
+    try {
+      const status = await friendsApi.sendRequest(reader.userId, work.workKey, work.title)
+      // "accepted": the other reader had asked first, so they are friends now. Their request no longer waits.
+      if (status === 'accepted') {
+        update(reader.userId, { isFriend: true })
+        emitDataChange('friends')
+      } else {
+        update(reader.userId, { requested: true })
+      }
+    } catch (e) {
+      // 409: already friends (the other reader accepted in the meantime).
+      if (e instanceof ApiError && e.status === 409) {
+        update(reader.userId, { isFriend: true })
+        emitDataChange('friends')
+      } else {
+        setFailed(true)
+      }
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  return (
+    <section className="catalog-readers" aria-labelledby="catalog-readers-title">
+      <h2 id="catalog-readers-title" className="catalog-readers__title">{t('catalog.readers.title')}</h2>
+      {empty ? (
+        <>
+          <p className="catalog-readers__empty">{t('catalog.readers.empty')}</p>
+          {discoverable !== null && <DiscoverableSwitch value={discoverable} onChange={setDiscoverable} />}
+        </>
+      ) : (
+        <ul className="catalog-readers__list">
+          {readers.map((r) => (
+            <li key={r.userId} className="catalog-readers__item">
+              <ReaderAvatar name={r.name} avatarUrl={r.avatarUrl} />
+              {r.isFriend && r.fraction !== null ? (
+                // A friend with progress: one line, "Vasyl · friend · 42%".
+                <span className="catalog-readers__name">
+                  {t('catalog.readers.friendProgress', { name: r.name, percent: Math.round(r.fraction * 100) })}
+                </span>
+              ) : (
+                <span className="catalog-readers__name">{r.name}</span>
+              )}
+              {r.isFriend ? (
+                r.fraction === null && <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>
+              ) : r.requested ? (
+                <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
+              ) : (
+                <button type="button" className="catalog-readers__button" disabled={busy === r.userId} aria-label={t('catalog.readers.addFriendName', { name: r.name })} onClick={() => void request(r)}>
+                  {t('catalog.readers.addFriend')}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {failed && <p className="catalog-page__status" role="alert">{t('catalog.readers.failed')}</p>}
+    </section>
+  )
+}

@@ -270,7 +270,6 @@
   "library.loading": "Loading...",
   "library.readingProgress": "Reading Progress",
   "library.search.clear": "Clear search",
-  "library.search.contentToggle": "Search inside books",
   "library.search.label": "Search books",
   "library.search.placeholder": "Search your books and Open Library…",
   "library.search.inLibrary": "In your library ({{count}})",

@@ -5,6 +5,7 @@ import { useGlobalUploadShortcut } from '../../hooks/useGlobalUploadShortcut'
 import { useUploadSession } from '../../hooks/useUploadSession'
 import { emit } from '../../lib/telemetry/myBooks'
 import { UploadModal } from './UploadModal'
+import { OPEN_UPLOAD_EVENT } from '../../lib/openUpload'
 
 /**
  * The header's upload button, and the owner of the upload dialog: the tab bar's "+", the library's floating
@@ -28,8 +29,8 @@ export function UploadButton() {
   useGlobalUploadShortcut(!isLoading, openModal)
 
   useEffect(() => {
-    window.addEventListener('textstack:open-upload', openModal)
-    return () => window.removeEventListener('textstack:open-upload', openModal)
+    window.addEventListener(OPEN_UPLOAD_EVENT, openModal)
+    return () => window.removeEventListener(OPEN_UPLOAD_EVENT, openModal)
   }, [openModal])
 
   if (isLoading) return null

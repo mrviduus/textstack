@@ -1,6 +1,7 @@
 # Add a book
 
-You bring your own books. TextStack has no shop and no catalogue.
+You bring your own books. TextStack has no shop. To look for a book to read next, see
+[Find a book](find-a-book.md).
 
 ## Add a book
 

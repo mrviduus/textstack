@@ -503,9 +503,6 @@
       "added": "Recently added",
       "progress": "Progress (most read)"
     },
-    "search": {
-      "contentToggle": "Search inside books"
-    },
     "estimate": {
       "left": "{{time}} left",
       "fromYourPace": "Based on your reading pace",

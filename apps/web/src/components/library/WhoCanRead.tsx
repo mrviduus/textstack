@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError, grantsApi, syncApi, type BookGrant } from '@textstack/shared'
 import { Sheet } from '../Sheet'
-import { ReaderAvatar } from '../profile/FriendsSection'
+import { ReaderAvatar } from '../friends/ReaderAvatar'
 import { useTranslation } from '../../hooks/useTranslation'
 
 /**
