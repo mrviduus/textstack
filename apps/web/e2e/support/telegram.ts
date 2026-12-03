@@ -4,10 +4,14 @@ import { API_URL, expect, target } from './test'
 /** The secret of the e2e stack (`make e2e-stack`, CI). Telegram sends it with every update. */
 export const TELEGRAM_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET ?? 'e2e-telegram-secret'
 
-/** The Profile tab: a link in the Android app; on the web, the page of the user menu's profile. */
+/** The profile, the way a reader goes: the Profile tab in the Android app; the user menu's "Edit profile" on the web. */
 export async function openProfile(page: Page) {
-  if (target(page) === 'android') await page.getByRole('link', { name: /(^| )Profile$/ }).click()
-  else await page.goto('/en/profile')
+  if (target(page) === 'android') {
+    await page.getByRole('link', { name: /(^| )Profile$/ }).click()
+  } else {
+    await page.getByRole('button', { name: 'E2E Reader' }).click()
+    await page.getByRole('button', { name: 'Edit profile' }).click()
+  }
 }
 
 /**
