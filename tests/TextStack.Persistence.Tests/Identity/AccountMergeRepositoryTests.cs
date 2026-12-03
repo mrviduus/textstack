@@ -214,7 +214,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task MergeAsync_GuestAndAccountWantBooks_GuestOnlyBookMovesSharedBookKeptOnceAsTheAccounts()
+    public async Task MergeAsync_GuestAndAccountWantBooks_GuestOnlyBooksMoveSharedBookKeptOnceAsTheAccounts()
     {
         var (guest, account) = await PairAsync();
         var wishlist = new WishlistRepository(db.DataSource);
@@ -224,10 +224,15 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         await wishlist.AddAsync(Want(guest, "OL893415W"), Ct);
         var foundation = Want(guest, "OL46125W");
         await wishlist.AddAsync(foundation, Ct);
+        // The guest's Solaris has the id of the account's Dune: it moves with a new id.
+        await wishlist.AddAsync(new() { Id = accountsDune.Id, UserId = guest, WorkKey = "OL1W", Title = "OL1W" }, Ct);
 
         await MergeAsync(guest, account);
 
-        Assert.Equal([foundation.Id, accountsDune.Id], (await wishlist.ListAsync(account, Ct)).Select(i => i.Id).OrderBy(id => id == accountsDune.Id));
+        var list = await wishlist.ListAsync(account, Ct);
+        Assert.Equal(["OL1W", "OL46125W", "OL893415W"], list.Select(i => i.WorkKey).Order());
+        Assert.Equal(3, list.Select(i => i.Id).Distinct().Count());
+        Assert.Contains(foundation.Id, list.Select(i => i.Id));
         Assert.Empty(await wishlist.ListAsync(guest, Ct));
     }
 

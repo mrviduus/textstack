@@ -177,14 +177,15 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         """;
 
     // "Want to read" (#1752, users.wishlist since 0023): the guest's elements are appended to the account's array. A work
-    // both hold stays the account's, and so does an id both hold; the guest's copy dies with the guest.
+    // both hold stays the account's; the guest's copy dies with the guest. A guest's work whose id the account uses for
+    // another work gets a new id (an id is unique per reader only).
     private const string MoveWishlist = """
         UPDATE users a SET wishlist = a.wishlist || coalesce((
-            SELECT jsonb_agg(g.e ORDER BY g.o)
+            SELECT jsonb_agg(CASE WHEN EXISTS (SELECT FROM jsonb_array_elements(a.wishlist) x WHERE x->>'id' = g.e->>'id')
+                                  THEN jsonb_set(g.e, '{id}', to_jsonb(gen_random_uuid())) ELSE g.e END ORDER BY g.o)
             FROM users gu, jsonb_array_elements(gu.wishlist) WITH ORDINALITY AS g(e, o)
             WHERE gu.id = @guestId
-              AND NOT EXISTS (SELECT FROM jsonb_array_elements(a.wishlist) x
-                              WHERE x->>'workKey' = g.e->>'workKey' OR x->>'id' = g.e->>'id')), '[]')
+              AND NOT EXISTS (SELECT FROM jsonb_array_elements(a.wishlist) x WHERE x->>'workKey' = g.e->>'workKey')), '[]')
         WHERE a.id = @accountId
         """;
 

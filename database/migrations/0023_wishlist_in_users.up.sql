@@ -5,8 +5,10 @@
 --        {id, workKey, title, author, coverId, createdAt} (author and coverId may be null).
 -- Why:   a small 1:N list that is always read whole goes into its parent as jsonb (#1783).
 -- Issue: https://github.com/mrviduus/textstack/issues/1783
--- Compatibility: a new column with a default. The running Api still writes wishlist_items in the deploy window;
---        the next slice copies the table again before it drops it (S2). The Api counts this file for readiness,
+-- Compatibility: a new column with a default. The running Api still writes wishlist_items in the deploy window.
+--        Before S2 drops the table, it copies the rows that the old Api added after 0023 ran (created_at later
+--        than 0023, a work that the array does not have). A remove in the window is not copied: that book stays
+--        on the list, and the reader removes it again. Accepted: the window is short. The Api counts this file for readiness,
 --        so /me/v2 answers 503 until it is applied; compose runs the migrator first.
 -- Down:  0023_wishlist_in_users.down.sql writes the arrays back into wishlist_items, then drops the column.
 
