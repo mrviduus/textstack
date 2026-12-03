@@ -77,6 +77,89 @@ public class FriendRepositoryTests(PostgresFixture db)
         Assert.Equal((true, false), (friend.IsFriend, friend.Requested));
     }
 
+    // Straight into friendships: a request goes only to a discoverable account, and a friend may turn that off later.
+    private Task BefriendAsync(Guid a, Guid b) =>
+        db.ExecAsync("INSERT INTO friendships (user_a, user_b) VALUES (least(@a, @b), greatest(@a, @b))", new { a, b });
+
+    private Task ReadToAsync(Domain.Library.Book book, decimal fraction) => db.ExecAsync("""
+        INSERT INTO reading_state (user_id, book_id, file_id, current_locator, book_fraction, client_recorded_at)
+        VALUES (@user, @book, @file, CAST(@loc AS jsonb), @fraction, now())
+        """, new { user = book.UserId, book = book.Id, file = book.CurrentFile!.Id, loc = TestJson.Cfi(3), fraction });
+
+    [Fact]
+    public async Task ReadersAsync_HiddenFriendAndStrangerWhoRead_FriendFirstWithFractionStrangerWithout()
+    {
+        var (anya, title) = (await ReaderAsync(), NewTitle());
+        var hiddenFriend = await ReaderAsync(discoverable: false);
+        var stranger = await ReaderAsync();
+        await BefriendAsync(anya, hiddenFriend);
+        await ReadToAsync(await db.NewBookAsync(hiddenFriend, title), 0.42m);
+        await ReadToAsync(await db.NewBookAsync(stranger, title), 0.7m);
+
+        var readers = await _repo.ReadersAsync(anya, title, Ct);
+
+        Assert.Equal([(hiddenFriend, true, (decimal?)0.42m), (stranger, false, null)],
+            readers.Select(r => (r.UserId, r.IsFriend, r.Fraction)));
+    }
+
+    [Fact]
+    public async Task ReadersAsync_FriendNotOpenedYet_NullFraction()
+    {
+        var (anya, vasyl, title) = (await ReaderAsync(), await ReaderAsync(), NewTitle());
+        await BefriendAsync(anya, vasyl);
+        await db.NewBookAsync(vasyl, title);
+
+        var friend = Assert.Single(await _repo.ReadersAsync(anya, title, Ct));
+        Assert.Equal((true, (decimal?)null), (friend.IsFriend, friend.Fraction));
+    }
+
+    // ===== Reader counts =====
+
+    [Fact]
+    public async Task ReaderCountsAsync_ListOfTitles_CountsInTheRequestOrder()
+    {
+        var (anya, dune, emma, none) = (await ReaderAsync(), NewTitle(), NewTitle(), NewTitle());
+        var (vasyl, olena, petro) = (await ReaderAsync(), await ReaderAsync(), await ReaderAsync());
+        await BefriendAsync(anya, olena);
+        await db.NewBookAsync(vasyl, dune);
+        await db.NewBookAsync(olena, " " + dune.ToUpperInvariant());
+        await db.NewBookAsync(olena, dune); // a second copy counts once
+        await db.NewBookAsync(petro, emma);
+
+        var counts = await _repo.ReaderCountsAsync(anya, [emma, none, dune, emma], Ct);
+
+        Assert.Equal([(1, 0), (0, 0), (2, 1), (1, 0)], counts.Select(c => (c.Readers, c.Friends)));
+    }
+
+    [Fact]
+    public async Task ReaderCountsAsync_CallerHasTheBook_CallerNeverCounted()
+    {
+        var (anya, title) = (await ReaderAsync(), NewTitle());
+        await db.NewBookAsync(anya, title);
+
+        var count = Assert.Single(await _repo.ReaderCountsAsync(anya, [title], Ct));
+        Assert.Equal((0, 0), (count.Readers, count.Friends));
+    }
+
+    [Fact]
+    public async Task ReaderCountsAsync_HiddenFriendHiddenStrangerGuestRemovedBook_OnlyTheFriendCounted()
+    {
+        var (anya, title) = (await ReaderAsync(), NewTitle());
+        var hiddenFriend = await ReaderAsync(discoverable: false);
+        var hidden = await ReaderAsync(discoverable: false);
+        var guest = await ReaderAsync(isGuest: true);
+        var removed = await ReaderAsync();
+        await BefriendAsync(anya, hiddenFriend);
+        foreach (var user in new[] { hiddenFriend, hidden, guest, removed })
+            await db.NewBookAsync(user, title);
+        await db.ExecAsync("UPDATE books SET removed_at = now() WHERE user_id = @removed", new { removed });
+
+        var count = Assert.Single(await _repo.ReaderCountsAsync(anya, [title], Ct));
+
+        Assert.Equal((1, 1), (count.Readers, count.Friends));
+        Assert.Equal(hiddenFriend, Assert.Single(await _repo.ReadersAsync(anya, title, Ct)).UserId);
+    }
+
     // ===== Requests =====
 
     [Fact]

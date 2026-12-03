@@ -14,6 +14,9 @@ public sealed class FriendService(IFriendRepository friends)
     public const string Friends = "friends";
     public const string Cancel = "cancel";
 
+    /// <summary>At most this many works in one counts request (a page of search results).</summary>
+    public const int MaxCountWorks = 50;
+
     public async Task<SyncResult> ListAsync(Guid userId, CancellationToken ct)
     {
         var o = await friends.ListAsync(userId, ct);
@@ -35,7 +38,35 @@ public sealed class FriendService(IFriendRepository friends)
         if (!WishlistService.WorkKeyPattern.IsMatch(workKey)) return SyncResult.Invalid("workKey", "workKey is an Open Library work key, as OL893415W.");
         if (RequiredText(title, "title", WishlistService.MaxTitle) is { } invalid) return invalid;
         var readers = await friends.ReadersAsync(userId, title!.Trim(), ct);
-        return SyncResult.Ok(new BookReadersDto(readers.Select(r => new BookReaderDto(r.UserId, r.Name, r.AvatarUrl, r.IsFriend, r.Requested)).ToList()));
+        return SyncResult.Ok(new BookReadersDto(readers.Select(r => new BookReaderDto(r.UserId, r.Name, r.AvatarUrl, r.IsFriend, r.Requested, r.Fraction)).ToList()));
+    }
+
+    /// <summary>
+    /// A bad shape fails the batch (400). A work whose title or author the readers list would refuse (blank, over 500
+    /// characters, as Open Library may send) gets zeros and is not queried.
+    /// </summary>
+    public async Task<SyncResult> ReaderCountsAsync(Guid userId, ReaderCountsRequest r, CancellationToken ct)
+    {
+        if (r.Works is not { } works) return SyncResult.Invalid("works", "works is required.");
+        if (works.Count > MaxCountWorks) return SyncResult.Invalid("works", $"works has at most {MaxCountWorks} items.");
+        for (var i = 0; i < works.Count; i++)
+        {
+            if (works[i] is null) return SyncResult.Invalid($"works[{i}]", "A work is required.");
+            if (works[i].WorkKey is not { } key || !WishlistService.WorkKeyPattern.IsMatch(key))
+                return SyncResult.Invalid($"works[{i}].workKey", "workKey is an Open Library work key, as OL893415W.");
+        }
+
+        var countable = works.Select(w => (RequiredText(w.Title, "title", WishlistService.MaxTitle) ?? Text(w.Author, "author", WishlistService.MaxTitle)) is null).ToList();
+        var titles = works.Where((_, i) => countable[i]).Select(w => w.Title!.Trim()).ToList();
+        var counts = titles.Count == 0 ? [] : await friends.ReaderCountsAsync(userId, titles, ct);
+        var items = new List<ReaderCountDto>(works.Count);
+        var next = 0;
+        for (var i = 0; i < works.Count; i++)
+        {
+            var c = countable[i] ? counts[next++] : new ReaderCount();
+            items.Add(new ReaderCountDto(works[i].WorkKey!, c.Readers, c.Friends));
+        }
+        return SyncResult.Ok(new ReaderCountsDto(items));
     }
 
     public async Task<SyncResult> RequestAsync(Guid userId, Guid id, FriendRequestRequest r, CancellationToken ct)

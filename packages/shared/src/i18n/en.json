@@ -448,6 +448,7 @@
     "source": "Books from Open Library",
     "firstPublished": "First published {{year}}",
     "wantToRead": "Want to read",
+    "wantToReadTitle": "Want to read {{title}}",
     "remove": "Remove {{title}}",
     "wantEmpty": "Books you want to read next. Find one with the search above.",
     "loading": "Loading…",
@@ -462,7 +463,12 @@
       "requested": "Request sent",
       "friend": "Friend",
       "failed": "The request was not sent. Try again.",
-      "addFriendName": "Add {{name}} as a friend"
+      "addFriendName": "Add {{name}} as a friend",
+      "friendProgress": "{{name}} · friend · {{percent}}%",
+      "count": "{{count}} readers",
+      "countOne": "1 reader",
+      "friends": "{{count}} friends",
+      "friendsOne": "1 friend"
     }
   }
 }

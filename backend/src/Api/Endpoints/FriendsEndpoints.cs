@@ -32,6 +32,10 @@ public static class FriendsEndpoints
         v2.MapGet("/catalog/works/{workKey}/readers", async (HttpContext h, IAuthService a, FriendService s, string workKey, string? title, CancellationToken ct) =>
             Write(await s.ReadersAsync(User(h, a), workKey, title, ct)))
             .RequireRateLimiting("catalog");
+        // One call per page of search results.
+        v2.MapPost("/catalog/readers/counts", async (HttpContext h, IAuthService a, FriendService s, ReaderCountsRequest body, CancellationToken ct) =>
+            Write(await s.ReaderCountsAsync(User(h, a), body, ct)))
+            .RequireRateLimiting("reader-counts");
         v2.MapPut("/friend-requests/{id:guid}", RequestAsync).RequireRateLimiting("friend-requests");
         v2.MapPost("/friend-requests/{id:guid}/decide", async (HttpContext h, IAuthService a, FriendService s, Guid id, FriendDecisionRequest body, CancellationToken ct) =>
             Write(await s.DecideAsync(User(h, a), id, body, ct)));

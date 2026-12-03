@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
-import { ApiError, capabilitiesFor, catalogApi, friendsApi, type BookReader, type CatalogBook, type CatalogWork, type WishlistItem } from '@textstack/shared'
+import { useNavigate, useParams, useSearchParams } from 'react-router-dom'
+import { ApiError, capabilitiesFor, catalogApi, friendsApi, type BookReader, type CatalogBook, type ReaderCount, type CatalogWork, type WishlistItem } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
 import { useTranslation } from '../hooks/useTranslation'
 import { SeoHead } from '../components/SeoHead'
@@ -33,12 +33,44 @@ export function CatalogSearchPage() {
   )
 }
 
+/** Add the book to "Want to read", or take it out. The answer is the new item, or null when it is out. */
+async function toggleWanted(item: WishlistItem | null, book: CatalogBook): Promise<WishlistItem | null> {
+  const next = item ? (await catalogApi.removeFromWishlist(item.id), null) : await catalogApi.addToWishlist(book)
+  emitDataChange('wishlist')
+  return next
+}
+
 function CatalogSearch() {
   const { t } = useTranslation()
+  const { user } = useAuth()
+  const { canUseFriends } = capabilitiesFor(user)
   const [params, setParams] = useSearchParams()
   const query = params.get('q') ?? ''
   const [text, setText] = useState(query)
   const [result, setResult] = useState<{ query: string; books?: CatalogBook[]; failed?: boolean } | null>(null)
+  const [counts, setCounts] = useState<Map<string, ReaderCount>>(new Map())
+  const [wanted, setWanted] = useState<WishlistItem[]>([])
+  const [busy, setBusy] = useState<string | null>(null)
+
+  // The quick "Want to read" buttons need the list once. A guest has a list too.
+  useEffect(() => {
+    let live = true
+    catalogApi.listWishlist().then((items) => { if (live) setWanted(items) }, () => {})
+    return () => { live = false }
+  }, [])
+
+  // One counts call per result list, for an account only. With no answer, the rows show no counts.
+  const books = result?.books
+  useEffect(() => {
+    setCounts(new Map())
+    if (!canUseFriends || !books?.length) return
+    let live = true
+    friendsApi.countReaders(books.slice(0, 50)).then(
+      (items) => { if (live) setCounts(new Map(items.map((c) => [c.workKey, c]))) },
+      () => {},
+    )
+    return () => { live = false }
+  }, [books, canUseFriends])
 
   useEffect(() => {
     // Back and Forward change the address: the box and the results follow it.
@@ -52,6 +84,29 @@ function CatalogSearch() {
     )
     return () => { live = false }
   }, [query])
+
+  const toggle = async (book: CatalogBook) => {
+    setBusy(book.workKey)
+    try {
+      const item = await toggleWanted(wanted.find((i) => i.workKey === book.workKey) ?? null, book)
+      setWanted((list) => [...list.filter((i) => i.workKey !== book.workKey), ...(item ? [item] : [])])
+    } catch {
+      // The button stays as it was: the reader taps it again.
+    } finally {
+      setBusy(null)
+    }
+  }
+
+  const readersLine = (c: ReaderCount | undefined) => {
+    if (!c?.readers) return null
+    const readers = c.readers === 1 ? t('catalog.readers.countOne') : t('catalog.readers.count', { count: c.readers })
+    const friends = c.friends === 1 ? t('catalog.readers.friendsOne') : t('catalog.readers.friends', { count: c.friends })
+    return (
+      <span className="catalog-book__readers">
+        <span aria-hidden="true">👥 </span>{c.friends > 0 ? `${friends} · ${readers}` : readers}
+      </span>
+    )
+  }
 
   const submit = (e: FormEvent) => {
     e.preventDefault()
@@ -80,7 +135,9 @@ function CatalogSearch() {
       {result?.books?.length === 0 && <p className="catalog-page__status">{t('catalog.noResults', { query: result.query })}</p>}
       {!!result?.books?.length && (
         <ul className="catalog-results">
-          {result.books.map((book) => (
+          {result.books.map((book) => {
+            const on = wanted.some((i) => i.workKey === book.workKey)
+            return (
             <li key={book.workKey}>
               <LocalizedLink to={`/catalog/works/${book.workKey}`} className="catalog-book">
                 <CatalogCover title={book.title} coverId={book.coverId} />
@@ -88,10 +145,22 @@ function CatalogSearch() {
                   <span className="catalog-book__title">{book.title}</span>
                   {book.author && <span className="catalog-book__author"> {book.author}</span>}
                   {book.firstPublishYear && <span className="catalog-book__year"> {book.firstPublishYear}</span>}
+                  {readersLine(counts.get(book.workKey))}
                 </span>
               </LocalizedLink>
+              <button
+                type="button"
+                className={`catalog-book__want${on ? ' catalog-book__want--on' : ''}`}
+                aria-label={t('catalog.wantToReadTitle', { title: book.title })}
+                aria-pressed={on}
+                disabled={busy === book.workKey}
+                onClick={() => void toggle(book)}
+              >
+                <span aria-hidden="true">{on ? '✓' : '♡'}</span>
+              </button>
             </li>
-          ))}
+            )
+          })}
         </ul>
       )}
     </>
@@ -112,8 +181,9 @@ export function CatalogWorkPage() {
 function BackLink() {
   const { t } = useTranslation()
   const navigate = useNavigate()
-  // "default": the card is the first page of this tab, so there is no page to go back to.
-  const hasPrevious = useLocation().key !== 'default'
+  // React Router keeps the index of the entry in history.state. Index 0: the card is the first page of this tab
+  // (also after a redirect with replace), so there is no page to go back to.
+  const hasPrevious = (window.history.state?.idx ?? 0) > 0
   return (
     <LocalizedLink
       to="/library"
@@ -171,13 +241,7 @@ function CatalogWorkCard() {
   const toggle = async () => {
     setBusy(true)
     try {
-      if (item) {
-        await catalogApi.removeFromWishlist(item.id)
-        setItem(null)
-      } else {
-        setItem(await catalogApi.addToWishlist(work))
-      }
-      emitDataChange('wishlist')
+      setItem(await toggleWanted(item, work))
     } catch {
       // The button stays as it was: the reader taps it again.
     } finally {
@@ -309,9 +373,16 @@ function BookReaders({ work }: { work: CatalogWork }) {
           {readers.map((r) => (
             <li key={r.userId} className="catalog-readers__item">
               <ReaderAvatar name={r.name} avatarUrl={r.avatarUrl} />
-              <span className="catalog-readers__name">{r.name}</span>
+              {r.isFriend && r.fraction !== null ? (
+                // A friend with progress: one line, "Vasyl · friend · 42%".
+                <span className="catalog-readers__name">
+                  {t('catalog.readers.friendProgress', { name: r.name, percent: Math.round(r.fraction * 100) })}
+                </span>
+              ) : (
+                <span className="catalog-readers__name">{r.name}</span>
+              )}
               {r.isFriend ? (
-                <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>
+                r.fraction === null && <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>
               ) : r.requested ? (
                 <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
               ) : (

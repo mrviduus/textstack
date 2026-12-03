@@ -54,6 +54,15 @@ describe('the friends part of the profile', () => {
     expect(screen.queryByRole('button', { name: 'Accept Anya' })).toBeNull()
   })
 
+  it('takes the decided request off the list at once, so nobody taps it twice', async () => {
+    api.getFriends.mockResolvedValue({ ...empty, incoming: [request] })
+    api.decide.mockReturnValue(new Promise(() => {}))
+    render(<FriendsSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept Anya' }))
+    expect(screen.queryByRole('button', { name: 'Accept Anya' })).toBeNull()
+    expect(api.decide).toHaveBeenCalledOnce()
+  })
+
   it('says so when a decision fails, and keeps the request', async () => {
     api.getFriends.mockResolvedValue({ ...empty, incoming: [request] })
     api.decide.mockRejectedValue(new Error('500'))
