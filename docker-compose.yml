@@ -142,6 +142,8 @@ services:
       # Empty ⇒ no Telegram: the Profile tab hides the row, the webhook answers 404 (#1754).
       Telegram__BotUsername: ${TELEGRAM_BOT_USERNAME:-}
       Telegram__WebhookSecret: ${TELEGRAM_WEBHOOK_SECRET:-}
+      # Empty ⇒ friend requests do not go to Telegram; the app still shows them (#1758).
+      Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
       # Empty ⇒ no OpenTelemetry export at all (production: nothing receives it). Set it in .env
       # only when something listens — locally, Aspire: `docker compose --profile observability up -d
       # aspire-dashboard` and OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889.

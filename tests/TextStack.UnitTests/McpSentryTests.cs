@@ -35,6 +35,7 @@ public class McpSentryTests
     [InlineData("token " + ConnectKey + " is revoked", ConnectKey)]
     [InlineData("refresh failed for " + OAuthToken, OAuthToken)]
     [InlineData("device token " + Jwt + " expired", Jwt)]
+    [InlineData("POST https://api.telegram.org/bot123456:AAE-x_Yz9/sendMessage", "AAE-x_Yz9")]
     public void RedactSecrets_Credential_IsRemoved(string text, string secret)
     {
         var redacted = SentryScrubber.RedactSecrets(text)!;

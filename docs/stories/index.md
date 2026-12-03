@@ -2,7 +2,7 @@
 
 **Agreed with the owner on 2026-11-12 (#1251).** A change to a story is a change to the product: it needs the owner.
 
-TextStack is a library you carry with you. These ten stories say how people use it. Every
+TextStack is a library you carry with you. These eleven stories say how people use it. Every
 sentence has the same shape: **someone does something with something**. There is no code here and
 no technical name. The technical pages come after the stories, not before.
 
@@ -248,6 +248,24 @@ The tests of this story: [the scenarios](scenarios.md#story-10).
 4. A guest cannot connect Telegram: friends and messages need an account. (owner, 2026-12-02)
 
 Sources: the catalog and friends plan (#1754).
+
+## Story 11. Readers find each other through a book
+
+The tests of this story: [the scenarios](scenarios.md#story-11).
+
+1. The **Reader** with an account turns on "Show me on book cards" on the Profile tab. It is off
+   until the Reader turns it on. (owner, 2026-12-02)
+2. Another Reader finds the same book in Open Library. The *book card* shows, under "Readers",
+   the readers of that book who turned it on.
+3. The other Reader taps "Read together with" and the name. TextStack sends the request to the
+   Reader's Telegram and shows it in the app. (owner, 2026-12-02)
+4. The Reader accepts the request, and the two become *friends*. Or the Reader cancels it.
+   (owner, 2026-12-02)
+5. The book card shows a friend as "Friend". Friends see each other's progress. They do not get
+   each other's file.
+6. A guest cannot do this: friends need an account. (owner, 2026-12-02)
+
+Sources: the catalog and friends plan (#1758).
 
 ---
 

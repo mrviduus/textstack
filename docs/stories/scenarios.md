@@ -289,3 +289,32 @@ Step by step:
 pnpm e2e:android:debug specs/account/connect-telegram
 pnpm e2e:web:debug specs/account/connect-telegram
 ```
+
+## Story 11
+
+[Readers find each other through a book](index.md#story-11-readers-find-each-other-through-a-book)
+
+### Reader finds another reader of the same book, and they become friends
+
+Area: account. Runs on: Android and web. Code: [specs/account/read-together.spec.ts](../../apps/web/e2e/specs/account/read-together.spec.ts).
+
+1. Given Vasyl with an account has the book in the library
+2. And Vasyl turns on Show me on book cards on the profile
+3. Given Anya with an account on another device
+4. When Anya finds the book in Open Library and opens its card
+5. Then the card shows Vasyl under Readers
+6. When Anya taps Read together with Vasyl
+7. Then the card says that the request is sent
+8. When Vasyl opens the profile again
+9. Then the profile shows the request of Anya for the book
+10. When Vasyl taps Accept Anya
+11. Then Anya is under Friends on the profile of Vasyl
+12. When Anya opens the card again
+13. Then the card shows Vasyl as a friend
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/read-together
+pnpm e2e:web:debug specs/account/read-together
+```

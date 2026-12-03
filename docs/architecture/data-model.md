@@ -10,10 +10,10 @@ changes its row here.
 
 ## Tables
 
-22 tables, created and migrated by `migrator` ([database/](../../database/README.md)).
+26 tables, created and migrated by `migrator` ([database/](../../database/README.md)).
 | Module | Table | A row is |
 |---|---|---|
-| Identity | `users` | an account: reader, guest or staff (`role`) |
+| Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards |
 | | `user_refresh_tokens` | a session |
 | | `password_reset_tokens` | a reset code |
 | | `oauth_clients` | a registered MCP client |
@@ -25,6 +25,8 @@ changes its row here.
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
 | | `wishlist_items` | a book the reader wants to read (an Open Library work, not in the library yet) |
+| Friends | `friend_requests` | a request from one account to another to read a book together |
+| | `friendships` | two accounts that are friends (one row per pair) |
 | Reading | `reading_state` | the accepted position + frontier for one book |
 | | `reading_sessions` | a reading interval |
 | Annotations | `annotations` | a highlight + note, or an unanchored quotation |
@@ -58,6 +60,8 @@ erDiagram
     books ||--o{ book_insight : concludes
     users ||--o{ wishlist_items : "wants to read"
     users ||--o| telegram_links : "gets messages in"
+    users ||--o{ friend_requests : "sends, gets"
+    users ||--o{ friendships : "is a friend in"
 ```
 
 ## PII / GDPR map
@@ -74,6 +78,7 @@ erDiagram
 | `books`, `book_files` | user_id | Uploaded content + library |
 | `wishlist_items` | user_id, titles | Books the reader wants to read |
 | `telegram_links` | user_id, Telegram chat id | Where friend requests go |
+| `friend_requests`, `friendships` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |
 
 **Guest users**: `users.is_guest = true` ([ADR-014](adr/ADR-014-guest-sessions.md)). Nothing sweeps
 abandoned guests today (see [STATUS.md](../STATUS.md)). **Account deletion**: `DELETE /me/account`

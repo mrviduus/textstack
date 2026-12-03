@@ -1,0 +1,34 @@
+namespace Contracts.Friends;
+
+// The friends wire shapes (#1758). Only an account has friends: a guest gets 403 account_required.
+
+/// <summary>A friend. <c>AvatarUrl</c> is the account's picture, as the profile gives it.</summary>
+public sealed record FriendDto(Guid UserId, string? Name, string? AvatarUrl);
+
+/// <summary>A pending request to the caller.</summary>
+public sealed record IncomingFriendRequestDto(Guid Id, Guid FromUserId, string? FromName, string? FromAvatarUrl, string? BookTitle, DateTimeOffset CreatedAt);
+
+/// <summary>A pending request from the caller.</summary>
+public sealed record OutgoingFriendRequestDto(Guid Id, Guid ToUserId);
+
+public sealed record FriendsDto(bool Discoverable, IReadOnlyList<FriendDto> Friends,
+    IReadOnlyList<IncomingFriendRequestDto> Incoming, IReadOnlyList<OutgoingFriendRequestDto> Outgoing);
+
+public sealed record DiscoverableRequest(bool? Discoverable);
+
+/// <summary>A discoverable reader with the book in the library. <c>Requested</c>: the caller's request to them is pending.</summary>
+public sealed record BookReaderDto(Guid UserId, string? Name, string? AvatarUrl, bool IsFriend, bool Requested);
+
+public sealed record BookReadersDto(IReadOnlyList<BookReaderDto> Items);
+
+/// <summary>A new request. <c>WorkKey</c> and <c>BookTitle</c> name the book it is about.</summary>
+public sealed record FriendRequestRequest(Guid? ToUserId, string? WorkKey, string? BookTitle);
+
+/// <summary><c>friends</c> or <c>cancel</c>.</summary>
+public sealed record FriendDecisionRequest(string? Decision);
+
+/// <summary>
+/// A request as stored. <c>Status</c>: <c>pending</c>, <c>accepted</c> or <c>cancelled</c>. <c>BookTitle</c>: the
+/// receiver's own book of that title, else null (the sender's text is never stored).
+/// </summary>
+public sealed record FriendRequestDto(Guid Id, Guid FromUserId, Guid ToUserId, string Status, string? BookTitle);

@@ -1,0 +1,57 @@
+using System.Net.Http.Json;
+using Application.Telegram;
+
+namespace Api.Services;
+
+/// <summary>
+/// The calls TextStack makes to the Telegram Bot API (#1758). The token is part of the URL path, so the client has
+/// no request logs, and the trace and Sentry scrubbers cut it (AddTextStackObservability, SentryScrubber).
+/// </summary>
+public sealed class TelegramBot(HttpClient http, TelegramSettings settings, ITelegramLinkRepository links, ILogger<TelegramBot> logger)
+{
+    public static readonly Uri BaseAddress = new("https://api.telegram.org/");
+
+    /// <summary>
+    /// Sends a new friend request to the receiver's linked chat, with the buttons Friends and Cancel. Best effort:
+    /// the request is committed already, so a failure is logged, never thrown. No token or no chat: no message.
+    /// It does not take the request's token: the 5 s client timeout bounds it.
+    /// </summary>
+    // ponytail: no outbox. When Telegram is down, the message is lost; the request in the app is the record.
+    public async Task SendFriendRequestAsync(Guid toUserId, string fromName, string? bookTitle, Guid requestId)
+    {
+        if (!settings.CanSend) return;
+        try
+        {
+            if (await links.GetChatAsync(toUserId, CancellationToken.None) is not { } chatId) return;
+            await SendAsync(chatId, fromName, bookTitle, requestId);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            // The exception text can hold the URL, and so the token: log only its type.
+            logger.LogWarning("Telegram sendMessage failed ({Error}) for friend request {RequestId}", e.GetType().Name, requestId);
+        }
+    }
+
+    private async Task SendAsync(long chatId, string fromName, string? bookTitle, Guid requestId)
+    {
+        var text = bookTitle is null
+            ? $"{fromName} wants to be friends on TextStack."
+            : $"{fromName} wants to read \"{bookTitle}\" together on TextStack.";
+        var body = new
+        {
+            chat_id = chatId,
+            text,
+            reply_markup = new
+            {
+                inline_keyboard = new[]
+                {
+                    new[] { new { text = "Friends", callback_data = TelegramLinks.FriendCallback(requestId, friends: true) } },
+                    new[] { new { text = "Cancel", callback_data = TelegramLinks.FriendCallback(requestId, friends: false) } },
+                },
+            },
+        };
+        using var response = await http.PostAsJsonAsync($"bot{settings.BotToken}/sendMessage", body, CancellationToken.None);
+        if (!response.IsSuccessStatusCode)
+            logger.LogWarning("Telegram sendMessage answered {Status} for friend request {RequestId}", (int)response.StatusCode, requestId);
+    }
+}

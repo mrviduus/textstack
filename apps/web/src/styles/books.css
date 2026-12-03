@@ -3686,3 +3686,53 @@ html.dark .book-hero__read-btn--secondary {
   border: none;
   cursor: pointer;
 }
+
+/* "Readers" on the book card (#1758). */
+.catalog-readers {
+  align-self: stretch;
+  text-align: left;
+}
+
+.catalog-readers__title {
+  margin: 8px 0;
+  font-size: 1.1rem;
+}
+
+.catalog-readers__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.catalog-readers__item {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  padding: 8px 0;
+  border-bottom: 1px solid var(--color-border);
+}
+
+.catalog-readers__name {
+  flex: 1;
+  min-width: 0;
+}
+
+.catalog-readers__state {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.catalog-readers__button {
+  padding: 6px 12px;
+  font-size: 14px;
+  font-weight: 500;
+  color: var(--color-brand);
+  background: transparent;
+  border: 1px solid var(--color-brand);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.catalog-readers__button:disabled {
+  opacity: 0.6;
+}

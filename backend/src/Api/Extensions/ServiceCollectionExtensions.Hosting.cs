@@ -56,7 +56,8 @@ public static partial class ServiceCollectionExtensions
                         activity.SetTag("http.client_ip", request.HttpContext.Connection.RemoteIpAddress?.ToString());
                     };
                 })
-                .AddHttpClientInstrumentation());
+                // The Telegram Bot API has the bot token in its URL path: no spans for it.
+                .AddHttpClientInstrumentation(o => o.FilterHttpRequestMessage = r => r.RequestUri?.Host != Api.Services.TelegramBot.BaseAddress.Host));
         builder.Logging.AddTelemetryLogging(builder.Configuration, "textstack-api");
         return builder;
     }

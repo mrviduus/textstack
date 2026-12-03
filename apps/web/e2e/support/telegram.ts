@@ -5,11 +5,11 @@ import { API_URL, expect, target } from './test'
 export const TELEGRAM_SECRET = process.env.TELEGRAM_WEBHOOK_SECRET ?? 'e2e-telegram-secret'
 
 /** The profile, the way a reader goes: the Profile tab in the Android app; the user menu's "Edit profile" on the web. */
-export async function openProfile(page: Page) {
+export async function openProfile(page: Page, name = 'E2E Reader') {
   if (target(page) === 'android') {
     await page.getByRole('link', { name: /(^| )Profile$/ }).click()
   } else {
-    await page.getByRole('button', { name: 'E2E Reader' }).click()
+    await page.getByRole('button', { name }).click()
     await page.getByRole('button', { name: 'Edit profile' }).click()
   }
 }

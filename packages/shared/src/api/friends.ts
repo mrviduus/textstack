@@ -1,0 +1,74 @@
+import { authFetch, authFetchResponse, buildQuery, jsonBody } from './client'
+
+/**
+ * Readers of a book and friend requests (#1758). Account only: the API refuses a guest with 403. A reader is on a
+ * book card only after they turn on "Show me on book cards" (`discoverable`, off by default).
+ */
+
+export interface Friend {
+  userId: string
+  name: string
+  avatarUrl: string | null
+}
+
+export interface IncomingFriendRequest {
+  id: string
+  fromUserId: string
+  fromName: string
+  fromAvatarUrl: string | null
+  bookTitle: string | null
+  createdAt: string
+}
+
+export interface FriendsState {
+  discoverable: boolean
+  friends: Friend[]
+  incoming: IncomingFriendRequest[]
+  outgoing: { id: string; toUserId: string }[]
+}
+
+/** A reader who has the book: `isFriend` already, or `requested` (this reader sent a request that waits). */
+export interface BookReader extends Friend {
+  isFriend: boolean
+  requested: boolean
+}
+
+/** The API sends null for an account with no name; the screens show this in its place. */
+const NO_NAME = 'A reader'
+
+export async function getFriends(): Promise<FriendsState> {
+  const state = await authFetch<FriendsState>('/me/v2/friends')
+  return {
+    ...state,
+    friends: state.friends.map((f) => ({ ...f, name: f.name ?? NO_NAME })),
+    incoming: state.incoming.map((r) => ({ ...r, fromName: r.fromName ?? NO_NAME })),
+  }
+}
+
+export async function setDiscoverable(discoverable: boolean): Promise<void> {
+  await authFetchResponse('/me/v2/friends/discoverable', jsonBody('PUT', { discoverable }))
+}
+
+/** The discoverable readers who have a book with this title (and this author, when both have one). */
+export async function listReaders(workKey: string, title: string, author: string | null): Promise<BookReader[]> {
+  const query = buildQuery({ title, author })
+  const { items } = await authFetch<{ items: BookReader[] }>(`/me/v2/catalog/works/${encodeURIComponent(workKey)}/readers${query}`)
+  return items.map((r) => ({ ...r, name: r.name ?? NO_NAME }))
+}
+
+/**
+ * The id is the caller's, so a retry is the same request. The answer's status: "pending" (sent), "accepted" (the
+ * other reader had already asked: now friends), or "cancelled" (they declined lately: nothing is sent).
+ */
+export async function sendRequest(
+  toUserId: string, workKey: string | null, bookTitle: string | null, id: string = crypto.randomUUID(),
+): Promise<'pending' | 'accepted' | 'cancelled'> {
+  const answer = await authFetch<{ status: 'pending' | 'accepted' | 'cancelled' }>(
+    `/me/v2/friend-requests/${id}`, jsonBody('PUT', { toUserId, workKey, bookTitle }))
+  return answer.status
+}
+
+/** Only the receiver decides: "friends" accepts, "cancel" declines. */
+export async function decide(id: string, decision: 'friends' | 'cancel'): Promise<void> {
+  await authFetchResponse(`/me/v2/friend-requests/${id}/decide`, jsonBody('POST', { decision }))
+}
