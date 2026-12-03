@@ -519,10 +519,8 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
     {
         var (guest, account, theirs, ours) = await SameBytesAsync();
         var insights = new BookInsightRepository(db.DataSource);
-        var g = (await insights.SaveAsync(NewInsight(theirs, "ch-2", "guest text"), Ct))!;
-        var a = (await insights.SaveAsync(NewInsight(ours, "ch-2", "account text"), Ct))!;
-        await db.ExecAsync("""UPDATE book_insight SET review_json = '{"b":1,"a":[2]}' WHERE id = @id""", new { id = g.Id });
-        await db.ExecAsync("""UPDATE book_insight SET review_json = '{"z":true}' WHERE id = @id""", new { id = a.Id });
+        var g = await insights.SaveAsync(NewInsight(theirs, "ch-2", "guest text"), Ct);
+        var a = await insights.SaveAsync(NewInsight(ours, "ch-2", "account text"), Ct);
         await db.ExecAsync("UPDATE book_insight SET updated_at = now() - interval '1 hour' WHERE id = @id", new { id = guestLoses ? g.Id : a.Id });
         var (loser, winner) = guestLoses ? (g, a) : (a, g);
 
@@ -531,9 +529,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         Assert.Equal(winner.Id, await ScalarAsync<Guid>("SELECT id FROM book_insight WHERE user_id = @account", new { account }));
         var kept = (await CheckpointsAsync(account)).Single(c => c.Id == loser.Id);
         string Items(string json) => string.Join(" | ", JsonSerializer.Deserialize<string?[]>(json)!);
-        // The structured review as canonical JSON: members sorted, no whitespace.
-        var canonicalReview = guestLoses ? """{"a":[2],"b":1}""" : """{"z":true}""";
-        Assert.Equal(("q", canonicalReview, loser.Text, ""),
+        Assert.Equal(("q", "", loser.Text, ""),
             (Items(kept.ReaderThoughts), Items(kept.AssistantSuggestions), Items(kept.Conclusions), Items(kept.OpenQuestions)));
         Assert.Equal(("q", "und", "ch-2", ours.Id, loser.Id, DiscussionPayloads.CheckpointSha256(kept)),
             (kept.Topic, kept.Language, kept.ChapterKey, kept.BookId, kept.OperationId, kept.PayloadSha256));

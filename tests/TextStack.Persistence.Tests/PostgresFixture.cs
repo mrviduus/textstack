@@ -318,8 +318,8 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         Guid.NewGuid(), "explain", "gpt-test", "hash", "system", """[{"role":"user","content":"hi"}]""", "hello",
         null, 10, 5, 0.000123m, 42, userId, null, null, DateTimeOffset.UtcNow);
 
-    /// <summary>A plain insight on the book (a review when <paramref name="reviewJson"/> is given).</summary>
-    public static BookInsight NewInsight(Book book, string? chapterSlug, string text = "text", string? reviewJson = null) => new()
+    /// <summary>A plain insight on the book.</summary>
+    public static BookInsight NewInsight(Book book, string? chapterSlug, string text = "text") => new()
     {
         Id = Guid.NewGuid(),
         UserId = book.UserId,
@@ -327,7 +327,6 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         ChapterSlug = chapterSlug,
         Text = text,
         Question = "q",
-        ReviewJson = reviewJson,
     };
 
     /// <summary>

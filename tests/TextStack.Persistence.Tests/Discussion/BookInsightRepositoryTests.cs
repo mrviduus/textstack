@@ -1,3 +1,4 @@
+using Dapper;
 using Infrastructure.Persistence.Repositories;
 using Npgsql;
 using static TextStack.Persistence.Tests.PostgresFixture;
@@ -17,10 +18,10 @@ public class BookInsightRepositoryTests(PostgresFixture db)
 
         var saved = await _repo.SaveAsync(insight, Ct);
 
-        Assert.Equal(insight.Id, saved!.Id);
+        Assert.Equal(insight.Id, saved.Id);
         var row = Assert.Single(await _repo.ListForBookAsync(book.UserId, book.Id, Ct));
-        Assert.Equal(("ch-1", "text", "q", "mcp", book.UserId, book.Id, (string?)null),
-            (row.ChapterSlug, row.Text, row.Question, row.Source, row.UserId, row.BookId, row.ReviewJson));
+        Assert.Equal(("ch-1", "text", "q", "mcp", book.UserId, book.Id),
+            (row.ChapterSlug, row.Text, row.Question, row.Source, row.UserId, row.BookId));
     }
 
     [Theory]
@@ -29,11 +30,11 @@ public class BookInsightRepositoryTests(PostgresFixture db)
     public async Task SaveAsync_TakenSlot_ReplacesTextAndQuestionKeepsIdAndCreatedAt(string? slug)
     {
         var book = await db.NewReaderWithBookAsync();
-        var first = (await _repo.SaveAsync(NewInsight(book, slug, "old"), Ct))!;
+        var first = await _repo.SaveAsync(NewInsight(book, slug, "old"), Ct);
         var again = NewInsight(book, slug, "new");
         again.Question = "a new question";
 
-        var second = (await _repo.SaveAsync(again, Ct))!;
+        var second = await _repo.SaveAsync(again, Ct);
 
         Assert.Equal((first.Id, first.CreatedAt), (second.Id, second.CreatedAt));
         Assert.True(second.UpdatedAt > first.UpdatedAt);
@@ -42,33 +43,25 @@ public class BookInsightRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task SaveAsync_InsightCarryingReviewJson_ThrowsAndStoresNothing()
+    public async Task SaveAsync_SlotHoldsLegacyReview_ReplacesTextAndClearsTheReview()
     {
         var book = await db.NewReaderWithBookAsync();
-
-        await Assert.ThrowsAsync<ArgumentException>(() => _repo.SaveAsync(NewInsight(book, null, "review", "{}"), Ct));
-
-        Assert.Empty(await _repo.ListForBookAsync(book.UserId, book.Id, Ct));
-    }
-
-    [Fact]
-    public async Task SaveAsync_SlotHoldsReview_ReturnsNullAndKeepsTheReview()
-    {
-        var book = await db.NewReaderWithBookAsync();
-        var review = (await _repo.SaveAsync(NewInsight(book, "ch-1", "review md"), Ct))!;
+        var review = await _repo.SaveAsync(NewInsight(book, "ch-1", "review md"), Ct);
         await db.ExecAsync("""UPDATE book_insight SET review_json = '{"v":1}' WHERE id = @id""", new { id = review.Id });
 
-        Assert.Null(await _repo.SaveAsync(NewInsight(book, "ch-1", "plain"), Ct));
+        var saved = await _repo.SaveAsync(NewInsight(book, "ch-1", "plain"), Ct);
 
-        var row = Assert.Single(await _repo.ListForBookAsync(book.UserId, book.Id, Ct));
-        Assert.Equal(("review md", """{"v": 1}"""), (row.Text, row.ReviewJson));
+        Assert.Equal((review.Id, "plain"), (saved.Id, saved.Text));
+        await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
+        Assert.Null(await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
+            "SELECT review_json::text FROM book_insight WHERE id = @id", new { id = review.Id }, cancellationToken: Ct)));
     }
 
     [Fact]
     public async Task DeleteAsync_OwnInsight_RemovesIt()
     {
         var book = await db.NewReaderWithBookAsync();
-        var saved = (await _repo.SaveAsync(NewInsight(book, null), Ct))!;
+        var saved = await _repo.SaveAsync(NewInsight(book, null), Ct);
 
         Assert.True(await _repo.DeleteAsync(book.UserId, saved.Id, Ct));
         Assert.Empty(await _repo.ListForBookAsync(book.UserId, book.Id, Ct));
@@ -108,7 +101,7 @@ public class BookInsightRepositoryTests(PostgresFixture db)
     {
         var alices = await db.NewReaderWithBookAsync();
         var bob = await db.NewReaderAsync();
-        var hers = (await _repo.SaveAsync(NewInsight(alices, "ch-1"), Ct))!;
+        var hers = await _repo.SaveAsync(NewInsight(alices, "ch-1"), Ct);
 
         Assert.False(await _repo.DeleteAsync(bob, hers.Id, Ct));
         Assert.Single(await _repo.ListForBookAsync(alices.UserId, alices.Id, Ct));

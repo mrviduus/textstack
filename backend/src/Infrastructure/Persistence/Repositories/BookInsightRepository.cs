@@ -13,11 +13,11 @@ namespace Infrastructure.Persistence.Repositories;
 public sealed class BookInsightRepository(AppDataSource dataSource) : IBookInsightRepository
 {
     private const string Columns =
-        "id, user_id, book_id, chapter_slug, text, question, source, review_json, created_at, updated_at";
+        "id, user_id, book_id, chapter_slug, text, question, source, created_at, updated_at";
 
     private const string InsertIntoSlot = """
-        INSERT INTO book_insight (id, user_id, book_id, chapter_slug, text, question, source, review_json, created_at, updated_at)
-        VALUES (@Id, @UserId, @BookId, @ChapterSlug, @Text, @Question, @Source, CAST(@ReviewJson AS jsonb), now(), now())
+        INSERT INTO book_insight (id, user_id, book_id, chapter_slug, text, question, source, created_at, updated_at)
+        VALUES (@Id, @UserId, @BookId, @ChapterSlug, @Text, @Question, @Source, now(), now())
         ON CONFLICT (user_id, book_id, chapter_slug)
         """;
 
@@ -26,20 +26,17 @@ public sealed class BookInsightRepository(AppDataSource dataSource) : IBookInsig
     public Task<IReadOnlyList<BookInsight>> ListForBookAsync(Guid userId, Guid bookId, CancellationToken ct) =>
         ListAsync(SelectForBook, new { userId, bookId }, ct);
 
+    // review_json = NULL: a retired chapter review never stays beside new text. The column drops in #1777 S1b.
     private const string UpsertInsight = $"""
         {InsertIntoSlot}
-        DO UPDATE SET text = EXCLUDED.text, question = EXCLUDED.question, updated_at = now()
-        WHERE book_insight.review_json IS NULL
+        DO UPDATE SET text = EXCLUDED.text, question = EXCLUDED.question, review_json = NULL, updated_at = now()
         RETURNING {Columns}
         """;
 
-    public async Task<BookInsight?> SaveAsync(BookInsight insight, CancellationToken ct)
+    public async Task<BookInsight> SaveAsync(BookInsight insight, CancellationToken ct)
     {
-        // Through here a review would land in a slot nothing may then write.
-        if (insight.ReviewJson is not null)
-            throw new ArgumentException("A chapter review is not saved through SaveAsync.", nameof(insight));
         await using var conn = await dataSource.OpenConnectionAsync(ct);
-        return await conn.QuerySingleOrDefaultAsync<BookInsight>(new CommandDefinition(UpsertInsight, insight, cancellationToken: ct));
+        return await conn.QuerySingleAsync<BookInsight>(new CommandDefinition(UpsertInsight, insight, cancellationToken: ct));
     }
 
     private const string DeleteInsight = "DELETE FROM book_insight WHERE user_id = @userId AND id = @id";

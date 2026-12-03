@@ -1,4 +1,3 @@
-using System.Text.Json.Nodes;
 using Application.Common;
 using Application.Discussion;
 using Contracts.Sync;
@@ -17,7 +16,6 @@ public sealed partial class AccountMergeRepository
         public string? ChapterSlug { get; init; }
         public string Text { get; init; } = "";
         public string? Question { get; init; }
-        public string? ReviewJson { get; init; }
         public DateTimeOffset UpdatedAt { get; init; }
     }
 
@@ -36,14 +34,13 @@ public sealed partial class AccountMergeRepository
         SELECT {LoserId} AS id, m.account_book AS book_id, g.chapter_slug,
                CASE WHEN {GuestNewer} THEN a.text ELSE g.text END AS text,
                CASE WHEN {GuestNewer} THEN a.question ELSE g.question END AS question,
-               CASE WHEN {GuestNewer} THEN a.review_json ELSE g.review_json END AS review_json,
                CASE WHEN {GuestNewer} THEN a.updated_at ELSE g.updated_at END AS updated_at
         {InsightClashes}
         """;
 
     /// <summary>
     /// The loser in full, as text (owner decisions 2026-11-02): its text the conclusion, its question a
-    /// reader thought, its structured review an assistant suggestion. An insight has no
+    /// reader thought. An insight has no
     /// language, so the checkpoint's is unknown: <c>und</c>. Its id is the checkpoint's id and operation
     /// id: deterministic, so nothing can add it twice.
     /// </summary>
@@ -54,7 +51,7 @@ public sealed partial class AccountMergeRepository
             loser.Id,
             question ?? "merged insight",
             question is null ? [] : [question],
-            loser.ReviewJson is null ? [] : [CanonicalPayload.Canonicalize(JsonNode.Parse(loser.ReviewJson))],
+            [],
             [loser.Text],
             [],
             "und",

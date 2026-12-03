@@ -10,7 +10,7 @@ changes its row here.
 
 ## Tables
 
-27 tables, created and migrated by `migrator` ([database/](../../database/README.md)).
+26 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
 | Module | Table | A row is |
 |---|---|---|
 | Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards |
@@ -36,9 +36,8 @@ changes its row here.
 | | `vocabulary_reviews` | one answer |
 | Discussion | `shared_chapters` | an explicit chapter snapshot for MCP |
 | | `discussion_checkpoints` | one saved stage of a discussion |
-| | `book_insight` | an assistant conclusion or chapter review |
+| | `book_insight` | an assistant conclusion |
 | Ops | `llm_traces` | one LLM call |
-| | `eval_runs` | one eval score |
 | | `admin_settings` | one runtime knob |
 
 ## Core relationships
@@ -76,7 +75,7 @@ erDiagram
 | `vocabulary_words`, `vocabulary_examples`, `vocabulary_reviews` | user_id | Learning patterns |
 | `annotations`, `shared_chapters`, `discussion_checkpoints`, `book_insight` | user_id | Annotations, assistant output |
 | `mcp_access_keys`, `oauth_grants`, `device_authorizations`, `oauth_authorization_requests` | user id | Credentials |
-| `llm_traces` | prompt/response text (scrubbed before write) | Traces carry no user id; their text goes after 30 d |
+| `llm_traces` | user_id?, prompt/response text (scrubbed before write) | `user_id` has no FK: account deletion does not delete the traces, and a merge keeps the guest's id. Their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |
 | `wishlist_items` | user_id, titles | Books the reader wants to read |
 | `telegram_links` | user_id, Telegram chat id | Where friend requests go |
