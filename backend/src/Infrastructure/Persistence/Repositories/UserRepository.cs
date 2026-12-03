@@ -147,9 +147,10 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
     // transaction commits.
     private const string DeleteAccount = "DELETE FROM users WHERE id = @userId";
 
-    // The cascade deletes the account's grants, but a friend's granted book is the friend's row: it is removed
-    // first, in the same transaction, and stops naming the account's bytes (#1763).
-    private static readonly string RevokeOwnersGrants = BookGrantRepository.Revoke("owner_user_id = @userId");
+    // A friend's granted book is the friend's row, and no FK ties it to the account's book: it is removed first, in
+    // the same transaction, and stops naming the account's bytes (#1763).
+    // ponytail: no index on ownerUserId, so this scans books; an account delete is rare. Index it if books grows.
+    private static readonly string RevokeOwnersGrants = BookGrantRepository.Revoke("b.origin->>'ownerUserId' = @userId::text");
 
     public async Task<bool> DeleteAsync(Guid userId, CancellationToken ct)
     {

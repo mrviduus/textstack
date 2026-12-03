@@ -77,9 +77,12 @@ public class FriendRepositoryTests(PostgresFixture db)
         Assert.Equal((true, false), (friend.IsFriend, friend.Requested));
     }
 
-    // Straight into friendships: a request goes only to a discoverable account, and a friend may turn that off later.
-    private Task BefriendAsync(Guid a, Guid b) =>
-        db.ExecAsync("INSERT INTO friendships (user_a, user_b) VALUES (least(@a, @b), greatest(@a, @b))", new { a, b });
+    // Straight in as an accepted request: a request goes only to a discoverable account, and a friend may turn that
+    // off later.
+    private Task BefriendAsync(Guid a, Guid b) => db.ExecAsync("""
+        INSERT INTO friend_requests (id, from_user_id, to_user_id, status, decided_at)
+        VALUES (gen_random_uuid(), @a, @b, 'accepted', now())
+        """, new { a, b });
 
     private Task ReadToAsync(Domain.Library.Book book, decimal fraction) => db.ExecAsync("""
         INSERT INTO reading_state (user_id, book_id, file_id, current_locator, book_fraction, client_recorded_at)
@@ -316,6 +319,29 @@ public class FriendRepositoryTests(PostgresFixture db)
         Assert.Null(await _repo.DecideAsync(olena, request.Id, friends: true, Ct));
         Assert.Null(await _repo.DecideAsync(vasyl, Guid.NewGuid(), friends: true, Ct));
         Assert.Single((await _repo.ListAsync(vasyl, Ct)).Incoming);
+    }
+
+    [Fact]
+    public async Task DecideAsync_SecondRequestOfFriendsAccepted_AnswersAcceptedStoresCancelledOneFriendship()
+    {
+        var (anya, vasyl) = (await ReaderAsync(), await ReaderAsync());
+        var (_, first) = await AskAsync(anya, vasyl);
+        await _repo.DecideAsync(vasyl, first!.Id, friends: true, Ct);
+        // A request made in a race with the accept: the insert's "already friends" check did not see it yet.
+        var second = Guid.NewGuid();
+        await db.ExecAsync("INSERT INTO friend_requests (id, from_user_id, to_user_id) VALUES (@second, @vasyl, @anya)", new { second, vasyl, anya });
+
+        var decided = await _repo.DecideAsync(anya, second, friends: true, Ct);
+
+        // The answer says friends; the row is stored as cancelled, so the pair keeps one accepted request.
+        Assert.Equal(FriendRequest.Accepted, decided!.Status);
+        Assert.Equal("cancelled", await db.ScalarAsync<string>("SELECT status FROM friend_requests WHERE id = @second", new { second }));
+        Assert.Equal(vasyl, Assert.Single((await _repo.ListAsync(anya, Ct)).Friends).UserId);
+        Assert.Equal(anya, Assert.Single((await _repo.ListAsync(vasyl, Ct)).Friends).UserId);
+        // The database holds one accepted request per pair, whichever way it goes.
+        var clash = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
+            db.ExecAsync("UPDATE friend_requests SET status = 'accepted' WHERE id = @second", new { second }));
+        Assert.Equal(("23505", "ix_friend_requests_pair_accepted"), (clash.SqlState, clash.ConstraintName));
     }
 
     [Fact]

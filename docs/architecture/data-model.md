@@ -25,9 +25,10 @@ changes its row here.
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
 | | `wishlist_items` | a book the reader wants to read (an Open Library work, not in the library yet) |
-| Friends | `friend_requests` | a request from one account to another to read a book together |
-| | `friendships` | two accounts that are friends (one row per pair) |
-| | `book_grants` | the owner of a book lets one friend read it: the friend's book row names the owner's stored file, no copy ([ADR-036](adr/ADR-036-friends-and-book-grants.md)). Revoke sets `revoked_at`; at most 5 live grants per book |
+| Friends | `friend_requests` | a request from one account to another to read a book together. Two accounts are friends while the pair has an accepted request (one per pair, a unique index) |
+| | `friendships` | no code uses it since `0020` (friends are the accepted requests); it drops in S4b ([#1777](https://github.com/mrviduus/textstack/issues/1777)) |
+| | `book_grants` | no code uses it since `0020` (a grant is the friend's `books` row); it drops in S4b ([#1777](https://github.com/mrviduus/textstack/issues/1777)) |
+
 | Reading | `reading_state` | the accepted position + frontier for one book |
 | | `reading_sessions` | a reading interval |
 | Annotations | `annotations` | a highlight + note, or an unanchored quotation |
@@ -39,6 +40,11 @@ changes its row here.
 | | `book_insight` | an assistant conclusion |
 | Ops | `llm_traces` | one LLM call |
 | | `admin_settings` | no code uses it (the admin session lifetimes are configuration, #1777); it drops in S2b |
+
+**Book grants** ([ADR-036](adr/ADR-036-friends-and-book-grants.md)) have no table of their own. A grant is the friend's
+`books` row with `origin = {"kind":"grant","ownerUserId":…,"ownerBookId":…}` and a `book_files` row that names the
+owner's stored file (no copy). The grant is live while that row has no `removed_at`; a revoke removes it. At most 5
+live grants per book, one per friend (the unique index `ix_books_grant_owner_book_id_user_id`).
 
 ## Core relationships
 
@@ -60,8 +66,6 @@ erDiagram
     books ||--o{ book_insight : concludes
     users ||--o{ wishlist_items : "wants to read"
     users ||--o{ friend_requests : "sends, gets"
-    users ||--o{ friendships : "is a friend in"
-    books ||--o{ book_grants : "lets a friend read"
 ```
 
 ## PII / GDPR map
@@ -78,8 +82,9 @@ erDiagram
 | `books`, `book_files` | user_id | Uploaded content + library |
 | `wishlist_items` | user_id, titles | Books the reader wants to read |
 | `telegram_links` | user_id, Telegram chat id | A copy from before `0019`; drops in S3b |
-| `friend_requests`, `friendships` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |
-| `book_grants` | two user ids, two book ids | Who lets whom read a book; the readers of a shared book see each other's name, picture and percent |
+| `friend_requests` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |
+| `books.origin` of a grant | the owner's user id and book id | Who lets whom read a book; the readers of a shared book see each other's name, picture and percent |
+| `friendships`, `book_grants` | two user ids (and two book ids) | Copies from before `0020`; drop in S4b |
 
 **Guest users**: `users.is_guest = true` ([ADR-014](adr/ADR-014-guest-sessions.md)). Nothing sweeps
 abandoned guests today (see [STATUS.md](../STATUS.md)). **Account deletion**: `DELETE /me/account`

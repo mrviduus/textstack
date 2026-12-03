@@ -170,7 +170,7 @@ public sealed partial class LibraryRepository
     // The removal revokes the book's grants in the same transaction (#1763): as the owner, every friend's
     // book goes; as a grantee, the grant ends (the friend's own book is the one just removed).
     private static readonly string RevokeForBook = BookGrantRepository.Revoke(
-        "(owner_user_id = @userId AND owner_book_id = @bookId) OR (grantee_user_id = @userId AND grantee_book_id = @bookId)");
+        $"({BookGrantRepository.GrantOfBook} AND b.origin->>'ownerUserId' = @userId::text) OR (b.user_id = @userId AND b.id = @bookId)");
 
     public async Task<bool> RemoveAsync(Guid userId, Guid bookId, CancellationToken ct)
     {

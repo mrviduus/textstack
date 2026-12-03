@@ -3,21 +3,34 @@ using Dapper;
 
 namespace Infrastructure.Persistence.Repositories;
 
-/// <summary>Dapper implementation of <see cref="IFriendRepository"/>: <c>friend_requests</c>, <c>friendships</c>, <c>users.discoverable</c>.</summary>
+/// <summary>
+/// Dapper implementation of <see cref="IFriendRepository"/>: <c>friend_requests</c> and <c>users.discoverable</c>.
+/// Two accounts are friends while the pair has an accepted request (#1777: no friendships table). A future "unfriend"
+/// sets that request's status to <c>ended</c>; it is not built.
+/// </summary>
 public sealed class FriendRepository(AppDataSource dataSource) : IFriendRepository
 {
-    // A pair is keyed (least, greatest): friendships stores it so, and the one-pending index reads it so.
+    // A pair is keyed (least, greatest): the one-pending and the one-accepted indexes read it so.
     private const string SamePair = "least(from_user_id, to_user_id) = least(@FromUserId, @ToUserId) AND greatest(from_user_id, to_user_id) = greatest(@FromUserId, @ToUserId)";
 
-    private const string AreFriends = "EXISTS (SELECT FROM friendships WHERE user_a = least(@FromUserId, @ToUserId) AND user_b = greatest(@FromUserId, @ToUserId))";
+    /// <summary>SQL: <paramref name="a"/> and <paramref name="b"/> (SQL constants, never input) are friends. Reads ix_friend_requests_pair_accepted.</summary>
+    internal static string AreFriendsSql(string a, string b) =>
+        $"EXISTS (SELECT FROM friend_requests fr WHERE fr.status = 'accepted' AND least(fr.from_user_id, fr.to_user_id) = least({a}, {b}) AND greatest(fr.from_user_id, fr.to_user_id) = greatest({a}, {b}))";
+
+    /// <summary>SQL: FROM and WHERE of the friends of @userId, each as <c>u</c> (a users row).</summary>
+    internal const string FromFriendsOfUser = """
+        FROM friend_requests fr JOIN users u ON u.id = CASE WHEN fr.from_user_id = @userId THEN fr.to_user_id ELSE fr.from_user_id END
+        WHERE fr.status = 'accepted' AND (fr.from_user_id = @userId OR fr.to_user_id = @userId)
+        """;
+
+    private static readonly string AreFriends = AreFriendsSql("@FromUserId", "@ToUserId");
 
     private const string RequestColumns = "id, from_user_id, to_user_id, ol_work_key AS work_key, book_title, status, created_at";
 
-    private const string List = """
+    private const string List = $"""
         SELECT discoverable FROM users WHERE id = @userId;
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, true AS is_friend
-        FROM friendships f JOIN users u ON u.id = CASE WHEN f.user_a = @userId THEN f.user_b ELSE f.user_a END
-        WHERE f.user_a = @userId OR f.user_b = @userId
+        {FromFriendsOfUser}
         ORDER BY u.name NULLS LAST, u.id;
         SELECT r.id, r.from_user_id, r.to_user_id, r.book_title, r.status, r.created_at, u.name AS from_name, u.picture AS from_avatar_url
         FROM friend_requests r JOIN users u ON u.id = r.from_user_id
@@ -53,14 +66,14 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // see each other), with the place in their matching book (as companions; the latest of several copies). A
     // stranger's fraction is never read. Friends first, then the readers who touched their copy most lately: with more
     // than 50, the active ones show.
-    private const string Readers = """
+    private static readonly string Readers = $"""
         WITH candidates AS (
             SELECT b.user_id, max(b.updated_at) AS touched FROM books b
             WHERE b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = lower(@title)
             GROUP BY b.user_id),
         readers AS (
             SELECT u.id, u.name, u.picture, u.discoverable, c.touched,
-                EXISTS (SELECT FROM friendships WHERE user_a = least(u.id, @userId) AND user_b = greatest(u.id, @userId)) AS is_friend
+                {AreFriendsSql("u.id", "@userId")} AS is_friend
             FROM candidates c JOIN users u ON u.id = c.user_id AND NOT u.is_guest)
         SELECT r.id AS user_id, r.name, r.picture AS avatar_url, r.is_friend,
             EXISTS (SELECT FROM friend_requests q WHERE q.from_user_id = @userId AND q.to_user_id = r.id AND q.status = 'pending') AS requested,
@@ -83,7 +96,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
 
     // The Readers rule for many titles at once: one pass over books joins the titles, then each title gets its row
     // (zeros too), in the order of the array.
-    private const string Counts = """
+    private static readonly string Counts = $"""
         WITH works AS (
             SELECT ord, lower(btrim(title)) AS title FROM unnest(@titles::text[]) WITH ORDINALITY AS t(title, ord)),
         matches AS (
@@ -91,7 +104,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             JOIN books b ON b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = w.title),
         readers AS (
             SELECT m.ord, u.discoverable,
-                EXISTS (SELECT FROM friendships WHERE user_a = least(u.id, @userId) AND user_b = greatest(u.id, @userId)) AS is_friend
+                {AreFriendsSql("u.id", "@userId")} AS is_friend
             FROM matches m JOIN users u ON u.id = m.user_id AND NOT u.is_guest)
         SELECT count(r.ord) FILTER (WHERE r.discoverable OR r.is_friend)::int AS readers,
             count(r.ord) FILTER (WHERE r.is_friend)::int AS friends
@@ -108,22 +121,22 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
 
     // Only to a discoverable account, from an account. The client's book title is not stored as sent (it goes into
     // the receiver's Telegram): only the receiver's own live book of that title, cut to 200 characters. ON CONFLICT
-    // DO NOTHING: the id is taken, or the pair has a pending request (ix_friend_requests_pair_pending).
-    // RequestAsync then reads which one it was.
-    private const string Insert = $"""
+    // DO NOTHING: the id is taken, or the pair has a pending request (ix_friend_requests_pair_pending). No row
+    // either when they are friends already. RequestAsync then reads which one it was.
+    private static readonly string Insert = $"""
         INSERT INTO friend_requests (id, from_user_id, to_user_id, ol_work_key, book_title)
         SELECT @Id, @FromUserId, t.id, @WorkKey,
             (SELECT left(btrim(b.title), 200) FROM books b
              WHERE b.user_id = t.id AND b.removed_at IS NULL AND lower(btrim(b.title)) = lower(btrim(@BookTitle::text)) LIMIT 1)
         FROM users t JOIN users f ON f.id = @FromUserId AND NOT f.is_guest
-        WHERE t.id = @ToUserId AND t.discoverable AND NOT t.is_guest AND t.id <> @FromUserId
+        WHERE t.id = @ToUserId AND t.discoverable AND NOT t.is_guest AND t.id <> @FromUserId AND NOT {AreFriends}
         ON CONFLICT DO NOTHING
         RETURNING {RequestColumns}
         """;
 
     // What is there already, first match wins: the row of this id; the pending request of the pair (either way); the
     // sender's request the receiver declined in the last 30 days (no asking again and again). And if they are friends.
-    private const string Existing = $"""
+    private static readonly string Existing = $"""
         SELECT {RequestColumns}, 0 AS rank FROM friend_requests WHERE id = @Id
         UNION ALL
         SELECT {RequestColumns}, 1 FROM friend_requests WHERE status = 'pending' AND {SamePair}
@@ -164,19 +177,21 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         }
     }
 
-    // One statement: the pending request is decided, and an accept adds the pair to friendships. A request decided
-    // before answers as it is (a second tap in the app or in Telegram). The second SELECT reads the snapshot from
-    // before the UPDATE, so it never returns the row the first one decided.
-    private const string Decide = $"""
+    // One statement: the pending request is decided; an accepted request is the friendship. If the pair is friends
+    // already (a request made in a race with an accept), the request is stored as cancelled: one accepted row per pair
+    // (ix_friend_requests_pair_accepted). The answer still says accepted, because the two are friends (Telegram says
+    // "You are friends now", the app shows a friend). A request decided before answers as it is (a second tap in the app or in
+    // Telegram). The second SELECT reads the snapshot from before the UPDATE, so it never returns the row the first
+    // one decided.
+    private static readonly string Decide = $"""
         WITH decided AS (
-            UPDATE friend_requests SET status = @status, decided_at = now()
-            WHERE id = @id AND to_user_id = @userId AND status = 'pending'
-            RETURNING {RequestColumns}),
-        friended AS (
-            INSERT INTO friendships (user_a, user_b)
-            SELECT least(from_user_id, to_user_id), greatest(from_user_id, to_user_id) FROM decided WHERE status = 'accepted'
-            ON CONFLICT DO NOTHING)
-        SELECT d.*, u.name AS from_name FROM decided d JOIN users u ON u.id = d.from_user_id
+            UPDATE friend_requests r
+            SET status = CASE WHEN @status = 'accepted' AND {AreFriendsSql("r.from_user_id", "r.to_user_id")} THEN 'cancelled' ELSE @status END,
+                decided_at = now()
+            WHERE r.id = @id AND r.to_user_id = @userId AND r.status = 'pending'
+            RETURNING {RequestColumns})
+        SELECT d.id, d.from_user_id, d.to_user_id, d.work_key, d.book_title, CAST(@status AS varchar) AS status, d.created_at, u.name AS from_name
+        FROM decided d JOIN users u ON u.id = d.from_user_id
         UNION ALL
         SELECT r.id, r.from_user_id, r.to_user_id, r.ol_work_key, r.book_title, r.status, r.created_at, u.name FROM friend_requests r JOIN users u ON u.id = r.from_user_id
         WHERE r.id = @id AND r.to_user_id = @userId AND r.status <> 'pending'

@@ -43,7 +43,7 @@ public sealed record FriendsOverview(bool Discoverable, IReadOnlyList<FriendAcco
 
 public enum RequestOutcome { Created, Existing, AlreadyFriends, IdConflict, NotFound }
 
-/// <summary><c>friend_requests</c>, <c>friendships</c> and <c>users.discoverable</c>. Every method is for an account, never a guest.</summary>
+/// <summary><c>friend_requests</c> (an accepted request is a friendship) and <c>users.discoverable</c>. Every method is for an account, never a guest.</summary>
 public interface IFriendRepository
 {
     Task<FriendsOverview> ListAsync(Guid userId, CancellationToken ct);
