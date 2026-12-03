@@ -16,6 +16,7 @@ import { highlights, vocabulary } from './android/vocabulary'
 import { startSyncProbe } from './android/syncClient'
 import { startSystemBars, statusBarHidden, underBars } from './android/systemBars'
 import { vocabReminder } from './android/vocabReminder'
+import { appBuild } from './android/appBuild'
 import { keepAwake } from './keepAwake'
 
 // The shared API client in bearer mode, on load (`web.ts` sets cookie mode the same way).
@@ -71,6 +72,7 @@ export const platform: Platform = {
   statusBarHidden,
   haptic,
   vocabReminder,
+  appBuild,
   google,
   library,
   vocabulary,

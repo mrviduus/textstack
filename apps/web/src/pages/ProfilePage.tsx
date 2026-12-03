@@ -9,6 +9,7 @@ import { HELP_URL } from '../components/Footer'
 import { LocalizedLink } from '../components/LocalizedLink'
 import { VocabReminderRow } from '../components/profile/VocabReminderRow'
 import { TelegramRow } from '../components/profile/TelegramRow'
+import { AppVersionRow } from '../components/profile/AppVersionRow'
 import { SeoHead } from '../components/SeoHead'
 
 const THEMES: [ThemeMode, string][] = [['system', 'profilePage.themeAuto'], ['light', 'v2Reader.themeLight'], ['dark', 'v2Reader.themeDark']]
@@ -79,6 +80,7 @@ export function ProfilePage() {
         <span className="material-icons-outlined profile-page__chevron" aria-hidden="true">open_in_new</span>
       </a>
       {rows(INFO)}
+      <AppVersionRow />
       {user && (isGuest ? (
         // A guest has no way back in: the way out is the deletion of the guest data, behind a confirm.
         <button type="button" className="profile-page__row profile-page__row--quiet" onClick={() => setShowGuestDelete(true)}>

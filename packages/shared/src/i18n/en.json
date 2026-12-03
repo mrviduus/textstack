@@ -13,6 +13,7 @@
     "profile": "Profile"
   },
   "profile": {
+    "version": "Version",
     "vocabReminder": {
       "label": "Daily review reminder",
       "offSubtitle": "Off",

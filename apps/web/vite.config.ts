@@ -65,6 +65,8 @@ const androidHtml = (): Plugin => ({
 
 export default defineConfig({
   plugins: [react(), readerFrame(), ...(target === 'android' ? [androidHtml()] : [])],
+  // When this bundle was built: the Android app's Profile tab shows it (#1756).
+  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
   resolve: {
     alias: {
       // Before the bare name: an alias matches by prefix.

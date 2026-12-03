@@ -531,6 +531,12 @@ div.profile-page__row {
   color: var(--color-text-secondary);
 }
 
+/* The version row: the build at the end of the row, small and grey. */
+.profile-page__row-value {
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
 .profile-page__switch {
   position: relative;
   flex: none;
