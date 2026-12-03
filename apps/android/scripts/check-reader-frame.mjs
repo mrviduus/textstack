@@ -1,7 +1,9 @@
 #!/usr/bin/env node
 // The shell serves the reader frame itself (ReaderFrameClient.java), where nginx does it on the web. This check
 // holds the Java side equal to packages/reader/src/frame.mjs: the path, the nonce placeholder, every frame
-// header. Content-Type is not in the Java map: WebResourceResponse takes the type and the encoding as arguments.
+// header. It also holds the source of frame.html: the bundle in use (a live update on the disk, #1762), else the
+// APK's assets. A frame from the APK under a live update would load a page script that the bundle may not have.
+// Content-Type is not in the Java map: WebResourceResponse takes the type and the encoding as arguments.
 import { readFileSync } from 'node:fs'
 import { FRAME_NONCE_PLACEHOLDER, READER_FRAME_HEADERS, READER_FRAME_PATH } from '../../../packages/reader/src/frame.mjs'
 
@@ -11,6 +13,9 @@ const need = (text, what) => { if (!java.includes(text)) problems.push(`${what}:
 
 need(`FRAME_PATH = "${READER_FRAME_PATH}"`, 'frame path')
 need(`NONCE_PLACEHOLDER = "${FRAME_NONCE_PLACEHOLDER}"`, 'nonce placeholder')
+need('bridge.getServerBasePath()', 'frame.html from the live update bundle')
+need('getAssets().open("public" + FRAME_PATH)', 'frame.html from the APK')
+need('html.replace(NONCE_PLACEHOLDER, newNonce())', 'nonce fill')
 const { 'Content-Type': type, ...headers } = READER_FRAME_HEADERS
 if (type !== 'text/html; charset=utf-8') problems.push(`frame.mjs Content-Type changed: ${type}`)
 need('"text/html", "utf-8"', 'content type')

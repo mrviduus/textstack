@@ -17,6 +17,7 @@ import { startSyncProbe } from './android/syncClient'
 import { startSystemBars, statusBarHidden, underBars } from './android/systemBars'
 import { vocabReminder } from './android/vocabReminder'
 import { appBuild } from './android/appBuild'
+import { startLiveUpdate } from './android/liveUpdate'
 import { keepAwake } from './keepAwake'
 
 // The shared API client in bearer mode, on load (`web.ts` sets cookie mode the same way).
@@ -63,6 +64,7 @@ export const platform: Platform = {
     withDeadline(installMove(), 5000).catch(() => {}),
     withDeadline(startAppLinks(), 2000).catch(() => {}),
   ]).then(() => {}),
+  appStarted: () => void startLiveUpdate(),
   siteChrome: false,
   appShell: true,
   imageSrc,

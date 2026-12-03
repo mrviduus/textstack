@@ -33,6 +33,9 @@ catalogs:
     '@capacitor/network':
       specifier: 8.0.1
       version: 8.0.1
+    '@capawesome/capacitor-live-update':
+      specifier: 8.10.0
+      version: 8.10.0
     '@capgo/capacitor-social-login':
       specifier: 8.7.13
       version: 8.7.13
@@ -140,6 +143,9 @@ importers:
       '@capacitor/network':
         specifier: 'catalog:'
         version: 8.0.1(@capacitor/core@8.6.3)
+      '@capawesome/capacitor-live-update':
+        specifier: 'catalog:'
+        version: 8.10.0(@capacitor/core@8.6.3)
       '@capgo/capacitor-social-login':
         specifier: 'catalog:'
         version: 8.7.13(@capacitor/core@8.6.3)
@@ -147,6 +153,9 @@ importers:
       '@capacitor/cli':
         specifier: 'catalog:'
         version: 8.6.3
+      typescript:
+        specifier: 'catalog:'
+        version: 5.9.3
 
   apps/web:
     dependencies:
@@ -171,6 +180,9 @@ importers:
       '@capacitor/network':
         specifier: 'catalog:'
         version: 8.0.1(@capacitor/core@8.6.3)
+      '@capawesome/capacitor-live-update':
+        specifier: 'catalog:'
+        version: 8.10.0(@capacitor/core@8.6.3)
       '@capgo/capacitor-social-login':
         specifier: 'catalog:'
         version: 8.7.13(@capacitor/core@8.6.3)
@@ -443,6 +455,24 @@ packages:
 
   '@capacitor/synapse@1.0.4':
     resolution: {integrity: sha512-/C1FUo8/OkKuAT4nCIu/34ny9siNHr9qtFezu4kxm6GY1wNFxrCFWjfYx5C1tUhVGz3fxBABegupkpjXvjCHrw==}
+
+  '@capawesome/capacitor-live-update@8.10.0':
+    resolution: {integrity: sha512-93PDuD/gP3DDa6HHpZ+mPrpF7TaNipwQsZnv8UmNVdEKCKOYMwyRpxx1t/lU7/jaKrNbFjPBrzDsEzmDTPsCgw==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+      '@capawesome/capacitor-electron': '>=0.2.0'
+    peerDependenciesMeta:
+      '@capawesome/capacitor-electron':
+        optional: true
+
+  '@capawesome/electron-live-update@0.3.1':
+    resolution: {integrity: sha512-DCfsiN5gQpg93jgQFYR52cRZA8iUQk/O2cxkgJuUO0tVBT7qXEODZKCnUeGIPg2wdoUGhaww5fq8vqX/k2hpqg==}
+    engines: {node: '>=20.0.0'}
+    peerDependencies:
+      electron: '>=28.0.0'
+    peerDependenciesMeta:
+      electron:
+        optional: true
 
   '@capgo/capacitor-social-login@8.7.13':
     resolution: {integrity: sha512-0feJa4ceCeJVkUOj6/ke3bfjeqyrg/eV6NrJd6foGO7kF6sV2q/M3yQPUoJZB1roK7rD+zrVIgey2qYHQp85hQ==}
@@ -2724,6 +2754,10 @@ packages:
   yauzl@2.10.0:
     resolution: {integrity: sha512-p4a9I6X6nu6IhoGmBqAcbJy1mlC4j27vEPZX9F4L4/vZT3Lyq1VkFHw/V/PUcB9Buo+DG3iHkT0x3Qya58zc3g==}
 
+  yauzl@3.4.0:
+    resolution: {integrity: sha512-jIH9yLR9wqr0wOS0TpBvo/g/2UgZH5qePVbjgRliiF0BYvOZyaBknKsF+x9Iht0O6sqgnB93rCICdOZFecJuDw==}
+    engines: {node: '>=12'}
+
   zwitch@2.0.4:
     resolution: {integrity: sha512-bXE4cR/kVZhKZX/RjPEflHaKVhUVl85noU3v6b8apfQEc1x4A+zBxjZ4lN8LqGd6WZ3dl98pY4o717VFmoPp+A==}
 
@@ -2956,6 +2990,17 @@ snapshots:
       '@capacitor/core': 8.6.3
 
   '@capacitor/synapse@1.0.4': {}
+
+  '@capawesome/capacitor-live-update@8.10.0(@capacitor/core@8.6.3)':
+    dependencies:
+      '@capacitor/core': 8.6.3
+      '@capawesome/electron-live-update': 0.3.1
+    transitivePeerDependencies:
+      - electron
+
+  '@capawesome/electron-live-update@0.3.1':
+    dependencies:
+      yauzl: 3.4.0
 
   '@capgo/capacitor-social-login@8.7.13(@capacitor/core@8.6.3)':
     dependencies:
@@ -5247,5 +5292,9 @@ snapshots:
     dependencies:
       buffer-crc32: 0.2.13
       fd-slicer: 1.1.0
+
+  yauzl@3.4.0:
+    dependencies:
+      pend: 1.2.0
 
   zwitch@2.0.4: {}

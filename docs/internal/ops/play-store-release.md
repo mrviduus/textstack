@@ -98,7 +98,7 @@ that is Apple's question.
 |---|---|
 | Collects or shares required user data types? | Yes |
 | All data encrypted in transit? | Yes (HTTPS only, Cloudflare in front) |
-| Account creation methods | Username and password; OAuth (Google). The Android shell's social login is Google only (`apps/android/capacitor.config.json`), so Apple is not on the Android form |
+| Account creation methods | Username and password; OAuth (Google). The Android shell's social login is Google only (`apps/android/capacitor.config.ts`), so Apple is not on the Android form |
 | Delete-account URL | `https://textstack.app/en/delete-account` |
 | Users can request deletion? | Yes — Profile → Delete account (or Delete guest data), the website, or email |
 | Delete some data without deleting the account? | **No** (as submitted 2026-10-07). Items can be deleted one by one in the app, but "Yes" requires a separate public page with the steps, which does not exist. Add that page first, then switch to Yes |

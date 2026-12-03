@@ -256,6 +256,14 @@ changes and gets the changes of the others.
 Not: replication, mirroring.
 In code: the `/me/v2` routes.
 
+### Bundle
+
+The web part of the Android app, as one signed zip. The APK has one bundle. A live update brings a newer
+bundle with no store release, and it starts at the next start of the app.
+
+Not: OTA, patch.
+In code: `platform/android/liveUpdate.ts`, `/android-bundles/<native level>/`.
+
 ### Outbox
 
 The list of changes that a device keeps until the server accepts them. Because of the outbox, a reader

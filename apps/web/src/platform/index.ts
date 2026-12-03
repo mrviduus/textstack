@@ -66,6 +66,11 @@ export interface Platform {
    */
   ready?(): Promise<void>
   /**
+   * After the app's first real render (`useAppStarted` in App), never after the error fallback; it never throws. Android: the bundle started, so no rollback, and a look for a newer
+   * bundle (the live updates, #1762). The website has none.
+   */
+  appStarted?(): void
+  /**
    * True on the website: it shows its own parts, the cookie banner, the banner for the Android app and the
    * footer's links to the Play store. False in the Android app. The footer itself stays: it has the legal
    * and account links. The analytics script in `index.html` is not covered: the shell build drops it (#1643).
@@ -102,10 +107,10 @@ export interface Platform {
   /** The daily vocabulary reminder, a notification of the Android app. Absent on the website. */
   vocabReminder?: VocabReminder
   /**
-   * Android: the installed version and build number, and when the app's web bundle was built (an ISO time). The
-   * Profile tab shows them. Absent on the website.
+   * Android: the installed version and build number, when the app's web bundle was built (an ISO time), and the
+   * id of the live update bundle that runs (null: the APK's own bundle). The Profile tab shows them. Absent on the website.
    */
-  appBuild?(): Promise<{ version: string; build: string; builtAt: string }>
+  appBuild?(): Promise<{ version: string; build: string; builtAt: string; bundle: string | null }>
   /** Google sign-in. Web: Google Identity Services. Android: the native account chooser. */
   google: {
     /** Sets up the sign-in once. `onIdToken` gets the Google id token of each sign-in. False: not offered. */

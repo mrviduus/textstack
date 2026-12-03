@@ -1,6 +1,7 @@
 import { join } from 'node:path'
 import { test as base, expect, _android, type AndroidDevice, type Browser, type Page } from '@playwright/test'
 import { attach, networkOn, resetApp, restartApp } from './device'
+import { stopBundleServer } from './bundleServer'
 import { run } from './run'
 
 export { expect }
@@ -80,7 +81,8 @@ export const test = base.extend<{ step: Step; secondDevice: Page }, { device: An
       await page.evaluate((answers) => { for (const [k, v] of Object.entries(answers)) localStorage.setItem(k, v) }, ANSWERS)
       await page.reload()
       // A scenario that failed with the network off must not leave the device offline.
-      try { await use(androidPage(page)) } finally { networkOn() }
+      // Nor leave a test bundle for the next scenario (bundle.ts).
+      try { await use(androidPage(page)) } finally { networkOn(); stopBundleServer() }
       return
     }
     const page = await browserPage(browser, baseURL)

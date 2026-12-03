@@ -68,4 +68,9 @@ describe('the platform seam', () => {
     const offenders = outsidePlatform.filter((f) => /['"][./]*\/?platform\/(web|android)(\.reader)?(\.ts)?['"]/.test(readFileSync(f, 'utf8')))
     expect(offenders.map((f) => relative(SRC, f))).toEqual([])
   })
+
+  it('imports the live update plugin only in platform/android/liveUpdate.ts', () => {
+    const importers = sourceFiles(SRC).filter((f) => readFileSync(f, 'utf8').includes('@capawesome/capacitor-live-update'))
+    expect(importers.map((f) => relative(SRC, f))).toEqual([join('platform', 'android', 'liveUpdate.ts')])
+  })
 })

@@ -45,6 +45,9 @@ Changes from the Expo originals:
 - `vocabulary.ts`: the seam's `vocabulary` and `highlights` members. Saving a word needs the network, as it did in the
   Expo app (owner 2026-11-28). The reader's marks read the device rows, so they show offline. Highlights: the server's list
   online, this device's offline or with no session.
+- `liveUpdate.ts` (+ test): the live updates (#1762), the only importer of `@capawesome/capacitor-live-update`. The
+  seam's `appStarted` calls `ready()`, then looks for a newer bundle once. A new bundle starts at the next cold start.
+  `appBuild.ts` names the bundle that runs.
 - `google.ts`: the seam's `google` member over `@capgo/capacitor-social-login` (the native sign-in). The button is
   a plain one.
 - `sqliteDb.ts`: the `Db` surface of `localLibrary.ts` over `@capacitor-community/sqlite`. Same database name
