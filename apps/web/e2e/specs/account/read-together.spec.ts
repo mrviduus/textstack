@@ -1,7 +1,8 @@
 import { test, expect } from '../../support/test'
-import { expectBookInAccount, signedInReader } from '../../support/account'
+import { expectBookInAccount, expectReadingPositionInAccount, signedInReader } from '../../support/account'
 import { fakeOpenLibrary, FOUND_E2E_BOOK } from '../../support/fakes'
 import { backToLibrary, BOOK, openLibrary, openNewBook, searchOpenLibrary } from '../../support/library'
+import { expectBookOpen, turnPageAndKeepThePosition } from '../../support/readingScreen'
 import { openProfile } from '../../support/telegram'
 
 test.describe('Account', () => {
@@ -13,12 +14,15 @@ test.describe('Account', () => {
     // Every account that shows itself on the card of this book is in the list, the readers of earlier runs too.
     const run = Math.random().toString(36).slice(2, 7)
 
-    const vasyl = await step('Given Vasyl with an account has the book in the library', async () => {
+    const vasyl = await step('Given Vasyl with an account has the book in the library, and read a page of it', async () => {
       const vasyl = await signedInReader(page, `Vasyl ${run}`)
-      // The book opens once and closes: that is how the upload ends on both targets.
+      // The book opens once and closes: that is how the upload ends on both targets. A page turn gives a reading position.
       await openNewBook(page)
+      await expectBookOpen(page)
+      await turnPageAndKeepThePosition(page)
       await backToLibrary(page)
       await expectBookInAccount(vasyl, BOOK.title)
+      await expectReadingPositionInAccount(vasyl)
       return vasyl
     })
     await step('And Vasyl turns on Show me on book cards on the profile', async () => {
@@ -33,8 +37,15 @@ test.describe('Account', () => {
       await openLibrary(anyaPage)
       return anya
     })
-    await step('When Anya finds the book in Open Library and opens its card', async () => {
+    await step('When Anya finds the book in Open Library', async () => {
       await searchOpenLibrary(anyaPage, FOUND_E2E_BOOK.title)
+    })
+    await step('Then the result says how many readers have the book', async () => {
+      // The readers of earlier runs count too, so the number is not known.
+      const row = anyaPage.getByRole('listitem').filter({ hasText: FOUND_E2E_BOOK.title }).first()
+      await expect(row).toContainText(/\d+ readers?/)
+    })
+    await step('When Anya opens the card of the book', async () => {
       await anyaPage.getByRole('link', { name: new RegExp(FOUND_E2E_BOOK.title) }).first().click()
       await expect(anyaPage.getByRole('heading', { name: FOUND_E2E_BOOK.title })).toBeVisible()
     })
@@ -67,8 +78,8 @@ test.describe('Account', () => {
     await step('When Anya opens the card again', async () => {
       await anyaPage.reload()
     })
-    await step('Then the card shows Vasyl as a friend', async () => {
-      await expect(anyaPage.getByText('Friend', { exact: true })).toBeVisible()
+    await step('Then the card shows Vasyl as a friend, and how far he has read', async () => {
+      await expect(anyaPage.getByText(new RegExp(`^${vasyl.name} · friend · \\d+%$`))).toBeVisible()
     })
   })
 })

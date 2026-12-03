@@ -26,6 +26,16 @@ public sealed class FriendAccount
     public string? AvatarUrl { get; init; }
     public bool IsFriend { get; init; }
     public bool Requested { get; init; }
+
+    /// <summary>A friend's place in their matching book (0 to 1); null for a stranger, or before they open it.</summary>
+    public decimal? Fraction { get; init; }
+}
+
+/// <summary>The readers of one title: <c>Readers</c> as the readers list counts them, and the friends among them.</summary>
+public sealed class ReaderCount
+{
+    public int Readers { get; init; }
+    public int Friends { get; init; }
 }
 
 public sealed record FriendsOverview(bool Discoverable, IReadOnlyList<FriendAccount> Friends,
@@ -40,8 +50,17 @@ public interface IFriendRepository
 
     Task SetDiscoverableAsync(Guid userId, bool discoverable, CancellationToken ct);
 
-    /// <summary>The discoverable accounts, not the caller, with a live book of this title (trimmed, any case). No author match.</summary>
+    /// <summary>
+    /// The accounts, not the caller, with a live book of this title (trimmed, any case): the discoverable ones and the
+    /// caller's friends (friends see each other). Friends first, each with the fraction of their book. No author match.
+    /// </summary>
     Task<IReadOnlyList<FriendAccount>> ReadersAsync(Guid userId, string title, CancellationToken ct);
+
+    /// <summary>
+    /// For each title, in the same order: the count of <see cref="ReadersAsync"/>'s accounts (without its limit of 50),
+    /// and the friends among them. One round trip.
+    /// </summary>
+    Task<IReadOnlyList<ReaderCount>> ReaderCountsAsync(Guid userId, IReadOnlyList<string> titles, CancellationToken ct);
 
     /// <summary>
     /// Adds the request. The book title is kept only when the receiver has a live book of that title (their

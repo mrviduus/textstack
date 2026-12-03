@@ -47,17 +47,29 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         await conn.ExecuteAsync(new CommandDefinition(SetDiscoverable, new { userId, discoverable }, cancellationToken: ct));
     }
 
-    // ponytail: the title match scans each discoverable reader's books at request time (no catalog link, no index on
-    // the title). Title only: Open Library and the book files write authors in different ways. Another spelling of
-    // the title does not match; a link table filled by a worker is the upgrade.
+    // ponytail: the title match scans each reader's books at request time (no catalog link, no index on the title).
+    // Title only: Open Library and the book files write authors in different ways. Another spelling of the title does
+    // not match; a link table filled by a worker is the upgrade. A friend shows also when not discoverable (friends
+    // see each other), with the place in their matching book (as companions; the latest of several copies). A
+    // stranger's fraction is never read.
     private const string Readers = """
-        SELECT u.id AS user_id, u.name, u.picture AS avatar_url,
-            EXISTS (SELECT FROM friendships f WHERE f.user_a = least(u.id, @userId) AND f.user_b = greatest(u.id, @userId)) AS is_friend,
-            EXISTS (SELECT FROM friend_requests r WHERE r.from_user_id = @userId AND r.to_user_id = u.id AND r.status = 'pending') AS requested
-        FROM users u
-        WHERE u.discoverable AND NOT u.is_guest AND u.id <> @userId
-          AND EXISTS (SELECT FROM books b WHERE b.user_id = u.id AND b.removed_at IS NULL AND lower(btrim(b.title)) = lower(@title))
-        ORDER BY u.name NULLS LAST, u.id
+        WITH candidates AS (
+            SELECT DISTINCT b.user_id FROM books b
+            WHERE b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = lower(@title)),
+        readers AS (
+            SELECT u.id, u.name, u.picture, u.discoverable,
+                EXISTS (SELECT FROM friendships WHERE user_a = least(u.id, @userId) AND user_b = greatest(u.id, @userId)) AS is_friend
+            FROM candidates c JOIN users u ON u.id = c.user_id AND NOT u.is_guest)
+        SELECT r.id AS user_id, r.name, r.picture AS avatar_url, r.is_friend,
+            EXISTS (SELECT FROM friend_requests q WHERE q.from_user_id = @userId AND q.to_user_id = r.id AND q.status = 'pending') AS requested,
+            p.fraction
+        FROM readers r
+        LEFT JOIN LATERAL (
+            SELECT rs.book_fraction AS fraction FROM books b JOIN reading_state rs ON rs.user_id = b.user_id AND rs.book_id = b.id
+            WHERE r.is_friend AND b.user_id = r.id AND b.removed_at IS NULL AND lower(btrim(b.title)) = lower(@title)
+            ORDER BY rs.updated_at DESC LIMIT 1) p ON true
+        WHERE r.discoverable OR r.is_friend
+        ORDER BY r.is_friend DESC, r.name NULLS LAST, r.id
         LIMIT 50
         """;
 
@@ -65,6 +77,31 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         return (await conn.QueryAsync<FriendAccount>(new CommandDefinition(Readers, new { userId, title }, cancellationToken: ct))).AsList();
+    }
+
+    // The Readers rule for many titles at once: one pass over books joins the titles, then each title gets its row
+    // (zeros too), in the order of the array.
+    private const string Counts = """
+        WITH works AS (
+            SELECT ord, lower(btrim(title)) AS title FROM unnest(@titles::text[]) WITH ORDINALITY AS t(title, ord)),
+        matches AS (
+            SELECT DISTINCT w.ord, b.user_id FROM works w
+            JOIN books b ON b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = w.title),
+        readers AS (
+            SELECT m.ord, u.discoverable,
+                EXISTS (SELECT FROM friendships WHERE user_a = least(u.id, @userId) AND user_b = greatest(u.id, @userId)) AS is_friend
+            FROM matches m JOIN users u ON u.id = m.user_id AND NOT u.is_guest)
+        SELECT count(r.ord) FILTER (WHERE r.discoverable OR r.is_friend)::int AS readers,
+            count(r.ord) FILTER (WHERE r.is_friend)::int AS friends
+        FROM works w LEFT JOIN readers r ON r.ord = w.ord
+        GROUP BY w.ord
+        ORDER BY w.ord
+        """;
+
+    public async Task<IReadOnlyList<ReaderCount>> ReaderCountsAsync(Guid userId, IReadOnlyList<string> titles, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        return (await conn.QueryAsync<ReaderCount>(new CommandDefinition(Counts, new { userId, titles = titles.ToArray() }, cancellationToken: ct))).AsList();
     }
 
     // Only to a discoverable account, from an account. The client's book title is not stored as sent (it goes into

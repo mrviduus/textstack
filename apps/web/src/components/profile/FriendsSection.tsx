@@ -72,18 +72,20 @@ export function FriendsSection() {
 
   if (!state) return null
 
-  // After a decision, both lists can change. The event makes every friends view ask again: this section, the
-  // badge of the Profile tab, and any other section on the screen. A failed reload does not stop the event.
+  // The decided request leaves the list at once, so nobody taps it twice. After the call, the event makes every
+  // friends view ask again: this section, the badge of the Profile tab, and any other section on the screen. The
+  // reload corrects the lists: it adds the new friend, and it brings the request back when the call failed.
   const decide = async (id: string, decision: 'friends' | 'cancel') => {
     setBusy(true)
     setFailed(false)
+    setState((s) => s && { ...s, incoming: s.incoming.filter((r) => r.id !== id) })
     try {
       await friendsApi.decide(id, decision)
-      emitDataChange('friends')
     } catch {
       setFailed(true)
     } finally {
       setBusy(false)
+      emitDataChange('friends')
     }
   }
 

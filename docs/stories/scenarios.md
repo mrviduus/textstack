@@ -298,19 +298,21 @@ pnpm e2e:web:debug specs/account/connect-telegram
 
 Area: account. Runs on: Android and web. Code: [specs/account/read-together.spec.ts](../../apps/web/e2e/specs/account/read-together.spec.ts).
 
-1. Given Vasyl with an account has the book in the library
+1. Given Vasyl with an account has the book in the library, and read a page of it
 2. And Vasyl turns on Show me on book cards on the profile
 3. Given Anya with an account on another device
-4. When Anya finds the book in Open Library and opens its card
-5. Then the card shows Vasyl under Who reads this book
-6. When Anya taps Add friend next to Vasyl
-7. Then the card says that the request is sent
-8. When Vasyl opens the profile again
-9. Then the profile shows the request of Anya for the book
-10. When Vasyl taps Accept next to Anya
-11. Then Anya is under Friends on the profile of Vasyl
-12. When Anya opens the card again
-13. Then the card shows Vasyl as a friend
+4. When Anya finds the book in Open Library
+5. Then the result says how many readers have the book
+6. When Anya opens the card of the book
+7. Then the card shows Vasyl under Who reads this book
+8. When Anya taps Add friend next to Vasyl
+9. Then the card says that the request is sent
+10. When Vasyl opens the profile again
+11. Then the profile shows the request of Anya for the book
+12. When Vasyl taps Accept next to Anya
+13. Then Anya is under Friends on the profile of Vasyl
+14. When Anya opens the card again
+15. Then the card shows Vasyl as a friend, and how far he has read
 
 Step by step:
 

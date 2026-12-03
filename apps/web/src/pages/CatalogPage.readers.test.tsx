@@ -18,8 +18,8 @@ import { ApiError } from '@textstack/shared'
 import { CatalogWorkPage } from './CatalogPage'
 
 const work = { workKey: 'OL1W', title: 'E2E V2 sync', author: 'E2E Author', coverId: null, firstPublishYear: null, description: null }
-const vasyl = { userId: 'u2', name: 'Vasyl', avatarUrl: null, isFriend: false, requested: false }
-const anya = { userId: 'u3', name: 'Anya', avatarUrl: null, isFriend: true, requested: false }
+const vasyl = { userId: 'u2', name: 'Vasyl', avatarUrl: null, isFriend: false, requested: false, fraction: null }
+const anya = { userId: 'u3', name: 'Anya', avatarUrl: null, isFriend: true, requested: false, fraction: null }
 
 const renderCard = () => render(
   <MemoryRouter initialEntries={['/catalog/works/OL1W']}>
@@ -59,6 +59,13 @@ describe('Who reads this book, on the book card', () => {
     expect(names[0]).toContain('Anya')
     expect(names[1]).toContain('Vasyl')
     expect(screen.queryByRole('button', { name: 'Add Anya as a friend' })).toBeNull()
+  })
+
+  it('shows how far a friend has read: "Anya · friend · 42%"', async () => {
+    api.friends.listReaders.mockResolvedValue([{ ...anya, fraction: 0.416 }])
+    renderCard()
+    expect(await screen.findByText('Anya · friend · 42%')).toBeInTheDocument()
+    expect(screen.queryByText('Friend', { exact: true })).toBeNull()
   })
 
   it('shows "Friend" when the other reader had asked first, and the Profile tab counts again', async () => {
@@ -140,5 +147,41 @@ describe('the main button of the book card', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Have the file? Upload it' }))
     expect(opened).toHaveBeenCalledOnce()
     window.removeEventListener('textstack:open-upload', opened)
+  })
+})
+
+describe('the Back link of the book card', () => {
+  beforeEach(() => {
+    auth.user = { id: 'u1', isGuest: false }
+    api.catalog.getWork.mockResolvedValue(work)
+    api.catalog.listWishlist.mockResolvedValue([])
+    api.library.getUserBooks.mockReset().mockResolvedValue([])
+    api.friends.listReaders.mockReset().mockResolvedValue([])
+    api.friends.getFriends.mockReset().mockResolvedValue({ discoverable: false, friends: [], incoming: [], outgoing: [] })
+  })
+
+  const renderAt = (entries: (string | { pathname: string; key: string })[]) => render(
+    <MemoryRouter initialEntries={entries} initialIndex={entries.length - 1}>
+      <Routes>
+        <Route path="/catalog/works/:workKey" element={<CatalogWorkPage />} />
+        <Route path="/catalog" element={<p>The search results</p>} />
+        <Route path="/en/library" element={<p>The library</p>} />
+      </Routes>
+    </MemoryRouter>,
+  )
+
+  it('goes back to the page before, when this tab has one', async () => {
+    window.history.replaceState({ idx: 1 }, '')
+    renderAt(['/catalog?q=dune', '/catalog/works/OL1W'])
+    fireEvent.click(await screen.findByRole('link', { name: /Back/ }))
+    expect(await screen.findByText('The search results')).toBeInTheDocument()
+  })
+
+  it('goes to the library for a shared link, also after a redirect that gave the first entry a key', async () => {
+    // React Router's index 0: the card is the first page of this tab.
+    window.history.replaceState({ idx: 0, key: 'abc' }, '')
+    renderAt([{ pathname: '/catalog/works/OL1W', key: 'abc' }])
+    fireEvent.click(await screen.findByRole('link', { name: /Back/ }))
+    expect(await screen.findByText('The library')).toBeInTheDocument()
   })
 })

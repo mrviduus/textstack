@@ -27,10 +27,21 @@ export interface FriendsState {
   outgoing: { id: string; toUserId: string }[]
 }
 
-/** A reader who has the book: `isFriend` already, or `requested` (this reader sent a request that waits). */
+/**
+ * A reader who has the book: `isFriend` already, or `requested` (this reader sent a request that waits). `fraction`
+ * is the friend's progress in the book (0 to 1); it is always null for a reader who is not a friend.
+ */
 export interface BookReader extends Friend {
   isFriend: boolean
   requested: boolean
+  fraction: number | null
+}
+
+/** How many readers have a work (never the caller), and how many of them are the caller's friends. */
+export interface ReaderCount {
+  workKey: string
+  readers: number
+  friends: number
 }
 
 /** The API sends null for an account with no name; the screens show this in its place. */
@@ -54,6 +65,12 @@ export async function listReaders(workKey: string, title: string, author: string
   const query = buildQuery({ title, author })
   const { items } = await authFetch<{ items: BookReader[] }>(`/me/v2/catalog/works/${encodeURIComponent(workKey)}/readers${query}`)
   return items.map((r) => ({ ...r, name: r.name ?? NO_NAME }))
+}
+
+/** The reader counts of a search result list, in the same order. At most 50 works in one call. */
+export async function countReaders(works: { workKey: string; title: string; author: string | null }[]): Promise<ReaderCount[]> {
+  const body = works.map(({ workKey, title, author }) => ({ workKey, title, author }))
+  return (await authFetch<{ items: ReaderCount[] }>('/me/v2/catalog/readers/counts', jsonBody('POST', { works: body }))).items
 }
 
 /**

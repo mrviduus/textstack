@@ -38,8 +38,10 @@ function useFriendRequestCount(onProfile: boolean): number {
   }, [userId])
   useDataChange('friends', refresh)
   useEffect(() => {
+    // First the count of this account (its cache, or 0), so another account's badge never shows, also when the
+    // call fails.
+    setCount(cached && cached.userId === userId ? cached.count : 0)
     if (onProfile || !userId || cached?.userId !== userId) refresh()
-    else setCount(cached.count)
   }, [userId, onProfile, refresh])
   return count
 }

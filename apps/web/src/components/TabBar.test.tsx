@@ -93,6 +93,17 @@ describe('the phone tab bar', () => {
     expect(friends.getFriends).toHaveBeenCalledTimes(2)
   })
 
+  it('never shows the count of the account before, also when the call for the new account fails', async () => {
+    auth.user = { id: 'vasyl-5', isGuest: false }
+    friends.getFriends.mockResolvedValueOnce(waiting(2)).mockRejectedValue(new TypeError('Failed to fetch'))
+    const { rerender } = at('/en/library')
+    expect(await screen.findByText('2')).toBeInTheDocument()
+    auth.user = { id: 'anya-5', isGuest: false }
+    rerender(<MemoryRouter initialEntries={['/en/library']}><TabBar /></MemoryRouter>)
+    await vi.waitFor(() => expect(friends.getFriends).toHaveBeenCalledTimes(2))
+    expect(document.querySelector('.tab-bar__badge')).toBeNull()
+  })
+
   it('asks for no friends with no account, and shows no count offline', async () => {
     at('/en/library')
     expect(friends.getFriends).not.toHaveBeenCalled()

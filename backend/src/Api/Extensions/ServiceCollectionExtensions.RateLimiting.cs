@@ -175,8 +175,9 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
-            // Catalog (GET /me/v2/catalog/*, #1752): each search goes to Open Library, a free service. Per user, as
-            // insights. 30/min is a reader typing searches and opening cards; a loop stops here, not at Open Library.
+            // Catalog (GET /me/v2/catalog/search and /catalog/works/{key}, #1752; also the readers of a work, #1758):
+            // each search goes to Open Library, a free service. Per user, as insights. 30/min is a reader typing
+            // searches and opening cards; a loop stops here, not at Open Library. Reader counts have their own policy.
             options.AddPolicy("catalog", httpContext =>
             {
                 var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
@@ -187,6 +188,21 @@ public static partial class ServiceCollectionExtensions
                 {
                     Window = TimeSpan.FromMinutes(1),
                     PermitLimit = 30,
+                    QueueLimit = 0,
+                });
+            });
+            // Reader counts (POST /me/v2/catalog/readers/counts, #1771): one call per page of search results, no Open
+            // Library call. 60/min per user is twice the catalog's searches; a loop over the database stops here.
+            options.AddPolicy("reader-counts", httpContext =>
+            {
+                var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
+                var key = httpContext.GetUserId(auth)?.ToString()
+                    ?? IpPartitionKey(httpContext.Connection.RemoteIpAddress)
+                    ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    Window = TimeSpan.FromMinutes(1),
+                    PermitLimit = 60,
                     QueueLimit = 0,
                 });
             });
