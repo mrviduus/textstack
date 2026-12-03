@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
+import { useNavigate } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { OPENED_AT_KEY, capabilitiesFor, catalogApi, parseOpenedAt, type ReadingProgressDto, type WishlistItem } from '@textstack/shared'
 import { readItem } from '../lib/safeLocalStorage'
@@ -10,7 +11,7 @@ import { UploadDropZone } from '../components/library/UploadDropZone'
 import { LibrarySidebar } from '../components/library/LibrarySidebar'
 import { useLibrarySource } from '../hooks/useLibrarySource'
 import { LibraryStatusTabs } from '../components/library/LibraryStatusTabs'
-import { LibrarySearch } from '../components/library/LibrarySearch'
+import { LibrarySearch, LibrarySearchResults } from '../components/library/LibrarySearch'
 import { useLibrarySort } from '../hooks/useLibrarySort'
 import { useLibraryStatus } from '../hooks/useLibraryStatus'
 import { useLibrarySearch } from '../hooks/useLibrarySearch'
@@ -23,11 +24,11 @@ import { useLibrarySelection } from '../hooks/useLibrarySelection'
 import { EmptyState } from '../components/EmptyState'
 import type { UserBook } from '../api/userBooks'
 import { platform } from '../platform'
+import { Toast } from '../components/Toast'
 import { LibraryToolbar } from '../components/library/LibraryToolbar'
 import { UploadBookListItem } from '../components/library/UploadBookListItem'
 import { emitDataChanges, useDataChange } from '../lib/dataEvents'
 import { WantToReadList } from '../components/library/WantToReadList'
-import { LocalizedLink } from '../components/LocalizedLink'
 
 type ViewMode = 'list' | 'grid'
 
@@ -36,10 +37,11 @@ const NO_SAVED: never[] = []
 const NO_PROGRESS: Record<string, ReadingProgressDto> = {}
 
 export function LibraryPage() {
-  const { isAuthenticated, isLoading: authLoading, user, openAuthModal } = useAuth()
+  const { isAuthenticated, isLoading: authLoading, user, openAuthModal, ensureSession } = useAuth()
   // Android lists the books on the device with no session.
   const canList = isAuthenticated || platform.library.withoutSession
-  const { language } = useLanguage()
+  const { language, getLocalizedPath } = useLanguage()
+  const navigate = useNavigate()
   const { t } = useTranslation()
   const librarySource = useLibrarySource()
   const [sidebarOpen, setSidebarOpen] = useState(false)
@@ -53,7 +55,7 @@ export function LibraryPage() {
   const { status: chosenStatus, setStatus } = useLibraryStatus()
   // "Want to read" is on the server: with no session the address cannot open it.
   const status = chosenStatus === 'wantToRead' && !isAuthenticated ? 'all' : chosenStatus
-  const { query, debouncedQuery: queryD, setQuery, clear: clearQuery } = useLibrarySearch()
+  const { query, debouncedQuery: queryD, setQuery } = useLibrarySearch()
   const selection = useLibrarySelection()
   const [bulkBusy, setBulkBusy] = useState(false)
 
@@ -135,6 +137,42 @@ export function LibraryPage() {
       emitDataChanges(['user-books', 'shelves'])
     })
   }
+  // The one search field (#1770): with text, the library shows the matches of all tabs, then Open Library.
+  // The words as typed (parseQuery lowercases them), with no `tag:` filters.
+  const catalogWords = query.replace(/\btag:[a-z0-9-]+\b/gi, '').replace(/\s+/g, ' ').trim()
+  const [catalogFailed, setCatalogFailed] = useState(false)
+  const catalogBusy = useRef(false)
+  const searchCatalog = async () => {
+    // A second Enter while the first one runs does nothing.
+    if (!catalogWords || catalogBusy.current) return
+    catalogBusy.current = true
+    try {
+      // The catalog asks the API: start a guest session first, as an upload does (Android with no session).
+      if (!(await ensureSession())) { setCatalogFailed(true); return }
+      navigate(getLocalizedPath(`/catalog?q=${encodeURIComponent(catalogWords)}`))
+    } finally {
+      catalogBusy.current = false
+    }
+  }
+  // Only free words open the results; a tag alone (from the sidebar) keeps the normal, filtered library.
+  // The typed text chooses the view, not the debounced one: when the reader clears the field, the normal list is
+  // back at once, and a row that the reader taps is not mounted again 150 ms later. Only the filter is debounced.
+  const searching = parseQuery(query).text !== ''
+  // The matches of all tabs, filtered by the debounced text and sorted once per change. Before the first debounce
+  // the text has no words: no match yet, not every book.
+  const debouncedWords = parseQuery(queryD).text !== ''
+  const { foundBooks, foundWanted } = useMemo(() => {
+    if (!debouncedWords) return { foundBooks: [], foundWanted: [] }
+    const matches = (b: { title: string; author?: string | null; tags?: string[] | null }) => matchesQuery(b, queryD)
+    const books = sortEntries(buildLibraryEntries(NO_SAVED, userBooks, 'uploads'), sort, NO_PROGRESS, parseOpenedAt(readItem(OPENED_AT_KEY)))
+      .flatMap((c) => (c.kind === 'upload' && matches(c.book) ? [c.book] : []))
+    return { foundBooks: books, foundWanted: wishlist.filter((w) => matches({ title: w.title, author: w.author, tags: [] })) }
+  }, [debouncedWords, queryD, userBooks, wishlist, sort])
+
+  // The results hide the list: leave selection mode, so Cmd+A never selects books the reader cannot see.
+  const exitSelection = selection.exit
+  useEffect(() => { if (searching) exitSelection() }, [searching, exitSelection])
+
   const onSelectAllVisible = () => selection.selectAll(sortedUserBooks.map(b => ({ id: b.id })))
 
   useEffect(() => {
@@ -203,7 +241,7 @@ export function LibraryPage() {
       </aside>
 
       {/* Main Content */}
-      <main className="library-main">
+      <main className={`library-main${userBooks.length === 0 ? ' library-main--empty' : ''}`}>
         <header className="library-header">
           <button
             type="button"
@@ -215,12 +253,6 @@ export function LibraryPage() {
             {t('library.sidebar.open')}
           </button>
           <h1 className="library-header__title">{t('library.title')}</h1>
-          {isAuthenticated && (
-            <LocalizedLink to="/catalog" className="library-header__find">
-              <span className="material-icons-outlined" aria-hidden="true">search</span>
-              {t('catalog.findBook')}
-            </LocalizedLink>
-          )}
           {/* A guest's address is the server's placeholder, not the reader's. */}
           {user && !capabilitiesFor(user).isGuest && <p className="library-header__email">{user.email}</p>}
         </header>
@@ -232,6 +264,27 @@ export function LibraryPage() {
 
           return (
             <div id="library-grid" style={{ scrollMarginTop: '90px' }}>
+              <LibrarySearch value={query} onChange={setQuery} onSubmit={() => void searchCatalog()} />
+
+              {!isAuthenticated && totalRaw > 0 && (
+                <div className="library-signed-out" role="status">
+                  <span>{t('library.signedOut.banner')}</span>
+                  <button type="button" className="library-signed-out__action" onClick={() => openAuthModal()}>
+                    {t('library.signedOut.signIn')}
+                  </button>
+                </div>
+              )}
+
+              {searching ? (
+                <LibrarySearchResults
+                  words={catalogWords}
+                  books={foundBooks}
+                  wanted={foundWanted}
+                  language={language}
+                  onSearchCatalog={() => void searchCatalog()}
+                  onBookChange={fetchUserBooks}
+                />
+              ) : (<>
               {/* Toolbar (single, unified) */}
               <LibraryToolbar
                 sort={sort}
@@ -245,16 +298,6 @@ export function LibraryPage() {
                 t={t}
               />
 
-              {!isAuthenticated && totalRaw > 0 && (
-                <div className="library-signed-out" role="status">
-                  <span>{t('library.signedOut.banner')}</span>
-                  <button type="button" className="library-signed-out__action" onClick={() => openAuthModal()}>
-                    {t('library.signedOut.signIn')}
-                  </button>
-                </div>
-              )}
-
-              {totalRaw > 0 && status !== 'wantToRead' && <LibrarySearch value={query} onChange={setQuery} />}
               {(totalRaw > 0 || wishlist.length > 0 || status === 'wantToRead') && (
                 <LibraryStatusTabs
                   value={status}
@@ -270,17 +313,10 @@ export function LibraryPage() {
               ) : totalRaw === 0 ? (
                 <UploadDropZone hidden={isLoadingAny} />
               ) : totalVisible === 0 ? (
-                queryD ? (
-                  <div className="library-filters__empty">
-                    <p>{t('library.search.empty').replace('{query}', queryD)}</p>
-                    <button type="button" onClick={clearQuery}>{t('library.search.clear')}</button>
-                  </div>
-                ) : (
-                  <div className="library-filters__empty">
-                    <p>{t('library.filter.empty')}</p>
-                    <button type="button" onClick={() => setStatus('all')}>{t('library.filter.clear')}</button>
-                  </div>
-                )
+                <div className="library-filters__empty">
+                  <p>{t('library.filter.empty')}</p>
+                  <button type="button" onClick={() => setStatus('all')}>{t('library.filter.clear')}</button>
+                </div>
               ) : viewMode === 'list' ? (
                 <div className="library-list">
                   {sortedUserBooks.map((book) => (
@@ -311,6 +347,7 @@ export function LibraryPage() {
                   ))}
                 </div>
               )}
+              </>)}
             </div>
           )
         })()}
@@ -328,7 +365,9 @@ export function LibraryPage() {
         </button>
       )}
 
-      {selection.active && (
+      {catalogFailed && <Toast message={t('catalog.unavailable')} onClose={() => setCatalogFailed(false)} />}
+
+      {selection.active && !searching && (
         <BulkActionBar
           count={selection.count}
           onCancel={selection.exit}

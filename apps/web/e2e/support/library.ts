@@ -95,8 +95,15 @@ export async function openLibrary(page: Page) {
   await page.getByRole('link', { name: /(^| )Library$/ }).first().click()
 }
 
+/** Types into the one search field of the library: it filters the reader's own books. */
 export async function searchLibrary(page: Page, words: string) {
-  await page.getByRole('searchbox', { name: 'Search your library…' }).or(page.getByPlaceholder('Search your library…')).first().fill(words)
+  await page.getByRole('searchbox', { name: 'Search books' }).fill(words)
+}
+
+/** Types into the library's search field, then taps the row that searches Open Library. */
+export async function searchOpenLibrary(page: Page, words: string) {
+  await searchLibrary(page, words)
+  await page.getByRole('button', { name: `Search Open Library for “${words}”` }).click()
 }
 
 /** One action of the book's "Options" menu. */

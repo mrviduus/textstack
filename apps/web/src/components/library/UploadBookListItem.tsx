@@ -13,12 +13,15 @@ export function UploadBookListItem({
   language,
   highlighted,
   onChange,
+  chip,
   t,
 }: {
   book: UserBook
   language: string
   highlighted: boolean
   onChange: () => void
+  /** The state of the book in the search results (#1770), for example "Reading 42%". */
+  chip?: string
   t: (key: string, vars?: Record<string, string | number>) => string
 }) {
   // Ready = the file's bytes are in: the reader parses the file itself (ADR-033).
@@ -102,6 +105,7 @@ export function UploadBookListItem({
           </div>
         )}
         <div className="library-list-item__info">
+          {chip && <span className="library-search-results__chip">{chip}</span>}
           {book.sharedBy && (
             <span className="library-list-item__info-item">{t('library.grants.from', { name: book.sharedBy.name })}</span>
           )}
