@@ -177,7 +177,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 5
     steps:
+      # Depth 2: the pull request's merge commit and the base tip, for the native level check below.
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 2
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version-file: .nvmrc
@@ -188,6 +191,12 @@ jobs:
       - run: node apps/web/e2e/list-scenarios.mjs --check
       # Every ADR file is in the index (docs/architecture/adr/README.md) and has a status line.
       - run: node tools/checks/check-adr-index.mjs
+      # A change to the native code of the Android app raises nativeLevel (#1762, ADR-037): a live update bundle
+      # must never reach an APK with older native code. Here, because this required job runs on every pull
+      # request; `frontend` skips a change to apps/android only. See tools/checks/check-native-level.mjs.
+      - name: Native level
+        if: github.event_name == 'pull_request'
+        run: node tools/checks/check-native-level.mjs HEAD^1
 
   # The docs site (#1275) builds from docs/ with the tooling in tools/docs-site/. A page that
   # breaks the build (a bad link target, a diagram the loader chokes on) fails here,

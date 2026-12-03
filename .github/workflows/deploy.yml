@@ -110,6 +110,9 @@ jobs:
       packages: write
     with:
       ref: ${{ needs.guard.outputs.sha }}
+    # Signs the Android live update bundle (#1762). Only this secret: images.yml gets no other.
+    secrets:
+      ANDROID_BUNDLE_SIGNING_KEY: ${{ secrets.ANDROID_BUNDLE_SIGNING_KEY }}
 
   deploy:
     needs: [guard, ci, images]
@@ -324,7 +327,8 @@ jobs:
           export SCAN_SECRET_VALUES
           # Vite's output only (index.html + assets/): vite inlines env nowhere else.
           if [ "$PULLED" = true ]; then
-            # The whole release, before it is live.
+            # The whole release, before it is live. This scan cannot read inside the Android bundle zip
+            # (android-bundles/, #1762): images.yml scanned its files with the canaries before the zip.
             "$RUNNER_TEMP/scan-image-secrets.sh" --dir "$RUNNER_TEMP/web-dist"
           else
             web=$(mktemp -d "$RUNNER_TEMP/web-scan.XXXX")

@@ -4,13 +4,14 @@
 // The bundles are at `${VITE_LIVE_UPDATE_URL}/<native level>/`: `manifest.json` and `<id>.zip`. The plugin checks
 // the zip's signature with the public key of capacitor.config.ts, and refuses a zip with no signature or a bad one.
 // A new bundle starts at the next cold start only: the app never reloads under a reader.
+// Every deploy publishes the bundle: the web job of images.yml runs apps/android/scripts/publish-bundle.mjs.
 import { ErrorCode, LiveUpdate } from '@capawesome/capacitor-live-update'
 import { Shell } from './shell'
 
 /**
- * What `manifest.json` says. The publish step writes it (S3 of #1762 adds that step).
+ * What `manifest.json` says (apps/android/scripts/publish-bundle.mjs writes it).
  * ponytail: the manifest itself is not signed, only the zip. So a server can give an older signed bundle again
- * (a downgrade). Sign the manifest (id + level) when that matters.
+ * (a downgrade) with a false buildTime. Sign the manifest (id + level + buildTime) when that matters.
  */
 interface Manifest {
   /** The bundle's tree hash, hex. */
@@ -20,11 +21,15 @@ interface Manifest {
   checksum: string
   /** SHA256withRSA signature of the zip, base64. */
   signature: string
+  /** The bundle's build time (ISO), the same as its `__BUILD_TIME__`. */
+  buildTime: string
 }
 
 const BASE: string | undefined = import.meta.env.VITE_LIVE_UPDATE_URL
-/** The ids of the zips the plugin refused (signature, checksum, content): never downloaded again. */
-const REFUSED_KEY = 'liveUpdate:refused'
+/** How many times the plugin refused each zip (signature, checksum, content). */
+const REFUSED_KEY = 'liveUpdate:refusals'
+/** One refusal can be a cut download. At this count, the zip is never downloaded again. */
+const REFUSALS_TO_BLOCK = 2
 const REFUSAL = /signature|checksum mismatch|index\.html/i
 
 let started = false
@@ -55,18 +60,20 @@ export async function checkForBundle(): Promise<string | null> {
   if (!answer.ok) return null
   const m = (await answer.json()) as Partial<Manifest>
   if (m.nativeLevel !== level || typeof m.id !== 'string' || !/^[0-9a-f]{7,64}$/.test(m.id) || !m.checksum || !m.signature) return null
+  // Only a newer bundle: a new APK must not take the older bundle of the server. No buildTime → NaN → refused.
+  if (!(Date.parse(m.buildTime ?? '') > Date.parse(__BUILD_TIME__))) return null
 
   const [current, next, blocked] = await Promise.all([
     LiveUpdate.getCurrentBundle(), LiveUpdate.getNextBundle(), LiveUpdate.getBlockedBundles(),
   ])
-  // A bundle that rolled back is blocked, and a refused zip is remembered: neither comes again.
-  if (m.id === current.bundleId || m.id === next.bundleId || blocked.bundleIds.includes(m.id) || refused().includes(m.id)) return null
+  // A bundle that rolled back is blocked, and a zip refused twice is remembered: neither comes again.
+  if (m.id === current.bundleId || m.id === next.bundleId || blocked.bundleIds.includes(m.id) || (refusals()[m.id] ?? 0) >= REFUSALS_TO_BLOCK) return null
   try {
     await LiveUpdate.downloadBundle({ url: `${BASE}/${level}/${m.id}.zip`, bundleId: m.id, checksum: m.checksum, signature: m.signature })
   } catch (e) {
     const { code, message } = e as { code?: string; message?: string }
     if (code !== ErrorCode.BundleAlreadyExists) {
-      if (REFUSAL.test(message ?? '')) localStorage.setItem(REFUSED_KEY, JSON.stringify([...refused(), m.id].slice(-20)))
+      if (REFUSAL.test(message ?? '')) countRefusal(m.id)
       throw e
     }
     // Set only a bundle that the plugin itself downloaded (and checked).
@@ -76,13 +83,21 @@ export async function checkForBundle(): Promise<string | null> {
   return m.id
 }
 
-function refused(): string[] {
+function refusals(): Record<string, number> {
   try {
-    const ids: unknown = JSON.parse(localStorage.getItem(REFUSED_KEY) ?? '[]')
-    return Array.isArray(ids) ? ids.filter((id): id is string => typeof id === 'string') : []
+    const all: unknown = JSON.parse(localStorage.getItem(REFUSED_KEY) ?? '{}')
+    if (!all || typeof all !== 'object' || Array.isArray(all)) return {}
+    return Object.fromEntries(Object.entries(all).filter((e): e is [string, number] => typeof e[1] === 'number'))
   } catch {
-    return []
+    return {}
   }
+}
+
+/** One more refusal of `id`. The last 20 ids only. */
+function countRefusal(id: string) {
+  const all = refusals()
+  const others = Object.entries(all).filter(([k]) => k !== id).slice(-19)
+  localStorage.setItem(REFUSED_KEY, JSON.stringify(Object.fromEntries([...others, [id, (all[id] ?? 0) + 1]])))
 }
 
 /** The id of the bundle that runs now; null for the APK's own bundle. */

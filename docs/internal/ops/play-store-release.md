@@ -20,8 +20,8 @@ gh workflow run android-release.yml -f upload=true   # the same, then upload to 
 gh workflow run android-release.yml -f upload=true -f track=production   # every user, 100%
 ```
 
-- **There is no OTA.** An Android change reaches users only through a new run. Play has no rollback: the fix is a
-  new run.
+- **A web change needs no run.** Every deploy publishes a live update bundle (see "Live updates"). A native
+  change still needs a run. Play has no rollback: the fix is a new run.
 - The workflow builds the android bundle of `apps/web`, runs `cap sync`, builds the AAB with Gradle and signs it
   with the Play **upload key**. Then it runs `pnpm check:permissions` and `pnpm check:reader-frame`.
 - The upload is `eas submit --path` from `apps/android`, with the profile named by `track`. The profiles are in
@@ -51,6 +51,64 @@ gh workflow run android-release.yml -f upload=true -f track=production   # every
   Delete the downloaded keystore file after that.
 - A user of the Expo app gets the shell as an update **over** it. The first launch moves the library
   (`apps/android/README.md`, "The install move"). The reader signs in one time.
+
+## Live updates (#1762, ADR-037)
+
+Every deploy to `main` publishes a signed bundle of the web app for the Android app. The phones download it in the
+background, and it starts at the next cold start. A web-only change reaches the phones with no Play release.
+
+**How it is published.** The `web` job of [`images.yml`](../../../.github/workflows/images.yml) does these steps:
+
+1. It builds the `android` target of `apps/web` and runs `cap sync android` (no Gradle).
+2. It runs the secret scan on the synced folder `apps/android/android/app/src/main/assets/public`.
+3. [`apps/android/scripts/publish-bundle.mjs`](../../../apps/android/scripts/publish-bundle.mjs) zips the folder and
+   signs the zip. It writes `android-bundles/<nativeLevel>/manifest.json` and `<id>.zip` into the web dist.
+
+The bundle ships in the web image, and nginx serves it at `https://textstack.app/android-bundles/<nativeLevel>/`.
+The id is a hash of the files. A deploy that does not change the app (a backend-only deploy) gives the same id, and
+the phones download nothing. The manifest has the bundle's build time (`buildTime`, the time of the last commit
+that changed the app). A phone takes only a bundle that is newer than the one it runs, so a new APK never takes an
+older bundle.
+
+**A bad bundle on the phones.** A deploy rollback does not help: the rolled-back bundle is older, and the phones
+do not take it. Merge a revert (or a fix) instead. Its commit is newer, so the phones take its bundle.
+
+Check the bundle of production: `curl https://textstack.app/android-bundles/1/manifest.json`.
+
+**The signing key.** The private key (PEM, PKCS#8) is the GitHub secret `ANDROID_BUNDLE_SIGNING_KEY`, and only
+there. deploy.yml gives it to `images.yml`; only the publish step reads it. The public key is in the APK:
+`apps/android/live-update.pub.pem`, through `capacitor.config.ts`. The publish step fails if the two keys do not
+match. Without the secret, the job publishes no bundle, and the deploy continues.
+
+- **No backup, by the owner's decision.** Nobody keeps a copy of the private key.
+- **A lost or leaked key:** make a new key pair, set the new secret, and commit the new public key. Raise
+  `nativeLevel` in the same pull request, then do one Play release. Until a phone installs that release, it gets no
+  live updates, but it keeps the bundle that it has.
+
+  ```bash
+  openssl genpkey -algorithm RSA -pkeyopt rsa_keygen_bits:2048 -out key.pem
+  openssl pkey -in key.pem -pubout -out apps/android/live-update.pub.pem
+  gh secret set ANDROID_BUNDLE_SIGNING_KEY < key.pem
+  rm key.pem
+  ```
+
+**The stop switch.** To stop the publishing, set the repository variable `ANDROID_BUNDLES` to `off`
+(`gh variable set ANDROID_BUNDLES --body off`). Then deploy: the new web image has no bundle, so the manifest is a
+404, and the phones keep the bundle that they have. Do not delete the secret to stop: the key has no backup. To
+start again: `gh variable delete ANDROID_BUNDLES`, then deploy. A bad bundle that already reached the phones goes
+away only with a newer good one (a merged revert or fix).
+
+**When a native level raise and a Play release are necessary.** A bundle goes only to the APKs of its
+`nativeLevel` (`capacitor.config.ts`). Raise the level in the pull request that changes any of these:
+
+- The native project: files under `apps/android/android/` (the Java code, `AndroidManifest.xml`, Gradle files).
+- `apps/android/capacitor.config.ts`.
+- A plugin: the dependencies of `apps/android/package.json`, or their versions in the pnpm catalog.
+- The public key, `apps/android/live-update.pub.pem` (the check does not see this one).
+
+The step "Native level" of the CI job `docs-links` ([`tools/checks/check-native-level.mjs`](../../../tools/checks/check-native-level.mjs))
+fails a pull request that changes the native code and keeps the level. After the merge, do a Play release. Until
+the phones install it, they get no new bundles, because the server has bundles of the new level only.
 
 ## Permissions
 

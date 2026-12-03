@@ -50,8 +50,8 @@ The `web` job of `images.yml` already builds the web app on GitHub. It now also 
 3. Zip the bundle and sign the zip with the private key from a GitHub secret.
 4. Write `manifest.json` and `<id>.zip` into the web dist, under `/android-bundles/<nativeLevel>/`.
 
-The bundles ship in the same image as the web app. So no new service is necessary. A deploy rollback
-also rolls back the bundle that the phones download. If the job has no key, the job publishes no bundle.
+The bundles ship in the same image as the web app. So no new service is necessary. A phone takes only a bundle that is newer than the one it runs
+(`buildTime` in the manifest), so a deploy rollback does not move phones back. If the job has no key, the job publishes no bundle.
 
 nginx serves `manifest.json` with `no-store`, and the zip as immutable.
 
@@ -107,7 +107,7 @@ The version row of the Profile tab (#1757) shows the bundle id and its build tim
   when the native code changes.
 - **Every merge to `main` reaches the phones, with no Android e2e run before it.** The rollback catches
   a bundle that does not start. It does not catch a bundle that starts but breaks the reader. The fix
-  for that case is a deploy rollback: phones then download the earlier bundle.
+  for that case is a merged revert or fix: it makes a newer bundle, and the phones take it.
 - **The rollback goes to the APK bundle, not to the last good bundle.** After a rollback, the phone
   runs the code of its APK until the next good bundle comes.
 - **A lost signing key needs one APK release.**

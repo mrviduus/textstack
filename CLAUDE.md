@@ -110,7 +110,7 @@ pnpm -C apps/admin build
 
 # The Android shell (apps/android; guide: apps/android/CLAUDE.md)
 pnpm --filter textstack-android build:debug                          # android build of apps/web + cap sync + debug APK
-gh workflow run android-release.yml -f upload=true -f track=production   # Play release: a native change (nativeLevel raise) needs a run; web bundles update over the air (#1762)
+gh workflow run android-release.yml -f upload=true -f track=production   # Play release: a native change (nativeLevel raise) needs a run; web changes come as live updates (#1762)
 ```
 
 | Service | Local | Prod |
