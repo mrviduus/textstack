@@ -637,3 +637,23 @@ div.profile-page__row {
   font-size: 0.9rem;
   color: var(--color-text-secondary);
 }
+
+/* "Friends" above "Edit profile" (#1771). */
+.profile-friends {
+  margin-bottom: 2rem;
+}
+
+.profile-friends .profile-page__rows {
+  margin-top: 0;
+}
+
+/* "Add friends from a book card first.": a link to the library search (#1771). */
+.who-can-read__find {
+  padding: 0;
+  font: inherit;
+  color: var(--color-brand);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}

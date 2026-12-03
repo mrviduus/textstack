@@ -90,6 +90,8 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
 
   return (
         <div className="profile-modal__body">
+          {/* Friends first, above the form: a friend request that waits is easy to find (#1771). */}
+          {canUseFriends && <FriendsSection />}
           <h2 className="profile-modal__title">Edit profile</h2>
           <form onSubmit={handleSubmit}>
             <div className="profile-modal__avatar-section">
@@ -182,7 +184,7 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
           </form>
           <ReadingStatsSection />
           {/* Here, not on the page only: the web's way to the profile is this dialog (#1754). */}
-          {canUseFriends && <div className="profile-page__rows"><TelegramRow /><FriendsSection /></div>}
+          {canUseFriends && <div className="profile-page__rows"><TelegramRow /></div>}
           {children}
           {canDeleteAccount && (
             <section className="profile-modal__danger-zone">

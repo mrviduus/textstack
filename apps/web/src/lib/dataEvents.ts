@@ -13,7 +13,7 @@
 // Multiple entities can be passed as an array — listener fires on any of
 // them changing.
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 
 export type DataEntity =
   // Books
@@ -28,6 +28,7 @@ export type DataEntity =
   | 'collections'
   | 'tags'
   | 'wishlist'          // the "Want to read" list (#1752)
+  | 'friends'           // friends and the friend requests that wait (#1771)
 
 const PREFIX = 'textstack:data:'
 
@@ -46,16 +47,16 @@ export function useDataChange(
   entity: DataEntity | DataEntity[],
   callback: () => void,
 ): void {
+  // The newest callback: the listeners stay bound, and an event never calls an old closure.
+  const latest = useRef(callback)
+  latest.current = callback
+  const key = Array.isArray(entity) ? entity.join('|') : entity
   useEffect(() => {
-    const list = Array.isArray(entity) ? entity : [entity]
-    const handler = () => callback()
+    const list = key.split('|')
+    const handler = () => latest.current()
     for (const e of list) window.addEventListener(PREFIX + e, handler)
     return () => {
       for (const e of list) window.removeEventListener(PREFIX + e, handler)
     }
-    // We intentionally don't depend on `callback` identity. Consumers should
-    // wrap their refetch in useCallback if needed; otherwise we'd re-bind
-    // listeners on every render.
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [Array.isArray(entity) ? entity.join('|') : entity])
+  }, [key])
 }

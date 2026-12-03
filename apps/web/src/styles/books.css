@@ -3813,3 +3813,43 @@ html.dark .book-hero__read-btn--secondary {
 .catalog-readers__button:disabled {
   opacity: 0.6;
 }
+
+/* The book card's back link, its "Open" link, and its one-line text buttons (#1771). */
+.catalog-work__back {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  margin-bottom: 8px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  text-decoration: none;
+}
+
+.catalog-work__open {
+  display: inline-block;
+  min-width: 120px;
+  text-decoration: none;
+}
+
+.catalog-work__upload {
+  display: block;
+  margin: 0 auto 12px;
+  padding: 4px;
+  font: inherit;
+  font-size: 14px;
+  color: var(--color-brand);
+  background: none;
+  border: none;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.catalog-readers__empty {
+  margin: 0 0 4px;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.catalog-readers .profile-page__row {
+  width: 100%;
+}

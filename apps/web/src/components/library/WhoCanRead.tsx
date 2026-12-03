@@ -42,9 +42,20 @@ export function WhoCanRead({ bookId, open, onClose }: { bookId: string; open: bo
     }
   }
 
+  // No friends yet: close the sheet and put the reader in the library's search field, the way to a book card.
+  // After the next frame: the sheet gives the focus back to its opener when it closes.
+  const findFriends = () => {
+    onClose()
+    setTimeout(() => document.querySelector<HTMLInputElement>('.library-search__input')?.focus(), 0)
+  }
+
   return (
     <Sheet open={open} onClose={onClose} title={t('library.grants.whoCanRead')} className="who-can-read">
-      {friends && friends.length === 0 && <p className="who-can-read__note">{t('library.grants.noFriends')}</p>}
+      {friends && friends.length === 0 && (
+        <p className="who-can-read__note">
+          <button type="button" className="who-can-read__find" onClick={findFriends}>{t('library.grants.noFriends')}</button>
+        </p>
+      )}
       {friends && friends.length > 0 && (
         <ul className="who-can-read__list">
           {friends.map((f) => (

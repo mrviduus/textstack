@@ -255,15 +255,18 @@ The tests of this story: [the scenarios](scenarios.md#story-11).
 
 1. The **Reader** with an account turns on "Show me on book cards" on the Profile tab. It is off
    until the Reader turns it on. (owner, 2026-12-02)
-2. Another Reader finds the same book in Open Library. The *book card* shows, under "Readers",
-   the readers of that book who turned it on.
-3. The other Reader taps "Read together with" and the name. TextStack sends the request to the
-   Reader's Telegram and shows it in the app. (owner, 2026-12-02)
-4. The Reader accepts the request, and the two become *friends*. Or the Reader cancels it.
-   (owner, 2026-12-02)
+2. Another Reader finds the same book in Open Library. The *book card* shows, under "Who reads
+   this book", the readers of that book who turned it on. Friends come first. When nobody shows
+   the book yet, the card says so and shows the switch "Show me on book cards". (owner, 2026-12-03)
+3. The other Reader taps "Add friend" next to the name. The button then says "Request sent".
+   TextStack sends the request to the Reader's Telegram and shows it in the app. A count on the
+   Profile tab says that a request waits. (owner, 2026-12-03)
+4. The Reader taps "Accept" under "Friends" on the Profile tab, and the two become *friends*. Or
+   the Reader taps "Decline". (owner, 2026-12-03)
 5. The book card shows a friend as "Friend". Friends see each other's progress. They do not get
    each other's file.
-6. A guest cannot do this: friends need an account. (owner, 2026-12-02)
+6. A guest cannot do this: friends need an account. The book card tells a guest to create an
+   account to see who reads the book. (owner, 2026-12-03)
 
 Sources: the catalog and friends plan (#1758).
 

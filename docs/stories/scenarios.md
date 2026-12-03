@@ -302,12 +302,12 @@ Area: account. Runs on: Android and web. Code: [specs/account/read-together.spec
 2. And Vasyl turns on Show me on book cards on the profile
 3. Given Anya with an account on another device
 4. When Anya finds the book in Open Library and opens its card
-5. Then the card shows Vasyl under Readers
-6. When Anya taps Read together with Vasyl
+5. Then the card shows Vasyl under Who reads this book
+6. When Anya taps Add friend next to Vasyl
 7. Then the card says that the request is sent
 8. When Vasyl opens the profile again
 9. Then the profile shows the request of Anya for the book
-10. When Vasyl taps Accept Anya
+10. When Vasyl taps Accept next to Anya
 11. Then Anya is under Friends on the profile of Vasyl
 12. When Anya opens the card again
 13. Then the card shows Vasyl as a friend

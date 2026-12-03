@@ -4,13 +4,22 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const shell = vi.hoisted(() => ({ appShell: false }))
 vi.mock('../platform', () => ({ platform: { get appShell() { return shell.appShell } } }))
+const auth = vi.hoisted(() => ({ user: null as { id: string; isGuest: boolean } | null }))
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: auth.user }) }))
+const friends = vi.hoisted(() => ({ getFriends: vi.fn() }))
+vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), friendsApi: friends }))
 
 import { TabBar } from './TabBar'
+import { emitDataChange } from '../lib/dataEvents'
 
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><TabBar /></MemoryRouter>)
 
 describe('the phone tab bar', () => {
-  beforeEach(() => { shell.appShell = false })
+  beforeEach(() => {
+    shell.appShell = false
+    auth.user = null
+    friends.getFriends.mockReset()
+  })
 
   it('shows at every width in the Android app, and leaves with the page', () => {
     shell.appShell = true
@@ -44,5 +53,54 @@ describe('the phone tab bar', () => {
     window.removeEventListener('textstack:open-upload', opened)
     expect(opened).toHaveBeenCalledTimes(1)
     expect(screen.getByRole('link', { name: /profile/i })).toHaveAttribute('aria-current', 'page')
+  })
+
+  // The count lives in the module: each test uses its own account, so no test sees the count of another.
+  const request = { id: 'r1', fromUserId: 'anya', fromName: 'Anya', fromAvatarUrl: null, bookTitle: null, createdAt: '' }
+  const waiting = (n: number) => ({ discoverable: false, friends: [], outgoing: [], incoming: Array.from({ length: n }, (_, i) => ({ ...request, id: `r${i}` })) })
+
+  it('counts the friend requests that wait on the Profile tab, and counts again after a decision', async () => {
+    auth.user = { id: 'vasyl-1', isGuest: false }
+    friends.getFriends.mockResolvedValueOnce(waiting(2)).mockResolvedValueOnce(waiting(0))
+    at('/en/library')
+    const profile = screen.getByRole('link', { name: 'Profile' })
+    expect(await screen.findByText('2')).toBeInTheDocument()
+    expect(profile).toHaveAccessibleDescription('Friend requests: 2')
+    emitDataChange('friends')
+    await vi.waitFor(() => expect(screen.queryByText('2')).toBeNull())
+    expect(friends.getFriends).toHaveBeenCalledTimes(2)
+  })
+
+  it('keeps the count when the tab bar comes back after the reading screen, with no new call', async () => {
+    auth.user = { id: 'vasyl-2', isGuest: false }
+    friends.getFriends.mockResolvedValue(waiting(1))
+    const { unmount } = at('/en/library')
+    expect(await screen.findByText('1')).toBeInTheDocument()
+    unmount()
+    at('/en/vocabulary')
+    expect(screen.getByText('1')).toBeInTheDocument()
+    expect(friends.getFriends).toHaveBeenCalledOnce()
+  })
+
+  it('counts again when the Profile tab opens, so the badge follows the profile', async () => {
+    auth.user = { id: 'vasyl-3', isGuest: false }
+    friends.getFriends.mockResolvedValueOnce(waiting(1)).mockResolvedValueOnce(waiting(3))
+    const { unmount } = at('/en/library')
+    expect(await screen.findByText('1')).toBeInTheDocument()
+    unmount()
+    at('/en/profile')
+    expect(await screen.findByText('3')).toBeInTheDocument()
+    expect(friends.getFriends).toHaveBeenCalledTimes(2)
+  })
+
+  it('asks for no friends with no account, and shows no count offline', async () => {
+    at('/en/library')
+    expect(friends.getFriends).not.toHaveBeenCalled()
+
+    auth.user = { id: 'vasyl-4', isGuest: false }
+    friends.getFriends.mockRejectedValue(new TypeError('Failed to fetch'))
+    at('/en/vocabulary')
+    await vi.waitFor(() => expect(friends.getFriends).toHaveBeenCalledOnce())
+    expect(document.querySelector('.tab-bar__badge')).toBeNull()
   })
 })

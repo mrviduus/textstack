@@ -13,7 +13,6 @@ export function WantToReadList({ items, onRemove, t }: {
       {items.length === 0 ? (
         <div className="library-filters__empty">
           <p>{t('catalog.wantEmpty')}</p>
-          <LocalizedLink to="/catalog">{t('catalog.findBook')}</LocalizedLink>
         </div>
       ) : (
         <ul className="catalog-results">

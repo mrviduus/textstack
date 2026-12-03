@@ -46,6 +46,23 @@ html.has-tab-bar .tab-bar {
 .tab-bar__tab .material-icons-outlined { font-size: 22px; }
 .tab-bar__tab--active { color: var(--color-brand); }
 .tab-bar__label { font-size: 11px; font-weight: 500; }
+/* The count of the friend requests that wait, on the Profile tab (#1771). */
+.tab-bar__icon { position: relative; display: flex; }
+.tab-bar__badge {
+  position: absolute;
+  top: -4px;
+  left: 14px;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: #dc2626;
+  color: #fff;
+  font-size: 10px;
+  font-weight: 600;
+  line-height: 16px;
+  text-align: center;
+}
 .tab-bar__tab:active { opacity: 0.6; }
 
 /* The raised "+" of the Android app. */

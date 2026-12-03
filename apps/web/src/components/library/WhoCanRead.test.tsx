@@ -86,7 +86,12 @@ describe('"Who can read": the owner lets a friend read the book', () => {
   it('with no friends tells the owner where to find them', async () => {
     api.listGrants.mockResolvedValue([])
     const dialog = await openDialog()
-    expect(await within(dialog).findByText('Add friends from a book card first.')).toBeInTheDocument()
+    const search = document.body.appendChild(Object.assign(document.createElement('input'), { className: 'library-search__input' }))
+    fireEvent.click(await within(dialog).findByRole('button', { name: 'Add friends from a book card first.' }))
+    // The sheet closes, and the library's search field takes the focus: the way to a book card.
+    await vi.waitFor(() => expect(search).toHaveFocus())
+    expect(screen.queryByRole('dialog', { name: 'Who can read' })).toBeNull()
+    search.remove()
   })
 
   it('is not in the menu of a book a friend shares', () => {
