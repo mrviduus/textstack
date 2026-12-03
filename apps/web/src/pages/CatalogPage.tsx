@@ -163,7 +163,8 @@ function CatalogWorkCard() {
           disabled={busy}
           onClick={toggle}
         >
-          {item ? t('catalog.inWantToRead') : t('catalog.wantToRead')}
+          {/* The mark says the state; aria-pressed says it to a screen reader. */}
+          <span aria-hidden="true">{item ? '✓' : '♡'} </span>{t('catalog.wantToRead')}
         </button>
         {capabilitiesFor(user).canUseFriends && <BookReaders work={work} />}
         {work.description && <p className="catalog-work__description">{work.description}</p>}

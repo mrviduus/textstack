@@ -191,8 +191,10 @@
       "ariaLabel": "Filter by status"
     },
     "search": {
-      "placeholder": "Search your library…",
-      "empty": "No books match \"{query}\"",
+      "label": "Search books",
+      "placeholder": "Search your books and Open Library…",
+      "inLibrary": "In your library ({{count}})",
+      "openLibrary": "Search Open Library for “{{query}}”",
       "clear": "Clear search"
     },
     "actions": {
@@ -446,7 +448,6 @@
     "source": "Books from Open Library",
     "firstPublished": "First published {{year}}",
     "wantToRead": "Want to read",
-    "inWantToRead": "In \"Want to read\"",
     "remove": "Remove {{title}}",
     "wantEmpty": "No books here yet.",
     "loading": "Loading…",

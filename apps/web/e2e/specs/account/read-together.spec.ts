@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/test'
 import { expectBookInAccount, signedInReader } from '../../support/account'
 import { fakeOpenLibrary, FOUND_E2E_BOOK } from '../../support/fakes'
-import { backToLibrary, BOOK, openLibrary, openNewBook } from '../../support/library'
+import { backToLibrary, BOOK, openLibrary, openNewBook, searchOpenLibrary } from '../../support/library'
 import { openProfile } from '../../support/telegram'
 
 test.describe('Account', () => {
@@ -34,9 +34,7 @@ test.describe('Account', () => {
       return anya
     })
     await step('When Anya finds the book in Open Library and opens its card', async () => {
-      await anyaPage.getByRole('link', { name: 'Find a book' }).click()
-      await anyaPage.getByRole('searchbox', { name: 'Search Open Library' }).fill(FOUND_E2E_BOOK.title)
-      await anyaPage.keyboard.press('Enter')
+      await searchOpenLibrary(anyaPage, FOUND_E2E_BOOK.title)
       await anyaPage.getByRole('link', { name: new RegExp(FOUND_E2E_BOOK.title) }).first().click()
       await expect(anyaPage.getByRole('heading', { name: FOUND_E2E_BOOK.title })).toBeVisible()
     })
