@@ -156,6 +156,9 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         await new CheckpointRepository(DataSource).AppendAsync(NewCheckpoint(book, share), Ct);
         await new BookInsightRepository(DataSource).SaveAsync(NewInsight(book, "ch-1"), Ct);
         await new WishlistRepository(DataSource).AddAsync(new() { Id = Guid.NewGuid(), UserId = userId, WorkKey = "OL893415W", Title = "Dune" }, Ct);
+        // Plain SQL: the repository refuses a guest, and the merge tests seed a guest too.
+        await ExecAsync("INSERT INTO telegram_links (user_id, chat_id, linked_at) VALUES (@userId, @chat, now())",
+            new { userId, chat = Random.Shared.NextInt64(1_000_000, long.MaxValue) });
         var now = DateTimeOffset.UtcNow;
         var sessions = new SessionTokenRepository(DataSource);
         await sessions.IssueAsync(userId, NewHash(), now.AddDays(1), null, null, Application.Identity.SessionKind.Reader, Ct);

@@ -48,6 +48,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'privacy.thirdPartiesAnalytics',
       'privacy.thirdPartiesCloudflare',
       'privacy.thirdPartiesOpenLibrary',
+      'privacy.thirdPartiesTelegram',
       'privacy.thirdPartiesConnectors',
     ],
   },

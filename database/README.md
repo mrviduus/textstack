@@ -27,6 +27,7 @@ database/
     0012_drop_review_question               dropped: chapter reviews are retired (#1624)
     0013_drop_agent_run                     dropped: the agent stack is retired (#1625)
     0014_wishlist_items                     the "Want to read" list: Open Library works a reader wants (#1752)
+    0015_telegram_links                     the Telegram chat of an account, and its one-time link code (#1754)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

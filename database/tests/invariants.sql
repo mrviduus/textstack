@@ -6,7 +6,7 @@
 -- editing the expected set below, on purpose: it is ADR-031's table list.
 
 -- The table set is ADR-031's set minus the drops named here: 22 (the ETL's ledger, 0003, dropped by 0007; the two transitional
--- tables, book_chapters and ingestion_jobs, dropped by 0010; review_question dropped by 0012, agent_run by 0013), plus wishlist_items (0014).
+-- tables, book_chapters and ingestion_jobs, dropped by 0010; review_question dropped by 0012, agent_run by 0013), plus wishlist_items (0014) and telegram_links (0015).
 DO $$
 DECLARE missing text; extra text;
 BEGIN
@@ -18,7 +18,7 @@ BEGIN
         ('annotations'),
         ('vocabulary_words'), ('vocabulary_examples'), ('vocabulary_reviews'),
         ('shared_chapters'), ('discussion_checkpoints'), ('book_insight'),
-        ('wishlist_items'),
+        ('wishlist_items'), ('telegram_links'),
         ('llm_traces'), ('eval_runs'), ('admin_settings')),
     db(t) AS (SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations')
     SELECT (SELECT string_agg(t, ', ') FROM (SELECT t FROM adr EXCEPT SELECT t FROM db) m),

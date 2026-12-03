@@ -2,7 +2,7 @@
 
 **Agreed with the owner on 2026-11-12 (#1251).** A change to a story is a change to the product: it needs the owner.
 
-TextStack is a library you carry with you. These nine stories say how people use it. Every
+TextStack is a library you carry with you. These ten stories say how people use it. Every
 sentence has the same shape: **someone does something with something**. There is no code here and
 no technical name. The technical pages come after the stories, not before.
 
@@ -236,6 +236,18 @@ The tests of this story: [the scenarios](scenarios.md#story-9).
    (owner, 2026-12-02)
 
 Sources: the catalog and friends plan (#1752).
+
+## Story 10. A reader connects Telegram
+
+The tests of this story: [the scenarios](scenarios.md#story-10).
+
+1. The **Reader** with an account connects *Telegram* on the Profile tab. They tap "Connect
+   Telegram", open the TextStack bot and press Start. (owner, 2026-12-02)
+2. Later, friend requests come to that Telegram chat. (owner, 2026-12-02)
+3. The Reader disconnects Telegram on the Profile tab when they no longer want the messages.
+4. A guest cannot connect Telegram: friends and messages need an account. (owner, 2026-12-02)
+
+Sources: the catalog and friends plan (#1754).
 
 ---
 

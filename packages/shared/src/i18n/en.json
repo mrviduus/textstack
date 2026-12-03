@@ -46,6 +46,17 @@
       "weekdays": "Mon Tue Wed Thu Fri Sat Sun",
       "months": "Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec",
       "loadFailed": "Couldn't load this period."
+    },
+    "telegram": {
+      "label": "Telegram",
+      "why": "Friend requests come to your Telegram",
+      "connect": "Connect Telegram",
+      "open": "Open Telegram",
+      "pressStart": "Press Start in the TextStack bot",
+      "connected": "Telegram connected",
+      "disconnectShort": "Disconnect",
+      "disconnect": "Disconnect Telegram",
+      "failed": "Telegram did not answer. Try again."
     }
   },
   "guest": {
@@ -221,6 +232,7 @@
     "thirdPartiesAnalytics": "Google Analytics and Ahrefs Analytics. On the textstack.app website only, and only after you accept analytics cookies. The mobile apps contain no analytics.",
     "thirdPartiesCloudflare": "Cloudflare. Carries all traffic to the service as our DNS and network provider, and stores our encrypted off-site backups.",
     "thirdPartiesOpenLibrary": "Open Library (Internet Archive). When you search for a book, our server sends your search words to Open Library; your account is not sent. The book covers in the results load straight from Open Library, so it sees your device's IP address.",
+    "thirdPartiesTelegram": "Telegram. Only if you connect it on the Profile tab: we keep your Telegram chat id and send TextStack messages, such as friend requests, to that chat. Telegram sees those messages. Disconnect it on the Profile tab, and we delete the chat id.",
     "thirdPartiesConnectors": "Assistants you connect yourself. If you connect TextStack to Claude, ChatGPT, Cursor or another assistant, that assistant can read the books, highlights, notes and vocabulary you give it access to, and write notes and words back. You start this connection and can revoke it; what the assistant does with the data is covered by its own privacy policy.",
     "aiHeading": "The AI features",
     "aiBody1": "They are optional: if you do not use the tutor, Explain or translation, those features send nothing.",
