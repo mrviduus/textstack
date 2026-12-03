@@ -323,6 +323,27 @@ pnpm e2e:web:debug specs/account/read-together
 
 [A reader lets a friend read a book](index.md#story-12-a-reader-lets-a-friend-read-a-book)
 
+### Friend reads a book that a reader lets her read, also offline, until he takes it back
+
+Area: library. Runs on: Android. Code: [specs/library/friend-reads-granted-book.spec.ts](../../apps/web/e2e/specs/library/friend-reads-granted-book.spec.ts).
+
+1. Given Vasyl with an account on another device has the book, and read a page of it
+2. And Anya with an account on this device is his friend
+3. When Vasyl lets Anya read the book in Who can read
+4. Then the library of Anya shows the book, from Vasyl, after the next sync
+5. When Anya opens the book once with the network on
+6. Then the reading screen shows where Vasyl is in the book
+7. When Anya goes back to the library, the network goes away, and she opens the book again
+8. Then the reading screen shows the book from the device
+9. When Anya goes back to the library, the network comes back, and Vasyl takes the access back
+10. Then the book goes from the library of Anya after the next sync
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/friend-reads-granted-book
+```
+
 ### Reader lets a friend read a book, and takes it back
 
 Area: library. Runs on: Android and web. Code: [specs/library/share-with-friend.spec.ts](../../apps/web/e2e/specs/library/share-with-friend.spec.ts).
