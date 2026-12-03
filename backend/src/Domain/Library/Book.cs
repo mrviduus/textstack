@@ -35,6 +35,15 @@ public class Book
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? RemovedAt { get; set; }
 
+    /// <summary>The owner of a granted book (origin kind <c>grant</c>, #1763); null for the reader's own book. Read from <see cref="Origin"/>.</summary>
+    public Guid? SharedByUserId { get; set; }
+
+    /// <summary>The owner's name, on the reads that join it; null elsewhere.</summary>
+    public string? SharedByName { get; set; }
+
+    /// <summary>A friend's book that its owner lets this reader read: no grants, no new file, no own bytes.</summary>
+    public bool IsGrant => SharedByUserId is not null;
+
     /// <summary>The version being read; null for a book with no file yet.</summary>
     public BookFile? CurrentFile { get; set; }
 }

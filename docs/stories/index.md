@@ -2,7 +2,7 @@
 
 **Agreed with the owner on 2026-11-12 (#1251).** A change to a story is a change to the product: it needs the owner.
 
-TextStack is a library you carry with you. These eleven stories say how people use it. Every
+TextStack is a library you carry with you. These twelve stories say how people use it. Every
 sentence has the same shape: **someone does something with something**. There is no code here and
 no technical name. The technical pages come after the stories, not before.
 
@@ -266,6 +266,29 @@ The tests of this story: [the scenarios](scenarios.md#story-11).
 6. A guest cannot do this: friends need an account. (owner, 2026-12-02)
 
 Sources: the catalog and friends plan (#1758).
+
+---
+
+## Story 12. A reader lets a friend read a book
+
+The tests of this story: [the scenarios](scenarios.md#story-12).
+
+1. The **Reader** with an account opens the menu of a *book* in the *library* and taps "Who can
+   read". The Reader checks a *friend*. Only the owner of the book does this, and only for a
+   friend. (owner, 2026-12-03)
+2. The friend's library shows the book, "From" and the Reader's name. The friend reads the
+   Reader's *book file*: TextStack makes no copy, and the file counts only for the Reader.
+   (owner, 2026-12-03)
+3. The friend opens the book. The top line of the *reading screen* shows where the Reader is:
+   the name and the *progress* in percent. (owner, 2026-12-03)
+4. A book has 5 friends who read it, at most. The friend cannot give the book to somebody else.
+   (owner, 2026-12-03)
+5. The Reader unchecks the friend. After the next sync, the book goes from the friend's library.
+   It goes too when the Reader removes the book or closes the account. (owner, 2026-12-03)
+6. The Reader answers for the books they let friends read. A DMCA notice takes the access away.
+   (owner, 2026-12-03)
+
+Sources: the catalog and friends plan, W4 (#1763).
 
 ---
 

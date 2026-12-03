@@ -25,11 +25,15 @@ public sealed record SyncStatusDto(long MaxPartBytes);
 /// <summary>One page of a change feed: pass <see cref="Cursor"/> back to continue (<see cref="HasMore"/>) or, later, to resume.</summary>
 public sealed record ChangeFeedDto<T>(IReadOnlyList<T> Items, string? Cursor, bool HasMore);
 
+/// <summary><see cref="SharedBy"/>: the owner of a book a friend lets the reader read (#1763); null for the reader's own book.</summary>
 public sealed record BookDto(
     Guid Id, string Title, string? Author, string? Language, string? Description, string? Genre, int? PublishedYear,
     string[] Tags, bool CheckpointSavingEnabled, bool HasCover, long Revision,
     DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, DateTimeOffset? RemovedAt, BookFileDto? CurrentFile,
-    DateTimeOffset? CoverVersion);
+    DateTimeOffset? CoverVersion, SharedByDto? SharedBy = null);
+
+/// <summary>The owner of a granted book. <c>Name</c> is null when the account has none.</summary>
+public sealed record SharedByDto(Guid UserId, string? Name);
 
 /// <summary>
 /// No <c>toc</c>: the file's TOC is read from <c>GET …/chapters</c> (ADR-033 P3), so feed rows stay small;

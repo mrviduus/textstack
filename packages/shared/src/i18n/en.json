@@ -215,6 +215,15 @@
     "signedOut": {
       "banner": "Signed out — these books are on this device. Sign in to keep them.",
       "signIn": "Sign in"
+    },
+    "grants": {
+      "whoCanRead": "Who can read",
+      "noFriends": "Add friends from a book card first.",
+      "limit": "A book can have 5 readers at most.",
+      "failed": "That did not work. Try again.",
+      "noContent": "Upload the book to the server first.",
+      "from": "From {{name}}",
+      "companion": "{{name}} · {{percent}}%"
     }
   },
   "privacy": {
@@ -275,14 +284,15 @@
     "changesHeading": "Changes to this policy",
     "changesBody": "If this policy changes materially we will update the date at the top, and for significant changes we will say so in the app or on the site. The October 2026 revision adds what earlier versions left out: the guest account the mobile app creates, what an upload sends to OpenAI and Open Library, mobile crash reporting, app updates, backups and log retention. The November 2026 revision adds that a guest account holding saved data is deleted after 90 days without use.",
     "contactHeading": "Contact",
-    "contactBody": "Questions about this policy, or a request about your data? Reach out at"
+    "contactBody": "Questions about this policy, or a request about your data? Reach out at",
+    "friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. Take the access back in the book's menu, under \"Who can read\"."
   },
   "terms": {
     "seoTitle": "Terms of Service - TextStack Reader",
     "seoDesc": "TextStack Reader terms of service. Read about acceptable use, content policies, and your rights as a user.",
     "title": "Terms of Service",
     "intro": "By using TextStack — the textstack.app website or the TextStack mobile apps — you agree to these terms. They are meant to be fair and readable.",
-    "updated": "Last updated: 20 August 2026",
+    "updated": "Last updated: 3 December 2026",
     "acceptanceHeading": "Acceptance of Terms",
     "acceptanceBody": "By accessing or using TextStack Reader, you agree to be bound by these Terms of Service. If you disagree with any part of these terms, you may not access the service.",
     "contentHeading": "Content",
@@ -313,7 +323,8 @@
     "contactBody": "Questions about these terms? Reach out at",
     "aiHeading": "AI features",
     "aiBody1": "TextStack includes features powered by large language models: the tutor, Explain, and translation. Their output is generated, not verified, and can be wrong, incomplete or misleading. Do not rely on it as fact, and do not rely on it for advice of any kind.",
-    "aiBody2": "Using these features sends the text you selected or asked about, together with the surrounding passage, to our AI providers. See the Privacy Policy for who receives it and what is stored. If a response is offensive or harmful, report it to the contact address below and we will look into it."
+    "aiBody2": "Using these features sends the text you selected or asked about, together with the surrounding passage, to our AI providers. See the Privacy Policy for who receives it and what is stored. If a response is offensive or harmful, report it to the contact address below and we will look into it.",
+    "uploadsShare": "You can let up to 5 friends read a book you uploaded. You answer for the books you let friends read, as for your uploads. A valid DMCA notice for a book removes that access for your friends too."
   },
   "reader": {
     "listenFailed": "Could not play the speech. Try again.",

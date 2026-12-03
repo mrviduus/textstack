@@ -191,6 +191,8 @@ export interface UserLibraryItem {
 
 // User Books
 export interface UserBookDto {
+  /** #1763: the owner of a book a friend lets this reader read (name with its fallback); null for the reader's own book. */
+  sharedBy?: { userId: string; name: string } | null
   id: string
   title: string | null
   author: string | null

@@ -16,6 +16,7 @@ import { ReaderPopups, type HighlightEditor } from './ReaderPopups'
 import { noteChange, readHighlightList, readHighlightRemoved, readHighlightTap, type HighlightItem } from '../../../../../packages/reader/src/highlights.mjs'
 import { showsFinishBook } from '../../../../../packages/reader/src/finishBook.mjs'
 import { FinishBook } from './FinishBook'
+import { Companions } from './Companions'
 import { readBookmarkList, type BookmarkList } from '../../../../../packages/reader/src/bookmarks.mjs'
 import { chapterKey, offersDiscuss, readChapterEnd, readChapterText, type ChapterEnd } from '../../../../../packages/reader/src/chapters.mjs'
 import { ChapterDiscuss, type DiscussState } from './ChapterDiscuss'
@@ -1180,6 +1181,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           <div className="reader-top-bar__title">
             <span className="reader-top-bar__book-title" data-testid="v2-heading">{heading ?? idleHeading}</span>
             {phone && reading && currentEntry && <span className="reader-top-bar__chapter">{currentEntry.label}</span>}
+            {discussBook && <Companions bookId={discussBook.bookId} />}
           </div>
         </div>
         <div className="reader-top-bar__right">

@@ -20,7 +20,11 @@ public sealed partial class LibraryRepository
         {SumStored};
         """;
 
-    private const string SumStored = "SELECT COALESCE(sum(byte_size), 0)::bigint FROM book_files WHERE user_id = @userId AND server_storage_key IS NOT NULL";
+    // A granted book names its owner's bytes: they count for the owner only (#1763).
+    private const string SumStored = $"""
+        SELECT COALESCE(sum(f.byte_size), 0)::bigint FROM book_files f JOIN books b ON b.user_id = f.user_id AND b.id = f.book_id
+        WHERE f.user_id = @userId AND f.server_storage_key IS NOT NULL AND {NotGranted}
+        """;
 
     // user_id here is defence in depth: the locked reads above already proved the file is the user's.
     private const string SetStorageKey = $"""
@@ -89,10 +93,12 @@ public sealed partial class LibraryRepository
         return await conn.QuerySingleOrDefaultAsync<string?>(new CommandDefinition(ClearContent, new { userId, bookId, fileId }, cancellationToken: ct));
     }
 
-    private const string SelectUsersKeys = """
-        SELECT server_storage_key FROM book_files WHERE user_id = @userId AND server_storage_key IS NOT NULL
+    // Not the keys of a granted book: they are the owner's bytes (#1763).
+    private const string SelectUsersKeys = $"""
+        SELECT f.server_storage_key FROM book_files f JOIN books b ON b.user_id = f.user_id AND b.id = f.book_id
+        WHERE f.user_id = @userId AND f.server_storage_key IS NOT NULL AND {NotGranted}
         UNION ALL
-        SELECT cover_key FROM books WHERE user_id = @userId AND cover_key IS NOT NULL
+        SELECT cover_key FROM books b WHERE user_id = @userId AND cover_key IS NOT NULL AND {NotGranted}
         """;
 
     public async Task<IReadOnlyList<string>> ListStorageKeysAsync(Guid userId, CancellationToken ct)
@@ -111,6 +117,16 @@ public sealed partial class LibraryRepository
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         return (await conn.QueryAsync<string>(new CommandDefinition(SelectAllKeys, cancellationToken: ct))).ToHashSet();
+    }
+
+    private const string KeyNamed = """
+        SELECT EXISTS (SELECT FROM book_files WHERE server_storage_key = @key) OR EXISTS (SELECT FROM books WHERE cover_key = @key)
+        """;
+
+    public async Task<bool> IsStorageKeyNamedAsync(string key, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        return await conn.ExecuteScalarAsync<bool>(new CommandDefinition(KeyNamed, new { key }, cancellationToken: ct));
     }
 
     public async Task<long> StoredBytesAsync(Guid userId, CancellationToken ct)

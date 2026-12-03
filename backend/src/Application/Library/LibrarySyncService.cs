@@ -101,7 +101,9 @@ public sealed class LibrarySyncService(ILibraryRepository library, IReadingPosit
         if (result.Outcome == FileReplaceOutcome.Replaced && result.Superseded is { } old)
             await states.DeleteForFileAsync(userId, bookId, old.Id, tx.Transaction, ct);
         await tx.CommitAsync(ct);
-        if (result.ReleasedKey is { } released) files.TryDelete(released);
+        // ponytail: a friend's granted book keeps the old version (#1763); its bytes stay, outside both quotas, until
+        // the grant ends. Move the grants to the new file if owners replace shared files often.
+        if (result.ReleasedKey is { } released && !await library.IsStorageKeyNamedAsync(released, ct)) files.TryDelete(released);
 
         return result.Outcome switch
         {

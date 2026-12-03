@@ -599,3 +599,41 @@ div.profile-page__row {
   font-weight: 600;
   color: var(--color-text-secondary);
 }
+
+/* "Who can read" (#1763): one row per friend (photo, name, checkbox), no bullets. */
+.who-can-read__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+.who-can-read__row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 48px;
+  padding: 4px 0;
+  cursor: pointer;
+}
+
+.who-can-read__name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.who-can-read__row input[type='checkbox'] {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+
+.who-can-read__note {
+  margin: 0.75rem 0 0;
+  font-size: 0.9rem;
+  color: var(--color-text-secondary);
+}

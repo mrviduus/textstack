@@ -130,7 +130,8 @@ public sealed class LibraryContentService(
     {
         if (await library.RemoveContentAsync(userId, bookId, fileId, ct) is { } cleared)
         {
-            if (!files.TryDelete(cleared)) logger.LogWarning("Could not delete {StorageKey} of file {FileId}; the orphan sweep will", cleared, fileId);
+            // A friend's granted book may still name the bytes (#1763): then they stay.
+            if (!await library.IsStorageKeyNamedAsync(cleared, ct) && !files.TryDelete(cleared)) logger.LogWarning("Could not delete {StorageKey} of file {FileId}; the orphan sweep will", cleared, fileId);
             return SyncResult.NoContent;
         }
         // Nothing cleared: already stopped or nothing stored (204), or not a version of the user's book.
@@ -162,7 +163,7 @@ public sealed class LibraryContentService(
                 var updated = await library.SetCoverAsync(userId, bookId, staged.Key, ct);
                 if (updated is null) return SyncResult.BookNotFound;
                 files.Place(staged);
-                if (book.CoverKey is { } old && old != staged.Key && !files.TryDelete(old))
+                if (book.CoverKey is { } old && old != staged.Key && !await library.IsStorageKeyNamedAsync(old, ct) && !files.TryDelete(old))
                     logger.LogWarning("Could not delete the replaced cover {StorageKey}; the orphan sweep will", old);
                 return SyncResult.Ok(updated.ToDto());
             }
@@ -232,8 +233,10 @@ public sealed class LibraryContentService(
     }
 
     // Bytes attach only to the current file of a live book (PDD, M1.2 delta 4).
+    // A granted book reads its owner's bytes and never stores its own (#1763).
     private static SyncResult? NotUploadable(Book book, BookFile file) =>
-        book.RemovedAt is not null ? SyncResult.BookRemoved(book)
+        book.IsGrant ? SyncResult.BookNotFound
+        : book.RemovedAt is not null ? SyncResult.BookRemoved(book)
         : !file.IsCurrent ? SyncResult.FileReplaced(book.CurrentFile)
         : null;
 

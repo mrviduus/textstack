@@ -1,0 +1,102 @@
+import { fireEvent, render, screen, within } from '@testing-library/react'
+import { MemoryRouter } from 'react-router-dom'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+
+const api = vi.hoisted(() => ({ listGrants: vi.fn(), grant: vi.fn(), revoke: vi.fn(), GRANT_LIMIT: 5 }))
+vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), grantsApi: api }))
+const auth = vi.hoisted(() => ({ user: { id: 'vasyl', isGuest: false } as { id: string; isGuest: boolean } | null }))
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: auth.user, isAuthenticated: auth.user !== null }) }))
+
+import { ApiError } from '@textstack/shared'
+import { BookActionMenu } from './BookActionMenu'
+import type { UserBook } from '../../api/userBooks'
+
+const book = (overrides: Partial<UserBook> = {}): UserBook => ({
+  id: 'b1', title: 'E2E V2 sync', slug: '', language: 'en', author: null, description: null,
+  coverPath: null, genre: null, status: 'Ready', errorMessage: null, chapterCount: 1,
+  totalWordCount: null, createdAt: '', completedAt: null, progressPercent: 0,
+  progressUpdatedAt: null, progressChapterSlug: null, sharedBy: null, ...overrides,
+})
+const friend = (userId: string, name: string, canRead = false) => ({ userId, name, avatarUrl: null, canRead })
+
+const openMenu = (b = book()) => {
+  render(<MemoryRouter><BookActionMenu book={b} onChange={() => {}} /></MemoryRouter>)
+  fireEvent.click(screen.getByRole('button', { name: 'Options' }))
+}
+const openDialog = async () => {
+  openMenu()
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Who can read' }))
+  return screen.findByRole('dialog', { name: 'Who can read' })
+}
+
+describe('"Who can read": the owner lets a friend read the book', () => {
+  beforeEach(() => {
+    auth.user = { id: 'vasyl', isGuest: false }
+    api.listGrants.mockReset()
+    api.grant.mockReset().mockResolvedValue(undefined)
+    api.revoke.mockReset().mockResolvedValue(undefined)
+  })
+
+  it('a check lets Anya read the book, and an uncheck takes it back', async () => {
+    api.listGrants.mockResolvedValue([friend('anya', 'Anya')])
+    const dialog = await openDialog()
+    const anya = await within(dialog).findByRole('checkbox', { name: 'Anya' })
+    expect(anya).not.toBeChecked()
+
+    fireEvent.click(anya)
+    await vi.waitFor(() => expect(anya).toBeChecked())
+    expect(api.grant).toHaveBeenCalledWith('b1', 'anya')
+
+    fireEvent.click(anya)
+    await vi.waitFor(() => expect(anya).not.toBeChecked())
+    expect(api.revoke).toHaveBeenCalledWith('b1', 'anya')
+  })
+
+  it('at 5 readers says so, and the other friends cannot be checked', async () => {
+    api.listGrants.mockResolvedValue([...['a', 'b', 'c', 'd', 'e'].map((id) => friend(id, `Friend ${id}`, true)), friend('anya', 'Anya')])
+    const dialog = await openDialog()
+    expect(await within(dialog).findByText('A book can have 5 readers at most.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('checkbox', { name: 'Anya' })).toBeDisabled()
+    expect(within(dialog).getByRole('checkbox', { name: 'Friend a' })).toBeEnabled()
+  })
+
+  it('a 409 from the server shows the limit after the list comes again', async () => {
+    const four = ['a', 'b', 'c', 'd'].map((id) => friend(id, `Friend ${id}`, true))
+    api.listGrants
+      .mockResolvedValueOnce([...four, friend('anya', 'Anya')])
+      .mockResolvedValueOnce([...four, friend('e', 'Friend e', true), friend('anya', 'Anya')])
+    api.grant.mockRejectedValue(new ApiError(409, 'grant_limit'))
+    const dialog = await openDialog()
+    fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'Anya' }))
+    expect(await within(dialog).findByText('A book can have 5 readers at most.')).toBeInTheDocument()
+    expect(within(dialog).getByRole('checkbox', { name: 'Anya' })).not.toBeChecked()
+  })
+
+  it('a book with no file on the server asks to upload it first', async () => {
+    api.listGrants.mockResolvedValue([friend('anya', 'Anya')])
+    const noContent = new ApiError(404, 'no_content')
+    noContent.body = { code: 'no_content', message: 'no bytes' }
+    api.grant.mockRejectedValue(noContent)
+    const dialog = await openDialog()
+    fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'Anya' }))
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('Upload the book to the server first.')
+    expect(within(dialog).getByRole('checkbox', { name: 'Anya' })).not.toBeChecked()
+  })
+
+  it('with no friends tells the owner where to find them', async () => {
+    api.listGrants.mockResolvedValue([])
+    const dialog = await openDialog()
+    expect(await within(dialog).findByText('Add friends from a book card first.')).toBeInTheDocument()
+  })
+
+  it('is not in the menu of a book a friend shares', () => {
+    openMenu(book({ sharedBy: { userId: 'vasyl', name: 'Vasyl' } }))
+    expect(screen.queryByRole('menuitem', { name: 'Who can read' })).toBeNull()
+  })
+
+  it('is not in the menu of a guest', () => {
+    auth.user = { id: 'guest', isGuest: true }
+    openMenu()
+    expect(screen.queryByRole('menuitem', { name: 'Who can read' })).toBeNull()
+  })
+})

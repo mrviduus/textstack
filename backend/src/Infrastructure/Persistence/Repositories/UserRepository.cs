@@ -144,12 +144,19 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
     }
 
     // Every user-owned table cascades from users; the deferred provenance FKs are checked when this
-    // statement's own transaction commits.
+    // transaction commits.
     private const string DeleteAccount = "DELETE FROM users WHERE id = @userId";
+
+    // The cascade deletes the account's grants, but a friend's granted book is the friend's row: it is removed
+    // first, in the same transaction, and stops naming the account's bytes (#1763).
+    private static readonly string RevokeOwnersGrants = BookGrantRepository.Revoke("owner_user_id = @userId");
 
     public async Task<bool> DeleteAsync(Guid userId, CancellationToken ct)
     {
-        await using var conn = await dataSource.OpenConnectionAsync(ct);
-        return await conn.ExecuteAsync(new CommandDefinition(DeleteAccount, new { userId }, cancellationToken: ct)) > 0;
+        await using var tx = await dataSource.BeginAsync(ct);
+        await tx.Connection.ExecuteAsync(new CommandDefinition(RevokeOwnersGrants, new { userId }, tx.Transaction, cancellationToken: ct));
+        var deleted = await tx.Connection.ExecuteAsync(new CommandDefinition(DeleteAccount, new { userId }, tx.Transaction, cancellationToken: ct)) > 0;
+        await tx.CommitAsync(ct);
+        return deleted;
     }
 }

@@ -12,6 +12,7 @@ import { currentReviewChapter, bookPages, plural } from '@textstack/shared'
 import { useBookReviews } from '../hooks/useBookReviews'
 import { emitDataChanges } from '../lib/dataEvents'
 import { useCoverRetry } from '../hooks/useCoverRetry'
+import { useTranslation } from '../hooks/useTranslation'
 
 interface SavedProgress {
   chapterSlug?: string
@@ -21,6 +22,7 @@ interface SavedProgress {
 }
 
 export function UserBookDetailPage() {
+  const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
@@ -220,6 +222,9 @@ export function UserBookDetailPage() {
 
           {book.author && (
             <p className="user-book-detail__author">{book.author}</p>
+          )}
+          {book.sharedBy && (
+            <p className="user-book-detail__author">{t('library.grants.from', { name: book.sharedBy.name })}</p>
           )}
 
           {book.description && (

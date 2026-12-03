@@ -82,6 +82,7 @@ server stores them as UTC.
 | `createdAt`, `updatedAt`, `removedAt` | time | server | `removedAt` is the soft-removal tombstone |
 | `currentFile` | File \| null | server on read | null = "not imported here" (catalog book, D5) |
 | `origin` | — | never | hidden provenance; server sets `{"kind":"upload"}` on client imports; never sent to clients |
+| `sharedBy` | `{userId, name}` \| null | server | on every book of the feed (#1763): the owner of a book that a friend lets the reader read (a grant); null for the reader's own book. A granted book has no "Who can read" |
 
 **File version** (`book_files`)
 
@@ -548,8 +549,9 @@ annotations, the M2.2 endpoint (M1.3 delta 1); a word id held by another user, t
 | `no_content` | 404 | content GET | — | the server holds no bytes: show "import the file" |
 | `invalid_payload` | 400 | any | `field` | client bug: log, drop |
 | `v2_unavailable` | 503 | any `/me/v2/*` | `Retry-After` | pause sync; reading is unaffected |
-| `account_required` | 403 | every friends route (#1758) | — | a guest: offer to create an account |
+| `account_required` | 403 | every friends route (#1758) and every grants route (#1763) | — | a guest: offer to create an account |
 | `already_friends` | 409 | friend request PUT | — | show the reader as a friend; drop the request |
+| `grant_limit` | 409 | grant PUT | — | show "A book can have 5 readers at most." |
 
 ## File sync upload protocol
 
@@ -914,6 +916,10 @@ All under `/me/v2`, `Features:V2Api`, V2 readiness filter (#1053), user or guest
 | #1758 | `GET /catalog/works/{workKey}/readers?title=` (rate limit `catalog`) | `title` 1–500 characters; an `author` parameter is ignored | 200 `{items: [{userId, name, avatarUrl, isFriend, requested}]}`, at most 50: discoverable accounts, not the caller, with a live book whose title is the same (trimmed, any case). No author match: Open Library and book files write authors differently. `workKey` is checked, not matched · 400 `invalid_payload` |
 | #1758 | `PUT /friend-requests/{id}` (rate limit `friend-requests`, 10 per day per user) | `{toUserId, workKey?, bookTitle?}` | 201 `{id, fromUserId, toUserId, status, bookTitle}`; the receiver's linked Telegram chat gets it with the buttons Friends and Cancel (best effort, no retry). `bookTitle` is kept only when the receiver has a live book of that title (their spelling, at most 200 characters), else null · 200 (no Telegram message) with a row already there: a replay; the caller's pending request; the receiver's pending request to the caller, which this accepts (`status` `accepted`: the two are friends); the caller's request the receiver declined in the last 30 days (`status` `cancelled`, no new request) · 409 `already_friends` / `id_conflict` · 404 `not_found` (the receiver is not discoverable, a guest, or the caller) · 400 `invalid_payload` |
 | #1758 | `POST /friend-requests/{id}/decide` | `{decision: "friends" \| "cancel"}` | 200 `{id, fromUserId, toUserId, status, bookTitle}` (`accepted`: the two are friends; `cancelled`); a request decided before answers as it is · 404 `not_found` (no such request to the caller) · 400 `invalid_payload` |
+| #1763 | `GET /books/{bookId}/grants` (`FriendsEndpoints.cs`; account only, as the friends routes; [ADR-036](../architecture/adr/ADR-036-friends-and-book-grants.md)) | — | 200 `{items: [{userId, name, avatarUrl, canRead}]}`: every friend of the caller; `canRead` = a live grant of this book · 404 `not_found` (not the caller's own live book, or a granted book) |
+| #1763 | `PUT /books/{bookId}/grants/{friendUserId}` (rate limit `book-grants`, 30 per day per user, shared with DELETE) | — | 201 `{userId, name, avatarUrl, canRead}`: the friend gets a `books` row and a `book_files` row that name the owner's stored file (no copy of the bytes) · 200 the same, a live grant already there · 404 `not_found` (not a friend, not the caller's own live book, or a granted book) · 404 `no_content` (the server holds no bytes of the current file) · 409 `grant_limit` (5 live grants) |
+| #1763 | `DELETE /books/{bookId}/grants/{friendUserId}` (rate limit `book-grants`) | — | 204, also when no live grant exists: the grant gets `revoked_at`, the friend's book gets `removedAt`, and the friend's next pull drops it |
+| #1763 | `GET /books/{bookId}/companions` | — | 200 `{items: [{userId, name, avatarUrl, fraction, updatedAt}]}`: the other readers of a shared book, not the caller. For the owner: the live grantees. For a grantee: the owner and the other live grantees. `fraction` (0–1) and `updatedAt` come from each one's reading state of their own book, null when none. Empty for a book that is not shared · 404 `not_found` (not the caller's book) |
 
 **`operation_id` names a logical operation** (owner decision 13): a retry of the same save reuses the
 id; a new, deliberate save mints a new one. Never one per network attempt, never a hash of the payload

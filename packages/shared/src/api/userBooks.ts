@@ -28,6 +28,8 @@ export interface UserBookDetailResponse {
   /** True when the original upload is a PDF that can be rendered in the opt-in
    *  "Original layout" view. Absent on older payloads → false. */
   hasOriginalPdf?: boolean
+  /** #1763: the owner of a book a friend lets this reader read; null (or absent) for the reader's own book. */
+  sharedBy?: { userId: string; name: string } | null
   /** V2 (M5 #1031): the book's current file has its bytes in, so the V2 reader can open it. Absent on legacy. */
   hasFile?: boolean
   /** Size of the original file the device would download. The download button

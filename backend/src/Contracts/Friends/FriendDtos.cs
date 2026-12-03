@@ -32,3 +32,13 @@ public sealed record FriendDecisionRequest(string? Decision);
 /// receiver's own book of that title, else null (the sender's text is never stored).
 /// </summary>
 public sealed record FriendRequestDto(Guid Id, Guid FromUserId, Guid ToUserId, string Status, string? BookTitle);
+
+/// <summary>A friend of the book's owner. <c>CanRead</c>: the friend has the book now (#1763).</summary>
+public sealed record BookGrantDto(Guid UserId, string? Name, string? AvatarUrl, bool CanRead);
+
+public sealed record BookGrantsDto(IReadOnlyList<BookGrantDto> Items);
+
+/// <summary>Another reader of a shared book. <c>Fraction</c> (0 to 1): where they are in their copy; null before they open it.</summary>
+public sealed record CompanionDto(Guid UserId, string? Name, string? AvatarUrl, decimal? Fraction, DateTimeOffset? UpdatedAt);
+
+public sealed record CompanionsDto(IReadOnlyList<CompanionDto> Items);

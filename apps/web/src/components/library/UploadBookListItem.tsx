@@ -19,7 +19,7 @@ export function UploadBookListItem({
   language: string
   highlighted: boolean
   onChange: () => void
-  t: (key: string) => string
+  t: (key: string, vars?: Record<string, string | number>) => string
 }) {
   // Ready = the file's bytes are in: the reader parses the file itself (ADR-033).
   const readable = book.status === 'Ready'
@@ -102,6 +102,9 @@ export function UploadBookListItem({
           </div>
         )}
         <div className="library-list-item__info">
+          {book.sharedBy && (
+            <span className="library-list-item__info-item">{t('library.grants.from', { name: book.sharedBy.name })}</span>
+          )}
           {book.chapterCount > 0 && (
             <span className="library-list-item__info-item">
               {book.chapterCount} {t('library.chapters')}

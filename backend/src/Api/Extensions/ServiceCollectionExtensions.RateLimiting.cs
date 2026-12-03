@@ -205,6 +205,21 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
+            // "Who can read" changes (PUT and DELETE /me/v2/books/{id}/grants/{friendUserId}, #1763): 30 per day per
+            // user. A reader checks a few friends on a few books; a script that grants and revokes in a loop stops here.
+            options.AddPolicy("book-grants", httpContext =>
+            {
+                var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
+                var key = httpContext.GetUserId(auth)?.ToString()
+                    ?? IpPartitionKey(httpContext.Connection.RemoteIpAddress)
+                    ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    Window = TimeSpan.FromDays(1),
+                    PermitLimit = 30,
+                    QueueLimit = 0,
+                });
+            });
             // Connect-key creation — per-IP. Minting a credential is rare and deliberate: a reader
             // does it once per assistant. The cap exists so a scripted client cannot fill the
             // per-user key list (McpKeys.MaxKeysPerUser) over and over as fast as it likes.

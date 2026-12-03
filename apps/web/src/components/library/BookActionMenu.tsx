@@ -3,7 +3,10 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useLanguage } from '../../context/LanguageContext'
 import { useBookActions } from '../../hooks/useBookActions'
+import { capabilitiesFor } from '@textstack/shared'
+import { useAuth } from '../../context/AuthContext'
 import { ConfirmDeleteModal } from './ConfirmDeleteModal'
+import { WhoCanRead } from './WhoCanRead'
 import type { UserBook } from '../../api/userBooks'
 
 type UserBookProps = {
@@ -114,6 +117,10 @@ function UserBookMenu({
   const isReady = book.status === 'Ready'
   const isFinished = !!book.completedAt
   const [toast, setToast] = useState<Toast | null>(null)
+  const [whoCanRead, setWhoCanRead] = useState(false)
+  const { user } = useAuth()
+  // #1763: only the owner of the book lets friends read it; a book a friend shares cannot be shared on.
+  const canShare = capabilitiesFor(user).canUseFriends && !book.sharedBy
 
   useEffect(() => {
     if (!actions.error) return
@@ -154,6 +161,11 @@ function UserBookMenu({
               {isFinished ? t('library.actions.markUnfinished') : t('library.actions.markFinished')}
             </button>
           )}
+          {canShare && (
+            <button className="book-card-menu__item" role="menuitem" onClick={() => { close(); setWhoCanRead(true) }}>
+              {t('library.grants.whoCanRead')}
+            </button>
+          )}
           <div className="book-card-menu__divider" />
           <button
             className="book-card-menu__item book-card-menu__item--danger"
@@ -164,6 +176,7 @@ function UserBookMenu({
           </button>
         </div>
       )}
+      {canShare && <WhoCanRead bookId={book.id} open={whoCanRead} onClose={() => setWhoCanRead(false)} />}
       <ConfirmDeleteModal
         open={confirmDelete}
         title={t('library.actions.confirmDeleteTitle')}

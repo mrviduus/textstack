@@ -79,9 +79,11 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a
     // reparenting of the roots carries. Tables that point only at users are reached by no cascade.
+    // Only tables with a user_id: book_grants has two owners (owner_user_id, grantee_user_id) and no user_id.
     private const string CascadedTables = """
         SELECT conrelid::regclass::text FROM pg_constraint
         WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.users'::regclass
+          AND EXISTS (SELECT FROM pg_attribute WHERE attrelid = conrelid AND attname = 'user_id' AND NOT attisdropped)
         UNION SELECT 'books' UNION SELECT 'vocabulary_words'
         ORDER BY 1
         """;

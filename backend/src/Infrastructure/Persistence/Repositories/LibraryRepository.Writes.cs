@@ -117,7 +117,8 @@ public sealed partial class LibraryRepository
         await using var unit = await dataSource.JoinOrBeginAsync(tx, ct);
         var conn = unit.Connection;
         var book = await conn.QuerySingleOrDefaultAsync<Book>(new CommandDefinition(LockBook, args, unit.Transaction, cancellationToken: ct));
-        if (book is null) return new(FileReplaceOutcome.NotFound);
+        // A granted book keeps the version its owner shared (#1763).
+        if (book is null || book.IsGrant) return new(FileReplaceOutcome.NotFound);
         var (isThisBooks, current) = (await conn.QueryAsync<bool?, BookFile, (bool?, BookFile?)>(
             new CommandDefinition(SelectCurrentFileAndIdHolder, args, unit.Transaction, cancellationToken: ct),
             (holder, f) => (holder, f), splitOn: "id")).Single();
@@ -166,11 +167,25 @@ public sealed partial class LibraryRepository
         WHERE user_id = @userId AND id = @bookId AND removed_at IS NULL
         """;
 
-    public Task<bool> RemoveAsync(Guid userId, Guid bookId, CancellationToken ct) => ChangesOneAsync(MarkRemoved, new { userId, bookId }, ct);
+    // The removal revokes the book's grants in the same transaction (#1763): as the owner, every friend's
+    // book goes; as a grantee, the grant ends (the friend's own book is the one just removed).
+    private static readonly string RevokeForBook = BookGrantRepository.Revoke(
+        "(owner_user_id = @userId AND owner_book_id = @bookId) OR (grantee_user_id = @userId AND grantee_book_id = @bookId)");
 
-    private const string ClearRemoved = """
-        UPDATE books SET removed_at = NULL, updated_at = now()
-        WHERE user_id = @userId AND id = @bookId AND removed_at IS NOT NULL
+    public async Task<bool> RemoveAsync(Guid userId, Guid bookId, CancellationToken ct)
+    {
+        var args = new { userId, bookId };
+        await using var tx = await dataSource.BeginAsync(ct);
+        var removed = await tx.Connection.ExecuteAsync(new CommandDefinition(MarkRemoved, args, tx.Transaction, cancellationToken: ct)) > 0;
+        await tx.Connection.ExecuteAsync(new CommandDefinition(RevokeForBook, args, tx.Transaction, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+        return removed;
+    }
+
+    // A granted book does not come back: its grant ended with the removal (#1763).
+    private const string ClearRemoved = $"""
+        UPDATE books b SET removed_at = NULL, updated_at = now()
+        WHERE user_id = @userId AND id = @bookId AND removed_at IS NOT NULL AND {NotGranted}
         """;
 
     public Task<bool> RestoreAsync(Guid userId, Guid bookId, CancellationToken ct) => ChangesOneAsync(ClearRemoved, new { userId, bookId }, ct);

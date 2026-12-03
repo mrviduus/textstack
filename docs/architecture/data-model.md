@@ -10,7 +10,7 @@ changes its row here.
 
 ## Tables
 
-26 tables, created and migrated by `migrator` ([database/](../../database/README.md)).
+27 tables, created and migrated by `migrator` ([database/](../../database/README.md)).
 | Module | Table | A row is |
 |---|---|---|
 | Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards |
@@ -27,6 +27,7 @@ changes its row here.
 | | `wishlist_items` | a book the reader wants to read (an Open Library work, not in the library yet) |
 | Friends | `friend_requests` | a request from one account to another to read a book together |
 | | `friendships` | two accounts that are friends (one row per pair) |
+| | `book_grants` | the owner of a book lets one friend read it: the friend's book row names the owner's stored file, no copy ([ADR-036](adr/ADR-036-friends-and-book-grants.md)). Revoke sets `revoked_at`; at most 5 live grants per book |
 | Reading | `reading_state` | the accepted position + frontier for one book |
 | | `reading_sessions` | a reading interval |
 | Annotations | `annotations` | a highlight + note, or an unanchored quotation |
@@ -62,6 +63,7 @@ erDiagram
     users ||--o| telegram_links : "gets messages in"
     users ||--o{ friend_requests : "sends, gets"
     users ||--o{ friendships : "is a friend in"
+    books ||--o{ book_grants : "lets a friend read"
 ```
 
 ## PII / GDPR map
@@ -79,6 +81,7 @@ erDiagram
 | `wishlist_items` | user_id, titles | Books the reader wants to read |
 | `telegram_links` | user_id, Telegram chat id | Where friend requests go |
 | `friend_requests`, `friendships` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |
+| `book_grants` | two user ids, two book ids | Who lets whom read a book; the readers of a shared book see each other's name, picture and percent |
 
 **Guest users**: `users.is_guest = true` ([ADR-014](adr/ADR-014-guest-sessions.md)). Nothing sweeps
 abandoned guests today (see [STATUS.md](../STATUS.md)). **Account deletion**: `DELETE /me/account`

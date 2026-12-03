@@ -6,7 +6,7 @@
  * (`createBooks`, `uploadFile`, #1121); this file caches, maps and gives them its IO.
  */
 import {
-  syncApi, ApiError, SYNC_OFF, shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError, mb, sha256Of,
+  syncApi, ApiError, SYNC_OFF, shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError, mb, sha256Of, sharedByOf,
   type Book, type FileChapters, type ReadingState, type Annotation, type Word,
   type SyncSwitch,
 } from '@textstack/shared'
@@ -122,6 +122,7 @@ function baseBook(b: Book) {
     errorMessage: null,
     createdAt: b.createdAt,
     hasOriginalPdf: isPdf(b),
+    sharedBy: sharedByOf(b),
   }
 }
 

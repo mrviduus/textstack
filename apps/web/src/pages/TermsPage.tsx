@@ -57,6 +57,7 @@ export function TermsPage() {
         <h2>{t('terms.uploadsHeading')}</h2>
         <p>{t('terms.uploadsWarranty')}</p>
         <p>{t('terms.uploadsIndemnify')}</p>
+        <p>{t('terms.uploadsShare')}</p>
         <p>
           {t('terms.uploadsDmcaBefore')}{' '}
           <LocalizedLink to="/dmca">{t('terms.uploadsDmcaLink')}</LocalizedLink>

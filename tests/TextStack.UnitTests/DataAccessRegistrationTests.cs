@@ -32,6 +32,7 @@ public class DataAccessRegistrationTests
             typeof(Application.Catalog.IWishlistRepository),
             typeof(Application.Telegram.ITelegramLinkRepository),
             typeof(Application.Friends.IFriendRepository),
+            typeof(Application.Friends.IBookGrantRepository),
             typeof(UserRepository), typeof(IAccountMergeRepository), typeof(LlmTraceWriter),
             typeof(IAdminSettingsRepository),
             typeof(IAccountLookup), typeof(IReadingPositionReset), typeof(IAdminSessionLifetimes)];
@@ -62,6 +63,7 @@ public class DataAccessRegistrationTests
         Assert.NotNull(services.GetService<Application.Catalog.IWishlistRepository>());
         Assert.NotNull(services.GetService<Application.Telegram.ITelegramLinkRepository>());
         Assert.NotNull(services.GetService<Application.Friends.IFriendRepository>());
+        Assert.NotNull(services.GetService<Application.Friends.IBookGrantRepository>());
         Assert.NotNull(services.GetService<UserRepository>());
         Assert.NotNull(services.GetService<IAccountMergeRepository>());
         Assert.NotNull(services.GetService<LlmTraceWriter>());

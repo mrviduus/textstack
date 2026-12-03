@@ -95,6 +95,7 @@ public static class SyncCodes
     public const string ReviewExists = "review_exists";
     public const string AccountRequired = "account_required";
     public const string AlreadyFriends = "already_friends";
+    public const string GrantLimit = "grant_limit";
 
     public static int StatusOf(string code) => Table(code).Status;
 
@@ -125,6 +126,7 @@ public static class SyncCodes
         ReviewExists => (409, "This chapter has a structured review, which an insight does not replace."),
         AccountRequired => (403, "Create a free account to use this."),
         AlreadyFriends => (409, "You are friends already."),
+        GrantLimit => (409, "A book can have 5 readers at most."),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Not a code of the sync protocol."),
     };
 }
