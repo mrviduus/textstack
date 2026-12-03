@@ -2,7 +2,7 @@
 
 **Agreed with the owner on 2026-11-12 (#1251).** A change to a story is a change to the product: it needs the owner.
 
-TextStack is a library you carry with you. These eight stories say how people use it. Every
+TextStack is a library you carry with you. These nine stories say how people use it. Every
 sentence has the same shape: **someone does something with something**. There is no code here and
 no technical name. The technical pages come after the stories, not before.
 
@@ -221,6 +221,24 @@ Sources: `start/first-pr.md`, `.github/release.yml`.
 
 ---
 
+## Story 9. A reader finds a book to read next
+
+The tests of this story: [the scenarios](scenarios.md#story-9).
+
+1. The **Reader** looks for a book that is not in the library. They search *Open Library*, a free
+   catalog of books outside TextStack. (owner, 2026-12-02)
+2. The Reader opens the *book card*: the cover, the author, the year and what the book is about.
+   (owner, 2026-12-02)
+3. The Reader taps "Want to read". The book goes to the *"Want to read"* tab of the library. It is
+   not in the library yet: TextStack keeps only its name, not a file. (owner, 2026-12-02)
+4. The Reader removes the book from "Want to read" when they no longer want it. (owner, 2026-12-02)
+5. A guest can do all of this too. When the guest creates an account, the list goes with them.
+   (owner, 2026-12-02)
+
+Sources: the catalog and friends plan (#1752).
+
+---
+
 ## The words and the areas
 
 The stories gave the project its words. They live in one place: the [glossary](../glossary.md).
@@ -234,5 +252,5 @@ The words are decided (owner, 2026-11-12). Two things are left:
    if one has changed.
 2. Story 2: the exact words on screen when two devices disagree.
 
-Not a story, on purpose: finding a book in the public catalogue. The catalogue went away with the
-move.
+Not a story, on purpose: a public catalogue of TextStack's own. It went away with the move. Story 9
+searches Open Library instead.

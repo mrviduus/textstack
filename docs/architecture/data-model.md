@@ -23,6 +23,7 @@ changes its row here.
 | | `mcp_access_keys` | a `tsk_…` connect key |
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
+| | `wishlist_items` | a book the reader wants to read (an Open Library work, not in the library yet) |
 | Reading | `reading_state` | the accepted position + frontier for one book |
 | | `reading_sessions` | a reading interval |
 | Annotations | `annotations` | a highlight + note, or an unanchored quotation |
@@ -54,6 +55,7 @@ erDiagram
     books ||--o{ shared_chapters : shares
     books ||--o{ discussion_checkpoints : discusses
     books ||--o{ book_insight : concludes
+    users ||--o{ wishlist_items : "wants to read"
 ```
 
 ## PII / GDPR map
@@ -68,6 +70,7 @@ erDiagram
 | `mcp_access_keys`, `oauth_grants`, `device_authorizations`, `oauth_authorization_requests` | user id | Credentials |
 | `llm_traces` | prompt/response text (scrubbed before write) | Traces carry no user id; their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |
+| `wishlist_items` | user_id, titles | Books the reader wants to read |
 
 **Guest users**: `users.is_guest = true` ([ADR-014](adr/ADR-014-guest-sessions.md)). Nothing sweeps
 abandoned guests today (see [STATUS.md](../STATUS.md)). **Account deletion**: `DELETE /me/account`

@@ -3517,3 +3517,172 @@ html.dark .book-hero__read-btn--secondary {
     color: #fff;
   }
 }
+
+/* ===== Catalog: Open Library search, book card, "Want to read" (#1752) ===== */
+.library-header__find {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  margin: 4px 0 8px;
+  color: var(--color-brand);
+  font-weight: 500;
+  text-decoration: none;
+}
+
+.catalog-page {
+  max-width: 640px;
+  margin: 0 auto;
+  padding: 24px 16px 96px;
+}
+
+.catalog-page__title {
+  font-size: 1.75rem;
+  font-weight: 600;
+  margin: 0 0 16px;
+}
+
+.catalog-page__source,
+.catalog-page__status {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.catalog-search {
+  display: flex;
+  gap: 8px;
+}
+
+.catalog-search__input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 12px;
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.catalog-search__button,
+.catalog-work__want {
+  padding: 10px 16px;
+  font-size: 15px;
+  font-weight: 500;
+  color: #fff;
+  background: var(--color-brand);
+  border: 1px solid var(--color-brand);
+  border-radius: 8px;
+  cursor: pointer;
+}
+
+.catalog-work__want--on {
+  color: var(--color-brand);
+  background: transparent;
+}
+
+.catalog-work__want:disabled {
+  opacity: 0.6;
+}
+
+.catalog-results {
+  list-style: none;
+  margin: 16px 0 0;
+  padding: 0;
+}
+
+.catalog-results > li {
+  border-bottom: 1px solid var(--color-border);
+}
+
+.catalog-book {
+  display: flex;
+  flex: 1;
+  min-width: 0;
+  gap: 12px;
+  align-items: center;
+  padding: 12px 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.catalog-book__text {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.catalog-book__title {
+  font-weight: 600;
+}
+
+.catalog-book__author,
+.catalog-book__year,
+.catalog-work__author,
+.catalog-work__year {
+  color: var(--color-text-secondary);
+  font-size: 14px;
+}
+
+.catalog-cover {
+  width: 48px;
+  height: 72px;
+  flex-shrink: 0;
+  object-fit: cover;
+  border-radius: 4px;
+}
+
+.catalog-cover--empty {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #fff;
+  font-weight: 600;
+}
+
+.catalog-work {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 16px;
+  text-align: center;
+}
+
+.catalog-work .catalog-cover {
+  width: 160px;
+  height: 240px;
+  font-size: 48px;
+}
+
+.catalog-work__title {
+  font-size: 1.5rem;
+  margin: 0;
+}
+
+.catalog-work__author,
+.catalog-work__year {
+  margin: 4px 0;
+}
+
+.catalog-work__want {
+  margin: 12px 0;
+}
+
+.catalog-work__description {
+  text-align: left;
+  white-space: pre-line;
+  line-height: 1.6;
+}
+
+.want-to-read__item {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+.want-to-read__remove {
+  padding: 8px;
+  color: var(--color-text-secondary);
+  background: none;
+  border: none;
+  cursor: pointer;
+}

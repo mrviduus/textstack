@@ -175,6 +175,21 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
+            // Catalog (GET /me/v2/catalog/*, #1752): each search goes to Open Library, a free service. Per user, as
+            // insights. 30/min is a reader typing searches and opening cards; a loop stops here, not at Open Library.
+            options.AddPolicy("catalog", httpContext =>
+            {
+                var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
+                var key = httpContext.GetUserId(auth)?.ToString()
+                    ?? IpPartitionKey(httpContext.Connection.RemoteIpAddress)
+                    ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    Window = TimeSpan.FromMinutes(1),
+                    PermitLimit = 30,
+                    QueueLimit = 0,
+                });
+            });
             // Connect-key creation — per-IP. Minting a credential is rare and deliberate: a reader
             // does it once per assistant. The cap exists so a scripted client cannot fill the
             // per-user key list (McpKeys.MaxKeysPerUser) over and over as fast as it likes.

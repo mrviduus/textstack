@@ -47,3 +47,16 @@ export async function expectTheChatOpens(page: Page, about: { book: string; chap
   expect(chat.searchParams.get('q')).toContain('Read the chapter I shared first')
   expect(chat.searchParams.get('q')).toMatch(/share [0-9a-f-]{36}\)/i)
 }
+
+/** The one book that the fake Open Library knows. No cover: the scenario loads no picture from outside. */
+export const FOUND_BOOK = { workKey: 'OL893415W', title: 'Dune', author: 'Frank Herbert', coverId: null, firstPublishYear: 1965 }
+
+/**
+ * Open Library answers every search with one book. The API asks Open Library, so the fake answers in place of the
+ * API's catalog routes. The wishlist itself is the real API.
+ */
+export async function fakeOpenLibrary(page: Page) {
+  await page.context().route('**/me/v2/catalog/search?**', (route) => answer(route, { items: [FOUND_BOOK] }))
+  await page.context().route(`**/me/v2/catalog/works/${FOUND_BOOK.workKey}`, (route) =>
+    answer(route, { ...FOUND_BOOK, description: 'A desert planet and its spice.' }))
+}

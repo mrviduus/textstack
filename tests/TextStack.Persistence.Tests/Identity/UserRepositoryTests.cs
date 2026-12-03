@@ -17,7 +17,7 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
     [
         "books", "book_files", "reading_state", "reading_sessions", "annotations",
         "vocabulary_words", "vocabulary_examples", "vocabulary_reviews",
-        "shared_chapters", "discussion_checkpoints", "book_insight",
+        "shared_chapters", "discussion_checkpoints", "book_insight", "wishlist_items",
         "user_refresh_tokens", "password_reset_tokens", "oauth_authorization_requests", "oauth_grants",
         "device_authorizations", "mcp_access_keys",
     ];

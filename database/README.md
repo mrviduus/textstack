@@ -26,6 +26,7 @@ database/
     0011_book_cover_updated_at  books.cover_updated_at: a cover's own cache version, apart from updated_at (#1584)
     0012_drop_review_question               dropped: chapter reviews are retired (#1624)
     0013_drop_agent_run                     dropped: the agent stack is retired (#1625)
+    0014_wishlist_items                     the "Want to read" list: Open Library works a reader wants (#1752)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```
