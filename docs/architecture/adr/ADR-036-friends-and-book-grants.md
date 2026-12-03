@@ -1,0 +1,96 @@
+# ADR-036 — Friends and book grants
+
+**Status:** Accepted · **Date:** 2026-12-03 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (`books`, `book_files`), [ADR-033](ADR-033-client-is-the-only-parser.md) (the server keeps the book file, not its text), [ADR-014](ADR-014-guest-sessions.md) (guest policy) · **Issues:** #1758 (friends), #1763 (grants)
+
+## Context
+
+Readers want to read a book together: find another reader of the same book, become friends, let the
+friend read the book, and see where the other reader is.
+
+TextStack has no public catalog ([ADR-027](ADR-027-retire-public-catalog.md)). Every book is a file
+that one reader added. To let a second reader read that file is a legal risk. TextStack must not become
+a place that hands books to strangers. So the design must keep each share small, visible, explicit
+and easy to take back.
+
+## Decision
+
+### 1. Readers find each other through a book card
+
+The book card (an Open Library work) shows "Readers": accounts with a live book of the same title.
+A reader shows there only after they turn on "Show me on book cards" on the Profile tab
+(`users.discoverable`, off by default, migration `0016_friends`).
+
+### 2. Friends come from a friend request
+
+"Read together" on a book card sends a friend request (`friend_requests`). The receiver accepts or
+cancels the request in the profile, or with the [Friends] [Cancel] buttons in Telegram, if Telegram is
+connected. An accepted request makes one `friendships` row per pair. Friends are for accounts only:
+a guest gets 403.
+
+### 3. A grant is a book row of the friend that points to the owner's stored file
+
+The owner of a book checks a friend in "Who can read" (the book menu). The server then writes, in one
+transaction (migration `0017_book_grants`):
+
+- a `book_grants` row: owner, owner's book, grantee, grantee's book, `granted_at`, `revoked_at`;
+- a `books` row of the grantee: title, author, language and cover key copied from the owner's book,
+  with `origin = {"kind":"grant", …}`;
+- a `book_files` row of the grantee that copies the owner's current file row, with the same
+  `server_storage_key`.
+
+The server makes no copy of the bytes. Both rows point at one stored file. Because the grantee has a
+normal `books` row, the library feed, the download check, reading state, highlights and Android offline
+reading work with no change.
+
+The reading screen of a shared book shows the other readers in its top line: "{name} · {N}%"
+(`GET /me/v2/books/{id}/companions`). Each reader's percent comes from their own book row. If the
+request fails or the phone is offline, the top line shows nothing. The request never blocks reading.
+
+### 4. The legal guards
+
+| Guard | Where the code holds it |
+|---|---|
+| Visibility on book cards is opt-in and off by default | `users.discoverable DEFAULT false` |
+| Only the owner grants, only to a friend, one explicit check per friend | `PUT /me/v2/books/{id}/grants/{friendUserId}`: 404 if not a friend or not the caller's own book |
+| At most 5 live grants per book | checked in the insert SQL; 409 `grant_limit` |
+| The owner can take a grant back at any time | `DELETE …/grants/{friendUserId}`: `revoked_at` set, the grantee's book gets `removed_at` |
+| A grantee cannot share further | a granted book has no "Who can read"; its grant and file-replace calls return 404 |
+| The quota counts only for the owner | the quota query skips grant rows |
+| The owner removes the book or the account: the grants go too | same transaction; foreign keys `ON DELETE CASCADE` |
+| Terms and DMCA | Terms: the reader answers for the books they share. A DMCA removal of a book also removes its grants. |
+
+When a grantee's book gets `removed_at`, the next Android sync drops it from the phone.
+
+## Simplifications and their ceilings
+
+- **Title match in SQL.** The "Readers" query compares the trimmed title (and the author, if both
+  have one) with no case. No Worker matcher and no link table. Ceiling: a book with another title
+  spelling does not match.
+- **No outbox for notifications.** The Telegram message for a friend request goes at once, best
+  effort. The in-app list is the record. Ceiling: if Telegram is down, the message is lost.
+- **The grantee keeps the old file.** If the owner replaces the book file, the grantee's `book_files`
+  row still points at the old stored file. The byte sweeps keep a stored file while any live row
+  points at it. Ceiling: the grantee reads an old version until the owner takes the grant back and gives it again.
+- **Only a stored file can be shared.** If the server holds no bytes of the book's current file, the
+  grant call returns 404 `no_content`. Ceiling: a book that stays only on a phone cannot be shared
+  until the owner syncs its file.
+- **Percent only.** The top line shows a percent, not a chapter title. Ceiling: two readers see how
+  far, not where.
+
+## Options rejected
+
+- **Copy the file to the friend.** Simple reads, but each grant doubles the bytes and the quota. A copy
+  also lives on after the owner revokes the grant or removes the book. That breaks the guards.
+- **Share links for anybody.** A link works for strangers and can be passed on. TextStack then hands
+  books to people the owner never chose. That is the legal risk this design avoids.
+- **Invites by email.** These need an email sender, bounce handling and accounts that do not exist
+  yet. The book card and the friend request already connect two readers who read the same book.
+
+## Consequences
+
+- Friends and grants add three tables (`friend_requests`, `friendships`, `book_grants`) and one
+  column (`users.discoverable`). The existing book code needs no change for a grantee to read.
+- A stored file can now have more than one `book_files` row. Every byte sweep must check all live
+  rows before it deletes a stored file.
+- The owner's removal path must remove the grantees' books in the same transaction. A new removal
+  path (for example, an admin DMCA tool) must do the same.

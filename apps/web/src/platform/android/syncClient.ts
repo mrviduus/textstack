@@ -9,7 +9,7 @@
 import { AsyncStorage, NetInfo, deviceFileBlob, uuid } from './native'
 import {
   syncApi, ApiError, isOfflineError, SYNC_OFF, sha256Of,
-  shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError,
+  shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError, sharedByOf,
   type Book, type FileChapters, type Annotation, type Word, type ReadingState, type SyncSwitch,
   type UserBookProgressDto, type UserBookDto, type UserBookDetailResponse, type ClientFormat, type FileDetails,
 } from '@textstack/shared'
@@ -233,6 +233,7 @@ export async function getUserBooks(): Promise<UserBookDto[]> {
       progressLocator: state?.currentLocator.scheme === 'pdf-page' ? `page:${(state.currentLocator.value as { page: number }).page}` : null,
       progressClientUpdatedAt: state?.clientRecordedAt ?? null,
       hasOriginalPdf: isPdf(b),
+      sharedBy: sharedByOf(b),
     }
   })
 }
@@ -268,6 +269,7 @@ export async function getUserBook(id: string): Promise<UserBookDetailResponse> {
     originalFileBytes: isPdf(b) ? b.currentFile!.byteSize : null,
     pageCount: b.currentFile?.pageCount ?? null,
     fileId: b.currentFile?.id ?? null,
+    sharedBy: sharedByOf(b),
   }
 }
 

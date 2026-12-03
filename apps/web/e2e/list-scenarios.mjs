@@ -10,7 +10,7 @@ import { fileURLToPath } from 'node:url'
 const here = dirname(fileURLToPath(import.meta.url))
 const root = join(here, '../../..')
 const AREAS = ['reading', 'library', 'highlights', 'vocabulary', 'assistant', 'account']
-const STORIES = 11
+const STORIES = 12
 const OUT = join(root, 'docs/stories/scenarios.md')
 const STORIES_PAGE = join(root, 'docs/stories/index.md')
 

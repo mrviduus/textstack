@@ -110,6 +110,14 @@ export interface Book {
   updatedAt: string
   removedAt: string | null
   currentFile: BookFile | null
+  /** #1763: the owner of a book a friend lets this reader read; null (or absent) for the reader's own book. */
+  sharedBy?: SharedBy | null
+}
+
+/** Who lets this reader read the book (#1763). */
+export interface SharedBy {
+  userId: string
+  name: string | null
 }
 
 /** A file version as a client sends it (`id` on import; on replace the path's id wins). */

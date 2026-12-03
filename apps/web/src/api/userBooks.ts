@@ -29,6 +29,8 @@ export interface UserBook {
   /** True when the original upload is a PDF → the card can open "Original layout"
    *  instantly. Absent on older payloads → false. */
   hasOriginalPdf?: boolean
+  /** #1763: the owner of a book a friend lets this reader read; null (or absent) for the reader's own book. */
+  sharedBy?: { userId: string; name: string } | null
 }
 
 export interface TocEntry {

@@ -29,6 +29,7 @@ database/
     0014_wishlist_items                     the "Want to read" list: Open Library works a reader wants (#1752)
     0015_telegram_links                     the Telegram chat of an account, and its one-time link code (#1754)
     0016_friends                            users.discoverable, friend requests and friends (#1758)
+    0017_book_grants                        the owner lets a friend read a book: no copy of the file (#1763)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

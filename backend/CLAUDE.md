@@ -14,7 +14,7 @@ Claude loads this guide when it works under `backend/`. The guide was rewritten 
 | Sync API (`/me/v2`) | `backend/src/Api/Endpoints/SyncEndpoints.cs`, gate `backend/src/Api/Sync/SyncGate.cs` |
 | Catalog + "Want to read" (`/me/v2`) | `backend/src/Api/Endpoints/CatalogEndpoints.cs`, `backend/src/Api/Services/OpenLibraryCatalog.cs` |
 | Telegram (link an account's chat) | `backend/src/Api/Endpoints/TelegramEndpoints.cs`, `backend/src/Application/Telegram/TelegramLinks.cs`, `backend/src/Api/Services/TelegramBot.cs` (sends) |
-| Friends (readers on the book card, requests) | `backend/src/Api/Endpoints/FriendsEndpoints.cs`, `backend/src/Application/Friends/`, `backend/src/Infrastructure/Persistence/Repositories/FriendRepository.cs` |
+| Friends (readers on the book card, requests, "Who can read") | `backend/src/Api/Endpoints/FriendsEndpoints.cs`, `backend/src/Application/Friends/`, `backend/src/Infrastructure/Persistence/Repositories/FriendRepository.cs`, `BookGrantRepository.cs` |
 | Old paths on V2 (clip, highlights/all, explain, translate) | `backend/src/Api/Endpoints/CompatEndpoints.cs` |
 | Route snapshot | `tests/TextStack.UnitTests/Routes/routes.public.txt` |
 | Worker | `backend/src/Worker/Services/` (`RetentionCleanupWorker.cs`, `HeartbeatWorker.cs`) |
@@ -48,7 +48,7 @@ The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Progr
 - vocabulary: `GET /vocabulary/changes`, `GET /vocabulary/due`, `PUT /vocabulary/words`, `GET/PATCH/DELETE /vocabulary/words/{id}`, `POST /vocabulary/words/{id}/{restore,examples}`, `POST /vocabulary/reviews`
 - discussion: `POST/GET /books/{id}/shares`, `GET/DELETE /shares/{id}`, `POST/GET /books/{id}/checkpoints`, `DELETE /checkpoints/{id}`, `GET/POST /books/{id}/insights`
 - catalog (`CatalogEndpoints.cs`, #1752): `GET /catalog/search?q=`, `GET /catalog/works/{workKey}` (Open Library, through the API); "Want to read": `GET /wishlist`, `PUT/DELETE /wishlist/{id}`
-- friends (`FriendsEndpoints.cs`, #1758; account only, a guest gets 403 `account_required`): `GET /friends`, `PUT /friends/discoverable`, `GET /catalog/works/{workKey}/readers?title=`, `PUT /friend-requests/{id}` (rate limit `friend-requests`, 10 per day per user; the receiver's Telegram chat gets the request), `POST /friend-requests/{id}/decide`
+- friends (`FriendsEndpoints.cs`, #1758; account only, a guest gets 403 `account_required`): `GET /friends`, `PUT /friends/discoverable`, `GET /catalog/works/{workKey}/readers?title=`, `PUT /friend-requests/{id}` (rate limit `friend-requests`, 10 per day per user; the receiver's Telegram chat gets the request), `POST /friend-requests/{id}/decide`; "Who can read" (#1763): `GET /books/{id}/grants`, `PUT/DELETE /books/{id}/grants/{friendUserId}` (rate limit `book-grants`, 30 per day per user; at most 5 friends per book, 409 `grant_limit`), `GET /books/{id}/companions`. A grant gives the friend a books row on the owner's bytes; the feed's book carries `sharedBy`
 
 **Old paths answered from V2** (`CompatEndpoints.cs`). Clients still call them: `POST /me/books/clip` (browser extension), `GET /me/highlights/all`
 

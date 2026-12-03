@@ -72,10 +72,13 @@ public interface ILibraryRepository
     /// </summary>
     Task<bool> SetTocAsync(Guid userId, Guid bookId, Guid fileId, string toc, CancellationToken ct);
 
-    /// <summary>Hides the book (sets <c>removed_at</c>); false when not the user's or already removed.</summary>
+    /// <summary>
+    /// Hides the book (sets <c>removed_at</c>); false when not the user's or already removed. In the same
+    /// transaction the book's live grants end (#1763): the owner's removal removes every friend's book too.
+    /// </summary>
     Task<bool> RemoveAsync(Guid userId, Guid bookId, CancellationToken ct);
 
-    /// <summary>Un-hides a removed book; false when not the user's or not removed.</summary>
+    /// <summary>Un-hides a removed book; false when not the user's, not removed, or a granted book (its grant ended).</summary>
     Task<bool> RestoreAsync(Guid userId, Guid bookId, CancellationToken ct);
 
     /// <summary>
@@ -99,15 +102,21 @@ public interface ILibraryRepository
     /// </summary>
     Task<string?> RemoveContentAsync(Guid userId, Guid bookId, Guid fileId, CancellationToken ct);
 
-    /// <summary>The bytes the server holds for the user: the quota's "used" (owner decision 2).</summary>
+    /// <summary>The bytes the server holds for the user: the quota's "used" (owner decision 2). Granted books do not count.</summary>
     Task<long> StoredBytesAsync(Guid userId, CancellationToken ct);
 
     /// <summary>Points the book at its uploaded cover; the updated book, null when not the user's.</summary>
     Task<Book?> SetCoverAsync(Guid userId, Guid bookId, string coverKey, CancellationToken ct);
 
 
-    /// <summary>Every key of the user's bytes, files and covers: what an account delete removes from disk (they may sit under another user's directory after a merge).</summary>
+    /// <summary>Every key of the user's bytes, files and covers: what an account delete removes from disk (they may sit under another user's directory after a merge). Not the keys of a granted book: they are the owner's.</summary>
     Task<IReadOnlyList<string>> ListStorageKeysAsync(Guid userId, CancellationToken ct);
+
+    /// <summary>
+    /// Whether any file or cover, of any user, names the key. A granted book names its owner's bytes (#1763), so a
+    /// caller that released a key deletes its bytes only when no row names it any more.
+    /// </summary>
+    Task<bool> IsStorageKeyNamedAsync(string key, CancellationToken ct);
 
     /// <summary>Cross-user, for the orphan sweep: every key a file or a cover names.</summary>
     Task<IReadOnlySet<string>> AllStorageKeysAsync(CancellationToken ct);

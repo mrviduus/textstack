@@ -1,0 +1,284 @@
+using Application.Friends;
+using Domain.Library;
+using Infrastructure.Persistence.Repositories;
+
+namespace TextStack.Persistence.Tests.Friends;
+
+/// <summary>
+/// "Who can read" (#1763): Vasyl lets his friend Anya read his book. Anya's library shows it "From Vasyl", she reads
+/// Vasyl's bytes (no copy), and the book goes from her library when Vasyl takes it back or removes it.
+/// </summary>
+public class BookGrantRepositoryTests(PostgresFixture db)
+{
+    private readonly BookGrantRepository _grants = new(db.DataSource);
+    private readonly LibraryRepository _library = new(db.DataSource);
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private async Task<Guid> ReaderAsync(string name)
+    {
+        var id = await db.NewReaderAsync();
+        await db.ExecAsync("UPDATE users SET name = @name WHERE id = @id", new { id, name });
+        return id;
+    }
+
+    private Task FriendsAsync(Guid a, Guid b) =>
+        db.ExecAsync("INSERT INTO friendships (user_a, user_b) VALUES (least(@a, @b), greatest(@a, @b))", new { a, b });
+
+    private static string KeyOf(Book book) => $"library/{book.UserId}/{book.Id}/{book.CurrentFile!.Id}.epub";
+
+    /// <summary>Vasyl's book with its bytes and cover on the server, and his friend Anya.</summary>
+    private async Task<(Guid Vasyl, Guid Anya, Book Book)> VasylAndAnyaAsync()
+    {
+        var (vasyl, anya) = (await ReaderAsync("Vasyl"), await ReaderAsync("Anya"));
+        await FriendsAsync(vasyl, anya);
+        var book = await StoredBookAsync(vasyl);
+        return (vasyl, anya, book);
+    }
+
+    private async Task<Book> StoredBookAsync(Guid userId)
+    {
+        var book = await db.NewBookAsync(userId, "Dune");
+        await db.ExecAsync("UPDATE book_files SET server_storage_key = @key WHERE id = @id", new { key = KeyOf(book), id = book.CurrentFile!.Id });
+        await db.ExecAsync("UPDATE books SET cover_key = @key, cover_updated_at = now() WHERE id = @id", new { key = $"library/{userId}/{book.Id}/cover.jpg", id = book.Id });
+        return (await _library.GetAsync(userId, book.Id, Ct))!;
+    }
+
+    private async Task<Book> GrantedCopyAsync(Guid anya, Guid ownerBookId) =>
+        (await _library.ListAsync(anya, Ct)).Single(b => b.Origin.Contains(ownerBookId.ToString()));
+
+    [Fact]
+    public async Task GrantAsync_VasylChecksAnya_AnyaGetsTheBookFromVasylOnHisBytes()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+
+        var (outcome, friend) = await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+
+        Assert.Equal((GrantOutcome.Created, anya, "Anya", true), (outcome, friend!.UserId, friend.Name, friend.CanRead));
+        var copy = Assert.Single(await _library.ListAsync(anya, Ct));
+        Assert.Equal((vasyl, "Vasyl", "Dune"), (copy.SharedByUserId, copy.SharedByName, copy.Title));
+        Assert.Equal((book.CurrentFile!.Sha256, KeyOf(book), book.CoverKey), (copy.CurrentFile!.Sha256, copy.CurrentFile.ServerStorageKey, copy.CoverKey));
+        Assert.Null((await _library.GetAsync(vasyl, book.Id, Ct))!.SharedByUserId);
+        // A second check answers with the grant that is there.
+        Assert.Equal(GrantOutcome.Existing, (await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct)).Outcome);
+        Assert.Single(await _library.ListAsync(anya, Ct));
+        Assert.True(Assert.Single(await _grants.ListAsync(vasyl, book.Id, Ct) ?? []).CanRead);
+    }
+
+    [Fact]
+    public async Task GrantAsync_SixthFriend_RefusedAtTheLimitAndGetsNoBook()
+    {
+        var vasyl = await ReaderAsync("Vasyl");
+        var book = await StoredBookAsync(vasyl);
+        var friends = new List<Guid>();
+        for (var i = 0; i < 6; i++)
+        {
+            friends.Add(await ReaderAsync($"Friend {i}"));
+            await FriendsAsync(vasyl, friends[^1]);
+        }
+
+        for (var i = 0; i < 5; i++)
+            Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, friends[i], 5, Ct)).Outcome);
+        var sixth = await _grants.GrantAsync(vasyl, book.Id, friends[5], 5, Ct);
+
+        Assert.Equal(GrantOutcome.Limit, sixth.Outcome);
+        Assert.Empty(await _library.ListAsync(friends[5], Ct));
+        // Taking one back frees a place.
+        await _grants.RevokeAsync(vasyl, book.Id, friends[0], Ct);
+        Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, friends[5], 5, Ct)).Outcome);
+    }
+
+    [Fact]
+    public async Task GrantAsync_NotAFriendAnotherReadersBookOrNoBytes_NotFoundOrNoContent()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        var stranger = await ReaderAsync("Stranger");
+        var bare = await db.NewBookAsync(vasyl, "No bytes");
+
+        Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(vasyl, book.Id, stranger, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(anya, book.Id, vasyl, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.NoContent, (await _grants.GrantAsync(vasyl, bare.Id, anya, 5, Ct)).Outcome);
+        Assert.Null(await _grants.ListAsync(anya, book.Id, Ct));
+        Assert.Empty(await _library.ListAsync(anya, Ct));
+    }
+
+    [Fact]
+    public async Task GrantAsync_AnyaSharesHerGrantedCopy_RefusedNoReshare()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        var olga = await ReaderAsync("Olga");
+        await FriendsAsync(anya, olga);
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+
+        Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(anya, copy.Id, olga, 5, Ct)).Outcome);
+        Assert.Null(await _grants.ListAsync(anya, copy.Id, Ct));
+        Assert.Empty(await _library.ListAsync(olga, Ct));
+        // Nor a new file over it.
+        Assert.Equal(Application.Library.FileReplaceOutcome.NotFound, (await db.ReplaceFileAsync(copy)).Outcome);
+    }
+
+    [Fact]
+    public async Task RevokeAsync_VasylUnchecksAnya_HerBookIsRemovedAndNamesNoBytesHisStay()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+
+        await _grants.RevokeAsync(vasyl, book.Id, anya, Ct);
+        await _grants.RevokeAsync(vasyl, book.Id, anya, Ct);
+
+        var gone = (await _library.GetAsync(anya, copy.Id, Ct))!;
+        Assert.NotNull(gone.RemovedAt);
+        Assert.Equal((null, null), (gone.CurrentFile!.ServerStorageKey, gone.CoverKey));
+        Assert.Equal(KeyOf(book), (await _library.GetAsync(vasyl, book.Id, Ct))!.CurrentFile!.ServerStorageKey);
+        Assert.False(Assert.Single(await _grants.ListAsync(vasyl, book.Id, Ct) ?? []).CanRead);
+        // The changes feed carries the removal, so Android drops the book.
+        Assert.Contains(await _library.ListChangedAsync(anya, DateTimeOffset.MinValue, Guid.Empty, 10, Ct), b => b.Id == copy.Id && b.RemovedAt is not null);
+        // A granted book does not come back on a restore.
+        Assert.False(await _library.RestoreAsync(anya, copy.Id, Ct));
+    }
+
+    [Fact]
+    public async Task RemoveAsync_VasylRemovesTheBook_AnyasBookGoesInTheSameTransaction()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+
+        Assert.True(await _library.RemoveAsync(vasyl, book.Id, Ct));
+
+        Assert.Empty(await _library.ListAsync(anya, Ct));
+        Assert.Null(await _grants.ListAsync(vasyl, book.Id, Ct));
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM book_grants WHERE owner_book_id = @id AND revoked_at IS NULL", new { id = book.Id }));
+    }
+
+    [Fact]
+    public async Task RemoveAsync_AnyaRemovesHerCopy_GrantEndsAndVasylsBytesStay()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+
+        Assert.True(await _library.RemoveAsync(anya, copy.Id, Ct));
+
+        Assert.False(Assert.Single(await _grants.ListAsync(vasyl, book.Id, Ct) ?? []).CanRead);
+        Assert.Null((await _library.GetAsync(anya, copy.Id, Ct))!.CurrentFile!.ServerStorageKey);
+        Assert.Equal(KeyOf(book), (await _library.GetAsync(vasyl, book.Id, Ct))!.CurrentFile!.ServerStorageKey);
+    }
+
+    [Fact]
+    public async Task DeleteAsync_VasylDeletesHisAccount_AnyasBookIsRemovedAndNamesNoBytes()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+
+        Assert.True(await new UserRepository(db.DataSource).DeleteAsync(vasyl, Ct));
+
+        var gone = (await _library.GetAsync(anya, copy.Id, Ct))!;
+        Assert.NotNull(gone.RemovedAt);
+        Assert.Null(gone.CurrentFile!.ServerStorageKey);
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM book_grants WHERE owner_user_id = @vasyl", new { vasyl }));
+    }
+
+    [Fact]
+    public async Task ListStorageKeysAsync_AnyaWithAGrantedBook_HoldsNoneOfVasylsKeysSoHerAccountDeleteKeepsThem()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+
+        Assert.Empty(await _library.ListStorageKeysAsync(anya, Ct));
+        Assert.True(await new UserRepository(db.DataSource).DeleteAsync(anya, Ct));
+        Assert.Equal(KeyOf(book), (await _library.GetAsync(vasyl, book.Id, Ct))!.CurrentFile!.ServerStorageKey);
+    }
+
+    [Fact]
+    public async Task StoredBytesAsync_AGrantedBook_CountsForTheOwnerOnly()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+
+        Assert.Equal((book.CurrentFile!.ByteSize, 0L), (await _library.StoredBytesAsync(vasyl, Ct), await _library.StoredBytesAsync(anya, Ct)));
+    }
+
+    [Fact]
+    public async Task ReplaceFileAsync_VasylReplacesTheFile_AnyaKeepsTheOldVersionAndTheSweepKeepsItsBytes()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+
+        var replaced = await db.ReplaceFileAsync(book);
+
+        // Vasyl's old version lets the key go; Anya's copy still names it, so the bytes stay.
+        Assert.Equal(KeyOf(book), replaced.ReleasedKey);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+        Assert.Equal((book.CurrentFile!.Id != copy.CurrentFile!.Id, KeyOf(book)), (true, copy.CurrentFile.ServerStorageKey));
+        Assert.True(await _library.IsStorageKeyNamedAsync(KeyOf(book), Ct));
+        // Once Anya stops syncing her copy, no row names them: the caller deletes them.
+        Assert.Equal(KeyOf(book), await _library.RemoveContentAsync(anya, copy.Id, copy.CurrentFile.Id, Ct));
+        Assert.False(await _library.IsStorageKeyNamedAsync(KeyOf(book), Ct));
+    }
+
+    [Fact]
+    public async Task IsStorageKeyNamedAsync_VasylStopsSyncingWhileAnyaReads_KeyStaysNamedForTheSweep()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+
+        Assert.Equal(KeyOf(book), await _library.RemoveContentAsync(vasyl, book.Id, book.CurrentFile!.Id, Ct));
+
+        Assert.True(await _library.IsStorageKeyNamedAsync(KeyOf(book), Ct));
+        Assert.Contains(KeyOf(book), await _library.AllStorageKeysAsync(Ct));
+        Assert.Equal(0L, await _library.StoredBytesAsync(vasyl, Ct));
+    }
+
+    [Fact]
+    public async Task CompanionsAsync_SharedBook_EachReaderSeesTheOthersWithTheirPlace()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        var olga = await ReaderAsync("Olga");
+        await FriendsAsync(vasyl, olga);
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, olga, 5, Ct);
+        var anyas = await GrantedCopyAsync(anya, book.Id);
+        await new ReadingStateRepository(db.DataSource).AdvanceAsync(anya, anyas.Id,
+            new() { FileId = anyas.CurrentFile!.Id, CurrentLocator = TestJson.Cfi(1), BookFraction = 0.4m, ClientRecordedAt = DateTimeOffset.UtcNow }, null, default, Ct);
+
+        var forVasyl = await _grants.CompanionsAsync(vasyl, book.Id, Ct);
+        var forAnya = await _grants.CompanionsAsync(anya, anyas.Id, Ct);
+
+        Assert.Equal([("Anya", 0.4m), ("Olga", (decimal?)null)], forVasyl!.Select(c => (c.Name!, c.Fraction)));
+        // A grantee sees only the owner, never the owner's other friends.
+        Assert.Equal(["Vasyl"], forAnya!.Select(c => c.Name!));
+        Assert.Equal(["Vasyl"], (await _grants.CompanionsAsync(olga, (await GrantedCopyAsync(olga, book.Id)).Id, Ct))!.Select(c => c.Name!));
+        Assert.Empty((await _grants.CompanionsAsync(vasyl, (await db.NewBookAsync(vasyl)).Id, Ct))!);
+        Assert.Null(await _grants.CompanionsAsync(olga, book.Id, Ct));
+        // Once Vasyl takes it back, Anya reads alone.
+        await _grants.RevokeAsync(vasyl, book.Id, anya, Ct);
+        Assert.Empty((await _grants.CompanionsAsync(anya, anyas.Id, Ct))!);
+    }
+
+    [Fact]
+    public async Task ImportAsync_AnyaUploadsTheSameFileAsHerGrantedCopy_SheGetsABookOfHerOwn()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+
+        Assert.Null(await _library.FindBySha256Async(anya, book.CurrentFile!.Sha256, Ct));
+        var own = await db.NewBookAsync(anya, "Dune", sha256: book.CurrentFile.Sha256);
+
+        Assert.Null(own.SharedByUserId);
+        Assert.Equal(own.Id, (await _library.FindBySha256Async(anya, book.CurrentFile.Sha256, Ct))!.Id);
+        Assert.Equal(2, (await _library.ListAsync(anya, Ct)).Count);
+    }
+
+    [Fact]
+    public async Task GrantAsync_VasylStoppedSyncingTheFile_NoContentAndAnyaGetsNoBook()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _library.RemoveContentAsync(vasyl, book.Id, book.CurrentFile!.Id, Ct);
+
+        Assert.Equal(GrantOutcome.NoContent, (await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct)).Outcome);
+        Assert.Empty(await _library.ListAsync(anya, Ct));
+    }
+}

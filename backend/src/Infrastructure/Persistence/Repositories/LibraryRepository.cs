@@ -17,7 +17,14 @@ public sealed partial class LibraryRepository(AppDataSource dataSource) : ILibra
 {
     // These column lists must agree: the first two for RETURNING, the third for the join.
     private const string BookColumns =
-        "id, user_id, title, author, language, description, genre, published_year, tags, cover_key, cover_updated_at, origin, checkpoint_saving_enabled, revision, created_at, updated_at, removed_at";
+        "id, user_id, title, author, language, description, genre, published_year, tags, cover_key, cover_updated_at, origin, checkpoint_saving_enabled, revision, created_at, updated_at, removed_at, "
+        + GrantOwner + " AS shared_by_user_id";
+
+    // The owner of a granted book (#1763), from its origin; null for the reader's own book.
+    private const string GrantOwner = "CASE WHEN origin->>'kind' = 'grant' THEN CAST(origin->>'ownerUserId' AS uuid) END";
+
+    /// <summary>A books row (alias b) that is the reader's own, not a friend's granted book.</summary>
+    internal const string NotGranted = "b.origin->>'kind' IS DISTINCT FROM 'grant'";
     private const string FileColumns =
         "id, user_id, book_id, sha256, byte_size, original_name, format, page_count, toc, toc IS NOT NULL AS has_toc, server_storage_key, content_removed_at, is_current, created_at";
     // A book and its current file in one row; the file half is all null for a book with no file,
@@ -25,6 +32,8 @@ public sealed partial class LibraryRepository(AppDataSource dataSource) : ILibra
     private const string BookWithCurrentFile = """
         SELECT b.id, b.user_id, b.title, b.author, b.language, b.description, b.genre, b.published_year, b.tags,
                b.cover_key, b.cover_updated_at, b.origin, b.checkpoint_saving_enabled, b.revision, b.created_at, b.updated_at, b.removed_at,
+               CASE WHEN b.origin->>'kind' = 'grant' THEN CAST(b.origin->>'ownerUserId' AS uuid) END AS shared_by_user_id,
+               (SELECT o.name FROM users o WHERE b.origin->>'kind' = 'grant' AND o.id = CAST(b.origin->>'ownerUserId' AS uuid)) AS shared_by_name,
                f.id, f.user_id, f.book_id, f.sha256, f.byte_size, f.original_name, f.format, f.page_count, f.toc IS NOT NULL AS has_toc,
                f.server_storage_key, f.content_removed_at, f.is_current, f.created_at
 
@@ -72,9 +81,10 @@ public sealed partial class LibraryRepository(AppDataSource dataSource) : ILibra
         return await conn.QuerySingleOrDefaultAsync<BookFile>(new CommandDefinition(SelectFile, new { userId, bookId, fileId }, cancellationToken: ct));
     }
 
-    // Several books may hold the same bytes (no UNIQUE, by design): the oldest is the answer.
-    private const string SelectOldestBySha256 = FromBooks + """
-        WHERE b.user_id = @userId AND b.removed_at IS NULL AND f.sha256 = @sha256
+    // Several books may hold the same bytes (no UNIQUE, by design): the oldest is the answer. Not a granted book
+    // (#1763): a friend's own upload of the same file is a book of their own, which stays when the grant ends.
+    private const string SelectOldestBySha256 = FromBooks + $"""
+        WHERE b.user_id = @userId AND b.removed_at IS NULL AND f.sha256 = @sha256 AND {NotGranted}
         ORDER BY b.created_at
         LIMIT 1
         """;

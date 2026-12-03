@@ -157,6 +157,9 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
           {book.author && (
             <div className="user-book-card__author" title={book.author}>{book.author}</div>
           )}
+          {book.sharedBy && (
+            <div className="user-book-card__author">{t('library.grants.from', { name: book.sharedBy.name })}</div>
+          )}
           {book.tags && book.tags.length > 0 && (
             <div className="user-book-card__tags">
               {book.tags.slice(0, 4).map((tag) => (

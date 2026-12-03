@@ -49,6 +49,7 @@ export function DmcaPage() {
           <h2>{t('dmca.processHeading')}</h2>
           <p>{t('dmca.processBody1')}</p>
           <p>{t('dmca.processBody2')}</p>
+          <p>{t('dmca.processBody3')}</p>
         </section>
 
         <section className="legal-page__section">

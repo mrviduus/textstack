@@ -549,7 +549,7 @@
     "seoDesc": "How to submit a DMCA takedown notice for content hosted on TextStack Reader. Full process, requirements, and contact.",
     "title": "DMCA Takedown Policy",
     "intro": "TextStack Reader respects copyright. If you believe your work has been copied and made available on this site in a way that infringes your copyright, use the process below to request removal.",
-    "updated": "Last updated: April 2026",
+    "updated": "Last updated: December 2026",
     "howHeading": "How to submit a notice",
     "howBody": "To file a valid takedown notice under the Digital Millennium Copyright Act (DMCA), include all of the following in a single email:",
     "req1": "A description of the copyrighted work you claim has been infringed.",
@@ -569,7 +569,8 @@
     "repeatHeading": "Repeat infringers",
     "repeatBody": "We terminate accounts of users who repeatedly upload infringing material.",
     "misuseHeading": "Misrepresentations",
-    "misuseBody": "Under Section 512(f) of the DMCA, anyone who knowingly materially misrepresents that material is infringing (or was removed by mistake) may be liable for damages. Please submit notices in good faith."
+    "misuseBody": "Under Section 512(f) of the DMCA, anyone who knowingly materially misrepresents that material is infringing (or was removed by mistake) may be liable for damages. Please submit notices in good faith.",
+    "processBody3": "When we remove a book that its owner let friends read, we remove it for those friends too."
   },
   "highlights": {
     "title": "Highlights",

@@ -7,6 +7,8 @@ export interface Reader {
   password: string
   /** The name on the account. Other readers see it, and the web user menu shows it. */
   name: string
+  /** The account's id. */
+  id: string
   /** The account's token, for a question to the API about what the account holds. */
   accessToken: string
 }
@@ -19,9 +21,9 @@ export async function registeredReader(name = 'E2E Reader'): Promise<Reader> {
   const api = await request.newContext({ extraHTTPHeaders: { 'X-Client': 'mobile' } })
   const response = await api.post(`${API_URL}/auth/register`, { data: reader })
   expect(response.ok(), `POST /auth/register: ${response.status()}`).toBeTruthy()
-  const { accessToken } = (await response.json()) as { accessToken: string }
+  const { accessToken, user } = (await response.json()) as { accessToken: string; user: { id: string } }
   await api.dispose()
-  return { ...reader, accessToken }
+  return { ...reader, id: user.id, accessToken }
 }
 
 /** The reader signs in with the form of the app. */
@@ -53,6 +55,29 @@ export async function accountReadingPositions(reader: Reader): Promise<unknown[]
   const { items } = (await response.json()) as { items: unknown[] }
   await api.dispose()
   return items
+}
+
+/**
+ * The two readers become friends through the API: setup for a scenario that needs friends. Story 11
+ * (`specs/account/read-together.spec.ts`) goes the way of the screen: discoverable, the request, the accept.
+ */
+export async function makeFriends(from: Reader, to: Reader) {
+  const as = (r: Reader) => request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${r.accessToken}` } })
+  const [a, b] = await Promise.all([as(from), as(to)])
+  const ok = async (call: Promise<{ ok(): boolean; status(): number }>, what: string) => {
+    const response = await call
+    expect(response.ok(), `${what}: ${response.status()}`).toBeTruthy()
+  }
+  await ok(b.put(`${API_URL}/me/v2/friends/discoverable`, { data: { discoverable: true } }), 'PUT /me/v2/friends/discoverable')
+  const id = crypto.randomUUID()
+  await ok(a.put(`${API_URL}/me/v2/friend-requests/${id}`, { data: { toUserId: to.id } }), 'PUT /me/v2/friend-requests')
+  await ok(b.post(`${API_URL}/me/v2/friend-requests/${id}/decide`, { data: { decision: 'friends' } }), 'POST /me/v2/friend-requests/decide')
+  await Promise.all([a.dispose(), b.dispose()])
+}
+
+/** Waits until the account holds a reading position: the Android app sends it in a sync pass. */
+export async function expectReadingPositionInAccount(reader: Reader) {
+  await expect.poll(async () => (await accountReadingPositions(reader)).length, { timeout: 60_000 }).toBeGreaterThan(0)
 }
 
 /** Waits until the account holds the book that the reader added: the Android app sends it in a sync pass. */

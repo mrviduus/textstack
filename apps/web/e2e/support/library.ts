@@ -100,7 +100,7 @@ export async function searchLibrary(page: Page, words: string) {
 }
 
 /** One action of the book's "Options" menu. */
-export async function bookOption(page: Page, option: 'Mark as finished' | 'Delete') {
+export async function bookOption(page: Page, option: 'Mark as finished' | 'Delete' | 'Who can read') {
   await page.getByRole('button', { name: 'Options' }).first().click()
   await page.getByRole('menuitem', { name: option }).click()
 }
@@ -117,4 +117,18 @@ export async function expectEmptyLibrary(page: Page) {
   const offer = target(page) === 'android' ? 'Your reader is ready' : 'Drop your first book here'
   await expect(page.getByRole('region', { name: offer })).toBeVisible()
   await expect(bookInLibrary(page)).toBeHidden()
+}
+
+/**
+ * The library shows the book after the next sync, or no longer shows it. The reader opens the library again, as
+ * a pull does, until it is so: a change of another reader comes in only with a sync.
+ */
+export async function expectBookAfterSync(page: Page, shown: boolean) {
+  await expect(async () => {
+    await page.reload()
+    await openLibrary(page)
+    // The empty library, not only a hidden book: a library that is still loading has no book either.
+    if (shown) await expect(bookInLibrary(page)).toBeVisible({ timeout: 5000 })
+    else await expectEmptyLibrary(page)
+  }).toPass({ timeout: 30_000 })
 }

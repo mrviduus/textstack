@@ -318,3 +318,29 @@ Step by step:
 pnpm e2e:android:debug specs/account/read-together
 pnpm e2e:web:debug specs/account/read-together
 ```
+
+## Story 12
+
+[A reader lets a friend read a book](index.md#story-12-a-reader-lets-a-friend-read-a-book)
+
+### Reader lets a friend read a book, and takes it back
+
+Area: library. Runs on: Android and web. Code: [specs/library/share-with-friend.spec.ts](../../apps/web/e2e/specs/library/share-with-friend.spec.ts).
+
+1. Given Vasyl with an account has the book in the library, and read a page of it
+2. And Anya with an account on another device is his friend
+3. When Vasyl opens the book menu and taps Who can read
+4. And Vasyl checks Anya
+5. Then the library of Anya shows the book, from Vasyl
+6. When Anya opens the book
+7. Then the reading screen shows where Vasyl is in the book
+8. When Vasyl unchecks Anya
+9. Then the book goes from the library of Anya after the next sync
+10. And Vasyl still has the book
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/share-with-friend
+pnpm e2e:web:debug specs/library/share-with-friend
+```

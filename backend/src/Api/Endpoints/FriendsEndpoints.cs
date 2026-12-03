@@ -11,7 +11,7 @@ using Domain.Identity;
 namespace Api.Endpoints;
 
 /// <summary>
-/// Readers on the book card, friend requests and friends (#1758), under <c>/me/v2</c> behind <see cref="SyncGate"/>.
+/// Readers on the book card, friend requests and friends (#1758), and "Who can read" a book (#1763), under <c>/me/v2</c> behind <see cref="SyncGate"/>.
 /// Only an account: a guest gets 403 <c>account_required</c>.
 /// </summary>
 public static class FriendsEndpoints
@@ -35,6 +35,18 @@ public static class FriendsEndpoints
         v2.MapPut("/friend-requests/{id:guid}", RequestAsync).RequireRateLimiting("friend-requests");
         v2.MapPost("/friend-requests/{id:guid}/decide", async (HttpContext h, IAuthService a, FriendService s, Guid id, FriendDecisionRequest body, CancellationToken ct) =>
             Write(await s.DecideAsync(User(h, a), id, body, ct)));
+
+        // "Who can read" (#1763): the owner lets friends read a book; the readers of a shared book see each other.
+        v2.MapGet("/books/{bookId:guid}/grants", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, CancellationToken ct) =>
+            Write(await s.ListAsync(User(h, a), bookId, ct)));
+        v2.MapPut("/books/{bookId:guid}/grants/{friendUserId:guid}", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, Guid friendUserId, CancellationToken ct) =>
+            Write(await s.GrantAsync(User(h, a), bookId, friendUserId, ct)))
+            .RequireRateLimiting("book-grants");
+        v2.MapDelete("/books/{bookId:guid}/grants/{friendUserId:guid}", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, Guid friendUserId, CancellationToken ct) =>
+            Write(await s.RevokeAsync(User(h, a), bookId, friendUserId, ct)))
+            .RequireRateLimiting("book-grants");
+        v2.MapGet("/books/{bookId:guid}/companions", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, CancellationToken ct) =>
+            Write(await s.CompanionsAsync(User(h, a), bookId, ct)));
     }
 
     /// <summary>A new request goes to the receiver's Telegram chat, when there is one (best effort, never throws).</summary>
