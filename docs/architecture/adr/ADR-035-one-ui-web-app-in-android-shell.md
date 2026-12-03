@@ -2,6 +2,8 @@
 
 **Status:** Accepted (option D, after spike #1629) · **Date:** 2026-11-27 · **Builds on:** [ADR-029](ADR-029-foliate-for-v2-epub.md), [ADR-032](ADR-032-one-engine-foliate-fork.md), [ADR-033](ADR-033-client-is-the-only-parser.md) · **Issue:** #1329
 
+> Amended by [ADR-037](ADR-037-android-live-updates.md) (2026-12-03): decision 7 changes. Web changes reach Android as signed live-update bundles; a Play release is necessary only for native changes. Decision 6: the Android reader frame comes from the bundle in use.
+
 ## Context
 
 TextStack has two UI apps for one product: `apps/web` (React + Vite, plain CSS) and `apps/mobile`
