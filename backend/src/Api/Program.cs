@@ -34,6 +34,14 @@ builder.Services
     .AddTextStackRateLimiting(builder.Configuration)
     .AddTextStackSyncApi();
 
+// The catalog is Open Library (#1752): no key, a product User-Agent, 5 s.
+builder.Services.AddHttpClient<Api.Services.OpenLibraryCatalog>(http =>
+{
+    http.BaseAddress = Api.Services.OpenLibraryCatalog.BaseAddress;
+    http.Timeout = TimeSpan.FromSeconds(5);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd(Api.Services.OpenLibraryCatalog.UserAgent);
+});
+
 // OAuth CIMD fetches go to URLs strangers choose — SSRF-guarded handler (ADR-017).
 builder.Services.AddHttpClient<Api.Services.ClientMetadataFetcher>(http => http.Timeout = TimeSpan.FromSeconds(5))
     .ConfigurePrimaryHttpMessageHandler(Api.Services.ClientMetadataFetcher.CreateHandler);
@@ -349,6 +357,7 @@ app.MapMcpKeysEndpoints();
 app.MapOAuthEndpoints();
 app.MapTtsEndpoints();
 app.MapSyncEndpoints();
+app.MapCatalogEndpoints();
 app.MapCompatEndpoints();
 
 // CLI: create-admin command. One role since ADR-031 decided 7 (editor and moderator collapsed to admin).

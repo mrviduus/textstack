@@ -176,6 +176,13 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         WHERE a.id = @accountId AND g.id = @guestId
         """;
 
+    // "Want to read" (#1752): a work both hold stays the account's; the guest's copy dies with the guest.
+    private const string MoveWishlist = """
+        UPDATE wishlist_items g SET user_id = @accountId
+        WHERE g.user_id = @guestId
+          AND NOT EXISTS (SELECT FROM wishlist_items a WHERE a.user_id = @accountId AND a.ol_work_key = g.ol_work_key)
+        """;
+
     // It owns nothing but what dies with it by now, so the cascade meets no NO ACTION FK (#1089).
     private const string DeleteGuest = "DELETE FROM users WHERE id = @guestId";
 
@@ -193,7 +200,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
          MoveBooklessSessions, BumpFeeds, RelinkToAccountShares, SelectExamplesToRehash, SelectSharesToRehash, SelectCheckpointsToRehash]);
 
     private static readonly string RehashAndRetire = string.Join(";\n",
-        [SetExampleHashes, SetReviewHashes, SetShareHashes, SetCheckpointHashes, FoldGuestIntoAccount, DeleteGuest]);
+        [SetExampleHashes, SetReviewHashes, SetShareHashes, SetCheckpointHashes, MoveWishlist, FoldGuestIntoAccount, DeleteGuest]);
 
     /// <summary>Step 7: every moved append whose hashed ids changed, hashed as the API would hash it now.</summary>
     private static object RehashArgs(
@@ -242,6 +249,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
            AND NOT EXISTS (SELECT FROM shared_chapters WHERE user_id = {user})
            AND NOT EXISTS (SELECT FROM discussion_checkpoints WHERE user_id = {user})
            AND NOT EXISTS (SELECT FROM book_insight WHERE user_id = {user})
+           AND NOT EXISTS (SELECT FROM wishlist_items WHERE user_id = {user})
         """;
 
     private static readonly string HoldsNothingDurable = $"SELECT {NothingDurableOf("@userId")}";

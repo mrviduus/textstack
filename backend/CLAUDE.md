@@ -12,6 +12,7 @@ Claude loads this guide when it works under `backend/`. The guide was rewritten 
 | Schema ledger | `database/migrations/`, `database/migrate.sh`, `database/run.sh`, `database/README.md`; image `backend/Docker/Migrator.Dockerfile` |
 | API entry, middleware | `backend/src/Api/Program.cs`, `backend/src/Api/Middleware/` |
 | Sync API (`/me/v2`) | `backend/src/Api/Endpoints/SyncEndpoints.cs`, gate `backend/src/Api/Sync/SyncGate.cs` |
+| Catalog + "Want to read" (`/me/v2`) | `backend/src/Api/Endpoints/CatalogEndpoints.cs`, `backend/src/Api/Services/OpenLibraryCatalog.cs` |
 | Old paths on V2 (clip, highlights/all, explain, translate) | `backend/src/Api/Endpoints/CompatEndpoints.cs` |
 | Route snapshot | `tests/TextStack.UnitTests/Routes/routes.public.txt` |
 | Worker | `backend/src/Worker/Services/` (`RetentionCleanupWorker.cs`, `HeartbeatWorker.cs`) |
@@ -44,6 +45,7 @@ The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Progr
 - annotations (highlights, notes, bookmarks): `GET /annotations/changes`, `PUT/DELETE /annotations/{id}`
 - vocabulary: `GET /vocabulary/changes`, `GET /vocabulary/due`, `PUT /vocabulary/words`, `GET/PATCH/DELETE /vocabulary/words/{id}`, `POST /vocabulary/words/{id}/{restore,examples}`, `POST /vocabulary/reviews`
 - discussion: `POST/GET /books/{id}/shares`, `GET/DELETE /shares/{id}`, `POST/GET /books/{id}/checkpoints`, `DELETE /checkpoints/{id}`, `GET/POST /books/{id}/insights`
+- catalog (`CatalogEndpoints.cs`, #1752): `GET /catalog/search?q=`, `GET /catalog/works/{workKey}` (Open Library, through the API); "Want to read": `GET /wishlist`, `PUT/DELETE /wishlist/{id}`
 
 **Old paths answered from V2** (`CompatEndpoints.cs`). Clients still call them: `POST /me/books/clip` (browser extension), `GET /me/highlights/all`
 

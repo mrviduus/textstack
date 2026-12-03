@@ -209,6 +209,24 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         Assert.Contains(kept, await RowsAsync<Guid>($"SELECT id FROM {table} WHERE user_id = @account {scope}", new { account }));
     }
 
+    [Fact]
+    public async Task MergeAsync_GuestAndAccountWantBooks_GuestOnlyBookMovesSharedBookKeptOnceAsTheAccounts()
+    {
+        var (guest, account) = await PairAsync();
+        var wishlist = new WishlistRepository(db.DataSource);
+        Application.Catalog.WishlistItem Want(Guid user, string key) => new() { Id = Guid.NewGuid(), UserId = user, WorkKey = key, Title = key };
+        var accountsDune = Want(account, "OL893415W");
+        await wishlist.AddAsync(accountsDune, Ct);
+        await wishlist.AddAsync(Want(guest, "OL893415W"), Ct);
+        var foundation = Want(guest, "OL46125W");
+        await wishlist.AddAsync(foundation, Ct);
+
+        await MergeAsync(guest, account);
+
+        Assert.Equal([foundation.Id, accountsDune.Id], (await wishlist.ListAsync(account, Ct)).Select(i => i.Id).OrderBy(id => id == accountsDune.Id));
+        Assert.Equal(0L, await db.CountAsync("wishlist_items", guest));
+    }
+
     // ===== Library =====
 
     [Fact]

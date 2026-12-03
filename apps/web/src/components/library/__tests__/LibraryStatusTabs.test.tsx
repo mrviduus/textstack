@@ -11,7 +11,7 @@ import type { LibraryStatus } from '../../../hooks/useLibraryStatus'
 afterEach(() => cleanup())
 
 const baseCounts: Record<LibraryStatus, number> = {
-  all: 12, reading: 3, finished: 4, notStarted: 5, failed: 0,
+  all: 12, reading: 3, finished: 4, notStarted: 5, wantToRead: 2, failed: 0,
 }
 
 describe('LibraryStatusTabs', () => {
@@ -51,5 +51,13 @@ describe('LibraryStatusTabs', () => {
     expect(screen.getByText('4')).toBeInTheDocument() // finished
     expect(screen.getByText('5')).toBeInTheDocument() // notStarted
     expect(screen.getByText('12')).toBeInTheDocument() // all
+  })
+
+  it('shows the "Want to read" tab only with a session', () => {
+    render(<LibraryStatusTabs value="all" onChange={() => {}} counts={baseCounts} />)
+    expect(screen.queryByRole('tab', { name: /library.status.wantToRead/ })).toBeNull()
+    cleanup()
+    render(<LibraryStatusTabs value="all" onChange={() => {}} counts={baseCounts} showWantToRead />)
+    expect(screen.getByRole('tab', { name: /library.status.wantToRead/ }).textContent).toContain('2')
   })
 })

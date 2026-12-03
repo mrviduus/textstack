@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { OPENED_AT_KEY, capabilitiesFor, parseOpenedAt, type ReadingProgressDto } from '@textstack/shared'
+import { OPENED_AT_KEY, capabilitiesFor, catalogApi, parseOpenedAt, type ReadingProgressDto, type WishlistItem } from '@textstack/shared'
 import { readItem } from '../lib/safeLocalStorage'
 import { useHighlightedBook } from '../hooks/useHighlightedBook'
 import { useLanguage } from '../context/LanguageContext'
@@ -26,6 +26,8 @@ import { platform } from '../platform'
 import { LibraryToolbar } from '../components/library/LibraryToolbar'
 import { UploadBookListItem } from '../components/library/UploadBookListItem'
 import { emitDataChanges, useDataChange } from '../lib/dataEvents'
+import { WantToReadList } from '../components/library/WantToReadList'
+import { LocalizedLink } from '../components/LocalizedLink'
 
 type ViewMode = 'list' | 'grid'
 
@@ -48,7 +50,9 @@ export function LibraryPage() {
     return (localStorage.getItem('library-view') as ViewMode) || 'list'
   })
   const { sort, setSort } = useLibrarySort('saved')
-  const { status, setStatus } = useLibraryStatus()
+  const { status: chosenStatus, setStatus } = useLibraryStatus()
+  // "Want to read" is on the server: with no session the address cannot open it.
+  const status = chosenStatus === 'wantToRead' && !isAuthenticated ? 'all' : chosenStatus
   const { query, debouncedQuery: queryD, setQuery, clear: clearQuery } = useLibrarySearch()
   const selection = useLibrarySelection()
   const [bulkBusy, setBulkBusy] = useState(false)
@@ -87,10 +91,23 @@ export function LibraryPage() {
   // here. See lib/dataEvents.ts for the bus.
   useDataChange('user-books', fetchUserBooks)
 
+  // "Want to read" (#1752): on the server, so only with a session (a guest has one).
+  const [wishlist, setWishlist] = useState<WishlistItem[]>([])
+  const fetchWishlist = useCallback(() => {
+    if (!isAuthenticated) { setWishlist([]); return }
+    catalogApi.listWishlist().then(setWishlist, () => {})
+  }, [isAuthenticated])
+  useEffect(() => { fetchWishlist() }, [fetchWishlist])
+  useDataChange('wishlist', fetchWishlist)
+  const removeWanted = (item: WishlistItem) => {
+    setWishlist((items) => items.filter((i) => i.id !== item.id))
+    catalogApi.removeFromWishlist(item.id).catch(fetchWishlist)
+  }
+
   // Shared semantics (packages/shared library/entries) — same as mobile.
   const sourceEntries = buildLibraryEntries(NO_SAVED, userBooks, 'uploads')
   const combinedCounts = countEntries(sourceEntries, NO_PROGRESS)
-  const combinedItems = filterEntries(sourceEntries, status, NO_PROGRESS).filter((c) =>
+  const combinedItems = (status === 'wantToRead' ? [] : filterEntries(sourceEntries, status, NO_PROGRESS)).filter((c) =>
     c.kind === 'upload' && (!queryD || matchesQuery({ title: c.book.title, author: c.book.author, tags: c.book.tags }, queryD)))
   const renderList: LibraryEntry<never, UserBook>[] = sortEntries(combinedItems, sort, NO_PROGRESS, parseOpenedAt(readItem(OPENED_AT_KEY)))
   const sortedUserBooks: UserBook[] = renderList.flatMap(c => (c.kind === 'upload' ? [c.book] : []))
@@ -198,6 +215,12 @@ export function LibraryPage() {
             {t('library.sidebar.open')}
           </button>
           <h1 className="library-header__title">{t('library.title')}</h1>
+          {isAuthenticated && (
+            <LocalizedLink to="/catalog" className="library-header__find">
+              <span className="material-icons-outlined" aria-hidden="true">search</span>
+              {t('catalog.findBook')}
+            </LocalizedLink>
+          )}
           {/* A guest's address is the server's placeholder, not the reader's. */}
           {user && !capabilitiesFor(user).isGuest && <p className="library-header__email">{user.email}</p>}
         </header>
@@ -231,15 +254,20 @@ export function LibraryPage() {
                 </div>
               )}
 
-              {totalRaw > 0 && (
-                <>
-                  <LibrarySearch value={query} onChange={setQuery} />
-                  <LibraryStatusTabs value={status} onChange={setStatus} counts={combinedCounts} />
-                </>
+              {totalRaw > 0 && status !== 'wantToRead' && <LibrarySearch value={query} onChange={setQuery} />}
+              {(totalRaw > 0 || wishlist.length > 0 || status === 'wantToRead') && (
+                <LibraryStatusTabs
+                  value={status}
+                  onChange={setStatus}
+                  counts={{ ...combinedCounts, wantToRead: wishlist.length }}
+                  showWantToRead={isAuthenticated}
+                />
               )}
 
               {isLoadingAny && <div className="library-page__loading">{t('library.loading')}</div>}
-              {totalRaw === 0 ? (
+              {status === 'wantToRead' ? (
+                <WantToReadList items={wishlist} onRemove={removeWanted} t={t} />
+              ) : totalRaw === 0 ? (
                 <UploadDropZone hidden={isLoadingAny} />
               ) : totalVisible === 0 ? (
                 queryD ? (

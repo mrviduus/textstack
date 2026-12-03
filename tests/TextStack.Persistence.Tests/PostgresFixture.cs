@@ -117,7 +117,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
     /// One row of the user in every V2 table that can carry a user (two reading sessions: one of the
     /// book, one of a deleted book): the library side, and the identity and ops rows that point only at
     /// <c>users</c> (a session, a reset code, an approved OAuth request, a grant, an approved device
-    /// login, a connect key, an LLM trace). Returns the book and its share.
+    /// login, a connect key, an LLM trace), and a "Want to read" item. Returns the book and its share.
     /// </summary>
     public async Task<(Book Book, SharedChapter Share)> SeedEverythingAsync(Guid userId)
     {
@@ -155,6 +155,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         await new SharedChapterRepository(DataSource).ShareAsync(share, Ct);
         await new CheckpointRepository(DataSource).AppendAsync(NewCheckpoint(book, share), Ct);
         await new BookInsightRepository(DataSource).SaveAsync(NewInsight(book, "ch-1"), Ct);
+        await new WishlistRepository(DataSource).AddAsync(new() { Id = Guid.NewGuid(), UserId = userId, WorkKey = "OL893415W", Title = "Dune" }, Ct);
         var now = DateTimeOffset.UtcNow;
         var sessions = new SessionTokenRepository(DataSource);
         await sessions.IssueAsync(userId, NewHash(), now.AddDays(1), null, null, Application.Identity.SessionKind.Reader, Ct);

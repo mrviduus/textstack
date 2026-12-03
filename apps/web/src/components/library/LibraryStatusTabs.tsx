@@ -6,10 +6,12 @@ const PRIMARY: LibraryStatus[] = ['reading', 'finished', 'notStarted']
 interface Props {
   value: LibraryStatus
   onChange: (next: LibraryStatus) => void
-  counts: Record<LibraryStatus, number>
+  counts: Record<Exclude<LibraryStatus, 'wantToRead'>, number> & { wantToRead?: number }
+  /** The "Want to read" tab needs a session: the list is on the server. */
+  showWantToRead?: boolean
 }
 
-export function LibraryStatusTabs({ value, onChange, counts }: Props) {
+export function LibraryStatusTabs({ value, onChange, counts, showWantToRead }: Props) {
   const { t } = useTranslation()
   const showFailed = counts.failed > 0
 
@@ -25,7 +27,7 @@ export function LibraryStatusTabs({ value, onChange, counts }: Props) {
         onClick={() => onChange(key)}
       >
         <span className="library-status-tabs__label">{t(`library.status.${key}`)}</span>
-        <span className="library-status-tabs__count">{counts[key]}</span>
+        <span className="library-status-tabs__count">{counts[key] ?? 0}</span>
       </button>
     )
   }
@@ -34,6 +36,7 @@ export function LibraryStatusTabs({ value, onChange, counts }: Props) {
     <div className="library-status-tabs" role="tablist" aria-label={t('library.status.ariaLabel')}>
       <div className="library-status-tabs__primary">
         {PRIMARY.map((k) => renderTab(k, 'primary'))}
+        {showWantToRead && renderTab('wantToRead', 'primary')}
         {showFailed && renderTab('failed', 'primary')}
       </div>
       <div className="library-status-tabs__secondary">

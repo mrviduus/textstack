@@ -32,5 +32,6 @@ public static partial class ServiceCollectionExtensions
             .AddSingleton<VocabularySyncService>()
             .AddSingleton<DiscussionSyncService>()
             .AddSingleton<InsightSyncService>()
+            .AddSingleton<Application.Catalog.WishlistService>()
             .AddSingleton<ClipService>();
 }

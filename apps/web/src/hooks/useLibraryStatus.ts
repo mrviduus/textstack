@@ -2,10 +2,11 @@ import { useCallback, useMemo } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import type { LibraryEntryStatus } from '@textstack/shared'
 
-export type LibraryStatus = LibraryEntryStatus
+/** The shared statuses of a library book, plus the "Want to read" list (#1752), which holds no library book. */
+export type LibraryStatus = LibraryEntryStatus | 'wantToRead'
 export const DEFAULT_STATUS: LibraryStatus = 'all'
 
-const VALID: LibraryStatus[] = ['all', 'reading', 'finished', 'notStarted', 'failed']
+const VALID: LibraryStatus[] = ['all', 'reading', 'finished', 'notStarted', 'wantToRead', 'failed']
 
 function readStatus(value: string | null): LibraryStatus {
   if (!value) return DEFAULT_STATUS

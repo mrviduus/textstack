@@ -244,3 +244,26 @@ pnpm e2e:android:debug specs/reading/offline
 [A contributor changes TextStack](index.md#story-8-a-contributor-changes-textstack)
 
 No scenario yet.
+
+## Story 9
+
+[A reader finds a book to read next](index.md#story-9-a-reader-finds-a-book-to-read-next)
+
+### Reader finds a book in Open Library and keeps it to read next
+
+Area: library. Runs on: Android and web. Code: [specs/library/want-to-read.spec.ts](../../apps/web/e2e/specs/library/want-to-read.spec.ts).
+
+1. Given a reader with an account and an empty library
+2. When the reader searches Open Library for Dune
+3. Then the results show Dune by Frank Herbert
+4. When the reader opens the book card and taps Want to read
+5. Then the Want to read tab of the library shows the book, also after the reader opens the app again
+6. When the reader removes the book from Want to read
+7. Then the Want to read tab is empty
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/want-to-read
+pnpm e2e:web:debug specs/library/want-to-read
+```

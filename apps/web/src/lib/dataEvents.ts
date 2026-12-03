@@ -27,6 +27,7 @@ export type DataEntity =
   // Organization
   | 'collections'
   | 'tags'
+  | 'wishlist'          // the "Want to read" list (#1752)
 
 const PREFIX = 'textstack:data:'
 

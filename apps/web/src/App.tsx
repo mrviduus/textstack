@@ -25,6 +25,8 @@ const UserBookDetailPage = lazy(() => import('./pages/UserBookDetailPage').then(
 const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
 const VocabularyPage = lazy(() => import('./pages/VocabularyPage').then(m => ({ default: m.VocabularyPage })))
 const VocabularyReviewPage = lazy(() => import('./pages/VocabularyReviewPage').then(m => ({ default: m.VocabularyReviewPage })))
+const CatalogSearchPage = lazy(() => import('./pages/CatalogPage').then(m => ({ default: m.CatalogSearchPage })))
+const CatalogWorkPage = lazy(() => import('./pages/CatalogPage').then(m => ({ default: m.CatalogWorkPage })))
 const HighlightsPage = lazy(() => import('./pages/HighlightsPage').then(m => ({ default: m.HighlightsPage })))
 import { Layout } from './components/Layout'
 import { AuthModal } from './components/auth/AuthModal'
@@ -108,6 +110,8 @@ function LanguageRoutes() {
             {/* OAuth consent (ADR-017): /oauth/authorize 302s here. Not in /ssg/routes, noindex. */}
             <Route path="oauth/consent" element={<OAuthConsentPage />} />
             <Route path="library" element={<LibraryPage />} />
+            <Route path="catalog" element={<CatalogSearchPage />} />
+            <Route path="catalog/works/:workKey" element={<CatalogWorkPage />} />
             <Route path="vocabulary" element={<VocabularyPage />} />
             <Route path="vocabulary/review" element={<VocabularyReviewPage />} />
             <Route path="highlights" element={<HighlightsPage />} />
