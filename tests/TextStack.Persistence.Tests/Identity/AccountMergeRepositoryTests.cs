@@ -228,7 +228,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         await MergeAsync(guest, account);
 
         Assert.Equal([foundation.Id, accountsDune.Id], (await wishlist.ListAsync(account, Ct)).Select(i => i.Id).OrderBy(id => id == accountsDune.Id));
-        Assert.Equal(0L, await db.CountAsync("wishlist_items", guest));
+        Assert.Empty(await wishlist.ListAsync(guest, Ct));
     }
 
     // ===== Library =====
@@ -606,10 +606,12 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         // A month and a day idle on the database's clock; the sweep's cutoff is a month back on it too.
         var (empty, withBook, withWord, account, active) = (await db.NewReaderAsync(isGuest: true), await db.NewReaderAsync(isGuest: true),
             await db.NewReaderAsync(isGuest: true), await db.NewReaderAsync(), await db.NewReaderAsync(isGuest: true));
+        var wantsABook = await db.NewReaderAsync(isGuest: true);
         await db.NewBookAsync(withBook);
         await new VocabularyRepository(db.DataSource).SaveWordAsync(withWord, NewWord(withWord), Ct);
+        await new WishlistRepository(db.DataSource).AddAsync(new() { Id = Guid.NewGuid(), UserId = wantsABook, WorkKey = "OL893415W", Title = "Dune" }, Ct);
         await db.ExecAsync("UPDATE users SET last_active_at = now() - interval '31 days' WHERE id = ANY(@idle)",
-            new { idle = new[] { empty, withBook, withWord, account } });
+            new { idle = new[] { empty, withBook, withWord, wantsABook, account } });
         await db.ExecAsync("UPDATE users SET last_active_at = now() - interval '1 day', picture = 'ab/x/avatar.jpg' WHERE id = @active", new { active });
         await db.ExecAsync("UPDATE users SET picture = 'ab/x/avatar-old.jpg' WHERE id = @empty", new { empty });
         var idleSince = await ScalarAsync<DateTimeOffset>("SELECT now() - interval '30 days'", new { });
@@ -618,7 +620,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
 
         // Its avatar comes back for the worker to delete: the only bytes an empty guest has.
         Assert.Contains("ab/x/avatar-old.jpg", pictures);
-        var left = await RowsAsync<Guid>("SELECT id FROM users WHERE id = ANY(@ids)", new { ids = new[] { empty, withBook, withWord, account, active } });
-        Assert.Equal(new[] { withBook, withWord, account, active }.Order(), left.Order());
+        var left = await RowsAsync<Guid>("SELECT id FROM users WHERE id = ANY(@ids)", new { ids = new[] { empty, withBook, withWord, wantsABook, account, active } });
+        Assert.Equal(new[] { withBook, withWord, wantsABook, account, active }.Order(), left.Order());
     }
 }

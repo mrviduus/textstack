@@ -187,3 +187,16 @@ BEGIN
         RAISE EXCEPTION 'ck_user_refresh_tokens_kind is not kind IN (reader, admin)';
     END IF;
 END $$;
+
+-- users.wishlist (0023): every element has an id and a work key, and neither is twice in one reader's list
+-- (the repository answers a work or an id it already has).
+DO $$
+DECLARE bad text;
+BEGIN
+    SELECT string_agg(DISTINCT u.id::text, ', ') INTO bad
+    FROM public.users u
+    WHERE EXISTS (SELECT FROM jsonb_array_elements(u.wishlist) e WHERE e->>'id' IS NULL OR e->>'workKey' IS NULL)
+       OR (SELECT count(DISTINCT e->>'id') FROM jsonb_array_elements(u.wishlist) e) <> jsonb_array_length(u.wishlist)
+       OR (SELECT count(DISTINCT e->>'workKey') FROM jsonb_array_elements(u.wishlist) e) <> jsonb_array_length(u.wishlist);
+    IF bad IS NOT NULL THEN RAISE EXCEPTION 'users.wishlist without an id or work key, or with one twice: %', bad; END IF;
+END $$;

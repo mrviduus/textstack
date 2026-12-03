@@ -13,7 +13,7 @@ changes its row here.
 22 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
 | Module | Table | A row is |
 |---|---|---|
-| Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code |
+| Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code; `wishlist`: the books the reader wants to read (an Open Library work, not in the library yet), a jsonb array |
 | | `user_refresh_tokens` | a session |
 | | `password_reset_tokens` | a reset code |
 | | `oauth_clients` | a registered MCP client |
@@ -23,7 +23,7 @@ changes its row here.
 | | `mcp_access_keys` | a `tsk_…` connect key |
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
-| | `wishlist_items` | a book the reader wants to read (an Open Library work, not in the library yet) |
+| | `wishlist_items` | no code uses it since `0023` (the list is `users.wishlist`); it drops in S2 ([#1783](https://github.com/mrviduus/textstack/issues/1783)) |
 | Friends | `friend_requests` | a request from one account to another to read a book together. Two accounts are friends while the pair has an accepted request (one per pair, a unique index) |
 | Reading | `reading_state` | the accepted position + frontier for one book |
 | | `reading_sessions` | a reading interval |
@@ -59,7 +59,6 @@ erDiagram
     books ||--o{ shared_chapters : shares
     books ||--o{ discussion_checkpoints : discusses
     books ||--o{ book_insight : concludes
-    users ||--o{ wishlist_items : "wants to read"
     users ||--o{ friend_requests : "sends, gets"
 ```
 
@@ -67,7 +66,7 @@ erDiagram
 
 | Table | Fields | Notes |
 |-------|--------|-------|
-| `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id? | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
+| `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id?, wishlist (titles) | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
 | `user_refresh_tokens`, `password_reset_tokens` | user id + token hash | Sessions, reset codes |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words`, `vocabulary_examples`, `vocabulary_reviews` | user_id | Learning patterns |
@@ -75,7 +74,7 @@ erDiagram
 | `mcp_access_keys`, `oauth_grants`, `device_authorizations`, `oauth_authorization_requests` | user id | Credentials |
 | `llm_traces` | user_id?, prompt/response text (scrubbed before write) | `user_id` has no FK: account deletion does not delete the traces, and a merge keeps the guest's id. Their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |
-| `wishlist_items` | user_id, titles | Books the reader wants to read |
+| `wishlist_items` | user_id, titles | A copy from before `0023`; drops in S2 |
 | `friend_requests` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |
 | `books.origin` of a grant | the owner's user id and book id | Who lets whom read a book; the readers of a shared book see each other's name, picture and percent |
 
