@@ -26,10 +26,9 @@ public sealed class BookInsightRepository(AppDataSource dataSource) : IBookInsig
     public Task<IReadOnlyList<BookInsight>> ListForBookAsync(Guid userId, Guid bookId, CancellationToken ct) =>
         ListAsync(SelectForBook, new { userId, bookId }, ct);
 
-    // review_json = NULL: a retired chapter review never stays beside new text. The column drops in #1777 S1b.
     private const string UpsertInsight = $"""
         {InsertIntoSlot}
-        DO UPDATE SET text = EXCLUDED.text, question = EXCLUDED.question, review_json = NULL, updated_at = now()
+        DO UPDATE SET text = EXCLUDED.text, question = EXCLUDED.question, updated_at = now()
         RETURNING {Columns}
         """;
 

@@ -7,7 +7,7 @@ The older words below ("Readers", "Read together", "Friends"/"Cancel") name the 
 
 **Note (#1777, slice S4, 2026-12-03):** grants and friendships are derived facts now. Two accounts are friends while
 the pair has an accepted `friend_requests` row. A grant is the friend's `books` row with `origin.kind = grant`. The
-code no longer uses the tables `friendships` and `book_grants`; they drop one deploy later (S4b). Updated for the
+code no longer uses the tables `friendships` and `book_grants`; migration `0021` drops them one deploy later. Updated for the
 derived model: the guard table in section 4 (the rows "At most 5 live grants per book", "The owner can take a grant
 back at any time" and "The owner removes the book or the account") and the Consequences. Sections 2 and 3 still name
 the two tables as they were first built.
@@ -102,7 +102,7 @@ When a grantee's book gets `removed_at`, the next Android sync drops it from the
   column (`users.discoverable`). The existing book code needs no change for a grantee to read.
 - Since S4 (#1777, migration `0020`), grants and friendships are derived: friends are the accepted
   `friend_requests` (one per pair, a unique index), and a grant is the friend's `books` row
-  (`origin.ownerBookId`, two indexes). `friendships` and `book_grants` drop in S4b.
+  (`origin.ownerBookId`, two indexes). Migration `0021` drops `friendships` and `book_grants`.
 - No database FK ties a grant to the owner's book any more. The guard is the explicit revoke on the
   owner's removal and account delete. A new removal path must call `BookGrantRepository.Revoke` too.
 - A stored file can now have more than one `book_files` row. Every byte sweep must check all live

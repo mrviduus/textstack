@@ -5,11 +5,11 @@
 -- Each block raises (non-zero exit) with the offending names. Adding or dropping a table means
 -- editing the expected set below, on purpose: it is ADR-031's table list.
 
--- The table set: 26 app tables, schema_migrations not counted (data-model.md gives the same count).
+-- The table set: 22 app tables, schema_migrations not counted (data-model.md gives the same count).
 -- It is ADR-031's set minus the drops named here (the ETL's ledger, 0003, dropped by 0007; the two transitional
 -- tables, book_chapters and ingestion_jobs, dropped by 0010; review_question dropped by 0012, agent_run by 0013,
--- eval_runs by 0018), plus wishlist_items (0014), telegram_links (0015), friend_requests and friendships (0016),
--- book_grants (0017).
+-- eval_runs by 0018; telegram_links, friendships, book_grants and admin_settings by 0021), plus wishlist_items (0014)
+-- and friend_requests (0016).
 DO $$
 DECLARE missing text; extra text;
 BEGIN
@@ -21,8 +21,8 @@ BEGIN
         ('annotations'),
         ('vocabulary_words'), ('vocabulary_examples'), ('vocabulary_reviews'),
         ('shared_chapters'), ('discussion_checkpoints'), ('book_insight'),
-        ('wishlist_items'), ('telegram_links'), ('friend_requests'), ('friendships'), ('book_grants'),
-        ('llm_traces'), ('admin_settings')),
+        ('wishlist_items'), ('friend_requests'),
+        ('llm_traces')),
     db(t) AS (SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations')
     SELECT (SELECT string_agg(t, ', ') FROM (SELECT t FROM adr EXCEPT SELECT t FROM db) m),
            (SELECT string_agg(t, ', ') FROM (SELECT t FROM db EXCEPT SELECT t FROM adr) e)
@@ -42,8 +42,7 @@ BEGIN
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'tables without COMMENT: %', bad; END IF;
 END $$;
 
--- Rule 2: an FK to anything but users starts with user_id (ownership in the key; book_grants has two owners,
--- so owner_user_id and grantee_user_id) and follows an
+-- Rule 2: an FK to anything but users starts with user_id (ownership in the key) and follows an
 -- UPDATE of it (the guest→account merge reparents by UPDATE … SET user_id; migration 0001); every
 -- table with user_id has an FK, except llm_traces (a trace outlives its user).
 DO $$

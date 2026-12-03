@@ -10,7 +10,7 @@ changes its row here.
 
 ## Tables
 
-26 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
+22 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
 | Module | Table | A row is |
 |---|---|---|
 | Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code |
@@ -21,14 +21,10 @@ changes its row here.
 | | `oauth_grants` | an MCP OAuth token pair |
 | | `device_authorizations` | a device-flow login attempt |
 | | `mcp_access_keys` | a `tsk_…` connect key |
-| | `telegram_links` | no code uses it since `0019` (the chat is on `users`); it drops in S3b ([#1777](https://github.com/mrviduus/textstack/issues/1777)) |
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
 | | `wishlist_items` | a book the reader wants to read (an Open Library work, not in the library yet) |
 | Friends | `friend_requests` | a request from one account to another to read a book together. Two accounts are friends while the pair has an accepted request (one per pair, a unique index) |
-| | `friendships` | no code uses it since `0020` (friends are the accepted requests); it drops in S4b ([#1777](https://github.com/mrviduus/textstack/issues/1777)) |
-| | `book_grants` | no code uses it since `0020` (a grant is the friend's `books` row); it drops in S4b ([#1777](https://github.com/mrviduus/textstack/issues/1777)) |
-
 | Reading | `reading_state` | the accepted position + frontier for one book |
 | | `reading_sessions` | a reading interval |
 | Annotations | `annotations` | a highlight + note, or an unanchored quotation |
@@ -39,7 +35,6 @@ changes its row here.
 | | `discussion_checkpoints` | one saved stage of a discussion |
 | | `book_insight` | an assistant conclusion |
 | Ops | `llm_traces` | one LLM call |
-| | `admin_settings` | no code uses it (the admin session lifetimes are configuration, #1777); it drops in S2b |
 
 **Book grants** ([ADR-036](adr/ADR-036-friends-and-book-grants.md)) have no table of their own. A grant is the friend's
 `books` row with `origin = {"kind":"grant","ownerUserId":…,"ownerBookId":…}` and a `book_files` row that names the
@@ -81,10 +76,8 @@ erDiagram
 | `llm_traces` | user_id?, prompt/response text (scrubbed before write) | `user_id` has no FK: account deletion does not delete the traces, and a merge keeps the guest's id. Their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |
 | `wishlist_items` | user_id, titles | Books the reader wants to read |
-| `telegram_links` | user_id, Telegram chat id | A copy from before `0019`; drops in S3b |
 | `friend_requests` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |
 | `books.origin` of a grant | the owner's user id and book id | Who lets whom read a book; the readers of a shared book see each other's name, picture and percent |
-| `friendships`, `book_grants` | two user ids (and two book ids) | Copies from before `0020`; drop in S4b |
 
 **Guest users**: `users.is_guest = true` ([ADR-014](adr/ADR-014-guest-sessions.md)). Nothing sweeps
 abandoned guests today (see [STATUS.md](../STATUS.md)). **Account deletion**: `DELETE /me/account`

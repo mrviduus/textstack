@@ -75,12 +75,11 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     public Task<T> ScalarAsync<T>(string sql, object args) => Identity.TestSql.ScalarAsync<T>(DataSource.OpenConnectionAsync, sql, args);
 
-    // telegram_links: no code uses it since 0019 (the chat is on users); it drops in S3b (#1777).
-    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' AND table_name <> 'telegram_links' ORDER BY 1";
+    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' ORDER BY 1";
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a
     // reparenting of the roots carries. Tables that point only at users are reached by no cascade.
-    // Only tables with a user_id: book_grants has two owners (owner_user_id, grantee_user_id) and no user_id.
+    // Only tables with a user_id.
     private const string CascadedTables = """
         SELECT conrelid::regclass::text FROM pg_constraint
         WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.users'::regclass
