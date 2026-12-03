@@ -58,13 +58,14 @@ async function publish(root: string): Promise<string> {
 export async function publishNewBundle(): Promise<string> {
   const root = installedBundle()
   const assets = join(root, 'assets')
-  const marked = readdirSync(assets).filter((f) => f.endsWith('.js')).filter((f) => {
+  // Vite puts the `__BUILD_TIME__` literal at every use (the version row, the newer-only rule): change all of them.
+  const times = new Set<string>()
+  for (const f of readdirSync(assets).filter((f) => f.endsWith('.js'))) {
     const js = readFileSync(join(assets, f), 'utf8')
-    const changed = js.replace(/"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z"/, JSON.stringify(NEW_BUILD_TIME))
+    const changed = js.replace(/"20\d\d-\d\d-\d\dT\d\d:\d\d:\d\d\.\d{3}Z"/g, (time) => { times.add(time); return JSON.stringify(NEW_BUILD_TIME) })
     if (changed !== js) writeFileSync(join(assets, f), changed)
-    return changed !== js
-  })
-  if (marked.length !== 1) throw new Error(`The build time is in ${marked.length} scripts of the bundle, not in one.`)
+  }
+  if (times.size !== 1) throw new Error(`The bundle has ${times.size} build times, not one: ${[...times].join(', ')}.`)
   const reader = join(root, 'reader')
   const script = readdirSync(reader).find((f) => /^page\..+\.js$/.test(f))
   if (!script) throw new Error('The bundle has no reader page script.')
