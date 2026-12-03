@@ -65,8 +65,9 @@ const androidHtml = (): Plugin => ({
 
 export default defineConfig({
   plugins: [react(), readerFrame(), ...(target === 'android' ? [androidHtml()] : [])],
-  // When this bundle was built: the Android app's Profile tab shows it (#1756).
-  define: { __BUILD_TIME__: JSON.stringify(new Date().toISOString()) },
+  // When this bundle was built: the Android app's Profile tab shows it (#1756). BUILD_TIME from the environment:
+  // the publish step of the live updates (#1762) gives the same time to the bundle and its manifest.
+  define: { __BUILD_TIME__: JSON.stringify(process.env.BUILD_TIME || new Date().toISOString()) },
   resolve: {
     alias: {
       // Before the bare name: an alias matches by prefix.

@@ -38,8 +38,12 @@ function codeStamp() {
   const code = ['--', 'apps/web', 'apps/android', 'packages', 'package.json', 'pnpm-lock.yaml', 'pnpm-workspace.yaml', ':!apps/web/e2e', ':!*.md']
   const fresh = git('ls-files', '--others', '--exclude-standard', ...code).split('\n').filter(Boolean)
     .map((f) => { const s = statSync(join(root, f), { throwIfNoEntry: false }); return `${f} ${s?.size} ${s?.mtimeMs}` })
+  // The test key of the live updates: the e2e app is built with its public half (apps/android capacitor.config.ts).
+  // A pathspec cannot add it back under the `:!apps/web/e2e` exclusion, so its bytes go in here.
+  const keys = ['live-update-test.pub.pem', 'live-update-test.key.pem']
+    .map((f) => readFileSync(join(root, 'apps/web/e2e/fixtures', f), 'utf8')).join('\n')
   return createHash('sha256').update(git('ls-files', '-s', ...code)).update(git('diff', ...code)).update(fresh.join('\n'))
-    .digest('hex')
+    .update(keys).digest('hex')
 }
 
 if (!devices().length) {

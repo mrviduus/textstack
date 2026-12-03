@@ -80,6 +80,17 @@ public class ShellPlugin extends Plugin {
         });
     }
 
+    /**
+     * The live updates (#1762): `level` is the native level of this APK (`plugins.Shell.nativeLevel` in
+     * capacitor.config.ts); the app takes only a bundle of this level. `signed`: the config has the public key
+     * that checks a bundle's signature. With no key, the app takes no bundle.
+     */
+    @PluginMethod
+    public void nativeLevel(PluginCall call) {
+        String key = getBridge().getConfig().getPluginConfiguration("LiveUpdate").getString("publicKey", null);
+        call.resolve(new JSObject().put("level", getConfig().getInt("nativeLevel", 0)).put("signed", key != null && !key.isEmpty()));
+    }
+
     /** The install move (#1643, `InstallMove`): the Expo app's database becomes this app's. */
     @PluginMethod
     public void moveExpoDatabase(PluginCall call) {

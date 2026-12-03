@@ -38,6 +38,7 @@
     "@capacitor/filesystem": "catalog:",
     "@capacitor/local-notifications": "catalog:",
     "@capacitor/network": "catalog:",
+    "@capawesome/capacitor-live-update": "catalog:",
     "@capgo/capacitor-social-login": "catalog:",
     "@sentry/react": "catalog:",
     "cmdk": "^1.1.1",

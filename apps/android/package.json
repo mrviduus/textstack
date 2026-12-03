@@ -8,7 +8,7 @@
     "build:debug": "pnpm build:web && cap sync android && cd android && ./gradlew :app:assembleDebug",
     "check:permissions": "node scripts/check-android-permissions.mjs",
     "check:reader-frame": "node --experimental-strip-types scripts/check-reader-frame.mjs",
-    "build:e2e": "pnpm -C ../web build:android:e2e && cap sync android && (cd android && ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk} ./gradlew :app:assembleE2e) && pnpm build:web && cap sync android"
+    "build:e2e": "pnpm -C ../web build:android:e2e && TEXTSTACK_E2E=1 cap sync android && (cd android && ANDROID_HOME=${ANDROID_HOME:-$HOME/Library/Android/sdk} ./gradlew :app:assembleE2e) && pnpm build:web && cap sync android"
   },
   "dependencies": {
     "@aparajita/capacitor-secure-storage": "catalog:",
@@ -19,9 +19,11 @@
     "@capacitor/filesystem": "catalog:",
     "@capacitor/local-notifications": "catalog:",
     "@capacitor/network": "catalog:",
+    "@capawesome/capacitor-live-update": "catalog:",
     "@capgo/capacitor-social-login": "catalog:"
   },
   "devDependencies": {
-    "@capacitor/cli": "catalog:"
+    "@capacitor/cli": "catalog:",
+    "typescript": "catalog:"
   }
 }

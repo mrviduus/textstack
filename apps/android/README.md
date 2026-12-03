@@ -14,7 +14,7 @@ pnpm check:permissions        # after ./gradlew :app:processReleaseMainManifest
 - Build-time values of the bundle: `apps/web/android.env` (public, no secrets).
 - Plugin versions: the pnpm catalog. `apps/web` imports the JS half, this package lists the same packages so
   `cap sync` links the native half.
-- The reader frame: `ReaderFrameClient.java` serves `/reader/frame.html` from the APK with a fresh nonce per load and
+- The reader frame: `ReaderFrameClient.java` serves `/reader/frame.html` of the bundle in use (the APK's, or a live update's) with a fresh nonce per load and
   the headers of `packages/reader/src/frame.mjs` (nginx does this on the web). `pnpm check:reader-frame` holds the
   two equal.
 - The Back key: `@capacitor/app`, handled in `apps/web/src/platform/android/backButton.ts` (what is open on top closes
@@ -29,11 +29,11 @@ pnpm check:permissions        # after ./gradlew :app:processReleaseMainManifest
   workflow gives each build its own code (`ANDROID_VERSION_CODE` = 100 + the run number).
 - Release: `.github/workflows/android-release.yml` (manual). It builds the AAB, signs it with the Play upload key
   from the repo secrets, and uploads it to the Play track in its `track` input (`internal` or `production`) only
-  when asked. There is no OTA: an Android change ships only by a new run. Steps and secrets:
+  when asked. The web bundle updates over the air (live updates, #1762); a native change needs a `nativeLevel` raise and a new run. Steps and secrets:
   [`docs/internal/ops/play-store-release.md`](../../docs/internal/ops/play-store-release.md).
 - Errors: the bundle reports to Sentry with the tag `service: android` when the build has `VITE_SENTRY_DSN`
   (the release workflow reads the repo variable `ANDROID_SENTRY_DSN`). A debug build reports nothing.
-- Social login is Google only (`capacitor.config.json`): the other providers add the Facebook SDK and ad-ID
+- Social login is Google only (`capacitor.config.ts`): the other providers add the Facebook SDK and ad-ID
   permissions.
 - The install move (#1643): the first launch over the Expo app (deleted, #1645) copies that app's database
   (`files/SQLite/textstack-v2`) to the SQLite plugin's place (`databases/textstack-v2SQLite.db`) and reads the

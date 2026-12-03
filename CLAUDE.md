@@ -19,7 +19,7 @@ A personal book library with an e-book reading screen. The reader adds an EPUB, 
 **The reading screen** ([ADR-029](docs/architecture/adr/ADR-029-foliate-for-v2-epub.md) sandbox, [ADR-032](docs/architecture/adr/ADR-032-one-engine-foliate-fork.md) one engine):
 - The engine is our foliate-js fork (`mrviduus/foliate-js`, pinned by SHA). `packages/reader/src/build.mjs` builds it into a generated page. The page is committed and runs under a nonce CSP.
 - The host: `apps/web/src/components/reader/ReaderHost.tsx`, route `/:lang/library/my/:id/read`. Dev route: `/dev/reader`, only on the dev server (`main.tsx`).
-- The Android shell (`apps/android`, ADR-035) runs the same host. Its reader frame comes from the APK (`ReaderFrameClient.java`), not from nginx.
+- The Android shell (`apps/android`, ADR-035) runs the same host. Its reader frame comes from the bundle in use (`ReaderFrameClient.java`), not from nginx: the APK's bundle, or a live update bundle (#1762).
 - The web build ships `dist/reader/`: a no-store frame shell and the content-hashed page script. nginx `sub_filter` fills the nonce in the shell. The nginx locations are in `infra/nginx/textstack.conf`, and `prodCsp.check.mjs` checks them.
 - `packages/reader/` has its own README. iOS has no app.
 
@@ -110,7 +110,7 @@ pnpm -C apps/admin build
 
 # The Android shell (apps/android; guide: apps/android/CLAUDE.md)
 pnpm --filter textstack-android build:debug                          # android build of apps/web + cap sync + debug APK
-gh workflow run android-release.yml -f upload=true -f track=production   # Play release (no OTA: every change needs a run)
+gh workflow run android-release.yml -f upload=true -f track=production   # Play release: a native change (nativeLevel raise) needs a run; web bundles update over the air (#1762)
 ```
 
 | Service | Local | Prod |

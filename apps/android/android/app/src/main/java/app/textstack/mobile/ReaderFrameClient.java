@@ -10,6 +10,9 @@ import com.getcapacitor.Logger;
 
 import java.io.ByteArrayInputStream;
 import java.io.ByteArrayOutputStream;
+import java.io.File;
+import java.io.FileInputStream;
+import java.io.IOException;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.security.SecureRandom;
@@ -18,10 +21,11 @@ import java.util.Map;
 
 /**
  * Serves the reader frame as nginx does on the web (ADR-032, packages/reader/src/frame.mjs): /reader/frame.html
- * from the APK, with a fresh nonce in place of the placeholder on every load, and the frame's headers.
+ * from the bundle in use, with a fresh nonce in place of the placeholder on every load, and the frame's headers.
+ * The bundle in use is the APK's, or a live update on the disk (#1762): a bundle carries its own frame.html, so a
+ * change to packages/reader needs no Play release.
  * scripts/check-reader-frame.mjs holds the path, the placeholder and the headers equal to frame.mjs.
  * If this fails, the answer is an empty 500 with the same headers: the reader stays blank and logcat says why.
- * The frame always comes from the APK assets (no live update of the web bundle).
  */
 public class ReaderFrameClient extends BridgeWebViewClient {
     static final String FRAME_PATH = "/reader/frame.html";
@@ -59,7 +63,7 @@ public class ReaderFrameClient extends BridgeWebViewClient {
         if (!FRAME_PATH.equals(request.getUrl().getPath()) || !bridge.getHost().equals(request.getUrl().getHost())) {
             return super.shouldInterceptRequest(view, request);
         }
-        try (InputStream in = bridge.getContext().getAssets().open("public" + FRAME_PATH)) {
+        try (InputStream in = openFrame()) {
             // Not InputStream.readAllBytes: Android has it from API 33, the app runs from 24.
             ByteArrayOutputStream bytes = new ByteArrayOutputStream();
             byte[] chunk = new byte[8192];
@@ -72,6 +76,16 @@ public class ReaderFrameClient extends BridgeWebViewClient {
             Logger.error("ReaderFrameClient", "The reader frame was not served", e);
             return response(500, "Reader frame error", "");
         }
+    }
+
+    /**
+     * frame.html of the bundle in use. A live update (#1762) serves the app from a folder on the disk: the server
+     * base path is then an absolute path. Else the base path is the APK's asset folder ("public").
+     */
+    private InputStream openFrame() throws IOException {
+        String base = bridge.getServerBasePath();
+        if (base != null && base.startsWith("/")) return new FileInputStream(new File(base, FRAME_PATH.substring(1)));
+        return bridge.getContext().getAssets().open("public" + FRAME_PATH);
     }
 
     private static WebResourceResponse response(int status, String reason, String html) {

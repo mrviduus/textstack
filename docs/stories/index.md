@@ -2,7 +2,7 @@
 
 **Agreed with the owner on 2026-11-12 (#1251).** A change to a story is a change to the product: it needs the owner.
 
-TextStack is a library you carry with you. These twelve stories say how people use it. Every
+TextStack is a library you carry with you. These thirteen stories say how people use it. Every
 sentence has the same shape: **someone does something with something**. There is no code here and
 no technical name. The technical pages come after the stories, not before.
 
@@ -289,6 +289,24 @@ The tests of this story: [the scenarios](scenarios.md#story-12).
    (owner, 2026-12-03)
 
 Sources: the catalog and friends plan, W4 (#1763).
+
+---
+
+## Story 13. The Android app gets a new version with no store update
+
+The tests of this story: [the scenarios](scenarios.md#story-13).
+
+1. A **Maintainer** changes the web part of TextStack. **TextStack** makes a new *bundle* of the Android app
+   from it. (owner, 2026-12-03)
+2. The Android app gets the bundle in the background, on any network. TextStack signs each bundle, and the app
+   refuses a bundle with no signature or a bad one. (owner, 2026-12-03)
+3. The new bundle starts at the next start of the app, never while the **Reader** reads. (owner, 2026-12-03)
+4. The Reader reads the books on the device as before, with no network. (owner, 2026-12-03)
+5. A bundle that does not start goes away by itself: the app goes back to the bundle of the store version, and
+   never takes that bundle again. (owner, 2026-12-03)
+6. The Profile tab says which bundle runs, and when it was built. (owner, 2026-12-03)
+
+Sources: the live updates plan (#1762).
 
 ---
 

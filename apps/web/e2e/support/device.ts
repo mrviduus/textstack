@@ -49,10 +49,13 @@ export function showAppAgain() {
 /** The Back button of the device. */
 export const pressBack = () => adb('shell', 'input', 'keyevent', 'BACK')
 
-/** No network: airplane mode, and no path to the API (`adb reverse` does not need the network). */
+/**
+ * No network: airplane mode, and no path to this computer (`adb reverse` does not need the network): not to the
+ * API, not to the server of the test bundles (bundle.ts).
+ */
 export function networkOff() {
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'enable')
-  adb('reverse', '--remove', 'tcp:8080')
+  adb('reverse', '--remove-all')
 }
 
 export function networkOn() {
@@ -68,11 +71,13 @@ const within = <T>(ms: number, work: Promise<T>): Promise<T | null> =>
  * lists the WebView of the old one: take the WebView of the process that runs now.
  */
 export async function attach(device: AndroidDevice): Promise<Page> {
-  for (let i = 0; i < 60; i++) {
+  // 60 s: a broken live update bundle rolls back after the plugin's readyTimeout (30 s).
+  for (const until = Date.now() + 60_000; Date.now() < until;) {
     const pid = Number(adb('shell', `pidof ${PKG} || true`).trim())
     const view = pid ? device.webViews().find((v) => v.pkg() === PKG && v.pid() === pid) : undefined
     const page = view ? await within(3000, view.page()) : null
-    if (page && (await within(3000, page.evaluate(() => document.readyState)))) {
+    // A page with no script is not the app: a broken live update bundle shows one until it rolls back (bundle.ts).
+    if (page && (await within(3000, page.evaluate(() => !!document.readyState && !!document.querySelector('script[src]'))))) {
       await assertLocalApi(page)
       return page
     }

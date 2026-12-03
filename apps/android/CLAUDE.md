@@ -12,7 +12,7 @@ pnpm build:debug              # build:web + cap sync + ./gradlew :app:assembleDe
 pnpm build:e2e                # the app the e2e scenarios drive: build type `e2e`, package app.textstack.mobile.e2e, local API only
                               # it ends with build:web + sync again, so the next debug or release build has the production bundle
 pnpm check:permissions        # the merged release manifest's permissions (after ./gradlew :app:processReleaseMainManifest)
-pnpm check:reader-frame       # ReaderFrameClient.java serves the reader frame with the headers of frame.mjs
+pnpm check:reader-frame       # ReaderFrameClient.java serves the reader frame of the bundle in use with the headers of frame.mjs
 ```
 
 From the repo root: `pnpm --filter textstack-android build:debug`. The e2e scenarios (`apps/web/e2e/README.md`) run on the real app: `pnpm e2e:android` (it starts the emulator and builds the e2e app when they are not ready). The `e2e` build type has its own source set (`android/app/src/e2e`: cleartext to `localhost` only, the name "TextStack E2E"); the release build has none of it. CI job `android` (`ci.yml`) runs the build and
@@ -34,6 +34,8 @@ both checks on every web or shell change.
   `eas submit` with the `track` profile of `eas.json`.
 - `gh workflow run android-release.yml -f upload=true -f track=production`. Production goes to every user at 100%.
 - versionCode = 100 + the run number. A re-run has the same code: start a new run.
-- **There is no OTA.** An Android change reaches users only through a new release run. Play has no rollback: the fix
-  is a new run.
+- **Live updates (#1762).** The web bundle updates over the air once S3 publishes the bundles and the APK has the
+  public key (`live-update.pub.pem`; `apps/web/src/platform/android/liveUpdate.ts`). A new bundle starts at the
+  next cold start. A native change (a plugin, the Java code, the manifest) needs a raise of `nativeLevel` in
+  `capacitor.config.ts` and a new release run. Play has no rollback: the fix is a new run.
 - Runbook and secrets: [`docs/internal/ops/play-store-release.md`](../../docs/internal/ops/play-store-release.md).

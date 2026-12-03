@@ -44,6 +44,7 @@ catalog:
   '@capacitor/filesystem': 8.1.5
   '@capacitor/local-notifications': 8.3.1
   '@capacitor/network': 8.0.1
+  '@capawesome/capacitor-live-update': 8.10.0
   '@capgo/capacitor-social-login': 8.7.13
   '@playwright/test': ^1.63.0
   # @sentry/react for the web SPA (apps/web/src/lib/sentry.ts: lazy, off without VITE_SENTRY_DSN).

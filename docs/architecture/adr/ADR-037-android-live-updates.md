@@ -35,7 +35,7 @@ The plugin is MIT, needs no cloud service, and works with Capacitor 8. It does f
 
 - It downloads a zip from a URL that we give it, and checks the RSA signature of the zip.
 - It points the WebView at the new bundle with `setServerBasePath`.
-- If the app does not call `ready()` in 10 seconds after a start, the plugin rolls back to the APK bundle.
+- If the app does not call `ready()` in 30 seconds after a start (a slow phone needs that long), the plugin rolls back to the APK bundle.
 - When a Play update installs a new APK, the plugin resets to the bundle of that APK.
 
 Only one file imports the plugin: `apps/web/src/platform/android/liveUpdate.ts`, behind the platform

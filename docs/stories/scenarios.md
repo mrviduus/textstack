@@ -344,3 +344,44 @@ Step by step:
 pnpm e2e:android:debug specs/library/share-with-friend
 pnpm e2e:web:debug specs/library/share-with-friend
 ```
+
+## Story 13
+
+[The Android app gets a new version with no store update](index.md#story-13-the-android-app-gets-a-new-version-with-no-store-update)
+
+### A broken bundle rolls back
+
+Area: reading. Runs on: Android. Code: [specs/reading/live-update-rollback.spec.ts](../../apps/web/e2e/specs/reading/live-update-rollback.spec.ts).
+
+1. Given a guest who opens TextStack for the first time
+2. And TextStack has a broken bundle of the app
+3. When the guest opens TextStack again
+4. And the guest opens TextStack again, and the broken bundle does not start
+5. Then the app opens with the bundle of the APK
+6. When the guest opens TextStack again
+7. Then the app does not take the broken bundle again
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/live-update-rollback
+```
+
+### A new bundle comes, and the reader reads offline
+
+Area: reading. Runs on: Android. Code: [specs/reading/live-update.spec.ts](../../apps/web/e2e/specs/reading/live-update.spec.ts).
+
+1. Given a guest with a book on the device
+2. And TextStack has a new bundle of the app
+3. When the guest opens TextStack again
+4. And the network goes away
+5. And the guest opens TextStack again
+6. Then the Profile tab shows the new bundle
+7. When the guest opens the book
+8. Then the reading screen shows the book from the device
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/live-update
+```

@@ -137,11 +137,13 @@ CI runs `list-scenarios.mjs --check`: it fails when a rule is broken or when the
 | `support/device.ts` | The Android device, through `adb`: reset, restart, network off and on. |
 | `support/run.ts` | Runs a command of the setup and shows its output. |
 | `support/account.ts`, `library.ts`, `readingScreen.ts` | What a reader does, as functions. |
+| `support/bundle.ts`, `bundleServer.ts` | The live updates: a signed test bundle of the Android app, served at the app's `localhost:8090`. |
 | `support/fakes.ts` | The answers of the services outside TextStack: the translation service, the assistant. |
 | `list-scenarios.mjs` | The catalogue and the rule check. |
 | `global-setup.ts` | Starts the stack on a developer's computer. |
 | `android-setup.mjs` | Makes a device ready: the emulator, the e2e app. An Android run calls it. |
 | `step-stops.cjs` | The stop before each step under a debugger. |
+| `fixtures/live-update-test.*.pem` | The test key of the live update bundles. A test key only: the e2e app has its public half. |
 | `fixtures/v2-sync.epub` | The book of the scenarios. `packages/reader` reads it too (`prodCsp.check.mjs`). |
 
 ## What CI runs

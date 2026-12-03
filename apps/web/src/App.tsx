@@ -36,6 +36,7 @@ import { AndroidAppBanner } from './components/AndroidAppBanner'
 import { Toast } from './components/Toast'
 import { CommandPaletteProvider } from './components/CommandPaletteProvider'
 import { useTranslation } from './hooks/useTranslation'
+import { useAppStarted } from './hooks/useAppStarted'
 import './styles/theme.css'
 import './styles/reader.css'
 import './styles/books.css'
@@ -163,6 +164,7 @@ function AppRoutes() {
 }
 
 function App() {
+  useAppStarted()
   return (
     <BrowserRouter>
       <AuthProvider>
