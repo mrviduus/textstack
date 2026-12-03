@@ -38,12 +38,12 @@ test.describe('Account', () => {
       await anyaPage.getByRole('link', { name: new RegExp(FOUND_E2E_BOOK.title) }).first().click()
       await expect(anyaPage.getByRole('heading', { name: FOUND_E2E_BOOK.title })).toBeVisible()
     })
-    await step('Then the card shows Vasyl under Readers', async () => {
-      await expect(anyaPage.getByText('Readers', { exact: true })).toBeVisible()
+    await step('Then the card shows Vasyl under Who reads this book', async () => {
+      await expect(anyaPage.getByRole('heading', { name: 'Who reads this book' })).toBeVisible()
       await expect(anyaPage.getByText(vasyl.name, { exact: true })).toBeVisible()
     })
-    await step('When Anya taps Read together with Vasyl', async () => {
-      await anyaPage.getByRole('button', { name: `Read together with ${vasyl.name}` }).click()
+    await step('When Anya taps Add friend next to Vasyl', async () => {
+      await anyaPage.getByRole('button', { name: `Add ${vasyl.name} as a friend` }).click()
     })
     await step('Then the card says that the request is sent', async () => {
       await expect(anyaPage.getByText('Request sent')).toBeVisible()
@@ -55,11 +55,12 @@ test.describe('Account', () => {
     await step('Then the profile shows the request of Anya for the book', async () => {
       await expect(page.getByText(`${anya.name} wants to read ${BOOK.title} together`)).toBeVisible()
     })
-    await step('When Vasyl taps Accept Anya', async () => {
+    await step('When Vasyl taps Accept next to Anya', async () => {
+      await expect(page.getByRole('button', { name: `Accept ${anya.name}` })).toHaveText('Accept')
       await page.getByRole('button', { name: `Accept ${anya.name}` }).click()
     })
     await step('Then Anya is under Friends on the profile of Vasyl', async () => {
-      await expect(page.getByText('Friends', { exact: true })).toBeVisible()
+      await expect(page.getByRole('heading', { name: 'Friends' })).toBeVisible()
       await expect(page.getByText(anya.name, { exact: true })).toBeVisible()
       await expect(page.getByRole('button', { name: `Accept ${anya.name}` })).toHaveCount(0)
     })

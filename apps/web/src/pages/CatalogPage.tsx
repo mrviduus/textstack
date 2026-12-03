@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { useParams, useSearchParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom'
 import { ApiError, capabilitiesFor, catalogApi, friendsApi, type BookReader, type CatalogBook, type CatalogWork, type WishlistItem } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
 import { useTranslation } from '../hooks/useTranslation'
@@ -8,7 +8,9 @@ import { EmptyState } from '../components/EmptyState'
 import { LocalizedLink } from '../components/LocalizedLink'
 import { emitDataChange } from '../lib/dataEvents'
 import { CatalogCover } from '../components/library/CatalogCover'
-import { ReaderAvatar } from '../components/profile/FriendsSection'
+import { DiscoverableSwitch, ReaderAvatar } from '../components/profile/FriendsSection'
+import { platform } from '../platform'
+import type { UserBook } from '../api/userBooks'
 
 /** The catalog asks the API, so it needs a session: a guest session is enough. */
 function NeedsSession({ children }: { children: React.ReactNode }) {
@@ -96,21 +98,52 @@ function CatalogSearch() {
   )
 }
 
-/** The book card: what Open Library knows of the work, and "Want to read". */
+/** The book card: what Open Library knows of the work, the main button, and who reads the book. */
 export function CatalogWorkPage() {
   return (
     <div className="catalog-page">
+      <BackLink />
       <NeedsSession><CatalogWorkCard /></NeedsSession>
     </div>
   )
 }
 
+/** Back to the search results or the "Want to read" tab. A card opened from a link goes to the library. */
+function BackLink() {
+  const { t } = useTranslation()
+  const navigate = useNavigate()
+  // "default": the card is the first page of this tab, so there is no page to go back to.
+  const hasPrevious = useLocation().key !== 'default'
+  return (
+    <LocalizedLink
+      to="/library"
+      className="catalog-work__back"
+      onClick={(e) => { if (hasPrevious) { e.preventDefault(); navigate(-1) } }}
+    >
+      <span className="material-icons-outlined" aria-hidden="true">arrow_back</span>
+      {t('catalog.back')}
+    </LocalizedLink>
+  )
+}
+
+const same = (a: string | null, b: string | null) => (a ?? '').trim().toLowerCase() === (b ?? '').trim().toLowerCase()
+
+/**
+ * The reader's own copy of the work: the same title. A work with an author needs the same author, or a copy with
+ * no author. A work with no author needs a copy with no author.
+ */
+function ownedCopy(books: UserBook[], work: Pick<CatalogWork, 'title' | 'author'>): UserBook | undefined {
+  return books.find((b) => same(b.title, work.title) && (work.author ? !b.author || same(b.author, work.author) : !b.author))
+}
+
 function CatalogWorkCard() {
   const { t } = useTranslation()
-  const { user } = useAuth()
+  const { user, openAuthModal } = useAuth()
+  const { canUseFriends, isGuest } = capabilitiesFor(user)
   const { workKey = '' } = useParams()
   const [work, setWork] = useState<CatalogWork | 'missing' | 'failed' | null>(null)
   const [item, setItem] = useState<WishlistItem | null>(null)
+  const [books, setBooks] = useState<UserBook[]>([])
   const [busy, setBusy] = useState(false)
 
   useEffect(() => {
@@ -124,12 +157,16 @@ function CatalogWorkCard() {
       (items) => { if (live) setItem(items.find((i) => i.workKey === workKey) ?? null) },
       () => {},
     )
+    // The library, to know if the reader has the book already. With no answer, the card shows "Want to read".
+    platform.library.getUserBooks().then((b) => { if (live) setBooks(b) }, () => {})
     return () => { live = false }
   }, [workKey])
 
   if (work === null) return <p className="catalog-page__status">{t('catalog.loading')}</p>
   if (work === 'missing') return <p className="catalog-page__status">{t('catalog.notFound')}</p>
   if (work === 'failed') return <p className="catalog-page__status" role="alert">{t('catalog.unavailable')}</p>
+
+  const owned = ownedCopy(books, work)
 
   const toggle = async () => {
     setBusy(true)
@@ -156,17 +193,38 @@ function CatalogWorkCard() {
         <h1 className="catalog-work__title">{work.title}</h1>
         {work.author && <p className="catalog-work__author">{work.author}</p>}
         {work.firstPublishYear && <p className="catalog-work__year">{t('catalog.firstPublished', { year: work.firstPublishYear })}</p>}
-        <button
-          type="button"
-          className={`catalog-work__want${item ? ' catalog-work__want--on' : ''}`}
-          aria-pressed={!!item}
-          disabled={busy}
-          onClick={toggle}
-        >
-          {/* The mark says the state; aria-pressed says it to a screen reader. */}
-          <span aria-hidden="true">{item ? '✓' : '♡'} </span>{t('catalog.wantToRead')}
-        </button>
-        {capabilitiesFor(user).canUseFriends && <BookReaders work={work} />}
+        {owned ? (
+          // The reader has the book: the main button opens it. A book with no file yet opens its page.
+          <LocalizedLink
+            to={owned.status === 'Ready' ? `/library/my/${owned.id}/read` : `/library/my/${owned.id}`}
+            className="catalog-work__want catalog-work__open"
+          >
+            {t('catalog.open')}
+          </LocalizedLink>
+        ) : (
+          <button
+            type="button"
+            className={`catalog-work__want${item ? ' catalog-work__want--on' : ''}`}
+            aria-pressed={!!item}
+            disabled={busy}
+            onClick={toggle}
+          >
+            {/* The mark says the state; aria-pressed says it to a screen reader. */}
+            <span aria-hidden="true">{item ? '✓' : '♡'} </span>{t('catalog.wantToRead')}
+          </button>
+        )}
+        {item && !owned && (
+          // The header's UploadButton owns the upload dialog and listens for this event.
+          <button type="button" className="catalog-work__upload" onClick={() => window.dispatchEvent(new Event('textstack:open-upload'))}>
+            {t('catalog.uploadFile')}
+          </button>
+        )}
+        {canUseFriends && <BookReaders work={work} />}
+        {isGuest && (
+          <button type="button" className="catalog-work__upload" onClick={() => openAuthModal('register')}>
+            {t('catalog.readers.guest')}
+          </button>
+        )}
         {work.description && <p className="catalog-work__description">{work.description}</p>}
         <a className="catalog-page__source" href={`https://openlibrary.org/works/${work.workKey}`} target="_blank" rel="noopener noreferrer">
           {t('catalog.source')}
@@ -177,37 +235,62 @@ function CatalogWorkCard() {
 }
 
 /**
- * "Readers" (#1758): the readers who show themselves on book cards and have this book (same title, and same author
- * when both have one). "Read together" sends a friend request. Hidden when nobody has the book.
+ * "Who reads this book" (#1758, #1771): the readers who show themselves on book cards and have this book (same
+ * title, and same author when both have one). Friends come first. "Add friend" sends a friend request. With
+ * nobody in the list, the section says so and shows the switch "Show me on book cards".
  */
 function BookReaders({ work }: { work: CatalogWork }) {
   const { t } = useTranslation()
-  const [readers, setReaders] = useState<BookReader[]>([])
+  const [readers, setReaders] = useState<BookReader[] | null>(null)
+  const [discoverable, setDiscoverable] = useState<boolean | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
 
   useEffect(() => {
     let live = true
-    friendsApi.listReaders(work.workKey, work.title, work.author).then((r) => { if (live) setReaders(r) }, () => {})
+    // Friends first, once, when the list comes. The sort is stable: the API's order stays inside each group.
+    friendsApi.listReaders(work.workKey, work.title, work.author).then(
+      (r) => { if (live) setReaders([...r].sort((a, b) => Number(b.isFriend) - Number(a.isFriend))) },
+      () => {},
+    )
     return () => { live = false }
   }, [work.workKey, work.title, work.author])
 
-  if (readers.length === 0) return null
+  const empty = readers?.length === 0
+  useEffect(() => {
+    if (!empty) return
+    // Only an empty list shows the switch, so only then ask for its state.
+    let live = true
+    friendsApi.getFriends().then((s) => { if (live) setDiscoverable(s.discoverable) }, () => {})
+    return () => { live = false }
+  }, [empty])
+
+  // No answer yet, or no answer at all (offline): no section.
+  if (readers === null) return null
 
   const update = (userId: string, change: Partial<BookReader>) =>
-    setReaders((list) => list.map((r) => (r.userId === userId ? { ...r, ...change } : r)))
+    setReaders((list) => list?.map((r) => (r.userId === userId ? { ...r, ...change } : r)) ?? null)
 
   const request = async (reader: BookReader) => {
     setBusy(reader.userId)
     setFailed(false)
     try {
       const status = await friendsApi.sendRequest(reader.userId, work.workKey, work.title)
-      // "accepted": the other reader had asked first, so they are friends now.
-      update(reader.userId, status === 'accepted' ? { isFriend: true } : { requested: true })
+      // "accepted": the other reader had asked first, so they are friends now. Their request no longer waits.
+      if (status === 'accepted') {
+        update(reader.userId, { isFriend: true })
+        emitDataChange('friends')
+      } else {
+        update(reader.userId, { requested: true })
+      }
     } catch (e) {
       // 409: already friends (the other reader accepted in the meantime).
-      if (e instanceof ApiError && e.status === 409) update(reader.userId, { isFriend: true })
-      else setFailed(true)
+      if (e instanceof ApiError && e.status === 409) {
+        update(reader.userId, { isFriend: true })
+        emitDataChange('friends')
+      } else {
+        setFailed(true)
+      }
     } finally {
       setBusy(null)
     }
@@ -216,23 +299,30 @@ function BookReaders({ work }: { work: CatalogWork }) {
   return (
     <section className="catalog-readers" aria-labelledby="catalog-readers-title">
       <h2 id="catalog-readers-title" className="catalog-readers__title">{t('catalog.readers.title')}</h2>
-      <ul className="catalog-readers__list">
-        {readers.map((r) => (
-          <li key={r.userId} className="catalog-readers__item">
-            <ReaderAvatar name={r.name} avatarUrl={r.avatarUrl} />
-            <span className="catalog-readers__name">{r.name}</span>
-            {r.isFriend ? (
-              <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>
-            ) : r.requested ? (
-              <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
-            ) : (
-              <button type="button" className="catalog-readers__button" disabled={busy === r.userId} aria-label={t('catalog.readers.readTogetherWith', { name: r.name })} onClick={() => void request(r)}>
-                {t('catalog.readers.readTogether')}
-              </button>
-            )}
-          </li>
-        ))}
-      </ul>
+      {empty ? (
+        <>
+          <p className="catalog-readers__empty">{t('catalog.readers.empty')}</p>
+          {discoverable !== null && <DiscoverableSwitch value={discoverable} onChange={setDiscoverable} />}
+        </>
+      ) : (
+        <ul className="catalog-readers__list">
+          {readers.map((r) => (
+            <li key={r.userId} className="catalog-readers__item">
+              <ReaderAvatar name={r.name} avatarUrl={r.avatarUrl} />
+              <span className="catalog-readers__name">{r.name}</span>
+              {r.isFriend ? (
+                <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>
+              ) : r.requested ? (
+                <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
+              ) : (
+                <button type="button" className="catalog-readers__button" disabled={busy === r.userId} aria-label={t('catalog.readers.addFriendName', { name: r.name })} onClick={() => void request(r)}>
+                  {t('catalog.readers.addFriend')}
+                </button>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
       {failed && <p className="catalog-page__status" role="alert">{t('catalog.readers.failed')}</p>}
     </section>
   )

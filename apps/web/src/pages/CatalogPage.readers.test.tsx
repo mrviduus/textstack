@@ -2,19 +2,24 @@ import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const auth = vi.hoisted(() => ({ user: { id: 'u1', isGuest: false } as { id: string; isGuest: boolean } | null }))
-vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: auth.user !== null, isLoading: false, user: auth.user }) }))
+const auth = vi.hoisted(() => ({ user: { id: 'u1', isGuest: false } as { id: string; isGuest: boolean } | null, openAuthModal: vi.fn() }))
+vi.mock('../context/AuthContext', () => ({
+  useAuth: () => ({ isAuthenticated: auth.user !== null, isLoading: false, user: auth.user, openAuthModal: auth.openAuthModal }),
+}))
 const api = vi.hoisted(() => ({
   catalog: { getWork: vi.fn(), listWishlist: vi.fn() },
-  friends: { listReaders: vi.fn(), sendRequest: vi.fn() },
+  friends: { listReaders: vi.fn(), sendRequest: vi.fn(), getFriends: vi.fn(), setDiscoverable: vi.fn() },
+  library: { getUserBooks: vi.fn() },
 }))
 vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), catalogApi: api.catalog, friendsApi: api.friends }))
+vi.mock('../platform', () => ({ platform: { library: api.library } }))
 
 import { ApiError } from '@textstack/shared'
 import { CatalogWorkPage } from './CatalogPage'
 
 const work = { workKey: 'OL1W', title: 'E2E V2 sync', author: 'E2E Author', coverId: null, firstPublishYear: null, description: null }
 const vasyl = { userId: 'u2', name: 'Vasyl', avatarUrl: null, isFriend: false, requested: false }
+const anya = { userId: 'u3', name: 'Anya', avatarUrl: null, isFriend: true, requested: false }
 
 const renderCard = () => render(
   <MemoryRouter initialEntries={['/catalog/works/OL1W']}>
@@ -22,57 +27,118 @@ const renderCard = () => render(
   </MemoryRouter>,
 )
 
-describe('Readers on the book card', () => {
+describe('Who reads this book, on the book card', () => {
   beforeEach(() => {
     auth.user = { id: 'u1', isGuest: false }
+    auth.openAuthModal.mockReset()
     api.catalog.getWork.mockResolvedValue(work)
     api.catalog.listWishlist.mockResolvedValue([])
+    api.library.getUserBooks.mockReset().mockResolvedValue([])
     api.friends.listReaders.mockReset().mockResolvedValue([vasyl])
     api.friends.sendRequest.mockReset().mockResolvedValue('pending')
+    api.friends.getFriends.mockReset().mockResolvedValue({ discoverable: false, friends: [], incoming: [], outgoing: [] })
+    api.friends.setDiscoverable.mockReset().mockResolvedValue(undefined)
   })
 
-  it('shows the readers of the book, and "Read together" sends a friend request', async () => {
+  it('shows the readers of the book, and "Add friend" sends a friend request', async () => {
     renderCard()
-    expect(await screen.findByRole('heading', { name: 'Readers' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Who reads this book' })).toBeInTheDocument()
     expect(api.friends.listReaders).toHaveBeenCalledWith('OL1W', 'E2E V2 sync', 'E2E Author')
-    fireEvent.click(screen.getByRole('button', { name: 'Read together with Vasyl' }))
+    const add = screen.getByRole('button', { name: 'Add Vasyl as a friend' })
+    expect(add).toHaveTextContent('Add friend')
+    fireEvent.click(add)
     expect(await screen.findByText('Request sent')).toBeInTheDocument()
     expect(api.friends.sendRequest).toHaveBeenCalledWith('u2', 'OL1W', 'E2E V2 sync')
   })
 
-  it('shows a friend as "Friend", with no button', async () => {
-    api.friends.listReaders.mockResolvedValue([{ ...vasyl, isFriend: true }])
+  it('shows friends first, as "Friend", with no button', async () => {
+    api.friends.listReaders.mockResolvedValue([vasyl, anya])
     renderCard()
     expect(await screen.findByText('Friend', { exact: true })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Read together/ })).toBeNull()
+    const names = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(names[0]).toContain('Anya')
+    expect(names[1]).toContain('Vasyl')
+    expect(screen.queryByRole('button', { name: 'Add Anya as a friend' })).toBeNull()
   })
 
-  it('shows "Friend" when the other reader had asked first (the request is accepted)', async () => {
+  it('shows "Friend" when the other reader had asked first, and the Profile tab counts again', async () => {
     api.friends.sendRequest.mockResolvedValue('accepted')
+    const counted = vi.fn()
+    window.addEventListener('textstack:data:friends', counted)
     renderCard()
-    fireEvent.click(await screen.findByRole('button', { name: 'Read together with Vasyl' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Vasyl as a friend' }))
     expect(await screen.findByText('Friend', { exact: true })).toBeInTheDocument()
+    expect(counted).toHaveBeenCalledOnce()
+    window.removeEventListener('textstack:data:friends', counted)
   })
 
   it('shows "Friend" when the API answers 409 (already friends)', async () => {
     api.friends.sendRequest.mockRejectedValue(new ApiError(409, 'Conflict'))
     renderCard()
-    fireEvent.click(await screen.findByRole('button', { name: 'Read together with Vasyl' }))
+    fireEvent.click(await screen.findByRole('button', { name: 'Add Vasyl as a friend' }))
     expect(await screen.findByText('Friend', { exact: true })).toBeInTheDocument()
   })
 
-  it('is not there for a guest, and not there when nobody has the book', async () => {
-    auth.user = { id: 'g', isGuest: true }
-    const { unmount } = renderCard()
-    await screen.findByRole('heading', { name: 'E2E V2 sync' })
-    expect(api.friends.listReaders).not.toHaveBeenCalled()
-    unmount()
-
-    auth.user = { id: 'u1', isGuest: false }
+  it('says that nobody shows the book yet, and the reader turns on "Show me on book cards" there', async () => {
     api.friends.listReaders.mockResolvedValue([])
     renderCard()
-    await screen.findByRole('heading', { name: 'E2E V2 sync' })
-    await vi.waitFor(() => expect(api.friends.listReaders).toHaveBeenCalled())
-    expect(screen.queryByText('Readers')).toBeNull()
+    expect(await screen.findByText('Nobody shows this book yet.')).toBeInTheDocument()
+    const showMe = await screen.findByRole('switch', { name: 'Show me on book cards' })
+    expect(showMe).toHaveAttribute('aria-checked', 'false')
+    fireEvent.click(showMe)
+    await vi.waitFor(() => expect(showMe).toHaveAttribute('aria-checked', 'true'))
+    expect(api.friends.setDiscoverable).toHaveBeenCalledWith(true)
+  })
+
+  it('a guest sees one line, and it opens the sign-up', async () => {
+    auth.user = { id: 'g', isGuest: true }
+    renderCard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Create an account to see who reads this book' }))
+    expect(auth.openAuthModal).toHaveBeenCalledWith('register')
+    expect(api.friends.listReaders).not.toHaveBeenCalled()
+    expect(screen.queryByRole('heading', { name: 'Who reads this book' })).toBeNull()
+  })
+})
+
+describe('the main button of the book card', () => {
+  beforeEach(() => {
+    auth.user = { id: 'u1', isGuest: false }
+    api.catalog.getWork.mockResolvedValue(work)
+    api.catalog.listWishlist.mockResolvedValue([])
+    api.library.getUserBooks.mockReset().mockResolvedValue([])
+    api.friends.listReaders.mockReset().mockResolvedValue([])
+    api.friends.getFriends.mockReset().mockResolvedValue({ discoverable: false, friends: [], incoming: [], outgoing: [] })
+  })
+
+  it('is "Open" for a book the reader has: the same title, and no author on the reader\'s copy', async () => {
+    api.library.getUserBooks.mockResolvedValue([{ id: 'b1', title: 'e2e v2 sync ', author: null, status: 'Ready' }])
+    renderCard()
+    expect(await screen.findByRole('link', { name: 'Open' })).toHaveAttribute('href', '/en/library/my/b1/read/')
+    expect(screen.queryByRole('button', { name: /Want to read/ })).toBeNull()
+  })
+
+  it('is "Want to read" for a book with the same title by another author', async () => {
+    api.library.getUserBooks.mockResolvedValue([{ id: 'b1', title: 'E2E V2 sync', author: 'Somebody Else', status: 'Ready' }])
+    renderCard()
+    expect(await screen.findByRole('button', { name: /Want to read/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open' })).toBeNull()
+  })
+
+  it('is "Want to read" when the work has no author and the reader\'s copy has one', async () => {
+    api.catalog.getWork.mockResolvedValue({ ...work, author: null })
+    api.library.getUserBooks.mockResolvedValue([{ id: 'b1', title: 'E2E V2 sync', author: 'E2E Author', status: 'Ready' }])
+    renderCard()
+    expect(await screen.findByRole('button', { name: /Want to read/ })).toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: 'Open' })).toBeNull()
+  })
+
+  it('a book in "Want to read" offers the upload of its file', async () => {
+    api.catalog.listWishlist.mockResolvedValue([{ id: 'w1', workKey: 'OL1W', title: 'E2E V2 sync', author: 'E2E Author', coverId: null }])
+    const opened = vi.fn()
+    window.addEventListener('textstack:open-upload', opened)
+    renderCard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Have the file? Upload it' }))
+    expect(opened).toHaveBeenCalledOnce()
+    window.removeEventListener('textstack:open-upload', opened)
   })
 })

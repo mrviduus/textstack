@@ -10,7 +10,8 @@
     "library": "Library",
     "vocabulary": "Vocabulary",
     "about": "About",
-    "profile": "Profile"
+    "profile": "Profile",
+    "friendRequests": "Friend requests: {{count}}"
   },
   "profile": {
     "version": "Version",
@@ -61,10 +62,10 @@
     },
     "friends": {
       "discoverable": "Show me on book cards",
-      "discoverableWhy": "Readers who have your books see your name and photo",
+      "discoverableWhy": "Readers who open the card of a book you have see your name and photo",
       "requests": "Friend requests",
-      "accept": "Friends",
-      "decline": "Cancel",
+      "accept": "Accept",
+      "decline": "Decline",
       "title": "Friends",
       "failed": "That did not work. Try again.",
       "wantsToRead": "{{name}} wants to read {{title}} together",
@@ -436,7 +437,6 @@
     }
   },
   "catalog": {
-    "findBook": "Find a book",
     "title": "Find a book",
     "searchLabel": "Search Open Library",
     "searchPlaceholder": "Title or author",
@@ -449,15 +449,20 @@
     "firstPublished": "First published {{year}}",
     "wantToRead": "Want to read",
     "remove": "Remove {{title}}",
-    "wantEmpty": "No books here yet.",
+    "wantEmpty": "Books you want to read next. Find one with the search above.",
     "loading": "Loading…",
+    "back": "Back",
+    "open": "Open",
+    "uploadFile": "Have the file? Upload it",
     "readers": {
-      "title": "Readers",
-      "readTogether": "Read together",
+      "title": "Who reads this book",
+      "empty": "Nobody shows this book yet.",
+      "guest": "Create an account to see who reads this book",
+      "addFriend": "Add friend",
       "requested": "Request sent",
       "friend": "Friend",
       "failed": "The request was not sent. Try again.",
-      "readTogetherWith": "Read together with {{name}}"
+      "addFriendName": "Add {{name}} as a friend"
     }
   }
 }

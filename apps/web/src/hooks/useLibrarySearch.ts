@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react'
+import { useCallback, useEffect, useRef, useState } from 'react'
 import { useSearchParams } from 'react-router-dom'
 import { useDebounce } from './useDebounce'
 
@@ -9,7 +9,12 @@ export function useLibrarySearch() {
   const debounceMs = contentSearch ? 250 : 150
   const debouncedQuery = useDebounce(query, debounceMs)
 
+  // The last q this hook wrote to the URL. The router applies a write a little later, so an echo of our own
+  // write must not count as an external change: else clearing the field just after typing brings the text back.
+  const written = useRef(searchParams.get('q') ?? '')
+
   useEffect(() => {
+    written.current = debouncedQuery
     setSearchParams(prev => {
       const sp = new URLSearchParams(prev)
       if (debouncedQuery) sp.set('q', debouncedQuery)
@@ -23,7 +28,7 @@ export function useLibrarySearch() {
   // sync FROM url when it changes externally (e.g. tag pill click)
   const urlQ = searchParams.get('q') ?? ''
   useEffect(() => {
-    if (urlQ !== query) setQueryState(urlQ)
+    if (urlQ !== written.current && urlQ !== query) setQueryState(urlQ)
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [urlQ])
 
