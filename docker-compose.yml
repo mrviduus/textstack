@@ -127,6 +127,9 @@ services:
       Jwt__SecretKey: ${JWT_SECRET}
       Jwt__Issuer: ${JWT_ISSUER}
       Jwt__Audience: ${JWT_AUDIENCE}
+      # Optional: the admin panel's session lifetimes. Unset = 15 minutes and 7 days (#1777).
+      Admin__AccessTokenMinutes: ${ADMIN_ACCESS_TOKEN_MINUTES:-15}
+      Admin__RefreshTokenDays: ${ADMIN_REFRESH_TOKEN_DAYS:-7}
       Google__ClientId: ${GOOGLE_CLIENT_ID}
       Google__LegacyClientIds: ${GOOGLE_LEGACY_CLIENT_IDS:-}
       Apple__BundleId: ${APPLE_BUNDLE_ID:-app.textstack.mobile}

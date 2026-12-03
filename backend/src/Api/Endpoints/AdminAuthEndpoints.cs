@@ -34,7 +34,7 @@ public static class AdminAuthEndpoints
 
         var (user, accessToken, refreshToken) = result;
 
-        await SetAuthCookiesAsync(httpContext, authService, accessToken, refreshToken, ct);
+        SetAuthCookies(httpContext, authService, accessToken, refreshToken);
 
         return Results.Ok(new AdminAuthResponse(
             user));
@@ -60,7 +60,7 @@ public static class AdminAuthEndpoints
 
         var (user, newAccessToken, newRefreshToken) = result;
 
-        await SetAuthCookiesAsync(httpContext, authService, newAccessToken, newRefreshToken, ct);
+        SetAuthCookies(httpContext, authService, newAccessToken, newRefreshToken);
 
         return Results.Ok(new AdminAuthResponse(
             user));
@@ -105,19 +105,18 @@ public static class AdminAuthEndpoints
             user));
     }
 
-    private static async Task SetAuthCookiesAsync(
+    private static void SetAuthCookies(
         HttpContext httpContext,
         IAdminAuthService authService,
         string accessToken,
-        string refreshToken,
-        CancellationToken ct)
+        string refreshToken)
     {
         var isProduction = !httpContext.RequestServices
             .GetRequiredService<IWebHostEnvironment>()
             .IsDevelopment();
 
-        var accessExpiryMinutes = await authService.GetAccessTokenExpiryMinutesAsync(ct);
-        var refreshExpiryDays = await authService.GetRefreshTokenExpiryDaysAsync(ct);
+        var accessExpiryMinutes = authService.AccessTokenMinutes;
+        var refreshExpiryDays = authService.RefreshTokenDays;
 
         httpContext.Response.Cookies.Append(AccessTokenCookie, accessToken, new CookieOptions
         {

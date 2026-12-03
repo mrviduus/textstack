@@ -38,7 +38,7 @@ changes its row here.
 | | `discussion_checkpoints` | one saved stage of a discussion |
 | | `book_insight` | an assistant conclusion |
 | Ops | `llm_traces` | one LLM call |
-| | `admin_settings` | one runtime knob |
+| | `admin_settings` | no code uses it (the admin session lifetimes are configuration, #1777); it drops in S2b |
 
 ## Core relationships
 

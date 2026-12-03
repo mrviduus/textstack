@@ -5,7 +5,6 @@ using Application.Common;
 using Application.Discussion;
 using Application.Identity;
 using Application.Library;
-using Application.AdminSettings;
 using Application.Reading;
 using Application.Transitional;
 using Application.Vocabulary;
@@ -84,7 +83,5 @@ public static class DataSource
             .AddSingleton<IUserRepository>(sp => sp.GetRequiredService<UserRepository>())
             .AddSingleton<IAccountLookup, AccountLookup>()
             .AddSingleton<IAccountMergeRepository, AccountMergeRepository>()
-            .AddSingleton<LlmTraceWriter>()
-            .AddSingleton<IAdminSettingsRepository, AdminSettingsRepository>()
-            .AddSingleton<IAdminSessionLifetimes, AdminSessionLifetimes>();
+            .AddSingleton<LlmTraceWriter>();
 }

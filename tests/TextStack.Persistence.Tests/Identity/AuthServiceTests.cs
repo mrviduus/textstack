@@ -1,11 +1,10 @@
 using System.IdentityModel.Tokens.Jwt;
-using Application.AdminSettings;
 using Application.Identity;
 using Application.Library;
 using Domain.Identity;
 using Infrastructure.Persistence.Repositories;
 using Infrastructure.Services;
-using Microsoft.Extensions.Caching.Memory;
+using Microsoft.Extensions.Options;
 using Microsoft.Extensions.Logging.Abstractions;
 using Npgsql;
 using TextStack.UnitTests;
@@ -56,7 +55,7 @@ public class AuthServiceTests(PostgresFixture db)
     private AdminAuthService Admin => AdminWith();
 
     private AdminAuthService AdminWith(IUserRepository? users = null) =>
-        new(users ?? _users, _sessions, new AdminSessionLifetimes(new AdminSettingsRepository(db.DataSource)), new MemoryCache(new MemoryCacheOptions()), _tokens, _clock);
+        new(users ?? _users, _sessions, Options.Create(new AdminSessionSettings()), _tokens, _clock);
 
     private (Guid UserId, bool IsGuest) Identity(string accessToken) =>
         Auth.ValidateAccessTokenIdentity(accessToken) is { } identity ? (identity.UserId, identity.IsGuest) : default;

@@ -26,9 +26,11 @@ public interface IAdminAuthService
 
     (Guid? adminId, AdminRole? role) ValidateAccessToken(string accessToken);
 
-    Task<int> GetAccessTokenExpiryMinutesAsync(CancellationToken ct = default);
+    /// <summary>The admin access-token lifetime in minutes (<see cref="AdminSessionSettings"/>).</summary>
+    int AccessTokenMinutes { get; }
 
-    Task<int> GetRefreshTokenExpiryDaysAsync(CancellationToken ct = default);
+    /// <summary>The admin refresh-token lifetime in days (<see cref="AdminSessionSettings"/>).</summary>
+    int RefreshTokenDays { get; }
 }
 
 /// <summary>A signed-in admin and its token pair.</summary>

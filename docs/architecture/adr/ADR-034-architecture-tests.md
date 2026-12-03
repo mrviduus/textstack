@@ -26,8 +26,8 @@ lists the offending types:
    used by that feature, by Infrastructure (the implementation) and by the Api/Worker composition
    roots. Another feature goes through the owner's public port instead: Library's `IBookAccess` (book
    ownership, the one place that check lives), Transitional's `IChapterLookup` (chapter text) and
-   `IExtractionQueue`, Identity's `IAccountLookup`, Reading's `IReadingPositionReset` (takes the
-   caller's transaction) and AdminSettings' `IAdminSessionLifetimes`. No exceptions (#1498): a
+   `IExtractionQueue`, Identity's `IAccountLookup` and Reading's `IReadingPositionReset` (takes the
+   caller's transaction). No exceptions (#1498): a
    cross-feature use fails, naming `user -> port`.
 5. **No type is named `V2*`**: the V2 program is over, its names are gone.
 

@@ -20,7 +20,8 @@ Owner decisions this schema encodes (plan §1.3): **D5** catalog books a user to
 `users.role`, `models`/`model_promotions` become configuration, `eval_runs`/`llm_traces`/`agent_run`
 stay. Defaults taken from the plan's recommendations: **Q2** accept a transitional `book_chapters`
 with a written sunset; **Q3** retire collections; **Q5** keep guest sessions (ADR-014); **Q6** keep
-`admin_settings`.
+`admin_settings`. Since #1777 the two admin session lifetimes are configuration (`Admin:*`); the
+table drops in S2b.
 
 ## Decision — schema rules (`database/v2/README.md`)
 
@@ -88,7 +89,7 @@ shape minus `site_id` plus the delta shown.
 | Ops | `llm_traces` | one LLM call (cost, latency, scrubbed text) | `user_id` nullable, no FK (writers record none) | legacy |
 | | `agent_run` | one agent run and its steps | `user_id` nullable FK CASCADE | legacy **minus `edition_id`** |
 | | `eval_runs` | one eval score | — | legacy |
-| | `admin_settings` | one runtime knob edited from the admin panel | PK `key` | legacy (Q6: kept; moving it to config makes every tweak a deploy) |
+| | `admin_settings` | one runtime knob edited from the admin panel | PK `key` | legacy (Q6: kept; moving it to config makes every tweak a deploy). Since #1777 the two admin session lifetimes are configuration (`Admin:*`); the table drops in S2b |
 | **Transitional** | `book_chapters` | a server-extracted chapter of one file version | `(id, user_id, book_id, file_id, chapter_key, chapter_number, title, html, plain_text, word_count, source_start_page, source_end_page, created_at)`; composite FK `(user_id, book_id, file_id)` → `book_files` CASCADE; `UNIQUE (user_id, file_id, chapter_key)` | from `user_chapters`, keyed by **file version**, not book. `chapter_key = COALESCE(slug, 'ch-' \|\| chapter_number)` (decided item 6). `chapter_number` orders, never displays |
 | | `ingestion_jobs` | a server extraction job for one uploaded file | FK `(user_id, book_id, file_id)` → `book_files` CASCADE; `status text` CHECK | from `user_ingestion_jobs` (legacy `ingestion_jobs` is the catalog queue — name reused, see disposition) |
 
