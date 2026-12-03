@@ -10,8 +10,7 @@ namespace Application.Discussion;
 /// <summary>
 /// The /me/v2 insights (#1346): an assistant's conclusions on a book, one per (book, chapter), the whole book
 /// under no chapter; saving over one replaces it. The rules of legacy's <c>/me/insights</c> on V2's
-/// <c>book_insight</c>: a chapter must be in the TOC the reader synced for the book's current file (ADR-033), and a structured chapter review in the
-/// slot is never overwritten (409 <c>review_exists</c>).
+/// <c>book_insight</c>: a chapter must be in the TOC the reader synced for the book's current file (ADR-033).
 /// </summary>
 public sealed class InsightSyncService(IBookAccess library, IBookInsightRepository insights, IChapterLookup chapters)
 {
@@ -69,7 +68,6 @@ public sealed class InsightSyncService(IBookAccess library, IBookInsightReposito
             Question = r.Question,
             Source = "mcp",
         }, ct);
-        if (saved is null) return SyncResult.Fail(SyncCodes.ReviewExists);
         return SyncResult.Written(saved.Id == id, ToDto(saved, heading));
     }
 

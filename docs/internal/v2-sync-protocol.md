@@ -809,8 +809,8 @@ once. Nothing local is lost.
   guest, `Features:V2Api` is on, the V2 merge committed and some id changed; otherwise the field is absent.
   A non-current file of a matched book keeps its id and is not in the map.
 - The losing insight of a clash becomes a checkpoint: conclusions = its text, reader thoughts = its
-  question, open questions = each review question's prompt with its answer, assistant suggestions = its
-  `review_json` as canonical JSON, `language` `und`. Only the questions' review schedules are lost.
+  question, open questions and assistant suggestions empty (since #1777 a retired chapter review is not
+  kept), `language` `und`.
 - A reading state counts only on its book's current file; `completedAt` is the winner's as it is.
 - The guest's credentials die with it (sessions, reset codes, device logins, OAuth requests and grants,
   MCP keys: one minted under a guest session on a shared device must not become the account's); agent

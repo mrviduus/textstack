@@ -92,7 +92,6 @@ public static class SyncCodes
     public const string QuotaExceeded = "quota_exceeded";
     public const string LengthRequired = "length_required";
     public const string Unavailable = "v2_unavailable";
-    public const string ReviewExists = "review_exists";
     public const string AccountRequired = "account_required";
     public const string AlreadyFriends = "already_friends";
     public const string GrantLimit = "grant_limit";
@@ -123,7 +122,6 @@ public static class SyncCodes
         QuotaExceeded => (413, "Storage limit reached."),
         LengthRequired => (411, "Send the part with its Content-Length."),
         Unavailable => (503, "Sync is paused; reading is unaffected."),
-        ReviewExists => (409, "This chapter has a structured review, which an insight does not replace."),
         AccountRequired => (403, "Create a free account to use this."),
         AlreadyFriends => (409, "You are friends already."),
         GrantLimit => (409, "A book can have 5 readers at most."),
