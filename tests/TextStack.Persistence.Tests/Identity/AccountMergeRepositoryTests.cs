@@ -27,11 +27,11 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
     private readonly AccountMergeRepository _repo = new(db.DataSource);
 
     /// <summary>
-    /// The tables that die with the guest row: every credential (owner's security review, 2026-11-02), and a
-    /// Telegram link (a guest cannot make one; one made anyway does not reach the account).
+    /// The tables that die with the guest row: every credential (owner's security review, 2026-11-02). A Telegram
+    /// link is columns of the guest row, so it dies too (a guest cannot make one; one made anyway does not reach the account).
     /// </summary>
     private static readonly string[] Dying =
-        ["user_refresh_tokens", "password_reset_tokens", "device_authorizations", "oauth_authorization_requests", "oauth_grants", "mcp_access_keys", "telegram_links"];
+        ["user_refresh_tokens", "password_reset_tokens", "device_authorizations", "oauth_authorization_requests", "oauth_grants", "mcp_access_keys"];
 
     private async Task<AccountMerge> MergeAsync(Guid guest, Guid account)
     {
@@ -177,6 +177,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
                 (table, await db.CountAsync(table, guest), await db.CountAsync(table, account), await db.CountAsync(table, carol)));
         }
         Assert.Equal(0L, await ScalarAsync<long>("SELECT count(*) FROM users WHERE id = @guest", new { guest }));
+        Assert.Null(await ScalarAsync<long?>("SELECT telegram_chat_id FROM users WHERE id = @account", new { account }));
         Assert.Equal(book.Id, await ScalarAsync<Guid>("SELECT id FROM books WHERE user_id = @account", new { account }));
         // The account's other devices pull by updated_at: every moved root is stamped now.
         foreach (var table in fed)

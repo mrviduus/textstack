@@ -17,7 +17,7 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
     [
         "books", "book_files", "reading_state", "reading_sessions", "annotations",
         "vocabulary_words", "vocabulary_examples", "vocabulary_reviews",
-        "shared_chapters", "discussion_checkpoints", "book_insight", "wishlist_items", "telegram_links",
+        "shared_chapters", "discussion_checkpoints", "book_insight", "wishlist_items",
         "user_refresh_tokens", "password_reset_tokens", "oauth_authorization_requests", "oauth_grants",
         "device_authorizations", "mcp_access_keys",
     ];
@@ -54,6 +54,7 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
             Assert.Equal((table, table == "reading_sessions" ? 2L : 1L), (table, await db.CountAsync(table, bob)));
         }
         Assert.Null(await _repo.GetAsync(alice, Ct));
+        Assert.NotNull(await db.ScalarAsync<long?>("SELECT telegram_chat_id FROM users WHERE id = @bob", new { bob }));
         // No FK by design: the trace keeps its cost history after the account is gone.
         Assert.Equal(1L, await db.CountAsync("llm_traces", alice));
     }

@@ -77,7 +77,7 @@ The catalog and friends plan (#1752) added these features in four waves. Reader 
 - Tests: `specs/library/want-to-read.spec.ts` (the scenario answers the catalog routes itself; it never calls Open Library), `OpenLibraryCatalogTests`, `WishlistRepositoryTests`, `CatalogSearchPage.test.tsx`, `LibraryPage.search.test.tsx`.
 
 **Telegram** (story 10, #1754). Account only.
-- `GET/DELETE /me/telegram`, `POST /me/telegram/link` (`TelegramEndpoints.cs`, `TelegramLinks.cs`). The bot posts to `POST /telegram/webhook` (secret header of `setWebhook`). Table `telegram_links` (`0015_telegram_links`): a hashed one-time code for 10 minutes, then the chat id. Config `TELEGRAM_BOT_TOKEN`.
+- `GET/DELETE /me/telegram`, `POST /me/telegram/link` (`TelegramEndpoints.cs`, `TelegramLinks.cs`). The bot posts to `POST /telegram/webhook` (secret header of `setWebhook`). Columns `users.telegram_*` (`0019_telegram_in_users`): a hashed one-time code for 10 minutes, then the chat id. One chat belongs to one account (a unique index); a new code replaces the old one. Config `TELEGRAM_BOT_TOKEN`.
 - Screen: `components/profile/TelegramRow.tsx`. Tests: `specs/account/connect-telegram.spec.ts`, `TelegramLinksTests`, `TelegramLinkRepositoryTests`.
 
 **Friends** (story 11, #1758, #1771). Account only: a guest gets 403 `account_required`; the client asks `capabilitiesFor(user).canUseFriends`.

@@ -76,7 +76,7 @@ public static class TelegramLinks
             : null;
 }
 
-/// <summary><c>telegram_links</c>: one row per account.</summary>
+/// <summary>The Telegram chat and the one-time link code of an account (<c>users.telegram_*</c>).</summary>
 public interface ITelegramLinkRepository
 {
     /// <summary>The chat of the account; null when the reader has not pressed Start.</summary>

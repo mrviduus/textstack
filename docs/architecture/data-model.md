@@ -13,7 +13,7 @@ changes its row here.
 26 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
 | Module | Table | A row is |
 |---|---|---|
-| Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards |
+| Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code |
 | | `user_refresh_tokens` | a session |
 | | `password_reset_tokens` | a reset code |
 | | `oauth_clients` | a registered MCP client |
@@ -21,7 +21,7 @@ changes its row here.
 | | `oauth_grants` | an MCP OAuth token pair |
 | | `device_authorizations` | a device-flow login attempt |
 | | `mcp_access_keys` | a `tsk_…` connect key |
-| | `telegram_links` | the Telegram chat of an account, and its one-time link code |
+| | `telegram_links` | no code uses it since `0019` (the chat is on `users`); it drops in S3b ([#1777](https://github.com/mrviduus/textstack/issues/1777)) |
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
 | | `wishlist_items` | a book the reader wants to read (an Open Library work, not in the library yet) |
@@ -59,7 +59,6 @@ erDiagram
     books ||--o{ discussion_checkpoints : discusses
     books ||--o{ book_insight : concludes
     users ||--o{ wishlist_items : "wants to read"
-    users ||--o| telegram_links : "gets messages in"
     users ||--o{ friend_requests : "sends, gets"
     users ||--o{ friendships : "is a friend in"
     books ||--o{ book_grants : "lets a friend read"
@@ -69,7 +68,7 @@ erDiagram
 
 | Table | Fields | Notes |
 |-------|--------|-------|
-| `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at | Primary PII; admins are `role = 'admin'` |
+| `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id? | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
 | `user_refresh_tokens`, `password_reset_tokens` | user id + token hash | Sessions, reset codes |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words`, `vocabulary_examples`, `vocabulary_reviews` | user_id | Learning patterns |
@@ -78,7 +77,7 @@ erDiagram
 | `llm_traces` | user_id?, prompt/response text (scrubbed before write) | `user_id` has no FK: account deletion does not delete the traces, and a merge keeps the guest's id. Their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |
 | `wishlist_items` | user_id, titles | Books the reader wants to read |
-| `telegram_links` | user_id, Telegram chat id | Where friend requests go |
+| `telegram_links` | user_id, Telegram chat id | A copy from before `0019`; drops in S3b |
 | `friend_requests`, `friendships` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |
 | `book_grants` | two user ids, two book ids | Who lets whom read a book; the readers of a shared book see each other's name, picture and percent |
 

@@ -50,9 +50,12 @@ public class TelegramLinkRepositoryTests(PostgresFixture db)
         await _repo.StartLinkAsync(reader, "code", InTenMinutes, Ct);
         await _repo.CompleteLinkAsync("code", NewChat(), Ct);
 
+        await _repo.StartLinkAsync(reader, "pending-code", InTenMinutes, Ct);
+
         await _repo.UnlinkAsync(reader, Ct);
 
         Assert.Null(await _repo.GetChatAsync(reader, Ct));
+        Assert.Null(await _repo.CompleteLinkAsync("pending-code", NewChat(), Ct));
     }
 
     [Fact]
@@ -66,16 +69,33 @@ public class TelegramLinkRepositoryTests(PostgresFixture db)
         await _repo.CompleteLinkAsync("second-code", chat, Ct);
 
         Assert.Equal(((long?)null, (long?)chat), (await _repo.GetChatAsync(first, Ct), await _repo.GetChatAsync(second, Ct)));
+        Assert.Equal(second, await _repo.GetUserByChatAsync(chat, Ct));
     }
 
     [Fact]
-    public async Task StartLinkAsync_AnotherReadersCodeRanOut_ItsRowIsGone()
+    public async Task CompleteLinkAsync_OldCodeWithAChatOfAnotherAccount_TheChatStaysWithThatAccount()
     {
-        var (late, next) = (await db.NewReaderAsync(), await db.NewReaderAsync());
-        await _repo.StartLinkAsync(late, "late-row", DateTimeOffset.UtcNow.AddSeconds(-1), Ct);
+        var (owner, late, chat) = (await db.NewReaderAsync(), await db.NewReaderAsync(), NewChat());
+        await _repo.StartLinkAsync(owner, "owner-code", InTenMinutes, Ct);
+        await _repo.CompleteLinkAsync("owner-code", chat, Ct);
+        await _repo.StartLinkAsync(late, "stale-code", DateTimeOffset.UtcNow.AddSeconds(-1), Ct);
 
-        Assert.True(await _repo.StartLinkAsync(next, "next-row", InTenMinutes, Ct));
+        Assert.Null(await _repo.CompleteLinkAsync("stale-code", chat, Ct));
 
-        Assert.Equal(0L, await db.CountAsync("telegram_links", late));
+        Assert.Equal(owner, await _repo.GetUserByChatAsync(chat, Ct));
+    }
+
+    [Fact]
+    public async Task CompleteLinkAsync_TwoAccountsStartFromOneChatAtOnce_TheChatIsOnOneAccountAndNothingThrows()
+    {
+        var (first, second, chat) = (await db.NewReaderAsync(), await db.NewReaderAsync(), NewChat());
+        await _repo.StartLinkAsync(first, "race-first", InTenMinutes, Ct);
+        await _repo.StartLinkAsync(second, "race-second", InTenMinutes, Ct);
+
+        await Task.WhenAll(_repo.CompleteLinkAsync("race-first", chat, Ct), _repo.CompleteLinkAsync("race-second", chat, Ct));
+
+        var holder = await _repo.GetUserByChatAsync(chat, Ct);
+        Assert.Contains(holder!.Value, new[] { first, second });
+        Assert.Null(await _repo.GetChatAsync(holder == first ? second : first, Ct));
     }
 }

@@ -75,7 +75,8 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     public Task<T> ScalarAsync<T>(string sql, object args) => Identity.TestSql.ScalarAsync<T>(DataSource.OpenConnectionAsync, sql, args);
 
-    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' ORDER BY 1";
+    // telegram_links: no code uses it since 0019 (the chat is on users); it drops in S3b (#1777).
+    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' AND table_name <> 'telegram_links' ORDER BY 1";
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a
     // reparenting of the roots carries. Tables that point only at users are reached by no cascade.
@@ -159,7 +160,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         await new BookInsightRepository(DataSource).SaveAsync(NewInsight(book, "ch-1"), Ct);
         await new WishlistRepository(DataSource).AddAsync(new() { Id = Guid.NewGuid(), UserId = userId, WorkKey = "OL893415W", Title = "Dune" }, Ct);
         // Plain SQL: the repository refuses a guest, and the merge tests seed a guest too.
-        await ExecAsync("INSERT INTO telegram_links (user_id, chat_id, linked_at) VALUES (@userId, @chat, now())",
+        await ExecAsync("UPDATE users SET telegram_chat_id = @chat, telegram_linked_at = now() WHERE id = @userId",
             new { userId, chat = Random.Shared.NextInt64(1_000_000, long.MaxValue) });
         var now = DateTimeOffset.UtcNow;
         var sessions = new SessionTokenRepository(DataSource);
