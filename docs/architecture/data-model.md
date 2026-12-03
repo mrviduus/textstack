@@ -21,6 +21,7 @@ changes its row here.
 | | `oauth_grants` | an MCP OAuth token pair |
 | | `device_authorizations` | a device-flow login attempt |
 | | `mcp_access_keys` | a `tsk_…` connect key |
+| | `telegram_links` | the Telegram chat of an account, and its one-time link code |
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
 | | `wishlist_items` | a book the reader wants to read (an Open Library work, not in the library yet) |
@@ -56,6 +57,7 @@ erDiagram
     books ||--o{ discussion_checkpoints : discusses
     books ||--o{ book_insight : concludes
     users ||--o{ wishlist_items : "wants to read"
+    users ||--o| telegram_links : "gets messages in"
 ```
 
 ## PII / GDPR map
@@ -71,6 +73,7 @@ erDiagram
 | `llm_traces` | prompt/response text (scrubbed before write) | Traces carry no user id; their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |
 | `wishlist_items` | user_id, titles | Books the reader wants to read |
+| `telegram_links` | user_id, Telegram chat id | Where friend requests go |
 
 **Guest users**: `users.is_guest = true` ([ADR-014](adr/ADR-014-guest-sessions.md)). Nothing sweeps
 abandoned guests today (see [STATUS.md](../STATUS.md)). **Account deletion**: `DELETE /me/account`

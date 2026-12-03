@@ -13,6 +13,7 @@ Claude loads this guide when it works under `backend/`. The guide was rewritten 
 | API entry, middleware | `backend/src/Api/Program.cs`, `backend/src/Api/Middleware/` |
 | Sync API (`/me/v2`) | `backend/src/Api/Endpoints/SyncEndpoints.cs`, gate `backend/src/Api/Sync/SyncGate.cs` |
 | Catalog + "Want to read" (`/me/v2`) | `backend/src/Api/Endpoints/CatalogEndpoints.cs`, `backend/src/Api/Services/OpenLibraryCatalog.cs` |
+| Telegram (link an account's chat) | `backend/src/Api/Endpoints/TelegramEndpoints.cs`, `backend/src/Application/Telegram/TelegramLinks.cs` |
 | Old paths on V2 (clip, highlights/all, explain, translate) | `backend/src/Api/Endpoints/CompatEndpoints.cs` |
 | Route snapshot | `tests/TextStack.UnitTests/Routes/routes.public.txt` |
 | Worker | `backend/src/Worker/Services/` (`RetentionCleanupWorker.cs`, `HeartbeatWorker.cs`) |
@@ -28,13 +29,13 @@ Claude loads this guide when it works under `backend/`. The guide was rewritten 
 
 The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Program.cs`). For every ungated route, `tests/TextStack.UnitTests/Routes/routes.public.txt` is also a source of truth.
 
-**Public**: `POST /explain`, `POST /translate` (nginx maps `/api/translate` onto it), `GET /tts?text=&lang=&voice=&speed=` (`/tts/timestamps`, `/tts/voices`), `GET /app/config`, `GET /mcp/manifest`, `GET /health`, `GET /health/ready`
+**Public**: `POST /explain`, `POST /translate` (nginx maps `/api/translate` onto it), `GET /tts?text=&lang=&voice=&speed=` (`/tts/timestamps`, `/tts/voices`), `GET /app/config`, `GET /mcp/manifest`, `GET /health`, `GET /health/ready`, `POST /telegram/webhook` (only with the `X-Telegram-Bot-Api-Secret-Token` of `setWebhook`)
 
 **Auth**: `POST /auth/login`, `/auth/guest`, `/auth/google`, `/auth/apple`, `/auth/refresh`, `/auth/refresh-mobile`, `/auth/logout`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/test-login` (only with `ENABLE_TEST_AUTH`), `GET /auth/me`; device flow `POST /auth/device/{code,token,approve,deny}`
 
 **OAuth** (ADR-017): `GET /.well-known/oauth-authorization-server`, `GET /oauth/authorize`, `GET /oauth/requests/{id}`, `POST /oauth/authorize/{approve,deny}`, `POST /oauth/{token,register,revoke}`, `GET /oauth/token-status`; `GET/DELETE /me/oauth/grants`
 
-**Account**: `GET/PUT /me/profile`, `POST/DELETE /me/profile/avatar`, `DELETE /me/account`, `GET/POST/DELETE /me/mcp/keys`
+**Account**: `GET/PUT /me/profile`, `POST/DELETE /me/profile/avatar`, `DELETE /me/account`, `GET/POST/DELETE /me/mcp/keys`, Telegram (#1754): `GET/DELETE /me/telegram`, `POST /me/telegram/link`
 
 **Sync API** `/me/v2` (`SyncGate` filter). Every route, payload and code is in `docs/internal/v2-sync-protocol.md` "Endpoints".
 - status: `GET /status`

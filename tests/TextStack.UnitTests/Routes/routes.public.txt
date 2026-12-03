@@ -33,6 +33,7 @@ GET /oauth/requests/{id:guid}
 POST /oauth/revoke
 POST /oauth/token
 GET /oauth/token-status
+POST /telegram/webhook
 POST /translate
 GET /tts/
 GET /tts/timestamps

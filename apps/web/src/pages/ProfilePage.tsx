@@ -8,6 +8,7 @@ import { ProfileEditor } from '../components/auth/ProfileModal'
 import { HELP_URL } from '../components/Footer'
 import { LocalizedLink } from '../components/LocalizedLink'
 import { VocabReminderRow } from '../components/profile/VocabReminderRow'
+import { TelegramRow } from '../components/profile/TelegramRow'
 import { SeoHead } from '../components/SeoHead'
 
 const THEMES: [ThemeMode, string][] = [['system', 'profilePage.themeAuto'], ['light', 'v2Reader.themeLight'], ['dark', 'v2Reader.themeDark']]
@@ -37,7 +38,7 @@ export function ProfilePage() {
   const { mode, setMode } = useDarkMode()
   const [showGuestDelete, setShowGuestDelete] = useState(false)
   const [signOutFailed, setSignOutFailed] = useState(false)
-  const { isGuest } = capabilitiesFor(user)
+  const { isGuest, canUseFriends } = capabilitiesFor(user)
   // One sign-out at a time: in the Android app it sends the device's changes first, which takes a moment.
   const [signingOut, setSigningOut] = useState(false)
   const signOut = async () => {
@@ -58,6 +59,7 @@ export function ProfilePage() {
   const settings = (
     <nav className="profile-page__rows" aria-label={t('nav.profile')}>
       {user && rows(LINKS)}
+      {canUseFriends && <TelegramRow />}
       <div className="profile-page__row">
         <span className="material-icons-outlined" aria-hidden="true">contrast</span>
         <span className="profile-page__row-label" id="profile-theme">{t('v2Reader.theme')}</span>

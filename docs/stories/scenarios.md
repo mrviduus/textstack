@@ -267,3 +267,25 @@ Step by step:
 pnpm e2e:android:debug specs/library/want-to-read
 pnpm e2e:web:debug specs/library/want-to-read
 ```
+
+## Story 10
+
+[A reader connects Telegram](index.md#story-10-a-reader-connects-telegram)
+
+### Reader connects Telegram to the account and disconnects it
+
+Area: account. Runs on: Android and web. Code: [specs/account/connect-telegram.spec.ts](../../apps/web/e2e/specs/account/connect-telegram.spec.ts).
+
+1. Given a reader with an account on the Profile tab
+2. When the reader taps Connect Telegram
+3. And the reader presses Start in the TextStack bot
+4. Then the Profile tab shows that Telegram is connected
+5. When the reader taps Disconnect
+6. Then the Profile tab offers to connect Telegram again
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/connect-telegram
+pnpm e2e:web:debug specs/account/connect-telegram
+```

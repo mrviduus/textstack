@@ -26,9 +26,12 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
 
     private readonly AccountMergeRepository _repo = new(db.DataSource);
 
-    /// <summary>The tables that die with the guest row: every credential (owner's security review, 2026-11-02).</summary>
+    /// <summary>
+    /// The tables that die with the guest row: every credential (owner's security review, 2026-11-02), and a
+    /// Telegram link (a guest cannot make one; one made anyway does not reach the account).
+    /// </summary>
     private static readonly string[] Dying =
-        ["user_refresh_tokens", "password_reset_tokens", "device_authorizations", "oauth_authorization_requests", "oauth_grants", "mcp_access_keys"];
+        ["user_refresh_tokens", "password_reset_tokens", "device_authorizations", "oauth_authorization_requests", "oauth_grants", "mcp_access_keys", "telegram_links"];
 
     private async Task<AccountMerge> MergeAsync(Guid guest, Guid account)
     {

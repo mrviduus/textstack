@@ -142,6 +142,12 @@ export interface Capabilities {
    * True with no session at all: vacuous, there is nothing to lose.
    */
   canSignOutSilently: boolean
+  /**
+   * Friends and their messages: Telegram now, friend requests and shared books
+   * later (#1754). Account-only: a friend must be able to find this reader
+   * again, and a guest has no identity to come back with.
+   */
+  canUseFriends: boolean
 }
 
 /**
@@ -173,5 +179,6 @@ export function capabilitiesFor(user: Pick<UserDto, 'isGuest'> | null): Capabili
     // Note the asymmetry: `!isGuest`, not `isAccount`. Signed out is already
     // signed out; only a guest has something irrecoverable to lose.
     canSignOutSilently: !isGuest,
+    canUseFriends: isAccount,
   }
 }

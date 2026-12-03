@@ -77,6 +77,7 @@ public static class DataSource
             .AddSingleton<ICheckpointRepository, CheckpointRepository>()
             .AddSingleton<IBookInsightRepository, BookInsightRepository>()
             .AddSingleton<Application.Catalog.IWishlistRepository, WishlistRepository>()
+            .AddSingleton<Application.Telegram.ITelegramLinkRepository, TelegramLinkRepository>()
             .AddSingleton<UserRepository>()
             .AddSingleton<IUserRepository>(sp => sp.GetRequiredService<UserRepository>())
             .AddSingleton<IAccountLookup, AccountLookup>()

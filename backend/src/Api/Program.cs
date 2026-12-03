@@ -42,6 +42,10 @@ builder.Services.AddHttpClient<Api.Services.OpenLibraryCatalog>(http =>
     http.DefaultRequestHeaders.UserAgent.ParseAdd(Api.Services.OpenLibraryCatalog.UserAgent);
 });
 
+// The Telegram bot (#1754): no bot name or secret, no Telegram.
+builder.Services.AddSingleton(new Application.Telegram.TelegramSettings(
+    builder.Configuration["Telegram:BotUsername"], builder.Configuration["Telegram:WebhookSecret"]));
+
 // OAuth CIMD fetches go to URLs strangers choose — SSRF-guarded handler (ADR-017).
 builder.Services.AddHttpClient<Api.Services.ClientMetadataFetcher>(http => http.Timeout = TimeSpan.FromSeconds(5))
     .ConfigurePrimaryHttpMessageHandler(Api.Services.ClientMetadataFetcher.CreateHandler);
@@ -358,6 +362,7 @@ app.MapOAuthEndpoints();
 app.MapTtsEndpoints();
 app.MapSyncEndpoints();
 app.MapCatalogEndpoints();
+app.MapTelegramEndpoints();
 app.MapCompatEndpoints();
 
 // CLI: create-admin command. One role since ADR-031 decided 7 (editor and moderator collapsed to admin).

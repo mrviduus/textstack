@@ -436,6 +436,15 @@
   "profile.vocabReminder.permissionDeniedTitle": "Notifications off",
   "profile.vocabReminder.unavailableBody": "Reminders aren't available in this build. Install the latest app version to enable them.",
   "profile.vocabReminder.unavailableTitle": "Not available",
+  "profile.telegram.label": "Telegram",
+  "profile.telegram.why": "Friend requests come to your Telegram",
+  "profile.telegram.connect": "Connect Telegram",
+  "profile.telegram.open": "Open Telegram",
+  "profile.telegram.pressStart": "Press Start in the TextStack bot",
+  "profile.telegram.connected": "Telegram connected",
+  "profile.telegram.disconnectShort": "Disconnect",
+  "profile.telegram.disconnect": "Disconnect Telegram",
+  "profile.telegram.failed": "Telegram did not answer. Try again.",
   "reader.explanationPopup.close": "Close",
   "reader.explanationPopup.copy": "Copy explanation",
   "reader.explanationPopup.loading": "Thinking…",
@@ -881,5 +890,6 @@
   "catalog.remove": "Remove {{title}}",
   "catalog.wantEmpty": "No books here yet.",
   "catalog.loading": "Loading…",
-  "privacy.thirdPartiesOpenLibrary": "Open Library (Internet Archive). When you search for a book, our server sends your search words to Open Library; your account is not sent. The book covers in the results load straight from Open Library, so it sees your device's IP address."
+  "privacy.thirdPartiesOpenLibrary": "Open Library (Internet Archive). When you search for a book, our server sends your search words to Open Library; your account is not sent. The book covers in the results load straight from Open Library, so it sees your device's IP address.",
+  "privacy.thirdPartiesTelegram": "Telegram. Only if you connect it on the Profile tab: we keep your Telegram chat id and send TextStack messages, such as friend requests, to that chat. Telegram sees those messages. Disconnect it on the Profile tab, and we delete the chat id."
 }

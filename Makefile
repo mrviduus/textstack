@@ -94,7 +94,8 @@ test:
 # migrator are this checkout's code, not an image that a build of another day left.
 e2e-stack:
 	ENABLE_TEST_AUTH=true GUEST_SESSION_PERMIT_LIMIT=200 USER_LOGIN_PERMIT_LIMIT=200 CLIP_PERMIT_LIMIT=200 \
-		ACCOUNT_DELETE_PERMIT_LIMIT=50 docker compose up -d --build api
+		ACCOUNT_DELETE_PERMIT_LIMIT=50 \
+		TELEGRAM_BOT_USERNAME=TextStackE2EBot TELEGRAM_WEBHOOK_SECRET=e2e-telegram-secret docker compose up -d --build api
 
 lint:
 	dotnet format --verify-no-changes

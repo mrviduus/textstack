@@ -139,6 +139,9 @@ services:
       Resend__ApiKey: ${RESEND_API_KEY:-}
       Resend__FromEmail: ${RESEND_FROM_EMAIL:-noreply@textstack.app}
       Resend__AdminAlertEmail: ${ADMIN_ALERT_EMAIL:-}
+      # Empty ⇒ no Telegram: the Profile tab hides the row, the webhook answers 404 (#1754).
+      Telegram__BotUsername: ${TELEGRAM_BOT_USERNAME:-}
+      Telegram__WebhookSecret: ${TELEGRAM_WEBHOOK_SECRET:-}
       # Empty ⇒ no OpenTelemetry export at all (production: nothing receives it). Set it in .env
       # only when something listens — locally, Aspire: `docker compose --profile observability up -d
       # aspire-dashboard` and OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889.

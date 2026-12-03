@@ -26,3 +26,5 @@ export { uploadFile, FileUploadError, UploadNotOnServer, formatOfName, mb, UPLOA
 export type { FileDetails, FileUploadIo, UploadPart, UploadResult, ClientFormat } from './upload'
 export * as catalogApi from './catalog'
 export type { CatalogBook, CatalogWork, WishlistItem } from './catalog'
+export * as telegramApi from './telegram'
+export type { TelegramStatus } from './telegram'
