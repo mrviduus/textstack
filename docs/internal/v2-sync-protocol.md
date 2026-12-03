@@ -709,7 +709,7 @@ client replaces its examples for that word (keeping its own unpushed ones, which
 Not pulled (S7): reviews (history), sessions (push only), shares, checkpoints, insights (online lists).
 
 Trade-off: a per-user change cursor (one sequence, one feed) gives exact ordering but needs every write
-of 24 tables to append to a log in the same transaction — a second write path to keep consistent. Four
+of every table to append to a log in the same transaction — a second write path to keep consistent. Four
 feeds over the rows themselves need nothing new beyond the `updated_at` bumps listed above.
 
 **Push: an outbox per device**, drained in order, one request per entry (S1):

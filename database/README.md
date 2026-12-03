@@ -33,6 +33,7 @@ database/
     0018_drop_eval_runs                     dropped: nothing writes or reads eval scores (#1777)
     0019_telegram_in_users                  the Telegram chat and link code move to users.telegram_* (#1777)
     0020_derived_friends_and_grants         friends = accepted requests, grants = the friend's books rows (#1777)
+    0021_drop_1777_leftovers                dropped: review_json, admin_settings, telegram_links, friendships, book_grants (#1777)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

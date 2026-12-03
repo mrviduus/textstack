@@ -13,10 +13,6 @@ public class SchemaChecksTests(PostgresFixture db)
     [InlineData("UPDATE reading_state SET reset_revision = 0 WHERE user_id = @userId AND book_id = @bookId", "ck_reading_state_reset_revision")]
     [InlineData("UPDATE reading_state SET reset_revision = revision + 1 WHERE user_id = @userId AND book_id = @bookId", "ck_reading_state_reset_revision")]
     [InlineData("UPDATE books SET revision = 0 WHERE user_id = @userId AND id = @bookId", "ck_books_revision")]
-    [InlineData("""
-        INSERT INTO book_insight (id, user_id, book_id, chapter_slug, text, review_json, created_at, updated_at)
-        VALUES (gen_random_uuid(), @userId, @bookId, NULL, 'a review of no chapter', '{}', now(), now())
-        """, "ck_book_insight_review_chapter")]
     public async Task Check_RowItExistsFor_IsRefusedByName(string sql, string constraint)
     {
         var book = await db.NewReaderWithBookAsync();

@@ -43,21 +43,6 @@ public class BookInsightRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task SaveAsync_SlotHoldsLegacyReview_ReplacesTextAndClearsTheReview()
-    {
-        var book = await db.NewReaderWithBookAsync();
-        var review = await _repo.SaveAsync(NewInsight(book, "ch-1", "review md"), Ct);
-        await db.ExecAsync("""UPDATE book_insight SET review_json = '{"v":1}' WHERE id = @id""", new { id = review.Id });
-
-        var saved = await _repo.SaveAsync(NewInsight(book, "ch-1", "plain"), Ct);
-
-        Assert.Equal((review.Id, "plain"), (saved.Id, saved.Text));
-        await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
-        Assert.Null(await conn.ExecuteScalarAsync<string?>(new CommandDefinition(
-            "SELECT review_json::text FROM book_insight WHERE id = @id", new { id = review.Id }, cancellationToken: Ct)));
-    }
-
-    [Fact]
     public async Task DeleteAsync_OwnInsight_RemovesIt()
     {
         var book = await db.NewReaderWithBookAsync();

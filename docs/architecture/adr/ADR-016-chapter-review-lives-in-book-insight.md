@@ -3,7 +3,7 @@
 **Status:** Historical (was: Proposed, implemented — `BookInsight.ReviewJson` and `review_question` exist in code as of 2026-10-04) · **Date:** 2026-09-28 · **Feature:** the chapter-review spec (historical; removed 2026-11-18, in git history) ·
 **Builds on** the insight decisions of 2026-09-10 (the assistant-handoff decision log, removed 2026-11-18, in git history; today's surface: [mcp.md](../../reference/mcp.md))
 
-> Removed: M6 deleted the chapter-review MCP tools (PR #1399) and routes (PR #1410) on 2026-11-17. Migration [`0012`](../../../database/migrations/0012_drop_review_question.up.sql) dropped `review_question` (#1624, 2026-11-27). The column `book_insight.review_json` stays, and no code writes it. Since #1777 nothing reads `review_json`; the column drops in S1b; legacy reviews are not kept.
+> Removed: M6 deleted the chapter-review MCP tools (PR #1399) and routes (PR #1410) on 2026-11-17. Migration [`0012`](../../../database/migrations/0012_drop_review_question.up.sql) dropped `review_question` (#1624, 2026-11-27). The column `book_insight.review_json` stays, and no code writes it. Since #1777 nothing reads `review_json`; migration `0021` dropped the column; legacy reviews are not kept.
 
 ## Context
 
