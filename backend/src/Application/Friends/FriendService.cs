@@ -98,8 +98,8 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
     public async Task<SyncResult> DecideAsync(Guid userId, Guid id, FriendDecisionRequest r, CancellationToken ct)
     {
         if (r.Decision is not (Friends or Cancel)) return SyncResult.Invalid("decision", "decision is friends or cancel.");
-        return await DecideAndShareAsync(userId, id, r.Decision == Friends, ct) is ({ } decided, _)
-            ? SyncResult.Ok(ToDto(decided))
+        return await DecideAndShareAsync(userId, id, r.Decision == Friends, ct) is ({ } decided, var share)
+            ? SyncResult.Ok(ToDto(decided) with { Share = ShareCode(share) })
             : SyncResult.NotFound;
     }
 
@@ -127,6 +127,14 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
         var (share, _) = await grants.GrantAsync(receiverId, bookId, decided.FromUserId, BookGrantService.MaxReaders, ct);
         return share;
     }
+
+    private static string? ShareCode(GrantOutcome? share) => share switch
+    {
+        GrantOutcome.Created or GrantOutcome.Existing => "shared",
+        GrantOutcome.Limit => "limit",
+        GrantOutcome.NoContent => "no_content",
+        _ => null,
+    };
 
     public static FriendRequestDto ToDto(FriendRequest r) => new(r.Id, r.FromUserId, r.ToUserId, r.Status, r.BookTitle);
 

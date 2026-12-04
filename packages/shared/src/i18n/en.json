@@ -71,7 +71,10 @@
       "wantsToRead": "{{name}} wants to read {{title}} together",
       "wantsFriends": "{{name}} wants to be friends",
       "acceptName": "Accept {{name}}",
-      "declineName": "Decline {{name}}"
+      "declineName": "Decline {{name}}",
+      "shared": "{{name}} can read {{title}} now",
+      "shareLimit": "{{title}} already has 5 readers. Open the book and choose in Who can read",
+      "shareNoContent": "Open {{title}} once, then share it in Who can read"
     }
   },
   "guest": {

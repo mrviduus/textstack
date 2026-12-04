@@ -85,7 +85,11 @@ export async function sendRequest(
   return answer.status
 }
 
+/** What an accept of a request for a book did with the book (#1798); null for any other decision. */
+export type ShareOutcome = 'shared' | 'limit' | 'no_content' | null
+
 /** Only the receiver decides: "friends" accepts, "cancel" declines. */
-export async function decide(id: string, decision: 'friends' | 'cancel'): Promise<void> {
-  await authFetchResponse(`/me/v2/friend-requests/${id}/decide`, jsonBody('POST', { decision }))
+export async function decide(id: string, decision: 'friends' | 'cancel'): Promise<ShareOutcome> {
+  const answer = await authFetch<{ share?: ShareOutcome }>(`/me/v2/friend-requests/${id}/decide`, jsonBody('POST', { decision }))
+  return answer.share ?? null
 }
