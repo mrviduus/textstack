@@ -1,5 +1,11 @@
 -- 0028_sessions down — the keys and the grants go back to their tables, sessions back to user_refresh_tokens.
 -- An upsert by id: a row the old Api wrote after 0028 stays, and the sessions copy (newer) wins for one both have.
+-- The mirrors go first, so the upsert does not copy itself back.
+
+DROP TRIGGER mirror_to_sessions ON public.oauth_grants;
+DROP TRIGGER mirror_to_sessions ON public.mcp_access_keys;
+DROP FUNCTION public.mirror_oauth_grant();
+DROP FUNCTION public.mirror_mcp_access_key();
 
 INSERT INTO public.mcp_access_keys (id, user_id, name, key_hash, prefix, created_at, last_used_at, revoked_at)
 SELECT id, user_id, name, token_hash, prefix, created_at, last_used_at, revoked_at

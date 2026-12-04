@@ -79,8 +79,8 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     private const string RotateSession = $"""
         WITH spent AS (
             UPDATE sessions SET expires_at = @now
-            WHERE user_id = @userId AND token_hash = @oldTokenHash AND expires_at > @now
-              AND NOT EXISTS (SELECT FROM sessions WHERE previous_token_hash = @oldTokenHash)
+            WHERE user_id = @userId AND token_hash = @oldTokenHash AND kind IN ('reader', 'admin') AND expires_at > @now
+              AND NOT EXISTS (SELECT FROM sessions WHERE previous_token_hash = @oldTokenHash AND kind IN ('reader', 'admin'))
               AND (SELECT r.created_at FROM sessions r WHERE r.id = sessions.family_id) >= @familyNotBefore
             RETURNING token_hash, kind, family_id)
         INSERT INTO sessions (id, user_id, token_hash, kind, family_id, expires_at, created_at, previous_token_hash)

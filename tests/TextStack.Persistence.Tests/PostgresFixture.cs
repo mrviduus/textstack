@@ -372,7 +372,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     /// <summary>Moves every session of the user <paramref name="interval"/> (SQL, a constant) into the past: past the reuse grace, or the absolute lifetime.</summary>
     public Task AgeSessionsAsync(Guid user, string interval) =>
-        ExecAsync($"UPDATE sessions SET created_at = now() - interval '{interval}' WHERE user_id = @user", new { user });
+        ExecAsync($"UPDATE sessions SET created_at = now() - interval '{interval}' WHERE user_id = @user AND kind IN ('reader', 'admin')", new { user });
 
     /// <summary>Stamps the user's password reset at <paramref name="at"/>, as a reset would.</summary>
     public Task ResetCredentialsAtAsync(Guid user, DateTimeOffset at) =>
