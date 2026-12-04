@@ -10,12 +10,13 @@
 -- Issue: https://github.com/mrviduus/textstack/issues/1783
 -- Compatibility: a new column with a default. The code of this slice names neither old table, so S4 can drop them;
 --        the running Api still names both, so they stay until then. The running Api still writes vocabulary_examples
---        in the deploy window, and its merge moves the table's rows; S4 copies every row whose id is in no array.
+--        in the deploy window, and its merge moves and repoints the table's rows, not the arrays. So S4 first copies
+--        every row whose id is in no array, and repairs an element whose book or file is gone from the row of its id.
 --        The new code's merge moves cards by user_id, and the cascade carries the old tables' rows: no deferred FK may
 --        refuse the commit for a book id the new code does not repoint, and no answer key may collide. The examples'
---        unique operation key stays: the running Api's upsert needs it as the arbiter. Accepted: a merge whose guest
---        moves a card with an operation id that the account uses on an example of another word fails until S4 (a
---        device does not reuse an operation id for another word). The Api counts this file for readiness, so /me/v2
+--        unique operation key stays: the running Api's upsert needs it as the arbiter. Accepted until S4: a merge fails
+--        when the guest's card and an account card of another word hold one operation id. A device does not reuse an
+--        operation id for another word. The Api counts this file for readiness, so /me/v2
 --        answers 503 until it is applied; compose runs the migrator first.
 -- Down:  0026_examples_in_word.down.sql writes the arrays back into the table, puts the FKs and the key back and drops
 --        the column.

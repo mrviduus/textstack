@@ -492,7 +492,7 @@ words reviewed in the last 30 days (`last_reviewed_at`). A retry of any of the l
 (v2-sync-protocol.md, "Replay of an answer"). The review hash has no `wordId` now: a guest → account merge moves a
 card's last answers to the account's card. `vocabulary_reviews` drops in S4 of #1783 (amended below).
 
-## Amended 2026-12-04 — examples live in the card (Database phase 2, [#1783](https://github.com/mrviduus/textstack/issues/1783))
+## Amended 2026-12-03 — examples live in the card (Database phase 2, [#1783](https://github.com/mrviduus/textstack/issues/1783))
 
 Owner decision 2026-12-03. Migration `0026` adds `vocabulary_words.examples`
 (a jsonb array, oldest first): a card's examples are a small list that is always read whole. The changes to this ADR:

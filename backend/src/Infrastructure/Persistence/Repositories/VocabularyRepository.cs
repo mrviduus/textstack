@@ -115,6 +115,8 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
         WHERE w.user_id = @UserId AND w.id = @WordId AND x."operationId" = @OperationId
         """;
 
+    // ponytail: no limit on a card's examples, and each append rewrites the array (production: at most 1 per card on
+    // 2026-12-03). Add a limit per card if a card ever holds hundreds.
     private const string AppendExample = """
         UPDATE vocabulary_words SET updated_at = now(), examples = examples || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
             'id', @Id, 'operationId', @OperationId, 'payloadSha256', @PayloadSha256, 'bookId', @BookId, 'fileId', @FileId,

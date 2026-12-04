@@ -157,6 +157,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         $"DELETE FROM discussion_checkpoints g USING discussion_checkpoints a {DropByOperationTail}",
         $"DELETE FROM shared_chapters g USING shared_chapters a {DropByOperationTail}",
         // An example (0026) is a copy when the survivor card has its operation: counted here, left out by MoveExamplesToSurvivors.
+        // ponytail: the account's cards are not locked yet, so a copy added in between is left out but not counted (logs only).
         $"""
         SELECT ge->>'payloadSha256' <> ae->>'payloadSha256'
         FROM vocabulary_words g, vocabulary_words a, jsonb_array_elements(g.examples) ge, jsonb_array_elements(a.examples) ae
