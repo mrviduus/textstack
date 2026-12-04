@@ -1,7 +1,7 @@
 # Data Model
 
-The exact reference of the PostgreSQL schema (`textstack_v2`, [ADR-031](adr/ADR-031-v2-schema.md)): every
-table, its columns that matter, its keys, who writes it and when its rows go. For the explanation with pictures,
+The exact reference of the PostgreSQL schema `textstack_v2` ([ADR-031](adr/ADR-031-v2-schema.md)). It gives
+every table, its columns that matter, its keys, who writes it and when its rows go. For the explanation with pictures,
 read [How the database works](database.md). Column-level truth: [`database/migrations/`](../../database/README.md), the baseline
 [`0000_baseline.up.sql`](../../database/migrations/0000_baseline.up.sql) plus every numbered migration
 after it, read in order ([ADR-026](adr/ADR-026-sql-first-migrations.md)).
@@ -18,18 +18,18 @@ changes its row here.
 | Schema | Table | A row is |
 |---|---|---|
 | `identity` | `users` | one account: a reader, a guest (`is_guest`) or an admin (`role`) |
-| | `sessions` | one credential of an account: a sign-in, a connect key, an AI app connection or a device login |
+| | `sessions` | one credential of an account: a sign-in, a key, an assistant connection or a device-flow sign-in |
 | `reading` | `books` | one book in one reader's library |
 | | `book_files` | one exact file of a book (these bytes, this format) |
 | | `reading_state` | where one reader is in one book |
 | | `reading_sessions` | one stretch of reading time |
 | | `annotations` | one highlight, note or bookmark |
-| `words` | `vocabulary_words` | one word card, with its review schedule |
+| `words` | `vocabulary_words` | one word, with its review schedule |
 | `social` | `friend_requests` | one request between two accounts |
-| `assistant` | `shared_chapters` | one chapter that the reader gave to an AI assistant |
+| `assistant` | `shared_chapters` | one chapter that the reader gave to their assistant |
 | | `discussion_checkpoints` | one saved stage of a talk about a book |
 | | `book_insight` | one conclusion about a book or a chapter |
-| `ops` | `llm_traces` | one call to an AI model |
+| `ops` | `llm_traces` | one call of the server to a language model (Explain, Translate) |
 
 ## The links between the tables
 
@@ -112,30 +112,30 @@ One account. **Written by** `UserRepository`, `TelegramLinkRepository`, `Wishlis
 ### identity.sessions
 
 One credential ([ADR-038](adr/ADR-038-one-sessions-table.md)). Only hashes are stored. **Written by**
-`SessionTokenRepository` (reader and admin), `McpKeyRepository` (keys), `OAuthRepository` (AI apps),
-`DeviceLoginRepository` (device logins).
+`SessionTokenRepository` (reader and admin), `McpKeyRepository` (keys), `OAuthRepository` (assistant
+connections), `DeviceLoginRepository` (device-flow sign-ins).
 
 | `kind` | What it is | Columns it uses |
 |---|---|---|
 | `reader` | the app's sign-in on one device | `token_hash`, `previous_token_hash`, `family_id`, `expires_at` |
 | `admin` | the admin panel's sign-in | the same |
-| `mcp_key` | a connect key `tsk_…` | `name`, `prefix`, `last_used_at`, `revoked_at`; `expires_at` is infinity |
-| `mcp_oauth` | an AI app connected by OAuth | `client_id`, `client_name`, `redirect_uri`, `resource`, `scopes`, `access_hash`, `access_expires_at`, `origin_code_hash`, `revoked_at` |
+| `mcp_key` | a key `tsk_…` for the reader's assistant | `name`, `prefix`, `last_used_at`, `revoked_at`; `expires_at` is infinity |
+| `mcp_oauth` | an assistant connected by OAuth | `client_id`, `client_name`, `redirect_uri`, `resource`, `scopes`, `access_hash`, `access_expires_at`, `origin_code_hash`, `revoked_at` |
 
-`status` is `active` for every credential. A device login (a `reader` row) goes `pending` → `approved` or
-`denied` → `active`; until it is active it has `device_code_hash` and `user_code`, no token, and no account while
-pending (`ck_sessions_device_login`).
+`status` is `active` for every credential. A device-flow sign-in is a `reader` row with its own path: `pending`,
+then `approved`, then `active`; or `pending`, then `denied`. Until it is active, it has `device_code_hash` and
+`user_code`, and no token. It has an account only when it is approved or active (`ck_sessions_device_login`).
 
 | Unique index | Why |
 |---|---|
 | `ix_sessions_token_hash` | one row per token |
-| `ix_sessions_access_hash` | an AI app's access token is found by its hash on each call |
-| `ix_sessions_origin_code_hash` | an OAuth code makes one connection only |
+| `ix_sessions_access_hash` | an assistant's access token is found by its hash on each call |
+| `ix_sessions_origin_code_hash` | an OAuth code makes one assistant connection only |
 | `ix_sessions_device_code_hash` | one row per device code |
-| `ix_sessions_user_code` (while `pending`) | one waiting login per user code |
+| `ix_sessions_user_code` (while `pending`) | one waiting device-flow sign-in per user code |
 
-**Goes away:** sign-out (the row), a password reset (reader and admin rows; keys and AI apps get `revoked_at`),
-the daily cleanup (part "When rows go away" of [the guide](database.md)).
+**Goes away:** a sign-out deletes the row. A password reset deletes the reader and admin rows, and gives keys and
+assistant connections a `revoked_at`. The daily cleanup deletes old rows (part 13 of [the guide](database.md)).
 
 ### reading.books
 
@@ -145,11 +145,11 @@ One book in one library. **Written by** `LibraryRepository`, `BookGrantRepositor
 |---|---|
 | `id` | made by the app; unique together with `user_id` (`ak_books_user_id_id`) |
 | `title`, `author`, `language`, `description`, `genre`, `published_year`, `tags` | what the reader sees |
-| `cover_key`, `cover_updated_at` | where the cover is in `data/storage` |
+| `cover_key`, `cover_updated_at` | where the cover is in `data/library`, next to the book's files |
 | `origin` | JSON: `{"kind":"upload"}`, `{"kind":"clip", …}`, or `{"kind":"grant","ownerUserId":…,"ownerBookId":…}` |
 | `checkpoint_saving_enabled` | a setting of the book that the apps sync; nothing on the server reads it now |
 | `removed_at` | set when the reader removes the book; the row stays and can come back |
-| `revision`, `updated_at` | the sync: a higher revision wins |
+| `revision`, `updated_at` | the sync: a write that names an old revision loses (409) |
 
 A **grant** ([ADR-036](adr/ADR-036-friends-and-book-grants.md)) is a friend's `books` row with
 `origin.kind = grant`. The unique index `ix_books_grant_owner_book_id_user_id` allows one live grant per friend
@@ -175,7 +175,7 @@ One exact file of a book. **Written by** `LibraryRepository`, `BookGrantReposito
 ### reading.reading_state
 
 Where one reader is in one book. The key is `(user_id, book_id)`: one row per reader and book. **Written by**
-`ReadingStateRepository`.
+`ReadingStateRepository`, `AccountMergeRepository`.
 
 | Column | Meaning |
 |---|---|
@@ -183,25 +183,26 @@ Where one reader is in one book. The key is `(user_id, book_id)`: one row per re
 | `current_locator`, `book_fraction` | the position and the share of the book (0 to 1) |
 | `frontier_locator`, `frontier_fraction` | the furthest point; never behind the position |
 | `completed_at` | the reader finished the book |
-| `revision`, `reset_revision` | the last writer wins by revision; `reset_revision` is the revision of the last "reset the progress", so the server can tell a writer that it lost to a reset |
+| `revision`, `reset_revision` | a write names the revision it read; if the row changed since then, the write loses (409). `reset_revision` is the revision of the last "reset the progress", so the server can tell a writer that it lost to a reset |
 
 The database checks every locator with `reading.is_locator()`.
 
-**Goes away:** with its book file.
+**Goes away:** with its book file, and when the reader replaces the file (the position pointed into the old file).
 
 ### reading.reading_sessions
 
 One stretch of reading. The app's `client_session_id` is unique per reader, so a repeated write stores one
-row. **Written by** `ReadingSessionRepository`.
+row. **Written by** `ReadingSessionRepository`, `AccountMergeRepository`.
 
 Columns: `started_at`, `ended_at`, `duration_seconds`, `words_read`, `start_percent`, `end_percent`. When the
 book is deleted, `book_id` becomes NULL and `deleted_book_sha256` remembers the file: the stats keep the minutes.
 
-**Goes away:** only with the account.
+**Goes away:** with the account. The guest merge also deletes a guest's session that the account already has.
 
 ### reading.annotations
 
-One highlight, note or bookmark (`color = 'bookmark'`). **Written by** `AnnotationRepository`.
+One highlight, note or bookmark (`color = 'bookmark'`). **Written by** `AnnotationRepository`,
+`AccountMergeRepository`.
 
 Columns: `selected_text`, `note_text`, `locator` (where in the file), `color`, `deleted_at`, `revision`. A row
 with no locator and no file is an unanchored quotation.
@@ -210,7 +211,8 @@ with no locator and no file is an unanchored quotation.
 
 ### words.vocabulary_words
 
-One word card. Unique per `(user_id, language, word_key)`. **Written by** `VocabularyRepository`.
+One word. Unique per `(user_id, language, word_key)`. **Written by** `VocabularyRepository`,
+`AccountMergeRepository`.
 
 | Column | Meaning |
 |---|---|
@@ -218,7 +220,7 @@ One word card. Unique per `(user_id, language, word_key)`. **Written by** `Vocab
 | `stage`, `interval_days`, `consecutive_correct`, `next_review_at`, `last_reviewed_at` | the review schedule |
 | `examples` | the sentences where the reader met the word, a JSON array |
 | `last_review_operation_ids`, `last_review_sha256`, `last_review_stage_before` | the last 20 answers, so a repeated answer is not applied twice |
-| `retired_at` | the reader knows the word; the card leaves the reviews but stays |
+| `retired_at` | the reader knows the word; it leaves the reviews but stays |
 | `deleted_at`, `revision` | the sync |
 
 **Goes away:** a delete sets `deleted_at`; the row goes with the account.
@@ -239,8 +241,9 @@ accepted request per pair, in either direction. An account cannot send a request
 
 ### assistant.shared_chapters
 
-One chapter that the reader gave to an AI assistant: a copy of its text (`chapter_text`) and of the reader's notes
-(`notes_snapshot`) at that moment. `operation_id` is unique per reader. **Written by** `SharedChapterRepository`.
+One chapter that the reader gave to their assistant: a copy of its text (`chapter_text`) and of the reader's notes
+(`notes_snapshot`) at that moment. `operation_id` is unique per reader. **Written by** `SharedChapterRepository`,
+`AccountMergeRepository`.
 
 **Goes away:** the reader deletes it, or with its book.
 
@@ -248,20 +251,20 @@ One chapter that the reader gave to an AI assistant: a copy of its text (`chapte
 
 One saved stage of a talk: `topic`, `reader_thoughts`, `assistant_suggestions`, `conclusions`, `open_questions`
 (JSON arrays; at least one has an item). It can name a chapter and a shared chapter. `operation_id` is unique per
-reader. **Written by** `CheckpointRepository`.
+reader. **Written by** `CheckpointRepository`, `AccountMergeRepository`.
 
 **Goes away:** the reader deletes it, or with its book.
 
 ### assistant.book_insight
 
 One conclusion of an assistant about a book (`chapter_slug` NULL) or a chapter. One per book and chapter
-(`ix_book_insight_user_id_book_id_chapter_slug`). **Written by** `BookInsightRepository`.
+(`ix_book_insight_user_id_book_id_chapter_slug`). **Written by** `BookInsightRepository`, `AccountMergeRepository`.
 
 **Goes away:** the reader deletes it, or with its book.
 
 ### ops.llm_traces
 
-One call to an AI model: `feature_tag`, `model_id`, `tokens_in`, `tokens_out`, `cost_usd`, `latency_ms`, and the
+One call of the server to a language model (the features Explain and Translate): `feature_tag`, `model_id`, `tokens_in`, `tokens_out`, `cost_usd`, `latency_ms`, and the
 text (`system_prompt`, `messages_json`, `response_text`, scrubbed before the write). **Written by**
 `LlmTraceWriter`.
 
@@ -280,7 +283,7 @@ each for its reason in [ADR-039](adr/ADR-039-domain-schemas.md): `AccountMergeRe
 | Table | Fields | Notes |
 |-------|--------|-------|
 | `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id?, wishlist (titles) | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
-| `sessions` | user id + token hash; an AI app's name and redirect URI | Sign-ins, connect keys, AI app connections, device logins |
+| `sessions` | user id + token hash; an assistant's name and redirect URI | Sign-ins, keys, assistant connections, device-flow sign-ins |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words` | user_id, examples (sentences from books) | Learning patterns |
 | `annotations`, `shared_chapters`, `discussion_checkpoints`, `book_insight` | user_id | Annotations, assistant output |
@@ -290,8 +293,8 @@ each for its reason in [ADR-039](adr/ADR-039-domain-schemas.md): `AccountMergeRe
 | `books.origin` of a grant | the owner's user id and book id | Who lets whom read a book; the readers of a shared book see each other's name, picture and percent |
 
 **Guest users**: `users.is_guest = true` ([ADR-014](adr/ADR-014-guest-sessions.md)). The daily cleanup
-(`RetentionCleanupWorker`) deletes a guest that holds nothing after 30 days with no activity, and a guest with data
-after 90 days (counted from 2026-11-24). **Account deletion**: `DELETE /me/account` (`AccountEndpoints.cs`) deletes
+(`RetentionCleanupWorker`) deletes a guest that holds nothing after 30 days with no activity. It deletes a guest
+with data after 90 days, counted from 2026-11-24. **Account deletion**: `DELETE /me/account` (`AccountEndpoints.cs`) deletes
 the `users` row; every owned table cascades from it, and the API then deletes the account's files.
 
 ## Migrations

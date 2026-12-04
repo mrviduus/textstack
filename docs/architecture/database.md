@@ -12,8 +12,8 @@ flowchart LR
     R["reading<br/>books, files, positions, highlights"]:::reading
     W["words<br/>vocabulary cards"]:::words
     S["social<br/>friend requests"]:::social
-    A["assistant<br/>what the reader shares with an AI"]:::assistant
-    O["ops<br/>AI call logs"]:::ops
+    A["assistant<br/>what the reader shares with an assistant"]:::assistant
+    O["ops<br/>logs of the server's calls to a language model"]:::ops
     F[("files on disk<br/>not in the database")]:::files
     I ~~~ R ~~~ W ~~~ S ~~~ A ~~~ O ~~~ F
     classDef identity fill:#dbeafe,stroke:#2563eb,color:#0f172a
@@ -29,13 +29,14 @@ flowchart LR
 
 TextStack keeps two kinds of things on the server:
 
-- **Rows in one PostgreSQL database**, `textstack_v2`. A row is a fact: "this account exists", "this book is in
-  this library", "the reader is on page 40 of this book".
-- **Files on disk.** The bytes of a book file (the EPUB, the PDF) are in the folder `data/library`. Covers and
-  avatars are in the folder `data/storage`. The database does not hold these bytes. It holds the name of the
-  place where the bytes are.
+- **Rows in one PostgreSQL database**, `textstack_v2`. A row is one fact. For example: "this account exists",
+  "this book is in this library", "the reader is on page 40 of this book".
+- **Files on disk.** The bytes of a book file (the EPUB, the PDF) and the book's cover are in the folder
+  `data/library`. Nobody can open that folder from the internet: only the API reads it. Avatars are in the folder
+  `data/storage`. The database does not hold these bytes. It holds the name of the place where the bytes are.
 
-The reader uses the web app or the Android app. The app talks to the API. Only the API talks to the database.
+The reader uses the web app or the Android app. The app talks to the API. Only the API and the Worker read and
+write the database. The migrator changes its tables when a new version comes.
 
 ```mermaid
 flowchart LR
@@ -53,8 +54,8 @@ flowchart LR
         A["assistant"]:::assistant
         O["ops"]:::ops
     end
-    Lib[("data/library<br/>book files")]:::files
-    Sto[("data/storage<br/>covers, avatars")]:::files
+    Lib[("data/library<br/>book files and covers")]:::files
+    Sto[("data/storage<br/>avatars")]:::files
     Web -->|HTTPS| API
     Android -->|"HTTPS (sync)"| API
     API --> DB
@@ -62,6 +63,7 @@ flowchart LR
     API --> Sto
     Worker --> DB
     Worker --> Lib
+    Worker --> Sto
     style Devices fill:#f8fafc,stroke:#94a3b8,color:#0f172a
     style DB fill:#f8fafc,stroke:#94a3b8,color:#0f172a
     classDef app fill:#ffffff,stroke:#334155,color:#0f172a
@@ -93,7 +95,7 @@ flowchart TB
     subgraph identity["identity — who the reader is"]
         direction TB
         users["users<br/>one account"]:::identity
-        sessions["sessions<br/>one sign-in, key or app connection"]:::identity
+        sessions["sessions<br/>one sign-in, key or assistant connection"]:::identity
     end
     subgraph reading["reading — the library and the reading"]
         direction TB
@@ -101,25 +103,25 @@ flowchart TB
         book_files["book_files<br/>one exact file of a book"]:::reading
         reading_state["reading_state<br/>where the reader is in a book"]:::reading
         reading_sessions["reading_sessions<br/>one stretch of reading time"]:::reading
-        annotations["annotations<br/>a highlight, a note, a bookmark"]:::reading
+        annotations["annotations<br/>a highlight, a note or a bookmark"]:::reading
     end
     subgraph words["words — vocabulary"]
         direction TB
-        vocabulary_words["vocabulary_words<br/>one word card"]:::words
+        vocabulary_words["vocabulary_words<br/>one word"]:::words
     end
     subgraph social["social — friends"]
         direction TB
         friend_requests["friend_requests<br/>one request between two readers"]:::social
     end
-    subgraph assistant["assistant — talks with an AI about a book"]
+    subgraph assistant["assistant — talks with an assistant about a book"]
         direction TB
-        shared_chapters["shared_chapters<br/>a chapter given to the AI"]:::assistant
+        shared_chapters["shared_chapters<br/>a chapter shown to the assistant"]:::assistant
         discussion_checkpoints["discussion_checkpoints<br/>a saved stage of a talk"]:::assistant
         book_insight["book_insight<br/>a conclusion about a book"]:::assistant
     end
     subgraph ops["ops — for the people who run TextStack"]
         direction TB
-        llm_traces["llm_traces<br/>one call to an AI model"]:::ops
+        llm_traces["llm_traces<br/>one call to a language model"]:::ops
     end
     identity ~~~ reading
     words ~~~ assistant
@@ -143,8 +145,13 @@ records which migrations ran.
 
 ## 3. Everything belongs to one account
 
-Each row of an app table belongs to one account. The row holds the account's id in the column `user_id`. Rows of
-two accounts never mix.
+Almost every row belongs to one account: the row holds the account's id in the column `user_id`. Three
+exceptions link two accounts on purpose:
+
+- a friend request names the two accounts (`from_user_id`, `to_user_id`);
+- a book that a friend lets the reader read points at the friend's file (part 10);
+- a log of a call to a language model (`llm_traces`) keeps the id with no link, so it stays after the account
+  goes.
 
 ```mermaid
 flowchart LR
@@ -183,7 +190,7 @@ This is the most important part. Four things are easy to mix up:
 | **Book** | An entry in one reader's library: a title, an author, a cover. | a row of `reading.books` |
 | **Book file** | One exact file of that book: these bytes, this format, this size. | a row of `reading.book_files` |
 | **The bytes** | The file itself: the EPUB, the PDF. | a file under `data/library` |
-| **Cover** | The picture of the book. | a file under `data/storage` |
+| **Cover** | The picture of the book. | a file under `data/library`, next to the book's files |
 
 ```mermaid
 flowchart LR
@@ -191,7 +198,7 @@ flowchart LR
     F1["<b>book file</b> (reading.book_files)<br/>dune.epub · epub · 1.2 MB<br/>sha256: 9f2c…<br/>is_current: no"]:::reading
     F2["<b>book file</b> (reading.book_files)<br/>dune-fixed.epub · epub · 1.3 MB<br/>sha256: 41ab…<br/>is_current: yes"]:::reading
     Bytes[("the bytes<br/>data/library/…")]:::files
-    Cover[("the cover<br/>data/storage/…")]:::files
+    Cover[("the cover<br/>data/library/…")]:::files
     Book -->|"has one or more"| F1
     Book --> F2
     F2 -->|"server_storage_key"| Bytes
@@ -276,40 +283,41 @@ flowchart LR
   fixed: `{"version":1, "scheme": …, "value": …}`. The database checks the form (`is_locator()`).
 - **The frontier** is the furthest point the reader has reached. A jump back to chapter 1 does not move it.
 - **Two devices at once.** Each `reading_state` row has a `revision`, a number that goes up at each write. A
-  device that sends an old revision gets "409 Conflict" and reads the newer position first. The last writer wins.
+  write names the revision it read. If the row changed since then, the write loses: the device gets
+  "409 Conflict" and the newer position, and shows that one.
 - **A deleted book keeps its reading time.** When the book row goes, `reading_sessions.book_id` becomes empty, but
   the session stays: the stats do not lose the minutes.
 
 ## 7. Highlights, notes and bookmarks
 
-All three are rows of `reading.annotations`:
+All three are rows of the table `reading.annotations`:
 
 - a **highlight**: a piece of text with a colour;
 - a **note**: a highlight with `note_text`;
 - a **bookmark**: an annotation with the colour `bookmark`.
 
-A deleted annotation is not removed. It gets `deleted_at`, so the other devices learn about the delete in the
+A deleted highlight is not removed. It gets `deleted_at`, so the other devices learn about the delete in the
 next sync and remove it too.
 
 ## 8. Words
 
-A word that the reader saves on the reading screen becomes a *card*: one row of `words.vocabulary_words`.
+A word that the reader saves on the reading screen becomes one row of `words.vocabulary_words`.
 
 ```mermaid
 flowchart LR
     Tap["The reader taps a word<br/>in Dune"] --> Card["vocabulary_words<br/>word: 'spice'<br/>translation, definition<br/>examples: [the sentences]"]:::words
     Card --> Due["the review queue<br/>(next_review_at)"]
     Due --> Answer["the reader answers"]
-    Answer -->|"the server moves the card"| Card
+    Answer -->|"the server moves the word"| Card
     classDef words fill:#fef3c7,stroke:#d97706,color:#0f172a
 ```
 
-- **One card per word.** The key is (account, language, `word_key`). "Spice" and "spice" are the same card.
-- **The sentences** where the reader met the word are a list inside the card (`examples`), not a separate table.
+- **One row per word.** The key is (account, language, `word_key`). "Spice" and "spice" are the same word.
+- **The sentences** where the reader met the word are a list inside the row (`examples`), not a separate table.
 - **The schedule** (`stage`, `interval_days`, `next_review_at`) says when the word comes back for a review. The
   server computes it.
-- **An answer is applied once.** The card keeps the ids of its last 20 answers (`last_review_operation_ids`). If
-  the app sends the same answer again (a lost response), the server sees the id and does not move the card twice.
+- **An answer is applied once.** The row keeps the ids of its last 20 answers (`last_review_operation_ids`). If
+  the app sends the same answer again (a lost response), the server sees the id and does not move the word twice.
 
 ## 9. Accounts and sign-ins
 
@@ -318,8 +326,8 @@ flowchart TB
     U["users<br/>one account: email, name, password hash,<br/>Google or Apple id, Telegram chat,<br/>'Want to read' list, is_guest"]:::identity
     U --> R["sessions · kind reader<br/>the app on a phone or a browser"]:::identity
     U --> AD["sessions · kind admin<br/>the admin panel"]:::identity
-    U --> K["sessions · kind mcp_key<br/>a connect key tsk_…<br/>for an AI assistant"]:::identity
-    U --> G["sessions · kind mcp_oauth<br/>an AI app connected by OAuth<br/>(Claude, ChatGPT)"]:::identity
+    U --> K["sessions · kind mcp_key<br/>a key tsk_…<br/>for the reader's assistant"]:::identity
+    U --> G["sessions · kind mcp_oauth<br/>an assistant connected by OAuth<br/>(Claude, ChatGPT)"]:::identity
     classDef identity fill:#dbeafe,stroke:#2563eb,color:#0f172a
 ```
 
@@ -329,7 +337,7 @@ flowchart TB
 - **The "Want to read" list** is a JSON list inside `users.wishlist`. It is not a table.
 - **A password is never stored.** Only its hash is, in `users.password_hash`.
 - **Every token is stored as a hash.** The database never holds a token that works.
-- **One table for every way in.** A sign-in on a phone, a connect key and an AI app connection are all rows of
+- **One table for every way in.** A sign-in on a phone, a key and an assistant connection are all rows of
   `sessions`. So "sign out everywhere" and a password reset are one statement on one table
   ([ADR-038](adr/ADR-038-one-sessions-table.md)).
 
@@ -358,10 +366,10 @@ sequenceDiagram
     API-->>App: 401: sign in again
 ```
 
-### How a device signs in with a code
+### How a device signs in with a code (the device flow)
 
-The browser extension and the AI tool on a computer sign in with a code: the device shows a short code, and the
-reader types it on a signed-in page. The waiting login is a `sessions` row too:
+The browser extension and the assistant tool on a computer sign in with a code. The device shows a short code,
+and the reader types it on a signed-in page. The waiting sign-in is a `sessions` row too:
 
 ```mermaid
 stateDiagram-v2
@@ -372,6 +380,7 @@ stateDiagram-v2
     approved --> active: 4
     pending --> [*]: 5
     approved --> [*]: 6
+    denied --> [*]: 7
 ```
 
 | Step | What happens |
@@ -382,6 +391,7 @@ stateDiagram-v2
 | 4 | The device asks again and gets its tokens. The row becomes the device's sign-in (`active`). |
 | 5 | Nobody approved in 10 minutes. The daily cleanup deletes the row a day later. |
 | 6 | The reader reset the password before the device asked again. The reset deletes the row. |
+| 7 | A denied row stays until the daily cleanup deletes it, a day after its 10 minutes. |
 
 Until it is `active`, the row has no token at all, so nothing can use it to sign in.
 
@@ -432,25 +442,48 @@ flowchart LR
 - When Boris takes the book back, Anna's row gets `removed_at`, and the next sync removes it from her phone.
 - The file counts only against Boris's space.
 
-## 11. The AI assistant
+## 11. The assistant
 
-A reader can talk about a book with an AI assistant (Claude, ChatGPT) through MCP. The assistant cannot read the
-library by itself. It sees only what the reader gives it.
+A reader can connect their own *assistant* (Claude, ChatGPT) to TextStack through MCP, with a key or with OAuth.
+The assistant then reads and writes some of the reader's data with the MCP tools:
+
+| The assistant can… | Tools | Tables |
+|---|---|---|
+| see the library and a book's chapters | `search_my_library`, `get_my_book` | `books`, `book_files.toc` |
+| see the reading progress, and set it | `get_my_reading`, `get_book_progress`, `set_book_progress` | `reading_state` |
+| see highlights, and add one | `list_my_book_highlights`, `save_my_highlight` | `annotations` |
+| see the vocabulary, and add, change or delete words | `list_my_vocabulary`, `add_vocabulary_words`, `update_vocabulary_word`, `delete_vocabulary_word` | `vocabulary_words` |
+| read a chapter that the reader shared, or save one that the reader gave it | `get_shared_chapter`, `share_chapter` | `shared_chapters` |
+| save, list and delete stages of the talk | `save_checkpoint`, `list_checkpoints`, `delete_checkpoint` | `discussion_checkpoints` |
+| save and read conclusions | `save_insight`, `get_my_insights` | `book_insight` |
+
+These are all 18 tools (`McpManifest.cs`).
+
+The server never sends the text of a book to the assistant. The assistant gets the text of a chapter only as a
+shared chapter: a copy that the reader chose to give.
 
 ```mermaid
 flowchart LR
     Reader["The reader shares<br/>chapter 3 of Dune"] --> SC["shared_chapters<br/>a copy of the chapter's text<br/>and the reader's notes"]:::assistant
-    SC --> Talk["the talk with the AI"]
+    SC --> Talk["the talk, in the reader's<br/>own assistant"]:::app
     Talk --> DC["discussion_checkpoints<br/>a saved stage: thoughts,<br/>suggestions, open questions"]:::assistant
     Talk --> BI["book_insight<br/>a conclusion about the book<br/>or a chapter"]:::assistant
-    Talk -.->|"each AI call is logged"| LT["llm_traces<br/>model, tokens, cost"]:::ops
     classDef assistant fill:#ede9fe,stroke:#7c3aed,color:#0f172a
-    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
+    classDef app fill:#ffffff,stroke:#334155,color:#0f172a
 ```
 
 - A shared chapter is a copy made at that moment. A later change to the book does not change it.
-- `llm_traces` is the only table with no link to `users`: a trace stays after its account is deleted, for the
-  cost history. Its text is removed after 30 days; the numbers stay.
+- The talk itself happens in the assistant, outside TextStack. TextStack does not store it.
+
+### llm_traces: the server's own calls to a language model
+
+Some features of TextStack call a language model from the server: "Explain" (a word in its sentence) and
+"Translate". Each such call is one row of `ops.llm_traces`: the model, the tokens, the cost and the time, and the
+text. The talk with the reader's assistant does not write this table.
+
+- `llm_traces` is the only table with no link to `users`. A row stays after its account is deleted, for the cost
+  history.
+- The daily cleanup removes the text after 30 days. The numbers stay.
 
 ## 12. How the other device learns about a change (sync)
 
@@ -491,7 +524,7 @@ flowchart LR
 
 | The reader… | What happens in the database |
 |---|---|
-| deletes the account | `DELETE identity.users`: every row of the account goes with it (cascade). Then the API deletes the account's files. |
+| closes the account | `DELETE identity.users`: every row of the account goes with it (cascade). Then the API deletes the account's files. |
 | removes a book | `books.removed_at` is set. The row and the bytes stay, so the book can come back. |
 | deletes a highlight or a word | `deleted_at` is set, so the other devices learn about it. |
 | signs out | the session row goes. |
@@ -501,13 +534,13 @@ flowchart LR
 | What | When it goes |
 |---|---|
 | sign-in rows (`sessions`, reader and admin) | 1 day after they expire, and only when their whole family has expired |
-| device logins that nobody finished | 1 day after their 10 minutes |
-| AI app connections (`sessions`, `mcp_oauth`) | 1 day after they were revoked or expired |
+| device-flow sign-ins that nobody finished | 1 day after their 10 minutes |
+| assistant connections by OAuth (`sessions`, `mcp_oauth`) | 1 day after they were revoked or expired |
 | guests that hold nothing | after 30 days with no activity |
 | guests with books or words | after 90 days with no activity, counted from 2026-11-24 |
 | files on disk that no row names | after 1 hour (a younger file can be an upload in progress) |
 | parts of an upload that never finished | after 1 day (this check runs every minute) |
-| the text of AI call logs (`llm_traces`) | after 30 days; the cost and token numbers stay |
+| the text of the language-model logs (`llm_traces`) | after 30 days; the cost and token numbers stay |
 
 ## 14. Where to go next
 
