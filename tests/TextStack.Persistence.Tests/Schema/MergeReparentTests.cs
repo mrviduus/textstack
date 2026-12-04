@@ -9,8 +9,8 @@ namespace TextStack.Persistence.Tests.Schema;
 /// <summary>
 /// The mechanism the guest→account merge rests on (migration 0001, sync PDD owner decision 12): an
 /// <c>UPDATE … SET user_id</c> on the aggregate roots is followed by every composite
-/// <c>(user_id, …)</c> FK. Three edges are the merge's own, each pinned here: the order, a row the
-/// key does not reach, and a unique key the target already holds.
+/// <c>(user_id, …)</c> FK. Two edges are the merge's own, each pinned here: a row the key does not
+/// reach, and a unique key the target already holds.
 /// </summary>
 public class MergeReparentTests(PostgresFixture db)
 {
@@ -35,19 +35,6 @@ public class MergeReparentTests(PostgresFixture db)
         // The share link followed too, so the checkpoint still names its share.
         var kept = Assert.Single((await new CheckpointRepository(db.DataSource).ListAsync(bob, book.Id, null, 10, null, Ct)).Items);
         Assert.Equal(share.Id, kept.SharedChapterId);
-    }
-
-    [Fact]
-    public async Task ReparentingBooksBeforeWords_IsRefusedByTheExamplesWordFk()
-    {
-        var (alice, bob, _, _) = await AliceWithEverythingAndBobAsync();
-
-        // The cascade from the book moves the example first; its word FK is immediate and the word
-        // is still alice's.
-        var error = await Assert.ThrowsAsync<PostgresException>(() => RunAsync(MoveBooks + ";" + MoveWords, alice, bob));
-
-        Assert.Equal(("23503", "fk_vocabulary_examples_vocabulary_words_user_id_word_id"), (error.SqlState, error.ConstraintName));
-        Assert.Equal(1L, await db.CountAsync("books", alice));
     }
 
     [Fact]

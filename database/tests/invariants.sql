@@ -200,3 +200,27 @@ BEGIN
        OR (SELECT count(DISTINCT e->>'workKey') FROM jsonb_array_elements(u.wishlist) e) <> jsonb_array_length(u.wishlist);
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'users.wishlist without an id or work key, or with one twice: %', bad; END IF;
 END $$;
+
+-- vocabulary_words.examples (0026): every element has an id, an operation id, a payload hash, a sentence and a time;
+-- no id is twice (the API makes it), and no operation id is twice on one card (the repository answers it). A book
+-- and file it names are the reader's own (the API checks them before the write; no FK checks them now), and a file
+-- needs its book.
+DO $$
+DECLARE bad text;
+BEGIN
+    SELECT string_agg(DISTINCT w.id::text, ', ') INTO bad
+    FROM public.vocabulary_words w
+    WHERE EXISTS (SELECT FROM jsonb_array_elements(w.examples) e
+                  WHERE e->>'id' IS NULL OR e->>'operationId' IS NULL OR e->>'payloadSha256' IS NULL
+                     OR e->>'sentence' IS NULL OR e->>'createdAt' IS NULL
+                     OR (e ? 'fileId' AND NOT e ? 'bookId')
+                     OR (e ? 'bookId' AND NOT EXISTS (SELECT FROM public.books b WHERE b.user_id = w.user_id AND b.id = (e->>'bookId')::uuid))
+                     OR (e ? 'fileId' AND NOT EXISTS (SELECT FROM public.book_files f WHERE f.user_id = w.user_id
+                                                         AND f.book_id = (e->>'bookId')::uuid AND f.id = (e->>'fileId')::uuid)))
+       OR (SELECT count(DISTINCT e->>'operationId') FROM jsonb_array_elements(w.examples) e) <> jsonb_array_length(w.examples);
+    IF bad IS NOT NULL THEN RAISE EXCEPTION 'vocabulary_words.examples with a missing field, a foreign book or file, or an operation twice: %', bad; END IF;
+
+    SELECT string_agg(id, ', ') INTO bad FROM (
+        SELECT e->>'id' AS id FROM public.vocabulary_words w, jsonb_array_elements(w.examples) e GROUP BY 1 HAVING count(*) > 1) d;
+    IF bad IS NOT NULL THEN RAISE EXCEPTION 'vocabulary_words.examples: an example id twice: %', bad; END IF;
+END $$;

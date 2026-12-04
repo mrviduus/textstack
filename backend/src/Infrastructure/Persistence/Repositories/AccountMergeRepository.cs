@@ -15,13 +15,13 @@ namespace Infrastructure.Persistence.Repositories;
 /// <remarks>
 /// Dapper on <c>textstack_v2</c>, in the M2.5 plan's order (§2, steps 0–9). Rows move by <c>UPDATE …
 /// SET user_id</c> on the roots and the <c>ON UPDATE CASCADE</c> of every composite FK carries their
-/// children (ADR-031, amended 2026-11-01); the three edges the cascade cannot handle are this class's:
-/// words before books, book-less sessions by hand, and every unique key the account already holds,
-/// dropped before anything moves (owner decision 12). Every statement names the guest or the account.
+/// children (ADR-031, amended 2026-11-01); the edges the cascade cannot handle are this class's:
+/// book-less sessions by hand, the book ids inside a card's examples (0026), and every unique key the
+/// account already holds, dropped before anything moves (owner decision 12). Every statement names the guest or the account.
 /// <para>Locked before any read, in one statement each and in id order: both users (no new root row,
 /// and a second merge of the guest waits), every guest book and every live account book whose current
 /// file holds the bytes of a guest book's current file (a child or a file replacement in flight commits
-/// first and is seen; the next waits for the merge). Then six round trips and the commit: the steps
+/// first and is seen; the next waits for the merge), and every guest card. Then six round trips and the commit: the steps
 /// are batched as multi-statement commands, in order.</para>
 /// <para>The reading-state rule stays in C# (<see cref="ReadingState.Merge"/>): one SQL
 /// <c>INSERT … SELECT … LATERAL</c> would be shorter and much harder to read.</para>
@@ -41,7 +41,10 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         List<(Guid Id, bool IsGuest)> users;
         List<(Guid Id, bool OfGuest)> lockedBooks;
         await using (var locked = await run.QueryMultipleAsync(Lock))
+        {
             (users, lockedBooks) = ((await locked.ReadAsync<(Guid, bool)>()).AsList(), (await locked.ReadAsync<(Guid, bool)>()).AsList());
+            await locked.ReadAsync<Guid>();
+        }
         if (!users.Exists(u => u.Id == guestId)) return AccountMerge.NoGuest;
         if (!users.Exists(u => u.Id == guestId && u.IsGuest) || !users.Exists(u => u.Id == accountId)) return AccountMerge.Refused;
 
@@ -61,7 +64,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         }
         run.Bind(Pairs(books));
 
-        // 2. Words, first (an example's word FK is immediate, its book FKs deferred), after listing the
+        // 2. Words, first (their examples may name a guest book until step 3), after listing the
         // appends of matched books (their hashed ids change) and locking both sides' reading states.
         List<(string Kind, Guid Id)> appends;
         List<(bool OfGuest, ReadingState State)> states;
@@ -112,7 +115,10 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     }
 
     // Users: FOR UPDATE, not FOR NO KEY UPDATE, so it conflicts with the FOR KEY SHARE every FK insert
-    // takes (no new root row for either user). Books: a book's children key-share it. The subquery reads
+    // takes (no new root row for either user). Books: a book's children key-share it. The guest's cards: an
+    // example or answer appends under the card's lock (0025, 0026), so one in flight commits first and is seen, and
+    // the next waits for the merge (then finds no card of the guest). No FK checks an example's book: this lock keeps
+    // the book that the API checked from going before the example lands. The subquery reads
     // current files before the guest books' locks are granted, so an account book matching only the
     // bytes of a guest replacement in flight is matched but not locked. Id order: no deadlock.
     private const string Lock = """
@@ -123,7 +129,8 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
                 SELECT af.book_id FROM book_files af
                 JOIN book_files gf ON gf.user_id = @guestId AND gf.is_current AND gf.sha256 = af.sha256
                 WHERE af.user_id = @accountId AND af.is_current)
-        ORDER BY b.id FOR UPDATE
+        ORDER BY b.id FOR UPDATE;
+        SELECT id FROM vocabulary_words WHERE user_id = @guestId ORDER BY id FOR UPDATE
         """;
 
     // The caller signed the account in, so it is no guest, whatever its V2 row says (a guest promoted
@@ -149,9 +156,13 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     [
         $"DELETE FROM discussion_checkpoints g USING discussion_checkpoints a {DropByOperationTail}",
         $"DELETE FROM shared_chapters g USING shared_chapters a {DropByOperationTail}",
-        $"DELETE FROM vocabulary_examples g USING vocabulary_examples a {DropByOperationTail}",
-        // vocabulary_reviews holds rows from before 0025 until S3 drops it: MoveCards' cascade must not collide there.
-        $"DELETE FROM vocabulary_reviews g USING vocabulary_reviews a {DropByOperationTail}",
+        // An example (0026) is a copy when the survivor card has its operation: counted here, left out by MoveExamplesToSurvivors.
+        // ponytail: the account's cards are not locked yet, so a copy added in between is left out but not counted (logs only).
+        $"""
+        SELECT ge->>'payloadSha256' <> ae->>'payloadSha256'
+        FROM vocabulary_words g, vocabulary_words a, jsonb_array_elements(g.examples) ge, jsonb_array_elements(a.examples) ae
+        WHERE {SameKey} AND ae->>'operationId' = ge->>'operationId'
+        """,
         "DELETE FROM reading_sessions g USING reading_sessions a WHERE g.user_id = @guestId AND a.user_id = @accountId AND a.client_session_id = g.client_session_id RETURNING false",
     ];
 
@@ -212,6 +223,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         List<(VocabularyExample Example, VocabularyWord Card)> examples,
         List<SharedChapter> shares, List<DiscussionCheckpoint> checkpoints) => new
         {
+            exampleWordIds = examples.Select(e => e.Card.Id).ToArray(),
             exampleIds = examples.Select(e => e.Example.Id).ToArray(),
             exampleHashes = examples.Select(e => VocabularyPayloads.ExampleSha256(e.Card, e.Example)).ToArray(),
             shareIds = shares.Select(s => s.Id).ToArray(),

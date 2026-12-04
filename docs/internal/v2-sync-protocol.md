@@ -258,9 +258,9 @@ place (a CBZ, a pre-paginated EPUB) or a PDF page yet ([#1350](https://github.co
 | `stage`, `intervalDays`, `consecutiveCorrect`, `nextReviewAt`, `lastReviewedAt` | | server | the schedule (S3) |
 | `deletedAt` | time | server | tombstone |
 | `revision` | int64 | server | bumped by explicit edit, delete, restore — **not** by reviews or examples |
-| `examples` | Example[] | server on read | the live examples, in `createdAt` order |
+| `examples` | Example[] | server on read | the examples, in `createdAt` order |
 
-**Example** (`vocabulary_examples`)
+**Example** (since `0026` an element of `vocabulary_words.examples`; an operation id is unique per card, see "operation_id rules")
 
 | Field | Type | Req | Rule |
 |---|---|---|---|
@@ -475,9 +475,12 @@ delete locally (for a word: offer restore).
 ## operation_id rules
 
 1. **Per user**, client-generated v4, one per replayable append: example, review, share, checkpoint.
-   MCP tools have no outbox; how they form one is in [Endpoints](#endpoints-m22m26).
-2. **Retained forever**: the UNIQUE `(user_id, operation_id)` lives on the row itself; there is no
-   separate operations table and no expiry.
+   MCP tools have no outbox; how they form one is in [Endpoints](#endpoints-m22m26). Examples and reviews
+   are **per card** (`0026`, `0025`): an operation id reused for another word is a new example or answer there
+   (201), not `operation_conflict`.
+2. **Retained**: a share's and a checkpoint's UNIQUE `(user_id, operation_id)` lives on the row itself; there
+   is no separate operations table and no expiry. An example keeps its operation id in its element of the card,
+   for good; a review only as one of the card's last 20 answers.
 3. **Same payload → 200 with the stored row** (not 201). The client cannot tell a replay from a first
    success and does not need to. A review is kept only as one of its card's last 20 answers (see "Replay of an answer").
 4. **Different payload → 409 `operation_conflict` with the stored row.** That is a client bug (an id
@@ -792,12 +795,12 @@ keeping their client ids (ADR-031 rule 3). Order inside the transaction:
 | Books | Match on **current file sha256, live books only** (the `FindBySha256Async` rule). Match → keep the account's book; the guest book's annotations, sessions, examples, shares, checkpoints, insights move onto it; the guest's file rows move as **non-current** versions of the account's book (provenance for annotations anchored in them), except a guest file with the same sha256 as the account's current file, whose references remap to that file. No match → the book is reparented with its id. |
 | Reading state | Only for matched books (unmatched ones move as is). Winner = **newer `clientRecordedAt`** (revision counts writes, it is not recency). Frontier = max(both frontiers, winner's position), so `ck_reading_state_frontier_ahead` holds even against a reset side with no frontier. `completedAt` follows the winner; `resetRevision` = the account's (a reset on the account is never lost). `fileId` = the account's current file. **Revision = max(both) + 1**. Only one side has state → it moves as is. |
 | Annotations | Reparented; ids unchanged. |
-| Vocabulary | Match on `(language, wordKey)`. Survivor id = **the account's**. Fields from the live side: both live → the account's card and schedule; account tombstone + guest live → the account's row revived with the guest's fields and schedule; guest tombstone → the account's row as is. Examples and reviews of both move to the survivor. Revision = max + 1. No match → reparented with its id. |
+| Vocabulary | Match on `(language, wordKey)`. Survivor id = **the account's**. Fields from the live side: both live → the account's card and schedule; account tombstone + guest live → the account's row revived with the guest's fields and schedule; guest tombstone → the account's row as is. The guest card's examples join the survivor's, in `createdAt` order, except an example whose operation id the survivor has (the account's stays; a different hash is an anomaly). The guest card's last answers come first in the survivor's list (see "Replay of an answer"). Revision = max + 1. No match → reparented with its id, its examples and its last answers. An example on a matched book names the account's book, and the account's file when it named the guest's same-bytes file. |
 | Sessions | Reparented; `book_id` remapped for matched books. |
 | Insights | Reparented; a `(book, chapter)` clash **loses nothing** (owner decision 7): the newer `updated_at` becomes the current `book_insight`, the other is kept as a `discussion_checkpoints` row (topic = its question or "merged insight", in full as built below, `language` `und`). Checkpoints merge as separate rows. |
 | Shares, checkpoints | Reparented; `book_id` remapped. Same-chapter rule still holds (shares move with their checkpoints). |
 
-**`operation_id` and `client_session_id` collisions.** The UNIQUE is per user, so moving guest rows
+**`operation_id` and `client_session_id` collisions.** The UNIQUE is per user (per card for examples), so moving guest rows
 can collide only when the same id exists on both sides. Random v4 ids do not collide; the real case is
 one device that pushed the same outbox entry under both identities. Step 1 deletes the guest's copy
 before anything moves: the account's row stays (`payload_sha256` differing is logged as an anomaly,
@@ -906,7 +909,7 @@ All under `/me/v2`, `Features:V2Api`, V2 readiness filter (#1053), user or guest
 | M2.2 | `DELETE /annotations/{id}` | — | 200 tombstone (idempotent) · 404 |
 | M2.3 | `GET /vocabulary/changes` · `GET /vocabulary/due?limit=` | — | 200 |
 | M2.3 | `PUT /vocabulary/words` | word (`id`, `language`, `word`, `translation?`, `definition?`) + optional `example` | 201 card · 200 existing card (id may differ) + `example: "added" \| "replayed"` · 409 `deleted` / `operation_conflict` / `unknown_file` / `id_conflict` · 404 `book_not_found`. Both halves are idempotent and run in turn: an example whose `operationId` conflicts still leaves the card created (409 `operation_conflict`, `current` = the stored example); on a tombstone the example is asked first, so a replay answers 200 with the tombstone and `example: "replayed"` |
-| M2.3 | `GET /vocabulary/words/{id}` | — | 200 card with its live examples (tombstone included) · 404 `not_found`. The read an editor without a local copy (the MCP bridge) needs for `expectedRevision` |
+| M2.3 | `GET /vocabulary/words/{id}` | — | 200 card with its examples (tombstone included) · 404 `not_found`. The read an editor without a local copy (the MCP bridge) needs for `expectedRevision` |
 | M2.3 | `PATCH /vocabulary/words/{id}` | `expectedRevision`, `translation?`, `definition?` | 200 · 409 `stale_revision` / `deleted` |
 | M2.3 | `DELETE /vocabulary/words/{id}` · `POST /vocabulary/words/{id}/restore` | restore: `{expectedRevision}` | 200 (a lost restore whose card is live: its own write, 200) · 409 `stale_revision` · 404 `not_found` |
 | M2.3 | `POST /vocabulary/words/{id}/examples` | example | 201 · 200 replay · 409 `operation_conflict` / `deleted` / `unknown_file` · 404 `not_found` / `book_not_found` |
@@ -934,8 +937,8 @@ All under `/me/v2`, `Features:V2Api`, V2 readiness filter (#1053), user or guest
 
 **`operation_id` names a logical operation** (owner decision 13): a retry of the same save reuses the
 id; a new, deliberate save mints a new one. Never one per network attempt, never a hash of the payload
-(the schema says a new operation with the same sentence is a second example, and sharing again makes a
-new snapshot — `0000_baseline.up.sql`, comments on `vocabulary_examples` and `shared_chapters`). MCP
+(a new operation with the same sentence is a second example, and sharing again makes a
+new snapshot — `0000_baseline.up.sql`, comment on `shared_chapters`). MCP
 tools have no client outbox, so the write tools take `operationId` from the host as a required
 parameter; a host that retries a tool call passes the same id. For `add_vocabulary_words` each
 word's id is derived from it and the word, so a retry replays in any word order (M2.3). Note: while
@@ -1001,7 +1004,7 @@ interval; the caller supplies `PayloadSha256`; `userId` first on every method.
    `stale_revision`. `DeleteAsync` false → `GetAsync`: a tombstone answers 200, none 404.
 2. **M2.2:** `IAnnotationRepository.ListChangedAsync(userId, since, afterId, limit)`, tombstones included.
 3. **M2.3:** `IVocabularyRepository.ListChangedAsync(userId, since, afterId, limit)`, tombstones
-   included, each card with its live examples (as `GetWordAsync` loads them).
+   included, each card with its examples (as `GetWordAsync` loads them).
 4. **Done in M1.3:** `RecordReviewAsync(userId, review, schedule, ct)` as below. *Was:* **M2.3 — the
    schedule must be computed from the locked card.** Then `RecordReviewAsync` locks the
    card (`FOR UPDATE`) but applies a `ReviewSchedule` and `StageBefore` the caller computed from an
@@ -1065,8 +1068,8 @@ Annotations and vocabulary (M1.3, schema comments):
 - **Retired = deleted — resolved by owner decision 1 (`retired_at`, migration `0001`)** (ADR-031 decided item 4 vs the `vocabulary_words` comment "re-saving a deleted
   word needs an explicit restore" vs legacy "reader-tap unretires", `SrsEngine.ShouldAutoRetire`):
   mastered words become tombstones and lose the tap-to-resurface path. Owner question 1.
-- **`vocabulary_examples` has `deleted_at` but no `updated_at`**: an example delete is invisible to any
-  watermark. Moot while V2 has no example delete; M1.3 bumps the word on every example add.
+- **An example has no delete** (`0026`: an element of its card has no `deleted_at`). Every example add bumps the
+  card's `updated_at`, so the feed carries it.
 - **`annotations.deleted_at` comment** "how long it is kept is not decided": decided here (forever, S8).
 
 Clients and legacy (R2, R6, STATUS):

@@ -3,14 +3,14 @@ using Domain.Vocabulary;
 
 namespace Infrastructure.Persistence.Repositories;
 
-/// <summary>The reads of <see cref="VocabularyRepository"/>: one card, the review queue and the feed, each card with its live examples.</summary>
+/// <summary>The reads of <see cref="VocabularyRepository"/>: one card, the review queue and the feed, each card with its examples.</summary>
 public sealed partial class VocabularyRepository
 {
     private const string SelectWordWithExamples = SelectWordById + $"""
         ;
-        SELECT {ExampleReadColumns} FROM vocabulary_examples
-        WHERE user_id = @userId AND word_id = @wordId AND deleted_at IS NULL
-        ORDER BY created_at, id;
+        SELECT {ExampleReadColumns} FROM vocabulary_words w, jsonb_to_recordset(w.examples) AS {ExampleRecord}
+        WHERE w.user_id = @userId AND w.id = @wordId
+        ORDER BY {ExamplesOrder};
         """;
 
     public async Task<VocabularyWord?> GetWordAsync(Guid userId, Guid wordId, CancellationToken ct)
@@ -53,12 +53,12 @@ public sealed partial class VocabularyRepository
     public Task<IReadOnlyList<VocabularyWord>> ListChangedAsync(Guid userId, DateTimeOffset since, Guid afterId, int limit, CancellationToken ct) =>
         PageWithExamplesAsync(SelectChangedWords, new { userId, since, afterId, limit }, userId, ct);
 
-    // A tombstone's examples are still live rows (no example delete in V2's first release): the feed
-    // carries them, so a restore elsewhere brings the card back whole. In index order; per card, oldest first.
+    // A tombstone keeps its examples (no example delete in V2's first release): the feed carries them, so a
+    // restore elsewhere brings the card back whole. Per card, oldest first.
     private const string SelectExamplesOfWords = $"""
-        SELECT {ExampleReadColumns} FROM vocabulary_examples
-        WHERE user_id = @userId AND word_id = ANY(@wordIds) AND deleted_at IS NULL
-        ORDER BY word_id, created_at, id
+        SELECT {ExampleReadColumns} FROM vocabulary_words w, jsonb_to_recordset(w.examples) AS {ExampleRecord}
+        WHERE w.user_id = @userId AND w.id = ANY(@wordIds)
+        ORDER BY w.id, {ExamplesOrder}
         """;
 
     /// <summary>A page of cards, then the whole page's examples in one statement (never one per card).</summary>

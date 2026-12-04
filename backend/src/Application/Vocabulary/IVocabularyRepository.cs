@@ -4,8 +4,8 @@ using Domain.Vocabulary;
 namespace Application.Vocabulary;
 
 /// <summary>
-/// The V2 vocabulary (tables <c>vocabulary_words</c> + <c>vocabulary_examples</c>, one aggregate;
-/// ADR-031). Every method is scoped to <c>userId</c>
+/// The V2 vocabulary (table <c>vocabulary_words</c>: a card with its examples and its last answers, one
+/// aggregate; ADR-031). Every method is scoped to <c>userId</c>
 /// (docs/architecture/data-access.md rule 7): a write is stored under <c>userId</c>, whatever the
 /// entity's <c>UserId</c> says, and a card that is not the user's reads as not found.
 /// Neither the SRS math nor the payload hash is here: a review arrives with the function that computes
@@ -62,7 +62,7 @@ public interface IVocabularyRepository
 
     /// <summary>
     /// Adds an example to a card and bumps the card's <c>updated_at</c>, once per
-    /// <c>(UserId, OperationId)</c>. A retry with the same payload hash returns the stored row
+    /// operation id on the card (0026: an id used on another card is a new example there). A retry with the same payload hash returns the stored row
     /// (<see cref="WriteOutcome.Replayed"/>), even when the card has been deleted since; one with a
     /// different hash is a <see cref="WriteOutcome.OperationConflict"/>. A new operation on a deleted
     /// card is <see cref="WriteOutcome.Deleted"/>, on a card the user does not have
