@@ -468,6 +468,8 @@
       "friend": "Friend",
       "failed": "The request was not sent. Try again.",
       "addFriendName": "Add {{name}} as a friend",
+      "askToRead": "Ask to read",
+      "askToReadName": "Ask {{name}} to read the book",
       "friendProgress": "{{name}} · friend · {{percent}}%",
       "count": "{{count}} readers",
       "countOne": "1 reader",

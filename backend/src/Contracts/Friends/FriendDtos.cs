@@ -20,7 +20,7 @@ public sealed record DiscoverableRequest(bool? Discoverable);
 /// A reader with the book in the library: a discoverable account, or a friend. <c>Requested</c>: the caller's request
 /// to them is pending. <c>Fraction</c> (0 to 1): a friend's place in their copy; always null for a stranger.
 /// </summary>
-public sealed record BookReaderDto(Guid UserId, string? Name, string? AvatarUrl, bool IsFriend, bool Requested, decimal? Fraction);
+public sealed record BookReaderDto(Guid UserId, string? Name, string? AvatarUrl, bool IsFriend, bool Requested, decimal? Fraction, bool CanRead = false);
 
 public sealed record BookReadersDto(IReadOnlyList<BookReaderDto> Items);
 

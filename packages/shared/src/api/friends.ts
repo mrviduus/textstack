@@ -29,12 +29,14 @@ export interface FriendsState {
 
 /**
  * A reader who has the book: `isFriend` already, or `requested` (this reader sent a request that waits). `fraction`
- * is the friend's progress in the book (0 to 1); it is always null for a reader who is not a friend.
+ * is the friend's progress in the book (0 to 1); it is always null for a reader who is not a friend. `canRead`: the
+ * caller reads this friend's book already (#1801), so the card offers no "Ask to read".
  */
 export interface BookReader extends Friend {
   isFriend: boolean
   requested: boolean
   fraction: number | null
+  canRead?: boolean
 }
 
 /** How many readers have a work (never the caller), and how many of them are the caller's friends. */

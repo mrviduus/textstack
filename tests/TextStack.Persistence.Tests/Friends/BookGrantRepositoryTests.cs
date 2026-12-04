@@ -101,6 +101,40 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         Assert.Equal(2L, await LiveGrantsAsync("b.origin->>'ownerBookId' = @id", new { id = book.Id.ToString() })); // Ivan and Lev; Mary took back, Olga and Petr none
     }
 
+    // #1801: friends cannot send a friend request, but a friend can ask for a book ("Ask to read" on the card).
+    [Fact]
+    public async Task RequestAsync_MaryAsksHerFriendVasylToReadDune_HeAcceptsAndSheReadsIt()
+    {
+        var (vasyl, mary, book) = await VasylAndAnyaAsync(); // Vasyl is not discoverable: friends see each other.
+        var requests = new FriendRepository(db.DataSource);
+        var service = new FriendService(requests, _grants);
+        Task<(RequestOutcome Outcome, FriendRequest? Request)> AskAsync(string? title) =>
+            requests.RequestAsync(new FriendRequest { Id = Guid.NewGuid(), FromUserId = mary, ToUserId = vasyl, BookTitle = title }, Ct);
+        async Task<FriendAccount> VasylOnTheCardAsync() => (await requests.ReadersAsync(mary, "Dune", Ct)).Single(r => r.UserId == vasyl);
+
+        Assert.Equal((true, false), ((await VasylOnTheCardAsync()).IsFriend, (await VasylOnTheCardAsync()).CanRead));
+        Assert.Equal(RequestOutcome.AlreadyFriends, (await AskAsync(null)).Outcome);
+        Assert.Equal(RequestOutcome.AlreadyFriends, (await AskAsync("A book Vasyl does not have")).Outcome);
+
+        var (asked, ask) = await AskAsync("Dune");
+        Assert.Equal((RequestOutcome.Created, "Dune"), (asked, ask!.BookTitle));
+        Assert.Equal((RequestOutcome.Existing, ask.Id), await AskAsync("Dune") is var (o, r) ? (o, r!.Id) : default);
+        Assert.True((await VasylOnTheCardAsync()).Requested);
+
+        // Vasyl declines; Mary may ask again at once (the 30-day pause is for strangers).
+        await service.DecideAndShareAsync(vasyl, ask.Id, accept: false, Ct);
+        var (_, again) = await AskAsync("Dune");
+
+        var (decided, share) = await service.DecideAndShareAsync(vasyl, again!.Id, accept: true, Ct);
+        Assert.Equal((FriendRequest.Accepted, GrantOutcome.Created), (decided!.Status, share));
+        Assert.Equal("Dune", (await GrantedCopyAsync(mary, book.Id)).Title);
+        Assert.True((await VasylOnTheCardAsync()).CanRead);
+        // Still one friendship: the accept between friends is stored as cancelled.
+        Assert.Equal(1L, await db.ScalarAsync<long>(
+            "SELECT count(*) FROM friend_requests WHERE status = 'accepted' AND least(from_user_id, to_user_id) = least(@vasyl, @mary) AND greatest(from_user_id, to_user_id) = greatest(@vasyl, @mary)",
+            new { vasyl, mary }));
+    }
+
     [Fact]
     public async Task GrantAsync_VasylChecksAnya_AnyaGetsTheBookFromVasylOnHisBytes()
     {

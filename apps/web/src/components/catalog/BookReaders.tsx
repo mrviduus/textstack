@@ -7,8 +7,9 @@ import { ReaderAvatar } from '../friends/ReaderAvatar'
 
 /**
  * "Who reads this book" (#1758, #1771): the readers who show themselves on book cards and have this book (same
- * title, and same author when both have one). Friends come first. "Add friend" sends a friend request. With
- * nobody in the list, the section says so and shows the switch "Show me on book cards".
+ * title, and same author when both have one). Friends come first. "Add friend" sends a friend request; "Ask to
+ * read" (#1801) asks a friend for the book, and the friend's accept shares it. With nobody in the list, the section
+ * says so and shows the switch "Show me on book cards".
  */
 export function BookReaders({ work }: { work: CatalogWork }) {
   const { t } = useTranslation()
@@ -88,8 +89,15 @@ export function BookReaders({ work }: { work: CatalogWork }) {
               ) : (
                 <span className="catalog-readers__name">{r.name}</span>
               )}
+              {r.isFriend && r.fraction === null && <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>}
               {r.isFriend ? (
-                r.fraction === null && <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>
+                r.canRead ? null : r.requested ? (
+                  <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
+                ) : (
+                  <button type="button" className="catalog-readers__button" disabled={busy === r.userId} aria-label={t('catalog.readers.askToReadName', { name: r.name })} onClick={() => void request(r)}>
+                    {t('catalog.readers.askToRead')}
+                  </button>
+                )
               ) : r.requested ? (
                 <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
               ) : (

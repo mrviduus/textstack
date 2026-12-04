@@ -51,7 +51,7 @@ describe('Who reads this book, on the book card', () => {
     expect(api.friends.sendRequest).toHaveBeenCalledWith('u2', 'OL1W', 'E2E V2 sync')
   })
 
-  it('shows friends first, as "Friend", with no button', async () => {
+  it('shows friends first, as "Friend", with "Ask to read" and no "Add friend"', async () => {
     api.friends.listReaders.mockResolvedValue([vasyl, anya])
     renderCard()
     expect(await screen.findByText('Friend', { exact: true })).toBeInTheDocument()
@@ -59,6 +59,22 @@ describe('Who reads this book, on the book card', () => {
     expect(names[0]).toContain('Anya')
     expect(names[1]).toContain('Vasyl')
     expect(screen.queryByRole('button', { name: 'Add Anya as a friend' })).toBeNull()
+    expect(screen.getByRole('button', { name: 'Ask Anya to read the book' })).toHaveTextContent('Ask to read')
+  })
+
+  it('"Ask to read" asks a friend for the book (#1801), and the card says that the request is sent', async () => {
+    api.friends.listReaders.mockResolvedValue([anya])
+    renderCard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask Anya to read the book' }))
+    expect(await screen.findByText('Request sent')).toBeInTheDocument()
+    expect(api.friends.sendRequest).toHaveBeenCalledWith('u3', 'OL1W', 'E2E V2 sync')
+  })
+
+  it('offers no "Ask to read" for a friend whose book the reader can read already', async () => {
+    api.friends.listReaders.mockResolvedValue([{ ...anya, canRead: true }])
+    renderCard()
+    expect(await screen.findByText('Friend', { exact: true })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: 'Ask Anya to read the book' })).toBeNull()
   })
 
   it('shows how far a friend has read: "Anya · friend · 42%"', async () => {

@@ -910,6 +910,8 @@
   "catalog.readers.friend": "Friend",
   "catalog.readers.failed": "The request was not sent. Try again.",
   "catalog.readers.addFriendName": "Add {{name}} as a friend",
+  "catalog.readers.askToRead": "Ask to read",
+  "catalog.readers.askToReadName": "Ask {{name}} to read the book",
   "catalog.readers.friendProgress": "{{name}} · friend · {{percent}}%",
   "catalog.readers.count": "{{count}} readers",
   "catalog.readers.countOne": "1 reader",

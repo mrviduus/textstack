@@ -30,6 +30,9 @@ public sealed class FriendAccount
     public bool IsFriend { get; init; }
     public bool Requested { get; init; }
 
+    /// <summary>The caller reads this friend's book already (a live grant, #1801): the card shows no "Ask to read".</summary>
+    public bool CanRead { get; init; }
+
     /// <summary>A friend's place in their matching book (0 to 1); null for a stranger, or before they open it.</summary>
     public decimal? Fraction { get; init; }
 }
