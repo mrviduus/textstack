@@ -12,6 +12,7 @@ public class ProviderSignInTests(LiveApiFixture fixture) : IClassFixture<LiveApi
     [Theory]
     [InlineData("/auth/google", """{"idToken":"not-a-google-token"}""")]
     [InlineData("/auth/google", """{"idToken":"a.b.c"}""")] // once a 500: the library's FormatException
+    [InlineData("/auth/google", "{}")] // once a 500: no id token
     [InlineData("/auth/apple", """{"identityToken":"not-an-apple-token"}""")]
     public async Task SignIn_TokenThatDoesNotVerify_Is401WithInvalidToken(string route, string body)
     {

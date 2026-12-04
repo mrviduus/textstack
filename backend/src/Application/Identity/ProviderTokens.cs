@@ -23,7 +23,16 @@ public class ProviderTokens(GoogleSettings? google = null, AppleSettings? apple 
     /// <summary>The Google account a verified id token names, for this app's client ids; null when it does not verify.</summary>
     public virtual async Task<ProviderIdentity?> VerifyGoogleAsync(string idToken)
     {
-        if (google is null) return null;
+        if (google is null)
+        {
+            logger?.LogInformation("Google sign-in refused: Google:ClientId is not configured");
+            return null;
+        }
+        if (string.IsNullOrWhiteSpace(idToken))
+        {
+            logger?.LogInformation("Google sign-in refused: no id token");
+            return null;
+        }
         try
         {
             var audiences = new List<string> { google.ClientId };
@@ -36,22 +45,29 @@ public class ProviderTokens(GoogleSettings? google = null, AppleSettings? apple 
             {
                 Audience = audiences
             });
+            if (payload.Email is null) logger?.LogInformation("Google sign-in refused: the id token has no email");
             return new ProviderIdentity(payload.Subject, payload.Email, payload.Name, payload.Picture);
         }
         // A malformed token throws from the library's decoding before its own checks (#1789: a 500, not a 401).
-        // Not a network error: a Google outage must stay visible.
-        catch (Exception ex) when (ex is InvalidJwtException or FormatException or Newtonsoft.Json.JsonException)
+        // Not a network error or a cancel: a Google outage must stay visible.
+        catch (Exception ex) when (ex is not (HttpRequestException or OperationCanceledException))
         {
-            // The library's reason ("untrusted 'aud' claim", "expired", …) and the token's aud: a client id, not a
-            // secret, and the usual cause (#1789: a build that asks Google for another client id). Never the token.
-            logger?.LogWarning("Google sign-in refused: {Reason} (aud {Audience})", ex.Message, UnverifiedAudience(idToken));
+            // The library's own reason ("untrusted 'aud' claim", "expired", …), else only the exception's type (other
+            // messages quote the payload); and the token's aud, cut and cleaned (unverified: the caller chose it). The
+            // aud is a client id, the usual cause (#1789: a build that asks Google for another client id).
+            var reason = ex is InvalidJwtException ? ex.Message : ex.GetType().Name;
+            logger?.LogInformation("Google sign-in refused: {Reason} (aud {Audience})", reason, UnverifiedAudience(idToken));
             return null;
         }
     }
 
     private static string UnverifiedAudience(string idToken)
     {
-        try { return string.Join(',', new JsonWebToken(idToken).Audiences); }
+        try
+        {
+            var aud = string.Join(',', new JsonWebToken(idToken).Audiences);
+            return new string(aud.Take(100).Select(c => char.IsControl(c) ? '?' : c).ToArray());
+        }
         // Only for a log line: a malformed token must not turn the 401 into a 500.
         catch (Exception) { return "unreadable"; }
     }

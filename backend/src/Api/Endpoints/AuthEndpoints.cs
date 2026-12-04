@@ -159,18 +159,19 @@ public static class AuthEndpoints
     }
 
     /// <summary>
-    /// A Google or Apple sign-in the server refused: logged with its reason, and a 401 whose body says it (#1789:
-    /// an empty 401 left neither the reader nor the logs a cause). <c>invalid_token</c>: the provider's token did not
-    /// verify (ProviderTokens logs why); <c>email_taken</c>: another account holds the provider's email.
+    /// A Google or Apple sign-in the server refused: logged, with a body that says why (#1789: an empty 401 left
+    /// neither the reader nor the logs a cause). 401 <c>invalid_token</c>: the provider's token did not verify
+    /// (ProviderTokens logs the reason); 409 <c>email_taken</c>: another account holds the provider's email, as
+    /// <c>/auth/register</c> answers it.
     /// </summary>
     private static IResult ProviderSignInRefused(HttpContext httpContext, string route, AuthStatus status)
     {
-        var (code, error) = status == AuthStatus.EmailTaken
-            ? ("email_taken", "Another account already uses this email. Sign in with that account.")
-            : ("invalid_token", "The sign-in was refused. Try again, or use another way to sign in.");
+        var (code, error, statusCode) = status == AuthStatus.EmailTaken
+            ? ("email_taken", "Another account already uses this email. Sign in with that account.", StatusCodes.Status409Conflict)
+            : ("invalid_token", "The sign-in was refused. Try again, or use another way to sign in.", StatusCodes.Status401Unauthorized);
         httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Auth")
-            .LogWarning("Sign-in refused on {Route}: {Code}", route, code);
-        return Results.Json(new { error, code }, statusCode: StatusCodes.Status401Unauthorized);
+            .LogInformation("Sign-in refused on {Route}: {Code}", route, code);
+        return Results.Json(new { error, code }, statusCode: statusCode);
     }
 
     private static async Task<IResult> LoginWithApple(
