@@ -228,6 +228,10 @@ docker run --rm --network host -v "$PWD/database:/database:ro" \
    `DEFERRABLE INITIALLY DEFERRED`; tests end with `SET CONSTRAINTS ALL IMMEDIATE`.
 10. **The baseline reads top to bottom**, grouped by module, each table preceded by a short comment.
     No `site_id` anywhere (ADR-007).
+11. **Each table is in its domain schema** (`identity`, `reading`, `words`, `social`, `assistant`, `ops`;
+    [ADR-039](../docs/architecture/adr/ADR-039-domain-schemas.md), 0033). SQL names the schema:
+    `identity.users`. The ledger stays in `public`. The database `search_path` lists the 6 schemas for psql
+    only. A restored dump has no `search_path`: name the schema there.
 
 Names: `pk_<table>`, `fk_<table>_<reftable>_<cols>`, `ak_<table>_<cols>` (unique constraint),
 `ck_<table>_<what>`, `ix_<table>_<cols>` (unique or not). Identifiers stop at 63 characters.

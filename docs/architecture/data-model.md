@@ -10,22 +10,25 @@ changes its row here.
 
 ## Tables
 
-13 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
-| Module | Table | A row is |
+13 app tables in 6 domain schemas ([ADR-039](adr/ADR-039-domain-schemas.md), migration 0033). The migrator's ledger
+`public.schema_migrations` is not counted. The `migrator` creates and migrates them ([database/](../../database/README.md)).
+The SQL in the code names every table with its schema, for example `identity.users`.
+
+| Schema | Table | A row is |
 |---|---|---|
-| Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code; `wishlist`: the books the reader wants to read (an Open Library work, not in the library yet), a jsonb array |
-| | `sessions` | a credential of an account (ADR-038), by `kind`: `reader` or `admin` (a session: a refresh token in a family), `mcp_key` (a `tsk_…` connect key, no expiry) or `mcp_oauth` (an MCP OAuth grant: the refresh token, plus `access_hash` and the client). `revoked_at` revokes a key or a grant. A device-flow login is a `reader` row with a `status`: `pending`, then `approved` or `denied`. It is `active` when the device redeems it: it is then the device's session. It has a `device_code_hash` and a `user_code`, and no token until it is active. An active row keeps its codes, so a second poll gets `expired_token` |
-| Library | `books` | a library entry |
-| | `book_files` | an exact file version |
-| Friends | `friend_requests` | a request from one account to another to read a book together. Two accounts are friends while the pair has an accepted request (one per pair, a unique index) |
-| Reading | `reading_state` | the accepted position + frontier for one book |
-| | `reading_sessions` | a reading interval |
-| Annotations | `annotations` | a highlight + note, or an unanchored quotation |
-| Vocabulary | `vocabulary_words` | one card per owner/language/word_key; `examples`: its source sentences, a jsonb array; `last_review_*`: the ids of its last 20 answers, for a replay |
-| Discussion | `shared_chapters` | an explicit chapter snapshot for MCP |
-| | `discussion_checkpoints` | one saved stage of a discussion |
-| | `book_insight` | an assistant conclusion |
-| Ops | `llm_traces` | one LLM call |
+| `identity` | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code; `wishlist`: the books the reader wants to read (an Open Library work, not in the library yet), a jsonb array |
+|  | `sessions` | a credential of an account (ADR-038), by `kind`: `reader` or `admin` (a session: a refresh token in a family), `mcp_key` (a `tsk_…` connect key, no expiry) or `mcp_oauth` (an MCP OAuth grant: the refresh token, plus `access_hash` and the client). `revoked_at` revokes a key or a grant. A device-flow login is a `reader` row with a `status`: `pending`, then `approved` or `denied`. It is `active` when the device redeems it: it is then the device's session. It has a `device_code_hash` and a `user_code`, and no token until it is active. An active row keeps its codes, so a second poll gets `expired_token` |
+| `reading` | `books` | a library entry |
+|  | `book_files` | an exact file version |
+|  | `reading_state` | the accepted position + frontier for one book |
+|  | `reading_sessions` | a reading interval |
+|  | `annotations` | a highlight + note, or an unanchored quotation |
+| `words` | `vocabulary_words` | one card per owner/language/word_key; `examples`: its source sentences, a jsonb array; `last_review_*`: the ids of its last 20 answers, for a replay |
+| `social` | `friend_requests` | a request from one account to another to read a book together. Two accounts are friends while the pair has an accepted request (one per pair, a unique index) |
+| `assistant` | `shared_chapters` | an explicit chapter snapshot for MCP |
+|  | `discussion_checkpoints` | one saved stage of a discussion |
+|  | `book_insight` | an assistant conclusion |
+| `ops` | `llm_traces` | one LLM call |
 
 **Book grants** ([ADR-036](adr/ADR-036-friends-and-book-grants.md)) have no table of their own. A grant is the friend's
 `books` row with `origin = {"kind":"grant","ownerUserId":…,"ownerBookId":…}` and a `book_files` row that names the

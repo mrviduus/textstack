@@ -15,21 +15,21 @@ public sealed partial class LibraryRepository
     private const string LockQuotaAndReadTarget = $"""
         SELECT pg_advisory_xact_lock(hashtextextended('library-quota:' || @userId::text, 0));
         {LockBook};
-        SELECT {FileColumns} FROM book_files WHERE user_id = @userId AND book_id = @bookId AND is_current;
+        SELECT {FileColumns} FROM reading.book_files WHERE user_id = @userId AND book_id = @bookId AND is_current;
         {SelectFile};
         {SumStored};
         """;
 
     // A granted book names its owner's bytes: they count for the owner only (#1763).
     private const string SumStored = $"""
-        SELECT COALESCE(sum(f.byte_size), 0)::bigint FROM book_files f JOIN books b ON b.user_id = f.user_id AND b.id = f.book_id
+        SELECT COALESCE(sum(f.byte_size), 0)::bigint FROM reading.book_files f JOIN reading.books b ON b.user_id = f.user_id AND b.id = f.book_id
         WHERE f.user_id = @userId AND f.server_storage_key IS NOT NULL AND {NotGranted}
         """;
 
     // user_id here is defence in depth: the locked reads above already proved the file is the user's.
     private const string SetStorageKey = $"""
         WITH f AS (
-            UPDATE book_files SET server_storage_key = @storageKey, content_removed_at = NULL
+            UPDATE reading.book_files SET server_storage_key = @storageKey, content_removed_at = NULL
             WHERE user_id = @userId AND book_id = @bookId AND id = @fileId
             RETURNING {FileColumns}
         ), b AS ({TouchBook})
@@ -73,16 +73,16 @@ public sealed partial class LibraryRepository
     // waits for an attach in flight and then reads its key, so the key returned is the one cleared.
     private const string ClearContent = """
         WITH old AS (
-            SELECT id, server_storage_key FROM book_files
+            SELECT id, server_storage_key FROM reading.book_files
             WHERE user_id = @userId AND book_id = @bookId AND id = @fileId
             FOR UPDATE
         ), f AS (
-            UPDATE book_files b SET server_storage_key = NULL, content_removed_at = COALESCE(b.content_removed_at, now())
+            UPDATE reading.book_files b SET server_storage_key = NULL, content_removed_at = COALESCE(b.content_removed_at, now())
             FROM old
             WHERE b.id = old.id AND (old.server_storage_key IS NOT NULL OR b.content_removed_at IS NULL)
             RETURNING b.book_id, old.server_storage_key
         ), touched AS (
-            UPDATE books SET updated_at = now() WHERE user_id = @userId AND id IN (SELECT book_id FROM f)
+            UPDATE reading.books SET updated_at = now() WHERE user_id = @userId AND id IN (SELECT book_id FROM f)
         )
         SELECT server_storage_key FROM f
         """;
@@ -95,10 +95,10 @@ public sealed partial class LibraryRepository
 
     // Not the keys of a granted book: they are the owner's bytes (#1763).
     private const string SelectUsersKeys = $"""
-        SELECT f.server_storage_key FROM book_files f JOIN books b ON b.user_id = f.user_id AND b.id = f.book_id
+        SELECT f.server_storage_key FROM reading.book_files f JOIN reading.books b ON b.user_id = f.user_id AND b.id = f.book_id
         WHERE f.user_id = @userId AND f.server_storage_key IS NOT NULL AND {NotGranted}
         UNION ALL
-        SELECT cover_key FROM books b WHERE user_id = @userId AND cover_key IS NOT NULL AND {NotGranted}
+        SELECT cover_key FROM reading.books b WHERE user_id = @userId AND cover_key IS NOT NULL AND {NotGranted}
         """;
 
     public async Task<IReadOnlyList<string>> ListStorageKeysAsync(Guid userId, CancellationToken ct)
@@ -108,9 +108,9 @@ public sealed partial class LibraryRepository
     }
 
     private const string SelectAllKeys = """
-        SELECT server_storage_key FROM book_files WHERE server_storage_key IS NOT NULL
+        SELECT server_storage_key FROM reading.book_files WHERE server_storage_key IS NOT NULL
         UNION
-        SELECT cover_key FROM books WHERE cover_key IS NOT NULL
+        SELECT cover_key FROM reading.books WHERE cover_key IS NOT NULL
         """;
 
     public async Task<IReadOnlySet<string>> AllStorageKeysAsync(CancellationToken ct)
@@ -120,7 +120,7 @@ public sealed partial class LibraryRepository
     }
 
     private const string KeyNamed = """
-        SELECT EXISTS (SELECT FROM book_files WHERE server_storage_key = @key) OR EXISTS (SELECT FROM books WHERE cover_key = @key)
+        SELECT EXISTS (SELECT FROM reading.book_files WHERE server_storage_key = @key) OR EXISTS (SELECT FROM reading.books WHERE cover_key = @key)
         """;
 
     public async Task<bool> IsStorageKeyNamedAsync(string key, CancellationToken ct)
@@ -137,7 +137,7 @@ public sealed partial class LibraryRepository
 
     private const string SetCoverKey = $"""
         WITH b AS (
-            UPDATE books SET cover_key = @coverKey, cover_updated_at = now(), updated_at = now()
+            UPDATE reading.books SET cover_key = @coverKey, cover_updated_at = now(), updated_at = now()
             WHERE user_id = @userId AND id = @bookId
             RETURNING {BookColumns}
         )

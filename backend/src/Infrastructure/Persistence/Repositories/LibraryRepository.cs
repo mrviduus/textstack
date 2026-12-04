@@ -33,13 +33,13 @@ public sealed partial class LibraryRepository(AppDataSource dataSource) : ILibra
         SELECT b.id, b.user_id, b.title, b.author, b.language, b.description, b.genre, b.published_year, b.tags,
                b.cover_key, b.cover_updated_at, b.origin, b.checkpoint_saving_enabled, b.revision, b.created_at, b.updated_at, b.removed_at,
                CASE WHEN b.origin->>'kind' = 'grant' THEN CAST(b.origin->>'ownerUserId' AS uuid) END AS shared_by_user_id,
-               (SELECT o.name FROM users o WHERE b.origin->>'kind' = 'grant' AND o.id = CAST(b.origin->>'ownerUserId' AS uuid)) AS shared_by_name,
+               (SELECT o.name FROM identity.users o WHERE b.origin->>'kind' = 'grant' AND o.id = CAST(b.origin->>'ownerUserId' AS uuid)) AS shared_by_name,
                f.id, f.user_id, f.book_id, f.sha256, f.byte_size, f.original_name, f.format, f.page_count, f.toc IS NOT NULL AS has_toc,
                f.server_storage_key, f.content_removed_at, f.is_current, f.created_at
 
         """;
-    private const string JoinCurrentFile = "LEFT JOIN book_files f ON f.user_id = b.user_id AND f.book_id = b.id AND f.is_current\n";
-    private const string BooksJoinCurrentFile = "FROM books b\n" + JoinCurrentFile;
+    private const string JoinCurrentFile = "LEFT JOIN reading.book_files f ON f.user_id = b.user_id AND f.book_id = b.id AND f.is_current\n";
+    private const string BooksJoinCurrentFile = "FROM reading.books b\n" + JoinCurrentFile;
     private const string FromBooks = BookWithCurrentFile + BooksJoinCurrentFile;
 
     // The same over a CTE b that RETURNING {BookColumns} from a write: the row this write produced.
@@ -57,7 +57,7 @@ public sealed partial class LibraryRepository(AppDataSource dataSource) : ILibra
     public async Task<Book?> GetAsync(Guid userId, Guid bookId, CancellationToken ct) =>
         (await QueryBooksAsync(SelectBook, new { userId, bookId }, null, ct)).SingleOrDefault();
 
-    private const string BookExists = "SELECT EXISTS (SELECT FROM books WHERE user_id = @userId AND id = @bookId)";
+    private const string BookExists = "SELECT EXISTS (SELECT FROM reading.books WHERE user_id = @userId AND id = @bookId)";
 
     public async Task<bool> ExistsAsync(Guid userId, Guid bookId, CancellationToken ct)
     {
@@ -65,7 +65,7 @@ public sealed partial class LibraryRepository(AppDataSource dataSource) : ILibra
         return await conn.ExecuteScalarAsync<bool>(new CommandDefinition(BookExists, new { userId, bookId }, cancellationToken: ct));
     }
 
-    private const string FileFormat = "SELECT format FROM book_files WHERE user_id = @userId AND book_id = @bookId AND id = @fileId";
+    private const string FileFormat = "SELECT format FROM reading.book_files WHERE user_id = @userId AND book_id = @bookId AND id = @fileId";
 
     public async Task<string?> FileFormatAsync(Guid userId, Guid bookId, Guid fileId, CancellationToken ct)
     {
@@ -73,7 +73,7 @@ public sealed partial class LibraryRepository(AppDataSource dataSource) : ILibra
         return await conn.ExecuteScalarAsync<string?>(new CommandDefinition(FileFormat, new { userId, bookId, fileId }, cancellationToken: ct));
     }
 
-    private const string SelectFile = $"SELECT {FileColumns} FROM book_files WHERE user_id = @userId AND book_id = @bookId AND id = @fileId";
+    private const string SelectFile = $"SELECT {FileColumns} FROM reading.book_files WHERE user_id = @userId AND book_id = @bookId AND id = @fileId";
 
     public async Task<BookFile?> GetFileAsync(Guid userId, Guid bookId, Guid fileId, CancellationToken ct)
     {

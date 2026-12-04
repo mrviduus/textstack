@@ -15,19 +15,19 @@ public sealed partial class LibraryRepository
 
     // Who already holds the import's ids. Reading another user's row only as a boolean: id_conflict.
     private const string SelectIdHolders = """
-        SELECT (SELECT user_id FROM books WHERE id = @bookId) AS book_owner,
-               EXISTS (SELECT FROM book_files WHERE id = @fileId) AS file_taken,
-               EXISTS (SELECT FROM book_files WHERE user_id = @userId AND book_id = @bookId AND id = @fileId) AS file_is_version
+        SELECT (SELECT user_id FROM reading.books WHERE id = @bookId) AS book_owner,
+               EXISTS (SELECT FROM reading.book_files WHERE id = @fileId) AS file_taken,
+               EXISTS (SELECT FROM reading.book_files WHERE user_id = @userId AND book_id = @bookId AND id = @fileId) AS file_is_version
         """;
 
     private const string InsertBook = $"""
-        INSERT INTO books (id, user_id, title, author, language, description, genre, published_year, tags, cover_key, cover_updated_at, origin, checkpoint_saving_enabled, created_at, updated_at)
+        INSERT INTO reading.books (id, user_id, title, author, language, description, genre, published_year, tags, cover_key, cover_updated_at, origin, checkpoint_saving_enabled, created_at, updated_at)
         VALUES (@Id, @UserId, @Title, @Author, @Language, @Description, @Genre, @PublishedYear, @Tags, @CoverKey, CASE WHEN @CoverKey IS NOT NULL THEN now() END, CAST(@Origin AS jsonb), @CheckpointSavingEnabled, now(), now())
         RETURNING {BookColumns}
         """;
 
     private const string InsertFile = $"""
-        INSERT INTO book_files (id, user_id, book_id, sha256, byte_size, original_name, format, page_count, toc, server_storage_key, is_current, created_at)
+        INSERT INTO reading.book_files (id, user_id, book_id, sha256, byte_size, original_name, format, page_count, toc, server_storage_key, is_current, created_at)
         VALUES (@Id, @UserId, @BookId, @Sha256, @ByteSize, @OriginalName, @Format, @PageCount, CAST(@Toc AS jsonb), @ServerStorageKey, true, now())
         RETURNING {FileColumns}
         """;
@@ -57,7 +57,7 @@ public sealed partial class LibraryRepository
 
     private const string UpdateMetadataGuarded = $"""
         WITH b AS (
-            UPDATE books SET
+            UPDATE reading.books SET
                 title = @Title, author = @Author, language = @Language, description = @Description, genre = @Genre,
                 published_year = @PublishedYear, tags = @Tags, revision = revision + 1, updated_at = now()
             WHERE user_id = @userId AND id = @bookId AND revision = @expectedRevision AND removed_at IS NULL
@@ -81,31 +81,31 @@ public sealed partial class LibraryRepository
 
     // The row lock serializes two replacements of one book: without it both would find the same
     // current file, and the second insert would hit the one-current-file index.
-    private const string LockBook = $"SELECT {BookColumns} FROM books WHERE user_id = @userId AND id = @bookId FOR UPDATE";
+    private const string LockBook = $"SELECT {BookColumns} FROM reading.books WHERE user_id = @userId AND id = @bookId FOR UPDATE";
 
     // Its own statement after the lock, so its snapshot sees the replacement the lock waited for (a
     // join in the locking SELECT would read the current file as it was before). file_is_this_books:
     // null, the id is free; true, a version of this book; false, another book's, perhaps another user's.
     // It comes first: Dapper maps an all-null split to null only after the first.
     private const string SelectCurrentFileAndIdHolder = """
-        SELECT (SELECT (user_id, book_id) = (@userId, @bookId) FROM book_files WHERE id = @fileId) AS file_is_this_books,
+        SELECT (SELECT (user_id, book_id) = (@userId, @bookId) FROM reading.book_files WHERE id = @fileId) AS file_is_this_books,
                f.id, f.user_id, f.book_id, f.sha256, f.byte_size, f.original_name, f.format, f.page_count, f.toc, f.toc IS NOT NULL AS has_toc,
                f.server_storage_key, f.content_removed_at, f.is_current, f.created_at
         FROM (SELECT 1) AS one
-        LEFT JOIN book_files f ON f.user_id = @userId AND f.book_id = @bookId AND f.is_current
+        LEFT JOIN reading.book_files f ON f.user_id = @userId AND f.book_id = @bookId AND f.is_current
         """;
 
     // The old version's bytes are released with its currency, so the quota is exact at commit: the key
     // is cleared here and returned for the caller to delete once this commits. The book lock above keeps
     // an attach out, so the key read in `old` is the one cleared.
     private const string SupersedeCurrentFile = $"""
-        UPDATE book_files SET is_current = false, server_storage_key = NULL
-        FROM (SELECT id AS old_id, server_storage_key AS released_key FROM book_files WHERE user_id = @userId AND book_id = @bookId AND is_current) old
+        UPDATE reading.book_files SET is_current = false, server_storage_key = NULL
+        FROM (SELECT id AS old_id, server_storage_key AS released_key FROM reading.book_files WHERE user_id = @userId AND book_id = @bookId AND is_current) old
         WHERE id = old.old_id
         RETURNING {FileColumns}, old.released_key
         """;
 
-    private const string TouchBook = "UPDATE books SET updated_at = now() WHERE user_id = @userId AND id = @bookId";
+    private const string TouchBook = "UPDATE reading.books SET updated_at = now() WHERE user_id = @userId AND id = @bookId";
 
     public async Task<FileReplacement> ReplaceFileAsync(
         Guid userId, Guid bookId, BookFile file, Guid? replacesFileId, NpgsqlTransaction? tx, CancellationToken ct)
@@ -145,15 +145,15 @@ public sealed partial class LibraryRepository
     // the row the other writer committed: two racing writers never both skip the bump.
     private const string SetToc = """
         WITH f AS (
-            UPDATE book_files SET toc = CAST(@toc AS jsonb)
+            UPDATE reading.book_files SET toc = CAST(@toc AS jsonb)
             WHERE user_id = @userId AND book_id = @bookId AND id = @fileId AND toc IS DISTINCT FROM CAST(@toc AS jsonb)
             RETURNING is_current
         ), b AS (
-            UPDATE books SET updated_at = now()
+            UPDATE reading.books SET updated_at = now()
             WHERE user_id = @userId AND id = @bookId AND EXISTS (SELECT FROM f WHERE is_current)
         )
         SELECT EXISTS (SELECT FROM f)
-            OR EXISTS (SELECT FROM book_files WHERE user_id = @userId AND book_id = @bookId AND id = @fileId)
+            OR EXISTS (SELECT FROM reading.book_files WHERE user_id = @userId AND book_id = @bookId AND id = @fileId)
         """;
 
     public async Task<bool> SetTocAsync(Guid userId, Guid bookId, Guid fileId, string toc, CancellationToken ct)
@@ -163,7 +163,7 @@ public sealed partial class LibraryRepository
     }
 
     private const string MarkRemoved = """
-        UPDATE books SET removed_at = now(), updated_at = now()
+        UPDATE reading.books SET removed_at = now(), updated_at = now()
         WHERE user_id = @userId AND id = @bookId AND removed_at IS NULL
         """;
 
@@ -184,7 +184,7 @@ public sealed partial class LibraryRepository
 
     // A granted book does not come back: its grant ended with the removal (#1763).
     private const string ClearRemoved = $"""
-        UPDATE books b SET removed_at = NULL, updated_at = now()
+        UPDATE reading.books b SET removed_at = NULL, updated_at = now()
         WHERE user_id = @userId AND id = @bookId AND removed_at IS NOT NULL AND {NotGranted}
         """;
 

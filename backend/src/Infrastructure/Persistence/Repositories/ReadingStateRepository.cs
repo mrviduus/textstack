@@ -19,7 +19,7 @@ public sealed class ReadingStateRepository(AppDataSource dataSource) : IReadingS
     internal const string Columns =
         "book_id, file_id, current_locator, book_fraction, frontier_locator, frontier_fraction, completed_at, client_recorded_at, updated_at, revision, reset_revision";
 
-    private const string SelectState = $"SELECT {Columns} FROM reading_state WHERE user_id = @userId AND book_id = @bookId";
+    private const string SelectState = $"SELECT {Columns} FROM reading.reading_state WHERE user_id = @userId AND book_id = @bookId";
 
     public async Task<ReadingState?> GetAsync(Guid userId, Guid bookId, CancellationToken ct)
     {
@@ -32,10 +32,10 @@ public sealed class ReadingStateRepository(AppDataSource dataSource) : IReadingS
     // in the write itself so a TOC rewrite cannot slip between a check and the write. Containment, not
     // jsonb_array_elements: a non-array toc (free-form, before P3) is simply no match, never an error.
     private const string CurrentChapterExists =
-        "(CAST(@CurrentKey AS text) IS NULL OR EXISTS (SELECT FROM book_files t WHERE t.user_id = @userId AND t.id = @FileId AND t.toc @> jsonb_build_array(jsonb_build_object('key', CAST(@CurrentKey AS text)))))";
+        "(CAST(@CurrentKey AS text) IS NULL OR EXISTS (SELECT FROM reading.book_files t WHERE t.user_id = @userId AND t.id = @FileId AND t.toc @> jsonb_build_array(jsonb_build_object('key', CAST(@CurrentKey AS text)))))";
 
     private const string FrontierChapterExists =
-        "(CAST(@FrontierKey AS text) IS NULL OR EXISTS (SELECT FROM book_files t WHERE t.user_id = @userId AND t.id = @FileId AND t.toc @> jsonb_build_array(jsonb_build_object('key', CAST(@FrontierKey AS text)))))";
+        "(CAST(@FrontierKey AS text) IS NULL OR EXISTS (SELECT FROM reading.book_files t WHERE t.user_id = @userId AND t.id = @FileId AND t.toc @> jsonb_build_array(jsonb_build_object('key', CAST(@FrontierKey AS text)))))";
 
     // A locator's scheme fits its file (#1122): pdf-page only on a PDF, epub-cfi on any other format, page-name only on a CBZ (#1188) or an EPUB (#1196);
     // textstack-* on any (its guard is the chapter check). SyncValidation.FitsFile names a loss to these.
@@ -48,9 +48,9 @@ public sealed class ReadingStateRepository(AppDataSource dataSource) : IReadingS
     // A first write may only start on the book's current file; ON CONFLICT turns "someone wrote
     // first" into no row returned. Selecting the file by user also makes another user's ids a loss.
     private const string InsertFirstState = $"""
-        INSERT INTO reading_state (user_id, book_id, file_id, current_locator, book_fraction, frontier_locator, frontier_fraction, completed_at, client_recorded_at, updated_at, revision)
+        INSERT INTO reading.reading_state (user_id, book_id, file_id, current_locator, book_fraction, frontier_locator, frontier_fraction, completed_at, client_recorded_at, updated_at, revision)
         SELECT f.user_id, f.book_id, f.id, CAST(@CurrentLocator AS jsonb), @BookFraction, CAST(@FrontierLocator AS jsonb), @FrontierFraction, @CompletedAt, @ClientRecordedAt, now(), 1
-        FROM book_files f
+        FROM reading.book_files f
         WHERE f.user_id = @userId AND f.book_id = @bookId AND f.id = @FileId AND f.is_current
             AND {CurrentFitsFile} AND {FrontierFitsFile}
             AND {CurrentChapterExists} AND {FrontierChapterExists}
@@ -63,7 +63,7 @@ public sealed class ReadingStateRepository(AppDataSource dataSource) : IReadingS
     // The frontier moves only forward, locator with fraction. A row with no frontier yet takes
     // the offered one. Completion, like the frontier, is undone only by a reset.
     private const string AdvanceGuarded = $"""
-        UPDATE reading_state SET
+        UPDATE reading.reading_state SET
             current_locator = CAST(@CurrentLocator AS jsonb),
             book_fraction = @BookFraction,
             frontier_locator = CASE WHEN frontier_fraction IS NULL OR @FrontierFraction > frontier_fraction
@@ -75,7 +75,7 @@ public sealed class ReadingStateRepository(AppDataSource dataSource) : IReadingS
             revision = revision + 1
         WHERE user_id = @userId AND book_id = @bookId AND file_id = @FileId AND revision = @expectedRevision
             -- The file's format, read by key in the same statement; the frontier's scheme only when this write stores it.
-            AND EXISTS (SELECT FROM book_files f WHERE f.user_id = @userId AND f.id = @FileId
+            AND EXISTS (SELECT FROM reading.book_files f WHERE f.user_id = @userId AND f.id = @FileId
                 AND {CurrentFitsFile} AND (frontier_fraction IS NOT NULL AND @FrontierFraction <= frontier_fraction OR {FrontierFitsFile}))
             -- A chapter only for a locator this write changes: one already stored echoed back (mark-read on an old
             -- server key, also after a reset cleared the frontier) is not refused. The frontier's only when stored.
@@ -119,7 +119,7 @@ public sealed class ReadingStateRepository(AppDataSource dataSource) : IReadingS
     // columns read the old revision, so reset_revision = revision after this. Guarded like a
     // write (M1.2 delta 2a): a replayed reset after another device moved on must not reset again.
     private const string ResetFrontier = $"""
-        UPDATE reading_state SET
+        UPDATE reading.reading_state SET
             frontier_locator = NULL,
             frontier_fraction = NULL,
             completed_at = NULL,
@@ -143,7 +143,7 @@ public sealed class ReadingStateRepository(AppDataSource dataSource) : IReadingS
     // The state's locators and fractions mean something only in the version they were taken in.
     // A delete is safe here, unlike in a reset: a device still holding the old revision names the
     // old file, and AdvanceAsync's file_id guard makes that write lose.
-    private const string DeleteStateOfFile = "DELETE FROM reading_state WHERE user_id = @userId AND book_id = @bookId AND file_id = @fileId";
+    private const string DeleteStateOfFile = "DELETE FROM reading.reading_state WHERE user_id = @userId AND book_id = @bookId AND file_id = @fileId";
 
     public async Task<bool> DeleteForFileAsync(Guid userId, Guid bookId, Guid fileId, NpgsqlTransaction? tx, CancellationToken ct)
     {
@@ -153,7 +153,7 @@ public sealed class ReadingStateRepository(AppDataSource dataSource) : IReadingS
     }
 
     private const string SelectChanged = $"""
-        SELECT {Columns} FROM reading_state
+        SELECT {Columns} FROM reading.reading_state
         WHERE user_id = @userId AND (updated_at, book_id) > (@since, @afterId)
         ORDER BY updated_at, book_id
         LIMIT @limit

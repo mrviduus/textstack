@@ -126,10 +126,15 @@ fi
 echo "[verify] running sanity queries ..."
 # The V2 database (ADR-030): every table a reader's data lives in must have rows. COALESCE is gone on
 # purpose: a missing table is an error (truncated schema), not a zero.
+# The app tables are in domain schemas since 0033 (ADR-039), in public before it. A dump keeps no database
+# search_path, so this one finds both (a schema that is not there is skipped).
 QUERY="
+SET search_path = identity, reading, words, social, assistant, ops, public;
 SELECT
-  (SELECT count(*) FROM information_schema.tables WHERE table_schema = 'public')::int AS tables,
-  (SELECT count(*) FROM pg_catalog.pg_class WHERE relkind = 'i' AND relnamespace = 'public'::regnamespace)::int AS indexes,
+  (SELECT count(*) FROM information_schema.tables
+    WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema'))::int AS tables,
+  (SELECT count(*) FROM pg_catalog.pg_class c JOIN pg_catalog.pg_namespace n ON n.oid = c.relnamespace
+    WHERE c.relkind = 'i' AND n.nspname NOT IN ('pg_catalog', 'information_schema', 'pg_toast'))::int AS indexes,
   (SELECT count(*) FROM users)::int AS users,
   (SELECT count(*) FROM books)::int AS books,
   (SELECT count(*) FROM book_files)::int AS book_files,

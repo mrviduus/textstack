@@ -1,4 +1,5 @@
 using System.Reflection;
+using System.Text.RegularExpressions;
 using NetArchTest.Rules;
 
 namespace TextStack.UnitTests;
@@ -86,5 +87,62 @@ public class ArchitectureTests
 
         Assert.True(offenders.Count == 0,
             "No type may be named V2* (the V2 program is over). Offending types:\n  " + string.Join("\n  ", offenders));
+    }
+
+    // ADR-039: the schema of each app table (migration 0033).
+    private static readonly Dictionary<string, string> SchemaOf = new()
+    {
+        ["users"] = "identity",
+        ["sessions"] = "identity",
+        ["books"] = "reading",
+        ["book_files"] = "reading",
+        ["reading_state"] = "reading",
+        ["reading_sessions"] = "reading",
+        ["annotations"] = "reading",
+        ["vocabulary_words"] = "words",
+        ["friend_requests"] = "social",
+        ["shared_chapters"] = "assistant",
+        ["discussion_checkpoints"] = "assistant",
+        ["book_insight"] = "assistant",
+        ["llm_traces"] = "ops",
+    };
+
+    // ADR-039: the files that join domains on purpose, each with its reason there.
+    private static readonly string[] CrossSchemaFiles =
+        ["AccountMergeRepository", "FriendRepository", "BookGrantRepository", "LibraryRepository"];
+
+    [Fact]
+    public void RepositorySql_NamesTablesOfAnotherSchema_OnlyTheAllowListDoes()
+    {
+        // ADR-034 rule 6: a source-text check (SQL is text in a string constant; IL does not show its tables).
+        var tables = string.Join("|", SchemaOf.Keys.OrderByDescending(t => t.Length));
+        var qualified = new Regex($@"\b([a-z]+)\.({tables})\b(?![.\w])");
+        var bare = new Regex($@"\b(FROM|JOIN|INTO|UPDATE|USING|TABLE)\s+({tables})\b(?![.\w])");
+        var dir = RepoDirectory("backend/src/Infrastructure/Persistence/Repositories");
+        var offenders = new List<string>();
+        foreach (var path in Directory.GetFiles(dir, "*.cs"))
+        {
+            var file = Path.GetFileNameWithoutExtension(path);
+            var text = File.ReadAllText(path);
+            offenders.AddRange(bare.Matches(text).Select(m => $"{file} -> {m.Groups[2].Value} (no schema)"));
+            var names = qualified.Matches(text).Select(m => (Schema: m.Groups[1].Value, Table: m.Groups[2].Value))
+                .Where(n => SchemaOf.ContainsValue(n.Schema)).Distinct().ToList();
+            offenders.AddRange(names.Where(n => SchemaOf[n.Table] != n.Schema).Select(n => $"{file} -> {n.Schema}.{n.Table} (wrong schema)"));
+            if (names.Select(n => n.Schema).Distinct().Count() > 1 && !CrossSchemaFiles.Any(f => file == f || file.StartsWith(f + ".", StringComparison.Ordinal)))
+                offenders.AddRange(names.Select(n => $"{file} -> {n.Schema}.{n.Table}"));
+        }
+
+        Assert.True(offenders.Count == 0,
+            "A repository file names the tables of one schema only (ADR-039; allow-list in this test). Offending:\n  " + string.Join("\n  ", offenders));
+    }
+
+    private static string RepoDirectory(string relative)
+    {
+        for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
+        {
+            var path = Path.Combine(dir.FullName, relative);
+            if (Directory.Exists(path)) return path;
+        }
+        throw new DirectoryNotFoundException($"{relative} not found above {AppContext.BaseDirectory}");
     }
 }

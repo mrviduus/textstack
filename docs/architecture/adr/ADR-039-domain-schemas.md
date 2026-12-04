@@ -1,6 +1,6 @@
 # ADR-039 — Domain schemas in textstack_v2
 
-**Status:** Proposed (the owner approves before slice S9) · **Date:** 2026-12-04 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-034](ADR-034-architecture-tests.md) (architecture tests), [ADR-038](ADR-038-one-sessions-table.md) (one sessions table) · **Issue:** [#1783](https://github.com/mrviduus/textstack/issues/1783) (Database phase 2, slices S8–S9)
+**Status:** Accepted (owner, 2026-12-04) · **Date:** 2026-12-04 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-034](ADR-034-architecture-tests.md) (architecture tests), [ADR-038](ADR-038-one-sessions-table.md) (one sessions table) · **Issue:** [#1783](https://github.com/mrviduus/textstack/issues/1783) (Database phase 2, slices S8–S9)
 
 ## Context
 
@@ -34,7 +34,9 @@ The tables move into 6 schemas, one for each domain:
 - The database `search_path` lists the 6 schemas only as a safety net. The code does not rely on it.
 - `ALTER TABLE … SET SCHEMA` moves a table with its data, indexes, constraints and FKs. No row is copied.
   The migration also leaves a view in `public` for each table, for one deploy, so the old Api works in the
-  deploy window (the S5 lesson). The views drop one deploy later.
+  deploy window (the S5 lesson). The views drop one deploy later (0034).
+- The `search_path` puts `public` last, so a name with no schema finds the table, not its view.
+- A dump keeps no database `search_path`. The backup check and the restore drill set one themselves.
 
 ### ADR-034 rule 6 (slice S9)
 

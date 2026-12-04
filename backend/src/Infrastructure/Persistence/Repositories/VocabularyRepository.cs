@@ -30,24 +30,24 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
         """;
     private const string ExamplesOrder = "x.\"createdAt\", x.id";
 
-    private const string SelectWordById = $"SELECT {WordColumns} FROM vocabulary_words WHERE user_id = @userId AND id = @wordId";
+    private const string SelectWordById = $"SELECT {WordColumns} FROM words.vocabulary_words WHERE user_id = @userId AND id = @wordId";
 
     // Any state: a tombstone still answers replays. The lock serializes every append to one card
     // with its delete and with other appends, so each sees the last one's result.
-    private const string LockWord = $"SELECT {WordColumns} FROM vocabulary_words WHERE user_id = @UserId AND id = @WordId FOR UPDATE";
+    private const string LockWord = $"SELECT {WordColumns} FROM words.vocabulary_words WHERE user_id = @UserId AND id = @WordId FOR UPDATE";
 
     // No arbiter, so every unique key turns into "no row": the word key (the card exists), and the
     // id, which a retry still in flight holds (it waits for it, then finds the card by key) or
     // another card holds (no card under the key: an id conflict).
     private const string InsertWord = $"""
-        INSERT INTO vocabulary_words (id, user_id, language, word, word_key, translation, definition, created_at, updated_at)
+        INSERT INTO words.vocabulary_words (id, user_id, language, word, word_key, translation, definition, created_at, updated_at)
         VALUES (@Id, @UserId, @Language, @Word, @WordKey, @Translation, @Definition, now(), now())
         ON CONFLICT DO NOTHING
         RETURNING {WordColumns}
         """;
 
     private const string SelectWordByKey = $"""
-        SELECT {WordColumns} FROM vocabulary_words
+        SELECT {WordColumns} FROM words.vocabulary_words
         WHERE user_id = @UserId AND language = @Language AND word_key = @WordKey
         """;
 
@@ -68,7 +68,7 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
     }
 
     private const string UpdateWordGuarded = $"""
-        UPDATE vocabulary_words SET translation = @translation, definition = @definition, updated_at = now(), revision = revision + 1
+        UPDATE words.vocabulary_words SET translation = @translation, definition = @definition, updated_at = now(), revision = revision + 1
         WHERE user_id = @userId AND id = @wordId AND revision = @expectedRevision AND deleted_at IS NULL
         RETURNING {WordColumns}
         """;
@@ -89,7 +89,7 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
     }
 
     private const string SoftDeleteWord = """
-        UPDATE vocabulary_words SET deleted_at = now(), updated_at = now(), revision = revision + 1
+        UPDATE words.vocabulary_words SET deleted_at = now(), updated_at = now(), revision = revision + 1
         WHERE user_id = @userId AND id = @wordId AND deleted_at IS NULL
         """;
 
@@ -100,7 +100,7 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
     }
 
     private const string RestoreDeletedWordGuarded = $"""
-        UPDATE vocabulary_words SET deleted_at = NULL, updated_at = now(), revision = revision + 1
+        UPDATE words.vocabulary_words SET deleted_at = NULL, updated_at = now(), revision = revision + 1
         WHERE user_id = @userId AND id = @wordId AND revision = @expectedRevision AND deleted_at IS NOT NULL
         RETURNING {WordColumns}
         """;
@@ -111,14 +111,14 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
     // The example of this operation on the card, if any: under the card's lock, an operation id is unique per card.
     private const string SelectExampleByOperation = $"""
         SELECT {ExampleReadColumns}, x."payloadSha256" AS payload_sha256
-        FROM vocabulary_words w, jsonb_to_recordset(w.examples) AS {ExampleRecord}
+        FROM words.vocabulary_words w, jsonb_to_recordset(w.examples) AS {ExampleRecord}
         WHERE w.user_id = @UserId AND w.id = @WordId AND x."operationId" = @OperationId
         """;
 
     // ponytail: no limit on a card's examples, and each append rewrites the array (production: at most 1 per card on
     // 2026-12-03). Add a limit per card if a card ever holds hundreds.
     private const string AppendExample = """
-        UPDATE vocabulary_words SET updated_at = now(), examples = examples || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+        UPDATE words.vocabulary_words SET updated_at = now(), examples = examples || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
             'id', @Id, 'operationId', @OperationId, 'payloadSha256', @PayloadSha256, 'bookId', @BookId, 'fileId', @FileId,
             'chapterKey', @ChapterKey, 'bookTitle', @BookTitle, 'sentence', @Sentence,
             'contextualTranslation', @ContextualTranslation, 'createdAt', now())))
@@ -155,14 +155,14 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
     // The card with its last answers (0025), locked: the answer applies after any other in flight on the card.
     private const string LockWordForReview = $"""
         SELECT {WordColumns}, last_review_operation_ids, last_review_sha256, last_review_stage_before
-        FROM vocabulary_words WHERE user_id = @UserId AND id = @WordId FOR UPDATE
+        FROM words.vocabulary_words WHERE user_id = @UserId AND id = @WordId FOR UPDATE
         """;
 
     // The due time is the server's: its clock plus the interval (ADR-031 rule 7). An answer recorded
     // offline and synced late does not move last_reviewed_at back, and a clock ahead of the server's
     // cannot move it past now() (a far-future one would pin it forever).
     private const string ApplyReview = """
-        UPDATE vocabulary_words SET
+        UPDATE words.vocabulary_words SET
             stage = @Stage,
             interval_days = @IntervalDays,
             consecutive_correct = @ConsecutiveCorrect,

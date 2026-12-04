@@ -58,9 +58,10 @@ public class SchemaChecksTests(PostgresFixture db)
     {
         // Fail closed: the down never rewrites or deletes a real book to fit the old list.
         var book = await db.NewReaderWithBookAsync();
-        var down = await File.ReadAllTextAsync(Path.Combine(PostgresFixture.RepoRoot(), "database/migrations/0005_book_formats.down.sql"), Ct);
+        // Old files: their public tables are in the domain schemas now (0033).
+        var down = PostgresFixture.AtHead(await File.ReadAllTextAsync(Path.Combine(PostgresFixture.RepoRoot(), "database/migrations/0005_book_formats.down.sql"), Ct));
         // 0005's down runs only after 0010's has put ingestion_jobs back.
-        var tablesBack = await File.ReadAllTextAsync(Path.Combine(PostgresFixture.RepoRoot(), "database/migrations/0010_drop_book_chapters_and_ingestion_jobs.down.sql"), Ct);
+        var tablesBack = PostgresFixture.AtHead(await File.ReadAllTextAsync(Path.Combine(PostgresFixture.RepoRoot(), "database/migrations/0010_drop_book_chapters_and_ingestion_jobs.down.sql"), Ct));
         await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
         await using var tx = await conn.BeginTransactionAsync(Ct);
         await conn.ExecuteAsync(new CommandDefinition(tablesBack, transaction: tx, cancellationToken: Ct));
@@ -81,7 +82,7 @@ public class SchemaChecksTests(PostgresFixture db)
     public async Task Down0006_PageNameStateStored_RefusesAndChangesNothing()
     {
         var book = await db.NewReaderWithBookAsync();
-        var down = await File.ReadAllTextAsync(Path.Combine(PostgresFixture.RepoRoot(), "database/migrations/0006_page_name_scheme.down.sql"), Ct);
+        var down = PostgresFixture.AtHead(await File.ReadAllTextAsync(Path.Combine(PostgresFixture.RepoRoot(), "database/migrations/0006_page_name_scheme.down.sql"), Ct));
         await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
         await using var tx = await conn.BeginTransactionAsync(Ct);
         await conn.ExecuteAsync(new CommandDefinition("UPDATE book_files SET format = 'cbz' WHERE book_id = @bookId", new { bookId = book.Id }, tx, cancellationToken: Ct));
@@ -95,7 +96,7 @@ public class SchemaChecksTests(PostgresFixture db)
         // The count is the whole shared database's: other tests store page-name states too.
         Assert.Matches("^0006 down refused: [1-9][0-9]* reading_state row", error.MessageText);
         await tx.RollbackAsync(Ct);
-        Assert.True(await db.ScalarAsync<bool>("SELECT public.is_locator(CAST(@locator AS jsonb))", new { locator = PageName }));
+        Assert.True(await db.ScalarAsync<bool>("SELECT reading.is_locator(CAST(@locator AS jsonb))", new { locator = PageName }));
     }
 
     [Fact]
@@ -105,17 +106,18 @@ public class SchemaChecksTests(PostgresFixture db)
         await db.Databases.NewV2Async(name);
         try
         {
-            async Task<bool> Accepts()
+            async Task<bool> Accepts(string schema)
             {
                 await using var conn = new NpgsqlConnection(db.Databases.ConnectionString(name));
-                return await conn.ExecuteScalarAsync<bool>(new CommandDefinition("SELECT public.is_locator(CAST(@locator AS jsonb))", new { locator = PageName }, cancellationToken: Ct));
+                // In reading at the head (0033), in public below 0033.
+                return await conn.ExecuteScalarAsync<bool>(new CommandDefinition($"SELECT {schema}.is_locator(CAST(@locator AS jsonb))", new { locator = PageName }, cancellationToken: Ct));
             }
 
-            Assert.True(await Accepts());
+            Assert.True(await Accepts("reading"));
             await db.Databases.ShellAsync($"PGUSER=postgres PGDATABASE={name} sh /database/run.sh down 5");
-            Assert.False(await Accepts());
+            Assert.False(await Accepts("public"));
             await db.Databases.ShellAsync($"PGUSER=postgres PGDATABASE={name} sh /database/run.sh up");
-            Assert.True(await Accepts());
+            Assert.True(await Accepts("reading"));
         }
         finally
         {

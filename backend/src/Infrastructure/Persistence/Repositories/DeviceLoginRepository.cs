@@ -20,7 +20,7 @@ namespace Infrastructure.Persistence.Repositories;
 public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLoginRepository
 {
     private const string InsertLogin = """
-        INSERT INTO sessions (id, kind, family_id, status, device_code_hash, user_code, expires_at, created_at)
+        INSERT INTO identity.sessions (id, kind, family_id, status, device_code_hash, user_code, expires_at, created_at)
         VALUES (@Id, 'reader', @Id, 'pending', @DeviceCodeHash, @UserCode, @ExpiresAt, now())
         """;
 
@@ -47,7 +47,7 @@ public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLog
     private const string Decide = $"""
         WITH approver AS (SELECT {UserRepository.FreshUserExists} AS fresh),
         decided AS (
-            UPDATE sessions SET
+            UPDATE identity.sessions SET
                 status = CASE
                     WHEN @userId IS NULL THEN 'denied'
                     WHEN (SELECT fresh FROM approver) THEN 'approved'
@@ -57,7 +57,7 @@ public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLog
             RETURNING status)
         SELECT status FROM decided
         UNION ALL
-        SELECT '{DeviceLogin.Expired}' FROM sessions WHERE user_code = @userCode AND status = 'pending' AND expires_at <= @now
+        SELECT '{DeviceLogin.Expired}' FROM identity.sessions WHERE user_code = @userCode AND status = 'pending' AND expires_at <= @now
         """;
 
     public async Task<string?> DecideAsync(string userCode, Guid? approvedBy, DateTimeOffset? tokenIssuedAt, DateTimeOffset now, CancellationToken ct)
@@ -71,7 +71,7 @@ public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLog
     private const string SelectByDeviceCode = $"""
         SELECT id, device_code_hash, user_code, user_id, expires_at, created_at,
                CASE status WHEN 'active' THEN '{DeviceLogin.Expired}' ELSE status END AS status
-        FROM sessions WHERE device_code_hash = @deviceCodeHash
+        FROM identity.sessions WHERE device_code_hash = @deviceCodeHash
         """;
 
     public async Task<DeviceLogin?> GetByDeviceCodeAsync(string deviceCodeHash, CancellationToken ct)
@@ -82,15 +82,15 @@ public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLog
 
     // The approver's row FOR SHARE first: the lock order of SessionTokenRepository.
     private const string LockApprover = """
-        SELECT FROM users
-        WHERE id = (SELECT user_id FROM sessions WHERE id = @loginId AND status = 'approved')
+        SELECT FROM identity.users
+        WHERE id = (SELECT user_id FROM identity.sessions WHERE id = @loginId AND status = 'approved')
         FOR SHARE
         """;
 
     // The row becomes the reader session: its family (its own id) starts now, so created_at is the
     // redemption's time (the absolute lifetime reads it).
     private const string RedeemApproved = """
-        UPDATE sessions SET status = 'active', token_hash = @tokenHash, expires_at = @sessionExpiresAt, created_at = now()
+        UPDATE identity.sessions SET status = 'active', token_hash = @tokenHash, expires_at = @sessionExpiresAt, created_at = now()
         WHERE id = @loginId AND status = 'approved' AND expires_at > @now
         """;
 

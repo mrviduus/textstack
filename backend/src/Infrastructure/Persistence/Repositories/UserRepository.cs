@@ -29,9 +29,9 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
     /// <c>@userId</c> exists and passes <see cref="NotResetSinceToken"/>, its row held <c>FOR SHARE</c>
     /// (rechecked after a reset's lock): an approval's guard, written into the approving statement.
     /// </summary>
-    internal const string FreshUserExists = $"EXISTS (SELECT FROM users u WHERE u.id = @userId AND {NotResetSinceToken} FOR SHARE)";
+    internal const string FreshUserExists = $"EXISTS (SELECT FROM identity.users u WHERE u.id = @userId AND {NotResetSinceToken} FOR SHARE)";
 
-    private const string SelectById = $"SELECT {Columns} FROM users WHERE id = @userId";
+    private const string SelectById = $"SELECT {Columns} FROM identity.users WHERE id = @userId";
 
     public async Task<UserAccount?> GetAsync(Guid userId, CancellationToken ct)
     {
@@ -40,7 +40,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
     }
 
     // lower(email) on both sides: the expression ix_users_email indexes.
-    private const string SelectByEmail = $"SELECT {Columns} FROM users WHERE lower(email) = lower(@email)";
+    private const string SelectByEmail = $"SELECT {Columns} FROM identity.users WHERE lower(email) = lower(@email)";
 
     public async Task<UserAccount?> GetByEmailAsync(string email, CancellationToken ct)
     {
@@ -48,7 +48,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
         return await conn.QuerySingleOrDefaultAsync<UserAccount>(new CommandDefinition(SelectByEmail, new { email }, cancellationToken: ct));
     }
 
-    private const string SelectByGoogleSubject = $"SELECT {Columns} FROM users WHERE google_subject = @googleSubject";
+    private const string SelectByGoogleSubject = $"SELECT {Columns} FROM identity.users WHERE google_subject = @googleSubject";
 
     public async Task<UserAccount?> GetByGoogleSubjectAsync(string googleSubject, CancellationToken ct)
     {
@@ -56,7 +56,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
         return await conn.QuerySingleOrDefaultAsync<UserAccount>(new CommandDefinition(SelectByGoogleSubject, new { googleSubject }, cancellationToken: ct));
     }
 
-    private const string SelectByAppleSubject = $"SELECT {Columns} FROM users WHERE apple_subject = @appleSubject";
+    private const string SelectByAppleSubject = $"SELECT {Columns} FROM identity.users WHERE apple_subject = @appleSubject";
 
     public async Task<UserAccount?> GetByAppleSubjectAsync(string appleSubject, CancellationToken ct)
     {
@@ -66,7 +66,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
 
     // No arbiter: the id, the email and both subjects are unique, and any of them taken means "no row".
     private const string InsertAccount = $"""
-        INSERT INTO users (id, email, google_subject, apple_subject, password_hash, name, picture, is_guest, last_active_at, native_language, tier, role, created_at)
+        INSERT INTO identity.users (id, email, google_subject, apple_subject, password_hash, name, picture, is_guest, last_active_at, native_language, tier, role, created_at)
         VALUES (@Id, @Email, @GoogleSubject, @AppleSubject, @PasswordHash, @Name, @Picture, @IsGuest, @LastActiveAt, @NativeLanguage, @Tier, @Role, now())
         ON CONFLICT DO NOTHING
         RETURNING {Columns}
@@ -79,7 +79,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
     }
 
     private const string UpdateProfile = $"""
-        UPDATE users SET email = @email,
+        UPDATE identity.users SET email = @email,
             name = COALESCE(name, @name),
             -- Only a provider's URL follows the provider; an upload or a removal (NULL) stays.
             picture = CASE WHEN picture LIKE 'http%' THEN COALESCE(@picture, picture) ELSE picture END
@@ -91,7 +91,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
         UpdateEmailHolderAsync(UpdateProfile, new { userId, email, name, picture }, ct);
 
     private const string PromoteGuest = $"""
-        UPDATE users SET email = @email, name = @name, password_hash = @passwordHash, is_guest = false, promoted_at = now()
+        UPDATE identity.users SET email = @email, name = @name, password_hash = @passwordHash, is_guest = false, promoted_at = now()
         WHERE id = @userId AND is_guest AND role = 'reader'
         RETURNING {Columns}
         """;
@@ -117,7 +117,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
     }
 
     private const string UpdateNameAndLanguage = $"""
-        UPDATE users SET name = @name, native_language = @nativeLanguage WHERE id = @userId
+        UPDATE identity.users SET name = @name, native_language = @nativeLanguage WHERE id = @userId
         RETURNING {Columns}
         """;
 
@@ -127,7 +127,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
         return await conn.QuerySingleOrDefaultAsync<UserAccount>(new CommandDefinition(UpdateNameAndLanguage, new { userId, name, nativeLanguage }, cancellationToken: ct));
     }
 
-    private const string UpdatePicture = $"UPDATE users SET picture = @picture WHERE id = @userId RETURNING {Columns}";
+    private const string UpdatePicture = $"UPDATE identity.users SET picture = @picture WHERE id = @userId RETURNING {Columns}";
 
     public async Task<UserAccount?> SetPictureAsync(Guid userId, string? picture, CancellationToken ct)
     {
@@ -135,7 +135,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
         return await conn.QuerySingleOrDefaultAsync<UserAccount>(new CommandDefinition(UpdatePicture, new { userId, picture }, cancellationToken: ct));
     }
 
-    private const string TouchActive = "UPDATE users SET last_active_at = @now WHERE id = @userId";
+    private const string TouchActive = "UPDATE identity.users SET last_active_at = @now WHERE id = @userId";
 
     public async Task<bool> TouchActiveAsync(Guid userId, DateTimeOffset now, CancellationToken ct)
     {
@@ -145,7 +145,7 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
 
     // Every user-owned table cascades from users; the deferred provenance FKs are checked when this
     // transaction commits.
-    private const string DeleteAccount = "DELETE FROM users WHERE id = @userId";
+    private const string DeleteAccount = "DELETE FROM identity.users WHERE id = @userId";
 
     // A friend's granted book is the friend's row, and no FK ties it to the account's book: it is removed first, in
     // the same transaction, and stops naming the account's bytes (#1763).

@@ -16,12 +16,12 @@ public sealed class BookInsightRepository(AppDataSource dataSource) : IBookInsig
         "id, user_id, book_id, chapter_slug, text, question, source, created_at, updated_at";
 
     private const string InsertIntoSlot = """
-        INSERT INTO book_insight (id, user_id, book_id, chapter_slug, text, question, source, created_at, updated_at)
+        INSERT INTO assistant.book_insight (id, user_id, book_id, chapter_slug, text, question, source, created_at, updated_at)
         VALUES (@Id, @UserId, @BookId, @ChapterSlug, @Text, @Question, @Source, now(), now())
         ON CONFLICT (user_id, book_id, chapter_slug)
         """;
 
-    private const string SelectForBook = $"SELECT {Columns} FROM book_insight WHERE user_id = @userId AND book_id = @bookId";
+    private const string SelectForBook = $"SELECT {Columns} FROM assistant.book_insight WHERE user_id = @userId AND book_id = @bookId";
 
     public Task<IReadOnlyList<BookInsight>> ListForBookAsync(Guid userId, Guid bookId, CancellationToken ct) =>
         ListAsync(SelectForBook, new { userId, bookId }, ct);
@@ -38,7 +38,7 @@ public sealed class BookInsightRepository(AppDataSource dataSource) : IBookInsig
         return await conn.QuerySingleAsync<BookInsight>(new CommandDefinition(UpsertInsight, insight, cancellationToken: ct));
     }
 
-    private const string DeleteInsight = "DELETE FROM book_insight WHERE user_id = @userId AND id = @id";
+    private const string DeleteInsight = "DELETE FROM assistant.book_insight WHERE user_id = @userId AND id = @id";
 
     public async Task<bool> DeleteAsync(Guid userId, Guid id, CancellationToken ct)
     {
