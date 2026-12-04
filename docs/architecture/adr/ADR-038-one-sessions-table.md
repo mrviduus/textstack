@@ -55,8 +55,10 @@ authorization code, a DCR client id) become signed tokens and need no row.
 - A DCR `client_id` is signed and carries the client's name, its redirect URIs and the id of the signing key. A key
   rotation keeps the old key for checks, so a registered client still resolves. A client metadata document (CIMD) is
   cached in memory.
-- A device-flow login is a `sessions` row with `status` pending | active | denied, a `device_code_hash` and a
-  `user_code` (unique while pending). The routes do not change.
+- A device-flow login is a `sessions` row with `status` pending | approved | active | denied, a `device_code_hash`
+  and a `user_code` (unique while pending). The routes do not change. (Amended in S7b: `approved` is the state
+  between the reader's approval and the device's next poll. The row is a `reader` row with no token until it is
+  active. So a password reset and the session sweep delete it, and they need no extra code.)
 - `oauth_clients`, `oauth_authorization_requests` and `device_authorizations` drop one deploy later (S8).
 
 After C: 13 tables, of them 2 for identity.

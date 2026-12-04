@@ -144,8 +144,8 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     // One statement, so a new password never coexists with the credentials it was meant to cut off;
     // its snapshot is taken after the lock wait, so it sees what was committed meanwhile. Of two
     // redemptions of one link, the second finds the stamp past its iat. Reader and admin sessions are
-    // deleted; keys and grants (the same table, ADR-038) are revoked, not deleted, as the reader's own
-    // revoke does. The stamp refuses what access tokens minted before it would still create
+    // deleted. An approved device login is a reader row, so it goes with them. Keys and grants (the
+    // same table, ADR-038) are revoked, not deleted, as the reader's own revoke does. The stamp refuses what access tokens minted before it would still create
     // (UserRepository.NotResetSinceToken). @stamp is the api's clock (the one iat comes from, so no
     // skew with the database's), read once the lock is held: a rotation this waited for may have
     // minted a token after the transaction began, and the stamp must follow it.
@@ -158,9 +158,7 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
             DELETE FROM sessions WHERE user_id IN (SELECT user_id FROM spent) AND kind IN ('reader', 'admin')),
         revoked AS (
             UPDATE sessions SET revoked_at = now()
-            WHERE user_id IN (SELECT user_id FROM spent) AND kind IN ('mcp_key', 'mcp_oauth') AND revoked_at IS NULL),
-        expired_logins AS (
-            UPDATE device_authorizations SET status = 'expired' WHERE user_id IN (SELECT user_id FROM spent) AND status = 'approved')
+            WHERE user_id IN (SELECT user_id FROM spent) AND kind IN ('mcp_key', 'mcp_oauth') AND revoked_at IS NULL)
         -- An OAuth code issued before the stamp mints no grant (OAuthRepository.ConnectAsync): nothing stores it.
         SELECT count(*) FROM spent
         """;
@@ -181,7 +179,8 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     }
 
     // A spent row lives as long as its family: a replay of any token of a live family finds it. Keys
-    // never expire, and the grant sweep is OAuthRepository's.
+    // never expire, and the grant sweep is OAuthRepository's. A device login not yet redeemed is a
+    // family of one that expires at its deadline.
     private const string DeleteExpiredSessions = """
         DELETE FROM sessions t
         WHERE t.kind IN ('reader', 'admin') AND t.expires_at < @expiredBefore

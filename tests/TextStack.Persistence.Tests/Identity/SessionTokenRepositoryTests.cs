@@ -291,7 +291,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         Assert.Equal(revokedAt, (await keys.ListAsync(user, Ct)).Single(k => k.Id == oldKey.Id).RevokedAt);
         Assert.Empty(await oauth.ListLiveAsync(user, DateTimeOffset.UtcNow, Ct));
         Assert.False(await devices.RedeemAsync(login.Id, NewHash(), NextWeek, DateTimeOffset.UtcNow, Ct));
-        Assert.Equal("expired", (await devices.GetByDeviceCodeAsync(login.DeviceCodeHash, Ct))!.Status);
+        Assert.Null(await devices.GetByDeviceCodeAsync(login.DeviceCodeHash, Ct)); // a reader row: deleted with the sessions
 
         // The link is spent: a second use changes nothing, nor signs out the session that followed.
         await _repo.IssueAsync(user, NewHash(), NextWeek, null, null, SessionKind.Reader, Ct);
@@ -383,7 +383,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         Assert.True(await _repo.ResetPasswordAsync(alice, DateTimeOffset.UtcNow.AddMinutes(-1), "new-hash", Ct));
 
         Assert.Equal("bobs-hash", (await new UserRepository(db.DataSource).GetAsync(bob, Ct))!.PasswordHash);
-        Assert.Equal(3L, await LiveSessionsAsync(bob));
+        Assert.Equal(4L, await LiveSessionsAsync(bob)); // a session, a key, a grant and the approved device login
         Assert.Equal(1, await keys.CountLiveAsync(bob, Ct));
         Assert.Single(await oauth.ListLiveAsync(bob, DateTimeOffset.UtcNow, Ct));
         Assert.True(await new DeviceLoginRepository(db.DataSource).RedeemAsync(bobsLogin.Id, NewHash(), NextWeek, DateTimeOffset.UtcNow, Ct));

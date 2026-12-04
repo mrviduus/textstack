@@ -18,7 +18,6 @@ public class RetentionCleanupTests
         var lastSweep = new TaskCompletionSource();
         await using var services = new ServiceCollection()
             .AddScoped(_ => Substitute.For<ISessionTokenRepository>())
-            .AddScoped(_ => Substitute.For<IDeviceLoginRepository>())
             .AddScoped(_ => oauth)
             // The last V2 rule: resolving its writer marks the end of the sweep (the failure is logged).
             .AddScoped<Infrastructure.Persistence.Repositories.LlmTraceWriter>(_ =>
@@ -43,13 +42,11 @@ public class RetentionCleanupTests
         var clock = new SteppedClock();
         var cutoff = clock.Now - RetentionCleanupWorker.TokenGrace;
         var sessions = Substitute.For<ISessionTokenRepository>();
-        var devices = Substitute.For<IDeviceLoginRepository>();
         var oauth = Substitute.For<IOAuthRepository>();
         var lastSweep = new TaskCompletionSource();
         oauth.DeleteDeadGrantsAsync(Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_ => { lastSweep.SetResult(); return 0; });
         await using var services = new ServiceCollection()
             .AddScoped(_ => sessions)
-            .AddScoped(_ => devices)
             .AddScoped(_ => oauth)
             .BuildServiceProvider();
         using var worker = new RetentionCleanupWorker(services.GetRequiredService<IServiceScopeFactory>(), NullLogger<RetentionCleanupWorker>.Instance, clock);
@@ -59,7 +56,6 @@ public class RetentionCleanupTests
         await worker.StopAsync(TestContext.Current.CancellationToken);
 
         await sessions.Received(1).DeleteExpiredSessionsAsync(cutoff, Arg.Any<CancellationToken>());
-        await devices.Received(1).DeleteExpiredAsync(cutoff, Arg.Any<CancellationToken>());
         await oauth.Received(1).DeleteDeadGrantsAsync(cutoff, Arg.Any<CancellationToken>());
     }
 
@@ -69,10 +65,8 @@ public class RetentionCleanupTests
         var oauth = Substitute.For<IOAuthRepository>();
         var lastSweep = new TaskCompletionSource();
         oauth.DeleteDeadGrantsAsync(Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>()).Returns(_ => { lastSweep.SetResult(); return 0; });
-        var devices = Substitute.For<IDeviceLoginRepository>();
         // No ISessionTokenRepository: its two rules fail, logged, and the rest go on.
         await using var services = new ServiceCollection()
-            .AddScoped(_ => devices)
             .AddScoped(_ => oauth)
             .BuildServiceProvider();
         using var worker = new RetentionCleanupWorker(services.GetRequiredService<IServiceScopeFactory>(), NullLogger<RetentionCleanupWorker>.Instance);
@@ -81,7 +75,7 @@ public class RetentionCleanupTests
         await lastSweep.Task.WaitAsync(TimeSpan.FromSeconds(5), TestContext.Current.CancellationToken);
         await worker.StopAsync(TestContext.Current.CancellationToken);
 
-        await devices.Received(1).DeleteExpiredAsync(Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
+        await oauth.Received(1).DeleteDeadGrantsAsync(Arg.Any<DateTimeOffset>(), Arg.Any<CancellationToken>());
     }
 
     private static ServiceProvider LibraryServices(ILibraryRepository library, ILibraryFileStore files) =>

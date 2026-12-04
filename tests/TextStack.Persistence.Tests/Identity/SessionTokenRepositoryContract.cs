@@ -16,10 +16,10 @@ public abstract class SessionTokenRepositoryContract(IIdentityFixture db, ISessi
 
     /// <summary>
     /// The sessions sweep's cutoff, far back so another class's sessions are never on the wrong side of
-    /// it. A subclass sweeping sessions of its own uses the same one, with one row a day before it and
-    /// one at it: in either order each sweep then deletes only its own expired row.
+    /// it. A class sweeping sessions of its own uses the same one, with one row a day before it and
+    /// one at it. Test classes run in parallel, so a sweep checks its own rows, never the deleted count.
     /// </summary>
-    protected static readonly DateTimeOffset SweepCutoff = new(2001, 1, 2, 0, 0, 0, TimeSpan.Zero);
+    public static readonly DateTimeOffset SweepCutoff = new(2001, 1, 2, 0, 0, 0, TimeSpan.Zero);
 
     /// <summary>A reader session of the user, expiring at <paramref name="expiresAt"/>.</summary>
     protected abstract Task SeedSessionAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt);
@@ -33,7 +33,7 @@ public abstract class SessionTokenRepositoryContract(IIdentityFixture db, ISessi
         // Expiring at the cutoff instant itself is not "before" it.
         await SeedSessionAsync(user, NewHash(), cutoff);
 
-        Assert.Equal(1, await _sweeps.DeleteExpiredSessionsAsync(cutoff, Ct));
+        await _sweeps.DeleteExpiredSessionsAsync(cutoff, Ct);
 
         Assert.Equal(1L, await db.CountAsync("sessions", user));
     }

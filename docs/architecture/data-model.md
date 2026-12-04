@@ -14,10 +14,10 @@ changes its row here.
 | Module | Table | A row is |
 |---|---|---|
 | Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code; `wishlist`: the books the reader wants to read (an Open Library work, not in the library yet), a jsonb array |
-| | `sessions` | a credential of an account (ADR-038), by `kind`: `reader` or `admin` (a session: a refresh token in a family), `mcp_key` (a `tsk_…` connect key, no expiry) or `mcp_oauth` (an MCP OAuth grant: the refresh token, plus `access_hash` and the client). `revoked_at` revokes a key or a grant |
+| | `sessions` | a credential of an account (ADR-038), by `kind`: `reader` or `admin` (a session: a refresh token in a family), `mcp_key` (a `tsk_…` connect key, no expiry) or `mcp_oauth` (an MCP OAuth grant: the refresh token, plus `access_hash` and the client). `revoked_at` revokes a key or a grant. A device-flow login is a `reader` row with a `status`: `pending`, then `approved` or `denied`. It is `active` when the device redeems it: it is then the device's session. It has a `device_code_hash` and a `user_code`, and no token until it is active. An active row keeps its codes, so a second poll gets `expired_token` |
 | | `oauth_clients` | not used since S7a: a registered client id is signed and carries the client (ADR-038). Dropped in S8 |
 | | `oauth_authorization_requests` | not used since S7a: the OAuth request and code are signed; a grant's `origin_code_hash` spends the code. Dropped in S8 |
-| | `device_authorizations` | a device-flow login attempt |
+| | `device_authorizations` | not used since S7b: a device-flow login is a `sessions` row. Dropped in S8 |
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
 | Friends | `friend_requests` | a request from one account to another to read a book together. Two accounts are friends while the pair has an accepted request (one per pair, a unique index) |
@@ -59,7 +59,7 @@ erDiagram
 | Table | Fields | Notes |
 |-------|--------|-------|
 | `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id?, wishlist (titles) | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
-| `sessions` | user id + token hash; a grant's client name and redirect URI | Sessions, connect keys, OAuth grants |
+| `sessions` | user id + token hash; a grant's client name and redirect URI | Sessions, connect keys, OAuth grants, device logins |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words` | user_id, examples (sentences from books) | Learning patterns |
 | `annotations`, `shared_chapters`, `discussion_checkpoints`, `book_insight` | user_id | Annotations, assistant output |
