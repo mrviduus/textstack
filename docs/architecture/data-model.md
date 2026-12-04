@@ -10,17 +10,15 @@ changes its row here.
 
 ## Tables
 
-19 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
+17 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
 | Module | Table | A row is |
 |---|---|---|
 | Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code; `wishlist`: the books the reader wants to read (an Open Library work, not in the library yet), a jsonb array |
 | | `sessions` | a credential of an account (ADR-038), by `kind`: `reader` or `admin` (a session: a refresh token in a family), `mcp_key` (a `tsk_…` connect key, no expiry) or `mcp_oauth` (an MCP OAuth grant: the refresh token, plus `access_hash` and the client). `revoked_at` revokes a key or a grant |
-| | `password_reset_tokens` | a reset code |
+| | `password_reset_tokens` | not used since 0029: a reset link is signed and nothing stores it (ADR-038). Dropped in S7 |
 | | `oauth_clients` | a registered MCP client |
 | | `oauth_authorization_requests` | a pending OAuth authorization |
-| | `oauth_grants` | not used since 0028: the grants are `sessions` rows. Dropped in S6 |
 | | `device_authorizations` | a device-flow login attempt |
-| | `mcp_access_keys` | not used since 0028: the keys are `sessions` rows. Dropped in S6 |
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
 | Friends | `friend_requests` | a request from one account to another to read a book together. Two accounts are friends while the pair has an accepted request (one per pair, a unique index) |
@@ -62,7 +60,7 @@ erDiagram
 | Table | Fields | Notes |
 |-------|--------|-------|
 | `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id?, wishlist (titles) | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
-| `sessions`, `password_reset_tokens` | user id + token hash; a grant's client name and redirect URI | Sessions, connect keys, OAuth grants, reset codes |
+| `sessions` | user id + token hash; a grant's client name and redirect URI | Sessions, connect keys, OAuth grants |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words` | user_id, examples (sentences from books) | Learning patterns |
 | `annotations`, `shared_chapters`, `discussion_checkpoints`, `book_insight` | user_id | Annotations, assistant output |

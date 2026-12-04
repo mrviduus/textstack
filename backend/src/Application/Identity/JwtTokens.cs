@@ -29,6 +29,7 @@ public sealed class JwtTokens
     private readonly SigningCredentials _signing;
     private readonly TokenValidationParameters _readerValidation;
     private readonly TokenValidationParameters _adminValidation;
+    private readonly TokenValidationParameters _resetValidation;
 
     private readonly ILogger? _logger;
 
@@ -42,6 +43,7 @@ public sealed class JwtTokens
         _signing = new SigningCredentials(new SymmetricSecurityKey(Encoding.UTF8.GetBytes(jwt.SecretKey)), SecurityAlgorithms.HmacSha256);
         _readerValidation = jwt.ValidationParameters(JwtSettings.UserAudience);
         _adminValidation = jwt.ValidationParameters(JwtSettings.AdminAudience);
+        _resetValidation = jwt.ValidationParameters(JwtSettings.PasswordResetAudience);
     }
 
     /// <summary>
@@ -125,6 +127,33 @@ public sealed class JwtTokens
         }
     }
 
+    /// <summary>
+    /// A password reset link's token (ADR-038 decision B): the user and its <c>iat</c> to the tick, living
+    /// <see cref="PasswordHashing.ResetCodeLifetime"/>. Nothing is stored: the reset spends it through
+    /// <see cref="UserAccount.CredentialsResetAt"/>.
+    /// </summary>
+    public string MintPasswordResetToken(Guid userId) =>
+        Write([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], JwtSettings.PasswordResetAudience,
+            (int)PasswordHashing.ResetCodeLifetime.TotalMinutes, null);
+
+    /// <summary>The user a reset link names and when it was issued; null when it does not validate (forged, expired, another purpose).</summary>
+    public PasswordResetIdentity? ValidatePasswordResetToken(string token)
+    {
+        try
+        {
+            var principal = Handler.ValidateToken(token, _resetValidation, out var validated);
+            return Guid.TryParse(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId)
+                ? new PasswordResetIdentity(userId, IssuedAt((JwtSecurityToken)validated))
+                : null;
+        }
+        catch (Exception ex)
+        {
+            if (IsUnexpected(ex))
+                _logger?.LogWarning(ex, "Reset token validation failed for a reason other than an expired or misdirected token");
+            return null;
+        }
+    }
+
     // An expired, garbled or other-audience token is an everyday "no". A bad signature is logged: it is
     // either forged or signed with another key, and every token failing that way is a key mismatch.
     private static bool IsUnexpected(Exception ex) => ex is not (SecurityTokenExpiredException
@@ -139,7 +168,7 @@ public sealed class JwtTokens
             ? new DateTimeOffset(long.Parse(claim.Value, CultureInfo.InvariantCulture), TimeSpan.Zero)
             : new DateTimeOffset(token.IssuedAt, TimeSpan.Zero);
 
-    /// <summary>A new opaque secret (a refresh token, a reset code): the raw value goes to the client once, only its hash is stored.</summary>
+    /// <summary>A new opaque secret (a refresh token, a device code): the raw value goes to the client once, only its hash is stored.</summary>
     public static (string Raw, string Hash) NewOpaqueToken()
     {
         var raw = DeviceCodes.GenerateSecureToken();
@@ -174,3 +203,6 @@ public sealed class JwtTokens
 public sealed record AccessTokenIdentity(Guid UserId, bool IsGuest, DateTimeOffset IssuedAt);
 
 public sealed record AdminAccessTokenIdentity(Guid AdminId, AdminRole? Role, DateTimeOffset IssuedAt);
+
+/// <summary>What a validated password reset token says: whose account, and when it was issued (UTC, to the tick).</summary>
+public sealed record PasswordResetIdentity(Guid UserId, DateTimeOffset IssuedAt);

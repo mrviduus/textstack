@@ -3,7 +3,8 @@ using Domain.Identity;
 namespace Application.Identity;
 
 /// <summary>
-/// V2 sessions and password resets (tables <c>sessions</c>, kinds reader and admin, and <c>password_reset_tokens</c>):
+/// V2 sessions and password resets (table <c>sessions</c>, kinds reader and admin; a reset spends a signed link through
+/// <c>users.credentials_reset_at</c>, ADR-038 decision B):
 /// the session protocol of readers and admins. Only hashes are stored; a token is found by its hash,
 /// which is the credential, so lookups by hash are not scoped to a user. Admin and reader sessions
 /// are not interchangeable: a hash is found only under the <see cref="SessionKind"/> it was issued
@@ -49,19 +50,18 @@ public interface ISessionTokenRepository
     /// <summary>Signs the live session out. False when there is no such live session of that kind (a spent one stays: reuse detection reads it).</summary>
     Task<bool> RevokeAsync(string tokenHash, SessionKind kind, CancellationToken ct);
 
-    /// <summary>Stores a reset code for the user and returns it.</summary>
-    Task<PasswordReset> CreatePasswordResetAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt, CancellationToken ct);
-
     /// <summary>
-    /// Spends a reset code unused and unexpired at <paramref name="now"/> and, atomically, sets the
+    /// Spends a reset link of <paramref name="userId"/> issued at <paramref name="issuedAt"/> (its signature and
+    /// expiry are checked already) and, atomically, sets the
     /// user's password and signs every credential out: every session (one a sign-in, a rotation or a
     /// device redemption commits meanwhile too), MCP keys and OAuth grants revoked (an earlier
     /// revocation keeps its time), device logins approved and not yet redeemed
     /// and OAuth consents approved and not yet exchanged expired. Stamps
     /// <see cref="UserAccount.CredentialsResetAt"/>, so access tokens issued before it mint nothing
-    /// more. Returns the user; null when the code is unknown, used or expired (nothing changed).
+    /// more, and refuses every link issued before it. False when the user is gone or its credentials were reset
+    /// after <paramref name="issuedAt"/>: the link was used, or a newer one was (nothing changed).
     /// </summary>
-    Task<Guid?> ResetPasswordAsync(string tokenHash, string passwordHash, DateTimeOffset now, CancellationToken ct);
+    Task<bool> ResetPasswordAsync(Guid userId, DateTimeOffset issuedAt, string passwordHash, CancellationToken ct);
 
     /// <summary>
     /// Deletes sessions that expired before <paramref name="expiredBefore"/>, rotated-away ones
@@ -70,9 +70,6 @@ public interface ISessionTokenRepository
     /// detection. Returns how many.
     /// </summary>
     Task<int> DeleteExpiredSessionsAsync(DateTimeOffset expiredBefore, CancellationToken ct);
-
-    /// <summary>Deletes reset codes that expired before <paramref name="expiredBefore"/>; returns how many.</summary>
-    Task<int> DeleteExpiredPasswordResetsAsync(DateTimeOffset expiredBefore, CancellationToken ct);
 }
 
 /// <summary>Whose session: a reader's (apps, device flow) or the admin panel's.</summary>

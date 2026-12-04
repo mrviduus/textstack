@@ -182,9 +182,7 @@ public sealed class AuthService(
     {
         var user = await users.GetByEmailAsync(Emails.Normalize(email), ct);
         if (user?.PasswordHash is null) return null; // don't reveal whether the email exists
-        var (raw, hash) = JwtTokens.NewOpaqueToken();
-        await sessions.CreatePasswordResetAsync(user.Id, hash, clock.GetUtcNow().Add(PasswordHashing.ResetCodeLifetime), ct);
-        return raw;
+        return tokens.MintPasswordResetToken(user.Id);
     }
 
     /// <summary>
@@ -196,9 +194,8 @@ public sealed class AuthService(
     /// </summary>
     public async Task<bool> ResetPasswordAsync(string token, string newPassword, CancellationToken ct)
     {
-        if (!PasswordHashing.IsAcceptable(newPassword)) return false;
-        return await sessions.ResetPasswordAsync(
-            DeviceCodes.HashToken(token), PasswordHashing.Hash(newPassword), clock.GetUtcNow(), ct) is not null;
+        if (!PasswordHashing.IsAcceptable(newPassword) || tokens.ValidatePasswordResetToken(token) is not { } link) return false;
+        return await sessions.ResetPasswordAsync(link.UserId, link.IssuedAt, PasswordHashing.Hash(newPassword), ct);
     }
 
     public async Task<DeviceCodeResult> CreateDeviceAuthorizationAsync(CancellationToken ct)

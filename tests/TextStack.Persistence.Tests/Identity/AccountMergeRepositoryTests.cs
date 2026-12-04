@@ -31,7 +31,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
     /// link is columns of the guest row, so it dies too (a guest cannot make one; one made anyway does not reach the account).
     /// </summary>
     private static readonly string[] Dying =
-        ["sessions", "password_reset_tokens", "device_authorizations", "oauth_authorization_requests", "oauth_grants", "mcp_access_keys"];
+        ["sessions", "device_authorizations", "oauth_authorization_requests"];
 
     private async Task<AccountMerge> MergeAsync(Guid guest, Guid account)
     {

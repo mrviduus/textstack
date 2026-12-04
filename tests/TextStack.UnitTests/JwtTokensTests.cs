@@ -41,6 +41,52 @@ public class JwtTokensTests
         Assert.Equal((issuedAt, issuedAt), (identity.IssuedAt, admin.IssuedAt));
     }
 
+    // Password reset links (ADR-038 decision B): signed with the same key, for another purpose.
+
+    [Fact]
+    public void MintPasswordResetToken_RoundTrip_TheUserAndItsIssueTimeToTheTick()
+    {
+        var clock = new SteppedClock { Now = DateTimeOffset.UtcNow.AddMilliseconds(-1234.5678) };
+        var id = Guid.NewGuid();
+
+        var link = new JwtTokens(Settings(), clock).ValidatePasswordResetToken(new JwtTokens(Settings(), clock).MintPasswordResetToken(id));
+
+        Assert.Equal(new PasswordResetIdentity(id, clock.Now), link);
+    }
+
+    [Fact]
+    public void ValidatePasswordResetToken_OlderThanAnHour_Null()
+    {
+        var clock = new SteppedClock { Now = DateTimeOffset.UtcNow - PasswordHashing.ResetCodeLifetime - TimeSpan.FromSeconds(1) };
+
+        Assert.Null(Tokens.ValidatePasswordResetToken(new JwtTokens(Settings(), clock).MintPasswordResetToken(Guid.NewGuid())));
+    }
+
+    [Fact]
+    public void ValidatePasswordResetToken_ForgedOrTampered_Null()
+    {
+        var forged = new JwtTokens(Settings(secret: "a-DIFFERENT-signing-key-long-enough-for-hmac-sha256-xyz")).MintPasswordResetToken(Guid.NewGuid());
+        var parts = Tokens.MintPasswordResetToken(Guid.NewGuid()).Split('.');
+        var otherUser = Tokens.MintPasswordResetToken(Guid.NewGuid()).Split('.')[1];
+        var tampered = $"{parts[0]}.{otherUser}.{parts[2]}";
+
+        Assert.Null(Tokens.ValidatePasswordResetToken(forged));
+        Assert.Null(Tokens.ValidatePasswordResetToken(tampered));
+        Assert.Null(Tokens.ValidatePasswordResetToken("not a token"));
+    }
+
+    [Fact]
+    public void ValidatePasswordResetToken_AnotherPurpose_NullBothWays()
+    {
+        var id = Guid.NewGuid();
+        var reset = Tokens.MintPasswordResetToken(id);
+
+        Assert.Null(Tokens.ValidatePasswordResetToken(Tokens.MintAccessToken(id, "reader@example.test", null, false)));
+        Assert.Null(Tokens.ValidatePasswordResetToken(Tokens.MintAdminAccessToken(id, "admin@example.test", AdminRole.Admin, 15)));
+        Assert.Null(Tokens.ValidateAccessToken(reset));
+        Assert.Null(Tokens.ValidateAdminAccessTokenIdentity(reset));
+    }
+
     [Fact]
     public void ValidateAccessToken_Expired_Null()
     {

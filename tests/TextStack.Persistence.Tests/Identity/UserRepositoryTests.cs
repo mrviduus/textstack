@@ -18,8 +18,8 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
         "books", "book_files", "reading_state", "reading_sessions", "annotations",
         "vocabulary_words",
         "shared_chapters", "discussion_checkpoints", "book_insight",
-        // Keys and grants are sessions rows (ADR-038); their old tables are empty until S6 drops them.
-        "sessions", "password_reset_tokens", "oauth_authorization_requests", "device_authorizations",
+        // Keys and grants are sessions rows (ADR-038).
+        "sessions", "oauth_authorization_requests", "device_authorizations",
     ];
 
     private static UserAccount Account(string? email = null, bool isGuest = false) => new()

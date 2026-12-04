@@ -59,7 +59,6 @@ public class RetentionCleanupTests
         await worker.StopAsync(TestContext.Current.CancellationToken);
 
         await sessions.Received(1).DeleteExpiredSessionsAsync(cutoff, Arg.Any<CancellationToken>());
-        await sessions.Received(1).DeleteExpiredPasswordResetsAsync(cutoff, Arg.Any<CancellationToken>());
         await devices.Received(1).DeleteExpiredAsync(cutoff, Arg.Any<CancellationToken>());
         await oauth.Received(1).DeleteDeadGrantsAsync(cutoff, Arg.Any<CancellationToken>());
     }

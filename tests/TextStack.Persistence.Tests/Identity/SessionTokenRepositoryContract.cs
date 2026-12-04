@@ -24,9 +24,6 @@ public abstract class SessionTokenRepositoryContract(IIdentityFixture db, ISessi
     /// <summary>A reader session of the user, expiring at <paramref name="expiresAt"/>.</summary>
     protected abstract Task SeedSessionAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt);
 
-    /// <summary>A reset code of the user, expiring at <paramref name="expiresAt"/>.</summary>
-    protected abstract Task SeedPasswordResetAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt);
-
     [Fact]
     public async Task DeleteExpiredSessionsAsync_Cutoff_DeletesOnlySessionsExpiredBeforeIt()
     {
@@ -39,17 +36,5 @@ public abstract class SessionTokenRepositoryContract(IIdentityFixture db, ISessi
         Assert.Equal(1, await _sweeps.DeleteExpiredSessionsAsync(cutoff, Ct));
 
         Assert.Equal(1L, await db.CountAsync("sessions", user));
-    }
-
-    [Fact]
-    public async Task DeleteExpiredPasswordResetsAsync_Cutoff_DeletesOnlyCodesExpiredBeforeIt()
-    {
-        var user = await db.NewReaderAsync();
-        await SeedPasswordResetAsync(user, NewHash(), new DateTimeOffset(2002, 1, 1, 0, 0, 0, TimeSpan.Zero));
-        await SeedPasswordResetAsync(user, NewHash(), new DateTimeOffset(2002, 1, 3, 0, 0, 0, TimeSpan.Zero));
-
-        Assert.Equal(1, await _sweeps.DeleteExpiredPasswordResetsAsync(new DateTimeOffset(2002, 1, 2, 0, 0, 0, TimeSpan.Zero), Ct));
-
-        Assert.Equal(1L, await db.CountAsync("password_reset_tokens", user));
     }
 }

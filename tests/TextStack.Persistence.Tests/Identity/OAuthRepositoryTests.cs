@@ -15,10 +15,8 @@ public class OAuthRepositoryTests(PostgresFixture db) : OAuthRepositoryContract(
         var user = await db.NewReaderAsync();
         var requestId = await db.ApprovedOAuthRequestAsync(user);
         var sessions = new SessionTokenRepository(db.DataSource);
-        var resetCode = NewHash();
-        await sessions.CreatePasswordResetAsync(user, resetCode, DateTimeOffset.UtcNow.AddHours(1), Ct);
 
-        Assert.NotNull(await sessions.ResetPasswordAsync(resetCode, "new-hash", DateTimeOffset.UtcNow, Ct));
+        Assert.True(await sessions.ResetPasswordAsync(user, DateTimeOffset.UtcNow.AddMinutes(-1), "new-hash", Ct));
 
         Assert.Equal(0L, await db.ScalarAsync<long>(
             "SELECT count(*) FROM oauth_authorization_requests WHERE id = @requestId AND expires_at > now()", new { requestId }));
