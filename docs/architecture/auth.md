@@ -78,9 +78,11 @@ and bookmarks are all annotations), vocabulary, shares/checkpoints/insights. Rou
 The OAuth server ([ADR-038](adr/ADR-038-one-sessions-table.md) decision C) stores no request, code or client
 (`OAuthSigned`):
 - The request is a signed token that lives 30 minutes. The consent page gets it as `?req=`.
-- The code is a signed token that lives 5 minutes. It holds the request, the user and the approval time.
+- The code is a signed token that lives 5 minutes. It holds the request, the user and the issue time of the access
+  token that approved it.
 - A DCR `client_id` is `tsc_` and a signed token with the client's name and redirect URIs. A CIMD document is
-  kept in memory for 24 hours.
+  kept in memory for 24 hours. A client registered in `oauth_clients` before S7a is not known any more: it
+  registers again (remove and add the connector).
 - Each has its own audience, so one is never accepted as another, nor as an access token.
 - The exchange stores the grant with `origin_code_hash`. A second exchange of the code stores nothing. A code
   approved before a password reset makes no grant.

@@ -124,6 +124,8 @@ public static class OAuthEndpoints
 
         var request = tokens.MintRequest(new OAuthRequest(
             client.ClientId, client.ClientName, redirectUri, state, P("code_challenge")!, resource, OAuth.GrantedScope(P("scope"))));
+        // The request travels in two URLs, and the code (the request and a little more) in the client's callback.
+        if (request.Length > MaxRequestLength) return Fail("invalid_request", "the request is too long");
         // trailing slash: nginx would 301 to it
         return Results.Redirect($"{issuer}/en/oauth/consent/?req={Uri.EscapeDataString(request)}");
     }
@@ -294,6 +296,9 @@ public static class OAuthEndpoints
     private const int MaxRedirectUris = 10;
     private const int MaxClientNameLength = 100;
     private const int MaxStateLength = 512;
+
+    /// <summary>The signed request's length: its URLs and the code's callback stay well under 8 KB (nginx, Kestrel).</summary>
+    private const int MaxRequestLength = 4096;
 
     /// <summary>The length of <c>sessions.client_id</c> (0030).</summary>
     private const int MaxClientIdLength = 2048;
