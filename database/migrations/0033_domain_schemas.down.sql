@@ -1,5 +1,7 @@
 -- Undoes 0033_domain_schemas: the views go, every table and is_locator move back to public, the search_path
 -- is reset (a search_path set on the database before 0033 is not kept), and the schemas go. No row moves.
+-- Run it only after the code is back on S8 (PR #1812): that code names no schema. The S9 code names the schemas,
+-- so it fails once this file has run.
 
 DROP VIEW public.users;
 DROP VIEW public.sessions;

@@ -55,6 +55,8 @@ public sealed class ScratchDatabases(PostgreSqlContainer container)
         await _templates.GetOrAdd(template, t => new Lazy<Task>(() => BuildAsync(t))).Value;
         await using var conn = new NpgsqlConnection(ConnectionString("postgres"));
         await conn.ExecuteAsync($"CREATE DATABASE \"{name}\" TEMPLATE {template}");
+        // A copy keeps no database setting: the search_path of 0033 is set again, as `make restore` does.
+        await conn.ExecuteAsync($"ALTER DATABASE \"{name}\" SET search_path = identity, reading, words, social, assistant, ops, public");
         return ConnectionString(name);
     }
 

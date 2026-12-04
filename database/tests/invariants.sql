@@ -86,10 +86,12 @@ DECLARE bad text;
 BEGIN
     SELECT string_agg(conname, ', ') INTO bad FROM pg_constraint
     WHERE connamespace::regnamespace::text IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND conrelid <> 'public.schema_migrations'::regclass
-      AND NOT ((contype = 'p' AND conname = 'pk_' || conrelid::regclass::text)
-            OR (contype = 'f' AND conname LIKE 'fk\_' || conrelid::regclass::text || '\_' || confrelid::regclass::text || '\_%')
-            OR (contype = 'u' AND conname LIKE 'ak\_' || conrelid::regclass::text || '\_%')
-            OR (contype = 'c' AND conname LIKE 'ck\_' || conrelid::regclass::text || '\_%'));
+      -- relname, not regclass::text: the text names the schema when the search_path does not hold it.
+      AND NOT ((contype = 'p' AND conname = 'pk_' || (SELECT relname FROM pg_class WHERE oid = conrelid))
+            OR (contype = 'f' AND conname LIKE 'fk\_' || (SELECT relname FROM pg_class WHERE oid = conrelid) || '\_'
+                                               || (SELECT relname FROM pg_class WHERE oid = confrelid) || '\_%')
+            OR (contype = 'u' AND conname LIKE 'ak\_' || (SELECT relname FROM pg_class WHERE oid = conrelid) || '\_%')
+            OR (contype = 'c' AND conname LIKE 'ck\_' || (SELECT relname FROM pg_class WHERE oid = conrelid) || '\_%'));
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'constraint names off convention: %', bad; END IF;
 
     SELECT string_agg(c.relname, ', ') INTO bad FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid

@@ -109,7 +109,7 @@ public class ArchitectureTests
 
     // ADR-039: the files that join domains on purpose, each with its reason there.
     private static readonly string[] CrossSchemaFiles =
-        ["AccountMergeRepository", "FriendRepository", "BookGrantRepository", "LibraryRepository"];
+        ["AccountMergeRepository", "FriendRepository", "BookGrantRepository", "LibraryRepository", "UserRepository"];
 
     [Fact]
     public void RepositorySql_NamesTablesOfAnotherSchema_OnlyTheAllowListDoes()
@@ -117,14 +117,18 @@ public class ArchitectureTests
         // ADR-034 rule 6: a source-text check (SQL is text in a string constant; IL does not show its tables).
         var tables = string.Join("|", SchemaOf.Keys.OrderByDescending(t => t.Length));
         var qualified = new Regex($@"\b([a-z]+)\.({tables})\b(?![.\w])");
-        var bare = new Regex($@"\b(FROM|JOIN|INTO|UPDATE|USING|TABLE)\s+({tables})\b(?![.\w])");
+        // A name with no schema: after a keyword (any case), or a second table of a comma join (`, book_files f`).
+        var bare = new Regex($@"\b(?:FROM|JOIN|INTO|UPDATE|USING|TABLE)\s+({tables})\b(?![.\w])|,\s*({tables})\s+[a-z]{{1,3}}\b(?![.\w])",
+            RegexOptions.IgnoreCase);
         var dir = RepoDirectory("backend/src/Infrastructure/Persistence/Repositories");
         var offenders = new List<string>();
         foreach (var path in Directory.GetFiles(dir, "*.cs"))
         {
             var file = Path.GetFileNameWithoutExtension(path);
             var text = File.ReadAllText(path);
-            offenders.AddRange(bare.Matches(text).Select(m => $"{file} -> {m.Groups[2].Value} (no schema)"));
+            // Comments are prose ("selected from users"): only code lines are read for bare names.
+            var code = string.Join('\n', text.Split('\n').Where(l => !l.TrimStart().StartsWith("//", StringComparison.Ordinal)));
+            offenders.AddRange(bare.Matches(code).Select(m => $"{file} -> {m.Groups[1].Value}{m.Groups[2].Value} (no schema)"));
             var names = qualified.Matches(text).Select(m => (Schema: m.Groups[1].Value, Table: m.Groups[2].Value))
                 .Where(n => SchemaOf.ContainsValue(n.Schema)).Distinct().ToList();
             offenders.AddRange(qualified.Matches(text).Select(m => (Schema: m.Groups[1].Value, Table: m.Groups[2].Value))

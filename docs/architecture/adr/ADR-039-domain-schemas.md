@@ -51,6 +51,9 @@ Some files join domains on purpose. They are on an allow-list, and each entry ha
 - `FriendRepository`: a friend's card shows the friend's name, book and reading progress.
 - `BookGrantRepository`: a shared book shows its owner and its readers.
 - `LibraryRepository`: a shared book shows the name of its owner.
+- `UserRepository`: an account delete revokes the book grants of the account (`BookGrantRepository.Revoke`).
+  The text check cannot see this use (the SQL comes from another file's constant), so the entry is there to
+  say it.
 
 A new entry on the allow-list is a code change with a reason, reviewed like any other.
 
@@ -66,7 +69,10 @@ A new entry on the allow-list is a code change with a reason, reviewed like any 
 ## Consequences
 
 - `\dn` shows the domains, and `\dt identity.*` shows one domain.
-- A text check can miss SQL that is built at run time. The repositories build no table names at run time.
+- A text check can miss SQL that is built at run time, or a constant of another file. The repositories build
+  no table names at run time.
+- Rollback of S9 is code first, then the schema: the S8 code works on the new schema through the
+  `search_path`, but the S9 code does not work on the old one.
 - Every SQL string changes once in S9: a large diff with no change in behavior.
 - With the `search_path`, a table name with no schema still works in psql and in old scripts. In a
   repository, the rule 6 test refuses it.

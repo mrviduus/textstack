@@ -16,10 +16,16 @@
 --        the migrator first.
 -- Down:  0033_domain_schemas.down.sql drops the views, moves every table and is_locator back to public, resets
 --        the search_path and drops the schemas. No row moves.
+--        Rollback order: CODE FIRST, then the schema (the reverse of the usual rule). The S8 Api names no schema,
+--        so it works on this schema through the search_path; this code names the schemas, so it fails on 0032.
 
 -- The running Api holds row locks: wait for them 10 s at most, then fail (the deploy stops; run it again)
 -- rather than queue every new query behind this file.
 SET LOCAL lock_timeout = '10s';
+-- All 13 locks in one statement first: one wait, in one order, and no table held while the next one waits.
+LOCK TABLE public.users, public.sessions, public.books, public.book_files, public.reading_state, public.reading_sessions,
+    public.annotations, public.vocabulary_words, public.friend_requests, public.shared_chapters,
+    public.discussion_checkpoints, public.book_insight, public.llm_traces IN ACCESS EXCLUSIVE MODE;
 
 CREATE SCHEMA identity;
 CREATE SCHEMA reading;
