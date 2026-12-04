@@ -1,8 +1,8 @@
 namespace Domain.Library;
 
 /// <summary>
-/// A library entry of one user (V2 table <c>books</c>, ADR-031): an upload, a clip, or a catalog book
-/// that has no file yet. Its id survives renames and file replacement; removal only sets
+/// A book in one user's library (table <c>reading.books</c>, ADR-031): an upload, a clip, or a grant
+/// (a friend's book, ADR-036). Its id survives renames and file replacement; removal only sets
 /// <see cref="RemovedAt"/>, so what hangs on the book keeps its provenance.
 /// </summary>
 public class Book
@@ -23,7 +23,7 @@ public class Book
     /// <summary>When the cover was stored: its cache version (#1584). Null without a cover; set by the server.</summary>
     public DateTimeOffset? CoverUpdatedAt { get; set; }
 
-    /// <summary>Hidden provenance, opaque JSON: <c>{"kind":"upload"}</c>, <c>{"kind":"clip",…}</c>, <c>{"kind":"catalog",…}</c>.</summary>
+    /// <summary>Hidden provenance, opaque JSON: <c>{"kind":"upload"}</c>, <c>{"kind":"clip",…}</c>, <c>{"kind":"grant","ownerUserId":…,"ownerBookId":…}</c>.</summary>
     public string Origin { get; set; } = """{"kind":"upload"}""";
 
     public bool CheckpointSavingEnabled { get; set; }
