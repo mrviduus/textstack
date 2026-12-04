@@ -7,18 +7,19 @@ using Npgsql;
 namespace Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Dapper implementation of <see cref="IDeviceLoginRepository"/> on <c>textstack_v2</c>. Every
-/// transition is one UPDATE guarded by the status it leaves, so of two racing callers one matches.
-/// A user code shows at most one pending login (<c>ix_device_authorizations_user_code</c>, unique
-/// and partial): decided logins may show it again.
+/// Dapper implementation of <see cref="IDeviceLoginRepository"/> on <c>textstack_v2</c>: a login is a
+/// reader row of <c>sessions</c> (ADR-038 decision C, migration 0031) with a <c>status</c>, pending
+/// until a reader decides it and active once redeemed. Every transition is one UPDATE guarded by the
+/// status it leaves, so of two racing callers one matches. A user code shows at most one pending
+/// login (<c>ix_sessions_user_code</c>, unique and partial). Until it is active the row has no
+/// <c>token_hash</c>, so no session query finds it; the session sweep deletes it after its deadline,
+/// and a password reset deletes an approved one with the other reader rows.
 /// </summary>
 public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLoginRepository
 {
-    private const string Columns = "id, device_code_hash, user_code, user_id, status, expires_at, interval_seconds, consumed_at, created_at";
-
     private const string InsertLogin = """
-        INSERT INTO device_authorizations (id, device_code_hash, user_code, status, expires_at, interval_seconds, created_at)
-        VALUES (@Id, @DeviceCodeHash, @UserCode, @Status, @ExpiresAt, @IntervalSeconds, now())
+        INSERT INTO sessions (id, kind, family_id, status, device_code_hash, user_code, expires_at, created_at)
+        VALUES (@Id, 'reader', @Id, 'pending', @DeviceCodeHash, @UserCode, @ExpiresAt, now())
         """;
 
     public async Task<bool> CreateAsync(DeviceLogin login, CancellationToken ct)
@@ -29,28 +30,32 @@ public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLog
             return await conn.ExecuteAsync(new CommandDefinition(InsertLogin, login, cancellationToken: ct)) > 0;
         }
         // A pending login shows the code: the caller mints another. Reachable (a random code), so a result.
-        catch (PostgresException e) when (e.IsUniqueViolation() && e.ConstraintName == "ix_device_authorizations_user_code")
+        catch (PostgresException e) when (e.IsUniqueViolation() && e.ConstraintName == "ix_sessions_user_code")
         {
             return false;
         }
     }
 
-    // The deadline first: a login past it is expired whoever asks. An approval then needs the
-    // approver's access token to outlive the last password reset; otherwise the login stays pending
-    // and that is the answer. The approver's row FOR SHARE, so a reset committing meanwhile is seen
-    // (and one that comes after finds the approval and expires it). A denial matches no user. At most
-    // one pending login shows a code (ix_device_authorizations_user_code).
+    // A login past its deadline is expired whoever asks: nothing is written, every read compares the
+    // deadline. An approval then needs the approver's access token to outlive the last password reset;
+    // otherwise the login stays pending and that is the answer. The approver's row FOR SHARE, so a
+    // reset committing meanwhile is seen (and one that comes after deletes the approved row). A denial
+    // matches no user. One pending login shows a code (ix_sessions_user_code), so the two branches
+    // never both match.
     private const string Decide = $"""
-        WITH approver AS (SELECT {UserRepository.FreshUserExists} AS fresh)
-        UPDATE device_authorizations SET
-            status = CASE
-                WHEN expires_at <= @now THEN 'expired'
-                WHEN @userId IS NULL THEN 'denied'
-                WHEN (SELECT fresh FROM approver) THEN 'approved'
-                ELSE status END,
-            user_id = CASE WHEN expires_at > @now AND (SELECT fresh FROM approver) THEN @userId END
-        WHERE user_code = @userCode AND status = 'pending'
-        RETURNING status
+        WITH approver AS (SELECT {UserRepository.FreshUserExists} AS fresh),
+        decided AS (
+            UPDATE sessions SET
+                status = CASE
+                    WHEN @userId IS NULL THEN 'denied'
+                    WHEN (SELECT fresh FROM approver) THEN 'approved'
+                    ELSE status END,
+                user_id = CASE WHEN (SELECT fresh FROM approver) THEN @userId END
+            WHERE user_code = @userCode AND status = 'pending' AND expires_at > @now
+            RETURNING status)
+        SELECT status FROM decided
+        UNION ALL
+        SELECT '{DeviceLogin.Expired}' FROM sessions WHERE user_code = @userCode AND status = 'pending' AND expires_at <= @now
         """;
 
     public async Task<string?> DecideAsync(string userCode, Guid? approvedBy, DateTimeOffset? tokenIssuedAt, DateTimeOffset now, CancellationToken ct)
@@ -60,7 +65,12 @@ public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLog
             Decide, new { userCode, userId = approvedBy, tokenIssuedAt, now }, cancellationToken: ct));
     }
 
-    private const string SelectByDeviceCode = $"SELECT {Columns} FROM device_authorizations WHERE device_code_hash = @deviceCodeHash";
+    // A redeemed login is the session it minted: to the device that polls again, it is spent.
+    private const string SelectByDeviceCode = $"""
+        SELECT id, device_code_hash, user_code, user_id, expires_at, created_at,
+               CASE status WHEN 'active' THEN '{DeviceLogin.Expired}' ELSE status END AS status
+        FROM sessions WHERE device_code_hash = @deviceCodeHash
+        """;
 
     public async Task<DeviceLogin?> GetByDeviceCodeAsync(string deviceCodeHash, CancellationToken ct)
     {
@@ -71,16 +81,15 @@ public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLog
     // The approver's row FOR SHARE first: the lock order of SessionTokenRepository.
     private const string LockApprover = """
         SELECT FROM users
-        WHERE id = (SELECT user_id FROM device_authorizations WHERE id = @loginId AND status = 'approved')
+        WHERE id = (SELECT user_id FROM sessions WHERE id = @loginId AND status = 'approved')
         FOR SHARE
         """;
 
-    private const string RedeemApproved = $"""
-        WITH redeemed AS (
-            UPDATE device_authorizations SET status = 'expired', consumed_at = now()
-            WHERE id = @loginId AND status = 'approved' AND expires_at > @now
-            RETURNING user_id)
-        {SessionTokenRepository.InsertSessionFromUser} WHERE u.id IN (SELECT user_id FROM redeemed)
+    // The row becomes the reader session: its family (its own id) starts now, so created_at is the
+    // redemption's time (the absolute lifetime reads it).
+    private const string RedeemApproved = """
+        UPDATE sessions SET status = 'active', token_hash = @tokenHash, expires_at = @sessionExpiresAt, created_at = now()
+        WHERE id = @loginId AND status = 'approved' AND expires_at > @now
         """;
 
     public async Task<bool> RedeemAsync(Guid loginId, string tokenHash, DateTimeOffset sessionExpiresAt, DateTimeOffset now, CancellationToken ct)
@@ -89,16 +98,8 @@ public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLog
         await using var tx = await conn.BeginTransactionAsync(ct);
         await conn.ExecuteAsync(new CommandDefinition(LockApprover, new { loginId }, tx, cancellationToken: ct));
         var redeemed = await conn.ExecuteAsync(new CommandDefinition(
-            RedeemApproved, new { id = Guid.NewGuid(), loginId, tokenHash, kind = SessionTokenRepository.Kind(SessionKind.Reader), expiresAt = sessionExpiresAt, now }, tx, cancellationToken: ct)) > 0;
+            RedeemApproved, new { loginId, tokenHash, sessionExpiresAt, now }, tx, cancellationToken: ct)) > 0;
         await tx.CommitAsync(ct);
         return redeemed;
-    }
-
-    private const string DeleteExpired = "DELETE FROM device_authorizations WHERE expires_at < @expiredBefore";
-
-    public async Task<int> DeleteExpiredAsync(DateTimeOffset expiredBefore, CancellationToken ct)
-    {
-        await using var conn = await dataSource.OpenConnectionAsync(ct);
-        return await conn.ExecuteAsync(new CommandDefinition(DeleteExpired, new { expiredBefore }, cancellationToken: ct));
     }
 }

@@ -1,7 +1,7 @@
 namespace Domain.Identity;
 
 /// <summary>
-/// A device-flow login attempt (V2 table <c>device_authorizations</c>, RFC 8628): the device polls
+/// A device-flow login attempt (RFC 8628; a row of <c>sessions</c>, ADR-038): the device polls
 /// with the code it holds (stored hashed) while the user types <see cref="UserCode"/> on a signed-in
 /// page and approves or denies it.
 /// </summary>
@@ -11,7 +11,7 @@ public class DeviceLogin
     public const string Approved = "approved";
     public const string Denied = "denied";
 
-    /// <summary>Also the status of a redeemed login, so it can never mint a session again.</summary>
+    /// <summary>A login past its deadline, or a redeemed one, so it can never mint a session again. Never stored.</summary>
     public const string Expired = "expired";
 
     public Guid Id { get; set; }
@@ -25,7 +25,5 @@ public class DeviceLogin
     public string Status { get; set; } = Pending;
 
     public DateTimeOffset ExpiresAt { get; set; }
-    public int IntervalSeconds { get; set; }
-    public DateTimeOffset? ConsumedAt { get; set; }
     public DateTimeOffset CreatedAt { get; set; }
 }

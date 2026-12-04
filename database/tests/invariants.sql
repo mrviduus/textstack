@@ -185,7 +185,7 @@ BEGIN
 END $$;
 
 -- sessions (0028, ADR-038): the four kinds; a key and a grant have their columns (ck_sessions_mcp_*); a grant's
--- access hash is unique. The schema has no view (0029 dropped 0028's user_refresh_tokens).
+-- access hash is unique; a device login is a row with a status (0031). The schema has no view (0029 dropped 0028's user_refresh_tokens).
 DO $$
 DECLARE bad text;
 BEGIN
@@ -207,6 +207,19 @@ BEGIN
     IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'ix_sessions_origin_code_hash'
                    AND indexdef LIKE 'CREATE UNIQUE INDEX % USING btree (origin_code_hash) WHERE (origin_code_hash IS NOT NULL)') THEN
         RAISE EXCEPTION 'ix_sessions_origin_code_hash missing or not unique';
+    END IF;
+
+    -- 0031: a device login is a reader row; its user code shows one pending login, its device code one row.
+    SELECT string_agg(x, ', ') INTO bad FROM (VALUES ('ck_sessions_status'), ('ck_sessions_device_login')) c(x)
+    WHERE NOT EXISTS (SELECT FROM pg_constraint WHERE conname = c.x AND conrelid = 'public.sessions'::regclass);
+    IF bad IS NOT NULL THEN RAISE EXCEPTION 'sessions device-login CHECKs missing: %', bad; END IF;
+    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'ix_sessions_user_code'
+                   AND indexdef LIKE 'CREATE UNIQUE INDEX % USING btree (user_code) WHERE ((status)::text = ''pending''::text)') THEN
+        RAISE EXCEPTION 'ix_sessions_user_code missing or not unique while pending';
+    END IF;
+    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'ix_sessions_device_code_hash'
+                   AND indexdef LIKE 'CREATE UNIQUE INDEX % USING btree (device_code_hash) WHERE (device_code_hash IS NOT NULL)') THEN
+        RAISE EXCEPTION 'ix_sessions_device_code_hash missing or not unique';
     END IF;
 
     SELECT string_agg(viewname, ', ') INTO bad FROM pg_views WHERE schemaname = 'public';

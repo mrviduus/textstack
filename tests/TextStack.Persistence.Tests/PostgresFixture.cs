@@ -100,15 +100,15 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     /// <summary>
     /// How many rows <see cref="SeedEverythingAsync"/> gives its user in <paramref name="table"/>: two reading sessions (one of a
-    /// deleted book); three sessions (a session, a grant and a connect key, ADR-038); none in
-    /// <c>oauth_authorization_requests</c> (an OAuth request is signed since S7, and the table drops in S8); one of
-    /// everything else.
+    /// deleted book); four sessions (a session, a grant, a connect key and an approved device login, ADR-038); none in
+    /// <c>oauth_authorization_requests</c> and <c>device_authorizations</c> (an OAuth request is signed since S7a, a
+    /// device login is a sessions row since S7b, and both tables drop in S8); one of everything else.
     /// </summary>
     public static long Seeded(string table) => table switch
     {
         "reading_sessions" => 2,
-        "sessions" => 3,
-        "oauth_authorization_requests" => 0,
+        "sessions" => 4,
+        "oauth_authorization_requests" or "device_authorizations" => 0,
         _ => 1,
     };
 
@@ -282,7 +282,6 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         DeviceCodeHash = NewHash(),
         UserCode = Guid.NewGuid().ToString("N")[..16],
         ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(10),
-        IntervalSeconds = 5,
     };
 
     /// <summary>The MCP resource the OAuth factories issue for.</summary>

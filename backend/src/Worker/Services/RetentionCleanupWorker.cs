@@ -104,8 +104,6 @@ public class RetentionCleanupWorker(
         // Each port is resolved inside its own rule, so a wiring fault fails that rule only.
         await DeleteAsync("sessions",
             () => services.GetRequiredService<ISessionTokenRepository>().DeleteExpiredSessionsAsync(tokenCutoff, ct), ct);
-        await DeleteAsync("device authorizations",
-            () => services.GetRequiredService<IDeviceLoginRepository>().DeleteExpiredAsync(tokenCutoff, ct), ct);
         await DeleteAsync("OAuth grants",
             () => services.GetRequiredService<IOAuthRepository>().DeleteDeadGrantsAsync(tokenCutoff, ct), ct);
         await DeleteAsync("inactive empty guests", async () =>

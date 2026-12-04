@@ -186,7 +186,7 @@ public sealed class AuthService(
     }
 
     /// <summary>
-    /// The new password, with every credential signed out and approved device logins expired
+    /// The new password, with every credential signed out, approved device logins too
     /// (<see cref="ISessionTokenRepository.ResetPasswordAsync"/>). An access token minted before it
     /// mints nothing more: no session (<see cref="IssueSessionAsync"/>), no device approval, no MCP key.
     /// M5.1's request guard checks the signed issue time against <see cref="UserAccount.CredentialsResetAt"/>
@@ -210,7 +210,6 @@ public sealed class AuthService(
                 DeviceCodeHash = DeviceCodes.HashToken(deviceCode),
                 UserCode = DeviceCodes.GenerateUserCode(),
                 ExpiresAt = now.AddSeconds(DeviceCodes.ExpiresInSeconds),
-                IntervalSeconds = DeviceCodes.IntervalSeconds,
             };
             if (await devices.CreateAsync(login, ct))
                 return new DeviceCodeResult(deviceCode, login.UserCode, DeviceCodes.ExpiresInSeconds, DeviceCodes.IntervalSeconds);

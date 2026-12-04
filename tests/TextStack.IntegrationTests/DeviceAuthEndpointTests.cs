@@ -213,7 +213,7 @@ public class DeviceAuthEndpointTests : IClassFixture<AuthenticatedApiFixture>
         await using var conn = new NpgsqlConnection(DbConn);
         await conn.OpenAsync(ct);
         await using var cmd = new NpgsqlCommand(
-            "SELECT device_code_hash FROM device_authorizations WHERE user_code = @uc", conn);
+            "SELECT device_code_hash FROM sessions WHERE user_code = @uc AND status = 'pending'", conn);
         cmd.Parameters.AddWithValue("uc", userCode);
         var storedHash = (string?)await cmd.ExecuteScalarAsync(ct);
 
@@ -246,10 +246,10 @@ public class DeviceAuthEndpointTests : IClassFixture<AuthenticatedApiFixture>
             await conn.OpenAsync(ct);
             await using var cmd = new NpgsqlCommand(
                 """
-                INSERT INTO device_authorizations
-                    (id, device_code_hash, user_code, status, expires_at, interval_seconds, created_at)
+                INSERT INTO sessions
+                    (id, kind, family_id, status, device_code_hash, user_code, expires_at, created_at)
                 VALUES
-                    (@id, @hash, @uc, 'denied', now() - interval '1 hour', 5, now() - interval '2 hour')
+                    (@id, 'reader', @id, 'denied', @hash, @uc, now() - interval '1 hour', now() - interval '2 hour')
                 """, conn);
             cmd.Parameters.AddWithValue("id", Guid.NewGuid());
             cmd.Parameters.AddWithValue("hash", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N")); // distinct, and unique across runs on a warm database
@@ -284,16 +284,16 @@ public class DeviceAuthEndpointTests : IClassFixture<AuthenticatedApiFixture>
         var deviceCode = body.GetProperty("device_code").GetString()!;
         var userCode = body.GetProperty("user_code").GetString()!;
 
-        // Older approved-then-consumed (expired) terminal row, same code.
+        // An older decided row, same code, past its deadline (a device login is a sessions row since S7b).
         await using (var conn = new NpgsqlConnection(DbConn))
         {
             await conn.OpenAsync(ct);
             await using var cmd = new NpgsqlCommand(
                 """
-                INSERT INTO device_authorizations
-                    (id, device_code_hash, user_code, status, expires_at, interval_seconds, created_at)
+                INSERT INTO sessions
+                    (id, kind, family_id, status, device_code_hash, user_code, expires_at, created_at)
                 VALUES
-                    (@id, @hash, @uc, 'expired', now() - interval '1 hour', 5, now() - interval '2 hour')
+                    (@id, 'reader', @id, 'denied', @hash, @uc, now() - interval '1 hour', now() - interval '2 hour')
                 """, conn);
             cmd.Parameters.AddWithValue("id", Guid.NewGuid());
             cmd.Parameters.AddWithValue("hash", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
@@ -328,7 +328,7 @@ public class DeviceAuthEndpointTests : IClassFixture<AuthenticatedApiFixture>
         {
             await conn.OpenAsync(ct);
             await using var cmd = new NpgsqlCommand(
-                "UPDATE device_authorizations SET expires_at = now() - interval '1 hour' WHERE user_code = @uc", conn);
+                "UPDATE sessions SET expires_at = now() - interval '1 hour' WHERE user_code = @uc AND status = 'pending'", conn);
             cmd.Parameters.AddWithValue("uc", userCode);
             await cmd.ExecuteNonQueryAsync(ct);
         }
