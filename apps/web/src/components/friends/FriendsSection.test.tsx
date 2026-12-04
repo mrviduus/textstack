@@ -54,6 +54,14 @@ describe('the friends part of the profile', () => {
     expect(screen.queryByRole('button', { name: 'Accept Anya' })).toBeNull()
   })
 
+  it('says that the friend can read the book now, when the accept shared it (#1798)', async () => {
+    api.getFriends.mockResolvedValue({ ...empty, incoming: [request] })
+    api.decide.mockResolvedValue('shared')
+    render(<FriendsSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Accept Anya' }))
+    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Anya can read E2E V2 sync now'))
+  })
+
   it('takes the decided request off the list at once, so nobody taps it twice', async () => {
     api.getFriends.mockResolvedValue({ ...empty, incoming: [request] })
     api.decide.mockReturnValue(new Promise(() => {}))

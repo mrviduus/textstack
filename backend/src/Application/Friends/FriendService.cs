@@ -1,6 +1,7 @@
 using Application.Catalog;
 using Application.Sync;
 using Contracts.Friends;
+using Microsoft.Extensions.Logging;
 using static Application.Sync.SyncValidation;
 
 namespace Application.Friends;
@@ -9,7 +10,7 @@ namespace Application.Friends;
 /// The friends use cases (#1758): the readers of a book, friend requests, friends, and the switch "Show me on book
 /// cards". Only an account has friends; the endpoints refuse a guest before they call here.
 /// </summary>
-public sealed class FriendService(IFriendRepository friends, IBookGrantRepository grants)
+public sealed class FriendService(IFriendRepository friends, IBookGrantRepository grants, ILogger<FriendService>? logger = null)
 {
     public const string Friends = "friends";
     public const string Cancel = "cancel";
@@ -84,11 +85,11 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
             BookTitle = Blank(r.BookTitle),
         }, ct);
         // Both want it: the caller's request accepted the other's pending one, which may name the caller's book.
-        if (outcome == RequestOutcome.Existing && request is { DecidedNow: true }) await ShareAsync(userId, request, ct);
+        var share = outcome == RequestOutcome.Existing && request is { DecidedNow: true } ? await ShareAsync(userId, request, ct) : null;
         return outcome switch
         {
             RequestOutcome.Created => SyncResult.Created(ToDto(request!)),
-            RequestOutcome.Existing => SyncResult.Ok(ToDto(request!)),
+            RequestOutcome.Existing => SyncResult.Ok(ToDto(request!) with { Share = ShareCode(share) }),
             RequestOutcome.AlreadyFriends => SyncResult.Fail(SyncCodes.AlreadyFriends),
             RequestOutcome.IdConflict => SyncResult.IdConflict,
             _ => SyncResult.NotFound,
@@ -98,8 +99,8 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
     public async Task<SyncResult> DecideAsync(Guid userId, Guid id, FriendDecisionRequest r, CancellationToken ct)
     {
         if (r.Decision is not (Friends or Cancel)) return SyncResult.Invalid("decision", "decision is friends or cancel.");
-        return await DecideAndShareAsync(userId, id, r.Decision == Friends, ct) is ({ } decided, _)
-            ? SyncResult.Ok(ToDto(decided))
+        return await DecideAndShareAsync(userId, id, r.Decision == Friends, ct) is ({ } decided, var share)
+            ? SyncResult.Ok(ToDto(decided) with { Share = ShareCode(share) })
             : SyncResult.NotFound;
     }
 
@@ -116,17 +117,32 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
 
     /// <summary>
     /// Only the call that accepted the request shares: a request decided before shares nothing again (the owner may have
-    /// taken the book back in "Who can read" since). A failed grant throws after the accept is committed: the two are
-    /// friends, and the owner can still share in "Who can read".
+    /// taken the book back in "Who can read" since). The accept is committed already, so a failed grant is logged and
+    /// answers no share: the two are friends, and the owner can still share in "Who can read".
     /// </summary>
     private async Task<GrantOutcome?> ShareAsync(Guid receiverId, FriendRequest decided, CancellationToken ct)
     {
-        if (!decided.DecidedNow || decided.Status != FriendRequest.Accepted || decided.BookTitle is not { } title
-            || await grants.OwnBookByTitleAsync(receiverId, title, ct) is not { } bookId)
+        if (!decided.DecidedNow || decided.Status != FriendRequest.Accepted || decided.BookTitle is null) return null;
+        try
+        {
+            if (await grants.OwnBookByTitleAsync(receiverId, decided.BookTitle, ct) is not { } bookId) return null;
+            var (share, _) = await grants.GrantAsync(receiverId, bookId, decided.FromUserId, BookGrantService.MaxReaders, ct);
+            return share;
+        }
+        catch (Exception e) when (e is not OperationCanceledException)
+        {
+            logger?.LogError(e, "Sharing the book of accepted friend request {RequestId} failed", decided.Id);
             return null;
-        var (share, _) = await grants.GrantAsync(receiverId, bookId, decided.FromUserId, BookGrantService.MaxReaders, ct);
-        return share;
+        }
     }
+
+    private static string? ShareCode(GrantOutcome? share) => share switch
+    {
+        GrantOutcome.Created or GrantOutcome.Existing => "shared",
+        GrantOutcome.Limit => "limit",
+        GrantOutcome.NoContent => "no_content",
+        _ => null,
+    };
 
     public static FriendRequestDto ToDto(FriendRequest r) => new(r.Id, r.FromUserId, r.ToUserId, r.Status, r.BookTitle);
 
