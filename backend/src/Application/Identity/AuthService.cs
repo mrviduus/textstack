@@ -279,8 +279,9 @@ public sealed class AuthService(
     /// </summary>
     private async Task<AuthResult> IssueAsync(UserAccount user, string? verifiedPasswordHash, DateTimeOffset? accessTokenIssuedAt, CancellationToken ct)
     {
+        // An admin account gets a reader session too, with no password (#1789: Google is the owner's only sign-in).
+        // A reader token carries no admin claim; the panel takes only an admin session, after the admin password.
         var refused = AuthResult.Failed(verifiedPasswordHash is null ? AuthStatus.InvalidToken : AuthStatus.InvalidCredentials);
-        if (user.Role == UserAccount.AdminRole && verifiedPasswordHash is null) return refused;
         var (raw, hash) = JwtTokens.NewOpaqueToken();
         var now = clock.GetUtcNow(); // before the write: also the token's iat
         return await sessions.IssueAsync(user.Id, hash, RefreshExpiresAt(user, now), verifiedPasswordHash, accessTokenIssuedAt, SessionKind.Reader, ct) is null
