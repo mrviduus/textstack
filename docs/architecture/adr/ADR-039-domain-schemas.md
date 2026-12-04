@@ -34,7 +34,7 @@ The tables move into 6 schemas, one for each domain:
 - The database `search_path` lists the 6 schemas only as a safety net. The code does not rely on it.
 - `ALTER TABLE … SET SCHEMA` moves a table with its data, indexes, constraints and FKs. No row is copied.
   The migration also leaves a view in `public` for each table, for one deploy, so the old Api works in the
-  deploy window (the S5 lesson). The views drop one deploy later (0034).
+  deploy window (the S5 lesson). The views drop one deploy later (0034, S9b).
 - The `search_path` puts `public` last, so a name with no schema finds the table, not its view.
 - A dump keeps no database `search_path`. The backup check and the restore drill set one themselves.
 

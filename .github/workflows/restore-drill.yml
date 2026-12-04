@@ -112,7 +112,10 @@ jobs:
           applied=$($PSQL -c "SELECT lpad(version::text, 4, '0') || '_' || name FROM schema_migrations ORDER BY version")
           for v in $applied; do
             # Any schema: public up to 0033, the domain schemas after it (ADR-039).
-            for t in $(grep -o 'CREATE TABLE [a-z]*\.[a-z0-9_]*' "database/migrations/$v.up.sql" | cut -d. -f2); do
+            # Code lines only (^): a header comment names its table too.
+            for t in $(grep -o '^CREATE TABLE [a-z]*\.[a-z0-9_]*' "database/migrations/$v.up.sql" | cut -d. -f2); do
+              # Renamed by an applied migration (0028: user_refresh_tokens to sessions): follow it to the last name.
+              while r=$(sed -n "s/^ALTER TABLE [a-z]*\.$t RENAME TO \([a-z0-9_]*\);$/\1/p" $(printf 'database/migrations/%s.up.sql ' $applied) | tail -1) && [ -n "$r" ]; do t=$r; done
               # Dropped by an applied migration: absent from the dump by design.
               if grep -qx "DROP TABLE [a-z]*\.$t;" $(printf 'database/migrations/%s.up.sql ' $applied); then continue; fi
               # Not inside echo: echo's status would hide a table the dump never created.
