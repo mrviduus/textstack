@@ -75,7 +75,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
             await service.DecideAndShareAsync(vasyl, await AskAsync(olga, null), accept: true, Ct) is var (o, os) ? (o!.Status, os) : default);
         Assert.Equal((FriendRequest.Cancelled, (GrantOutcome?)null),
             await service.DecideAndShareAsync(vasyl, await AskAsync(petr, "Dune"), accept: false, Ct) is var (p, ps) ? (p!.Status, ps) : default);
-        Assert.Equal(1L, await LiveGrantsAsync("b.user_id <> @vasyl", new { vasyl }));
+        Assert.Equal(1L, await LiveGrantsAsync("b.origin->>'ownerBookId' = @id", new { id = book.Id.ToString() }));
     }
 
     [Fact]
