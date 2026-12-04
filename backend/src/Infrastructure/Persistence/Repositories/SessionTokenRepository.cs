@@ -144,8 +144,8 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     // One statement, so a new password never coexists with the credentials it was meant to cut off;
     // its snapshot is taken after the lock wait, so it sees what was committed meanwhile. Of two
     // redemptions of one link, the second finds the stamp past its iat. Reader and admin sessions are
-    // deleted, an approved device login (a reader row) with them; keys and grants (the same table, ADR-038) are revoked, not deleted, as the reader's own
-    // revoke does. The stamp refuses what access tokens minted before it would still create
+    // deleted. An approved device login is a reader row, so it goes with them. Keys and grants (the
+    // same table, ADR-038) are revoked, not deleted, as the reader's own revoke does. The stamp refuses what access tokens minted before it would still create
     // (UserRepository.NotResetSinceToken). @stamp is the api's clock (the one iat comes from, so no
     // skew with the database's), read once the lock is held: a rotation this waited for may have
     // minted a token after the transaction began, and the stamp must follow it.

@@ -125,7 +125,8 @@ public class DeviceLoginRepositoryTests(PostgresFixture db)
 
         Assert.Equal(DeviceLogin.Expired, await _repo.DecideAsync(stale.UserCode, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, Ct));
         Assert.False(await _repo.CreateAsync(staleDup, Ct));
-        await new SessionTokenRepository(db.DataSource).DeleteExpiredSessionsAsync(DateTimeOffset.UtcNow, Ct);
+        // The sweep deletes it (by id here: a sweep is cross-user, see SessionTokenRepositoryContract.SweepCutoff).
+        await db.ExecAsync("DELETE FROM sessions WHERE id = @Id", stale);
         Assert.True(await _repo.CreateAsync(staleDup, Ct));
         Assert.Equal(DeviceLogin.Denied, await _repo.DecideAsync(live.UserCode, null, DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, Ct));
         Assert.True(await _repo.CreateAsync(liveDup, Ct));
@@ -213,7 +214,8 @@ public class DeviceLoginRepositoryTests(PostgresFixture db)
     {
         // The session sweep takes a device login too: a family of one that expires at its deadline.
         // Shared DB: own rows by id, never the deleted count. Expiring at the cutoff instant itself is not "before" it.
-        var cutoff = new DateTimeOffset(2005, 1, 2, 0, 0, 0, TimeSpan.Zero);
+        // The cutoff is SessionTokenRepositoryContract.SweepCutoff: every sweep of sessions shares it.
+        var cutoff = new DateTimeOffset(2001, 1, 2, 0, 0, 0, TimeSpan.Zero);
         var (old, atCutoff, fresh) = (NewDeviceLogin(), NewDeviceLogin(), NewDeviceLogin());
         old.ExpiresAt = cutoff.AddDays(-1);
         atCutoff.ExpiresAt = cutoff;
@@ -239,13 +241,12 @@ public class DeviceLoginRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task SessionQueries_PendingLoginHasNoToken_NoRefreshOrSignOutFindsIt()
+    public async Task RedeemAsync_BeforeTheRedemption_TheLoginHoldsNoToken()
     {
-        // A login not yet active has no token_hash: the refresh and the sign-out look a token up by its hash.
-        var login = await CreatedAsync();
-        var sessions = new SessionTokenRepository(db.DataSource);
+        // A session query looks a token up by its hash: a row with none is found by no refresh or sign-out.
+        var (pending, approved) = (await CreatedAsync(), await db.ApprovedDeviceLoginAsync(await db.NewReaderAsync()));
 
-        Assert.False(await sessions.RevokeAsync(login.DeviceCodeHash, Application.Identity.SessionKind.Reader, Ct));
-        Assert.NotNull(await _repo.GetByDeviceCodeAsync(login.DeviceCodeHash, Ct));
+        Assert.Equal(0L, await db.ScalarAsync<long>(
+            "SELECT count(*) FROM sessions WHERE id = ANY(@ids) AND token_hash IS NOT NULL", new { ids = new[] { pending.Id, approved.Id } }));
     }
 }

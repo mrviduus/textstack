@@ -7,13 +7,15 @@ using Npgsql;
 namespace Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Dapper implementation of <see cref="IDeviceLoginRepository"/> on <c>textstack_v2</c>: a login is a
-/// reader row of <c>sessions</c> (ADR-038 decision C, migration 0031) with a <c>status</c>, pending
-/// until a reader decides it and active once redeemed. Every transition is one UPDATE guarded by the
-/// status it leaves, so of two racing callers one matches. A user code shows at most one pending
-/// login (<c>ix_sessions_user_code</c>, unique and partial). Until it is active the row has no
-/// <c>token_hash</c>, so no session query finds it; the session sweep deletes it after its deadline,
-/// and a password reset deletes an approved one with the other reader rows.
+/// Dapper implementation of <see cref="IDeviceLoginRepository"/> on <c>textstack_v2</c>. A login is a
+/// reader row of <c>sessions</c> with a <c>status</c> (ADR-038 decision C, migration 0031). It is
+/// pending until a reader decides it, and active once the device redeems it.
+/// <list type="bullet">
+/// <item>Every transition is one UPDATE guarded by the status it leaves, so of two racing callers one matches.</item>
+/// <item>A user code shows at most one pending login (<c>ix_sessions_user_code</c>, unique and partial).</item>
+/// <item>Until it is active, the row has no <c>token_hash</c>, so no session query finds it.</item>
+/// <item>The session sweep deletes it after its deadline. A password reset deletes an approved one with the other reader rows.</item>
+/// </list>
 /// </summary>
 public sealed class DeviceLoginRepository(AppDataSource dataSource) : IDeviceLoginRepository
 {

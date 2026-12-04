@@ -36,5 +36,4 @@ public interface IDeviceLoginRepository
     /// the approver never leaves the session behind.
     /// </summary>
     Task<bool> RedeemAsync(Guid loginId, string tokenHash, DateTimeOffset sessionExpiresAt, DateTimeOffset now, CancellationToken ct);
-
 }
