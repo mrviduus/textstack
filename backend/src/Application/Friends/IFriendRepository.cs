@@ -14,6 +14,9 @@ public sealed class FriendRequest
     public string? BookTitle { get; init; }
     public string Status { get; init; } = Pending;
     public DateTimeOffset CreatedAt { get; init; }
+
+    /// <summary>Set by a decide: true only for the call that moved the request from pending (#1798: it shares the book once).</summary>
+    public bool DecidedNow { get; init; }
     public string? FromName { get; init; }
     public string? FromAvatarUrl { get; init; }
 }

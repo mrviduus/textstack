@@ -102,11 +102,14 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         FROM src, nb
         """;
 
-    // The book a friend request names (#1798): the request stores the receiver's own title, matched as the readers are.
+    // The book a friend request names (#1798): the request stores the receiver's own title, cut to 200 characters,
+    // matched as the readers are. A copy whose bytes are on the server first: only that one can be shared.
     private const string OwnBookByTitle = $"""
         SELECT b.id FROM books b
-        WHERE b.user_id = @userId AND b.removed_at IS NULL AND {LibraryRepository.NotGranted} AND lower(btrim(b.title)) = lower(btrim(@title))
-        ORDER BY b.created_at, b.id
+        LEFT JOIN book_files f ON f.user_id = b.user_id AND f.book_id = b.id AND f.is_current
+        WHERE b.user_id = @userId AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
+          AND lower(left(btrim(b.title), 200)) = lower(btrim(@title))
+        ORDER BY (f.server_storage_key IS NULL), b.created_at, b.id
         LIMIT 1
         """;
 
