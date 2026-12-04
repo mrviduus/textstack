@@ -1,8 +1,8 @@
 namespace Domain.Vocabulary;
 
 /// <summary>
-/// One learning card per user, language and <see cref="WordKey"/> (V2 table <c>vocabulary_words</c>,
-/// ADR-031), with its review schedule. Examples and reviews hang on it. Deleting only sets
+/// One word per user, language and <see cref="WordKey"/> (table <c>words.vocabulary_words</c>,
+/// ADR-031), with its review schedule. Its examples are a list inside it. Deleting only sets
 /// <see cref="DeletedAt"/>, and the tombstone keeps its key, so saving the word again needs a restore.
 /// </summary>
 public class VocabularyWord
