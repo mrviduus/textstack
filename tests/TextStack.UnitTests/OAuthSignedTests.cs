@@ -55,14 +55,15 @@ public class OAuthSignedTests
     }
 
     [Fact]
-    public void MintCode_RoundTrip_TheRequestTheApproverAndWhen()
+    public void MintCode_RoundTrip_TheRequestTheApproverAndItsTokensIssueTime()
     {
-        var clock = new SteppedClock { Now = DateTimeOffset.UtcNow.AddMilliseconds(-1234.5678) };
+        // The approving access token's iat, not the approval time: a token from before a reset makes no grant.
+        var tokenIssuedAt = DateTimeOffset.UtcNow.AddMinutes(-20).AddTicks(-7);
         var user = Guid.NewGuid();
 
-        var code = Tokens().ReadCode(Tokens(clock: clock).MintCode(Request, user))!;
+        var code = Tokens().ReadCode(Tokens().MintCode(Request, user, tokenIssuedAt))!;
 
-        Assert.Equal(new OAuthCode(Request, user, clock.Now), code);
+        Assert.Equal(new OAuthCode(Request, user, tokenIssuedAt), code);
     }
 
     [Fact]
@@ -71,12 +72,12 @@ public class OAuthSignedTests
         var old = new SteppedClock { Now = DateTimeOffset.UtcNow - OAuth.CodeLifetime - TimeSpan.FromSeconds(1) };
         var user = Guid.NewGuid();
 
-        Assert.Null(Tokens().ReadCode(Tokens(clock: old).MintCode(Request, user)));
-        Assert.Null(Tokens().ReadCode(Tokens("a-DIFFERENT-signing-key-long-enough-for-hmac-sha256-xyz").MintCode(Request, user)));
+        Assert.Null(Tokens().ReadCode(Tokens(clock: old).MintCode(Request, user, DateTimeOffset.UtcNow)));
+        Assert.Null(Tokens().ReadCode(Tokens("a-DIFFERENT-signing-key-long-enough-for-hmac-sha256-xyz").MintCode(Request, user, DateTimeOffset.UtcNow)));
         // A request is not a code, a code is not a request, and neither is an access token.
         Assert.Null(Tokens().ReadCode(Tokens().MintRequest(Request)));
-        Assert.Null(Tokens().ReadRequest(Tokens().MintCode(Request, user)));
-        Assert.Null(Tokens().ValidateAccessToken(Tokens().MintCode(Request, user)));
+        Assert.Null(Tokens().ReadRequest(Tokens().MintCode(Request, user, DateTimeOffset.UtcNow)));
+        Assert.Null(Tokens().ValidateAccessToken(Tokens().MintCode(Request, user, DateTimeOffset.UtcNow)));
         Assert.Null(Tokens().ReadCode(Tokens().MintAccessToken(user, "r@example.test", null, false)));
         Assert.Null(Tokens().ReadCode(null));
     }

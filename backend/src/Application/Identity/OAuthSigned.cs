@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Security.Claims;
 
 namespace Application.Identity;
@@ -12,7 +13,10 @@ public sealed record OAuthRequest(
 /// <summary>A consent request read back: what it asks for and when it stops being shown.</summary>
 public sealed record OAuthPendingRequest(OAuthRequest Request, DateTimeOffset ExpiresAt);
 
-/// <summary>An authorization code read back: the request, who approved it, and when (the password reset guard compares it).</summary>
+/// <summary>
+/// An authorization code read back: the request, who approved it, and the issue time of the access token that approved it
+/// (the password reset guard compares it: a token from before a reset makes no grant, even approved after it).
+/// </summary>
 public sealed record OAuthCode(OAuthRequest Request, Guid UserId, DateTimeOffset ApprovedAt);
 
 /// <summary>
@@ -50,13 +54,17 @@ public static class OAuthSigned
             ? new OAuthPendingRequest(request, t.ExpiresAt)
             : null;
 
-    public static string MintCode(this JwtTokens tokens, OAuthRequest request, Guid userId) =>
-        tokens.MintSigned(CodePurpose, Claims(request).Append(new Claim("uid", userId.ToString())), OAuth.CodeLifetime);
+    /// <param name="tokenIssuedAt">The <c>iat</c> of the access token that approved (to the tick).</param>
+    public static string MintCode(this JwtTokens tokens, OAuthRequest request, Guid userId, DateTimeOffset tokenIssuedAt) =>
+        tokens.MintSigned(CodePurpose, Claims(request)
+            .Append(new Claim("uid", userId.ToString()))
+            .Append(new Claim("tiat", tokenIssuedAt.UtcTicks.ToString(CultureInfo.InvariantCulture))), OAuth.CodeLifetime);
 
     /// <summary>The code, unexpired; null otherwise.</summary>
     public static OAuthCode? ReadCode(this JwtTokens tokens, string? code) =>
         tokens.ReadSigned(code, CodePurpose) is { } t && Request(t) is { } request && Guid.TryParse(t["uid"], out var userId)
-            ? new OAuthCode(request, userId, t.IssuedAt)
+        && long.TryParse(t["tiat"], CultureInfo.InvariantCulture, out var ticks)
+            ? new OAuthCode(request, userId, new DateTimeOffset(ticks, TimeSpan.Zero))
             : null;
 
     private static IEnumerable<Claim> Claims(OAuthRequest r)

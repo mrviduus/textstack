@@ -109,6 +109,8 @@ public static class OAuthEndpoints
 
         var issuer = Issuer(config);
         var state = P("state");
+        // The request and the code carry it, in URLs.
+        if (state?.Length > MaxStateLength) return Error("invalid_request", "state is too long");
         IResult Fail(string error, string description) => Results.Redirect(OAuth.AppendQuery(redirectUri,
             ("error", error), ("error_description", description), ("state", state), ("iss", issuer)));
 
@@ -146,8 +148,8 @@ public static class OAuthEndpoints
         if (tokens.ReadRequest(body.RequestId) is not { Request: var r, ExpiresAt: var expiresAt }) return Results.NotFound();
         if (expiresAt <= clock.GetUtcNow()) return Results.BadRequest(new { error = "request_expired" });
 
-        // Gone, or its password was reset after this access token: sign in again. The code is checked against the
-        // reset again when it is exchanged (a reset committing after this).
+        // Gone, or its password was reset after this access token: sign in again. The code carries the token's iat, and
+        // the exchange checks it against the reset again (a reset committing after this).
         var user = await auth.GetUserByIdAsync(identity.UserId, ct);
         if (user is null || user.CredentialsResetAt > identity.IssuedAt) return Results.Unauthorized();
 
@@ -156,7 +158,7 @@ public static class OAuthEndpoints
         if (user.IsGuest) return AiAccountPolicy.AssistantAccountRequired();
 
         return Results.Ok(new OAuthDecisionResponse(OAuth.AppendQuery(r.RedirectUri,
-            ("code", tokens.MintCode(r, user.Id)), ("state", r.State), ("iss", Issuer(config)))));
+            ("code", tokens.MintCode(r, user.Id, identity.IssuedAt)), ("state", r.State), ("iss", Issuer(config)))));
     }
 
     // No sign-in needed: "Cancel" must reach the client even from a signed-out consent page, and
@@ -291,6 +293,7 @@ public static class OAuthEndpoints
 
     private const int MaxRedirectUris = 10;
     private const int MaxClientNameLength = 100;
+    private const int MaxStateLength = 512;
 
     /// <summary>The length of <c>sessions.client_id</c> (0030).</summary>
     private const int MaxClientIdLength = 2048;
