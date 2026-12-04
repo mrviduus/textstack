@@ -11,7 +11,9 @@
     "vocabulary": "Vocabulary",
     "about": "About",
     "profile": "Profile",
-    "friendRequests": "Friend requests: {{count}}"
+    "friendRequests": "Friend requests: {{count}}",
+    "newFriendRequests": "{{count}} new friend requests",
+    "openRequest": "Open"
   },
   "profile": {
     "version": "Version",

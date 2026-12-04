@@ -261,7 +261,8 @@ The tests of this story: [the scenarios](scenarios.md#story-11).
 3. The other Reader taps "Add friend" next to the name. The button then says "Request sent".
    TextStack sends the request to the Reader's Telegram and shows it in the app. A count on the
    Profile tab says that a request waits. (owner, 2026-12-03) The count comes with no tap, while the
-   app is open and when it comes back to the screen. (owner, 2026-12-03, #1796)
+   app is open and when it comes back to the screen. A request that comes while the app is open also shows a
+   notice with "Open". (owner, 2026-12-03, #1796)
 4. The Reader taps "Accept" under "Friends" on the Profile tab, and the two become *friends*. Or
    the Reader taps "Decline". (owner, 2026-12-03)
 5. The book card shows a friend as "Friend". Friends see each other's progress. They do not get

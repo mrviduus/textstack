@@ -1,12 +1,13 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useLocation } from 'react-router-dom'
-import { capabilitiesFor, friendsApi } from '@textstack/shared'
+import { useLocation, useNavigate } from 'react-router-dom'
+import { capabilitiesFor, friendsApi, type IncomingFriendRequest } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
 import { emitDataChange, useDataChange } from '../lib/dataEvents'
 import { useLanguage } from '../context/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'
 import { platform } from '../platform'
 import { LocalizedLink } from './LocalizedLink'
+import { Toast } from './Toast'
 import { openUpload } from '../lib/openUpload'
 
 const PHONE = '(max-width: 640px)'
@@ -18,6 +19,14 @@ const PHONE = '(max-width: 640px)'
 let cached: { userId: string; count: number; at: number } | null = null
 /** The number of the last friends call: an older answer that comes later changes nothing. */
 let latestCall = 0
+/**
+ * The ids of the friend requests this app has already seen, and their account (#1796). The first answer for an
+ * account only fills it: a request that waited before the app opened gets the badge, not a notice.
+ */
+let seen: { userId: string; ids: Set<string> } | null = null
+
+/** How long the notice of a new friend request stays on the screen. */
+const NOTICE_MS = 8000
 
 /** How often the open app asks for new friend requests (#1796): a request that comes shows without a tap. */
 export const FRIEND_REQUESTS_POLL_MS = 30_000
@@ -29,12 +38,15 @@ export const FRIEND_REQUESTS_POLL_MS = 30_000
  * screen (#1796). A count that such a call changes is a 'friends' event, so an open friends list loads the request
  * too. Only for an account. Offline the count stays as it was, with no error.
  */
-function useFriendRequestCount(onProfile: boolean): number {
+function useFriendRequestCount(onProfile: boolean): { count: number; fresh: IncomingFriendRequest[]; clearFresh: () => void } {
   const { user } = useAuth()
   const userId = capabilitiesFor(user).canUseFriends && user ? user.id : null
   const [count, setCount] = useState(() => (cached && cached.userId === userId ? cached.count : 0))
+  const [fresh, setFresh] = useState<IncomingFriendRequest[]>([])
   const current = useRef(userId)
   current.current = userId
+  const onProfileNow = useRef(onProfile)
+  onProfileNow.current = onProfile
 
   /** `announce`: a count changed by this call (not by a decision here) is news for the other friends views. */
   const refresh = useCallback((announce = false) => {
@@ -47,6 +59,14 @@ function useFriendRequestCount(onProfile: boolean): number {
       // An answer for an account that left in the meantime changes nothing on the screen.
       if (current.current !== userId) return
       setCount(s.incoming.length)
+      // New since this app last looked: a notice, except on the profile, which lists the requests itself.
+      const known = seen?.userId === userId ? seen.ids : null
+      seen = { userId, ids: new Set([...(known ?? []), ...s.incoming.map((r) => r.id)]) }
+      const news = known ? s.incoming.filter((r) => !known.has(r.id)) : []
+      // The notice belongs to the tab bar: none on a wide website, where the tab bar does not show.
+      const tabBarShown = document.documentElement.classList.contains('has-tab-bar')
+      // Added to a notice on the screen, so two requests that come close together both count.
+      if (news.length > 0 && !onProfileNow.current && tabBarShown) setFresh((prev) => [...prev, ...news])
       if (announce && before !== null && before !== s.incoming.length) emitDataChange('friends')
     }, () => {})
   }, [userId])
@@ -67,10 +87,12 @@ function useFriendRequestCount(onProfile: boolean): number {
     // First the count of this account (its cache, or 0), so another account's badge never shows, also when the
     // call fails.
     setCount(cached && cached.userId === userId ? cached.count : 0)
+    // The profile lists the requests itself: a notice on the screen goes when it opens.
+    if (onProfile) setFresh([])
     const stale = !cached || cached.userId !== userId || Date.now() - cached.at >= FRIEND_REQUESTS_POLL_MS
     if (onProfile || !userId || stale) refresh()
   }, [userId, onProfile, refresh])
-  return count
+  return { count, fresh, clearFresh: useCallback(() => setFresh([]), []) }
 }
 
 /**
@@ -83,7 +105,13 @@ export function TabBar() {
   const { getLocalizedPath } = useLanguage()
   const { t } = useTranslation()
   const { pathname } = useLocation()
-  const requests = useFriendRequestCount(`${pathname}/`.startsWith(getLocalizedPath('/profile')))
+  const navigate = useNavigate()
+  const { count: requests, fresh, clearFresh } = useFriendRequestCount(`${pathname}/`.startsWith(getLocalizedPath('/profile')))
+  const notice = fresh.length === 1
+    ? (fresh[0].bookTitle
+      ? t('profile.friends.wantsToRead', { name: fresh[0].fromName || t('profile.friends.someone'), title: fresh[0].bookTitle })
+      : t('profile.friends.wantsFriends', { name: fresh[0].fromName || t('profile.friends.someone') }))
+    : fresh.length > 1 ? t('nav.newFriendRequests', { count: fresh.length }) : null
 
   useEffect(() => {
     const phone = window.matchMedia?.(PHONE)
@@ -132,6 +160,15 @@ export function TabBar() {
         {tab('/vocabulary', 'school', t('nav.vocabulary'))}
         {tab('/profile', 'person', t('nav.profile'), requests)}
       </nav>
+      {notice && (
+        <Toast
+          key={fresh.map((r) => r.id).join()}
+          message={notice}
+          duration={NOTICE_MS}
+          onClose={clearFresh}
+          action={{ label: t('nav.openRequest'), onClick: () => navigate(getLocalizedPath('/profile')) }}
+        />
+      )}
     </>
   )
 }

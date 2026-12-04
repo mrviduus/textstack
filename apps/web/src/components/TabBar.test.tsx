@@ -12,6 +12,7 @@ vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()
 import { FRIEND_REQUESTS_POLL_MS, TabBar } from './TabBar'
 import { emitDataChange } from '../lib/dataEvents'
 
+const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><TabBar /></MemoryRouter>)
 
 describe('the phone tab bar', () => {
@@ -157,5 +158,43 @@ describe('the phone tab bar', () => {
     await act(async () => { emitDataChange('friends') })
     await act(async () => { slow(waiting(1)) })
     expect(document.querySelector('.tab-bar__badge')).toBeNull()
+  })
+
+  // #1796, slice 2: a request that comes while the app is open is a notice; one that waited before is only the badge.
+  it('shows a notice for a request that comes while the app is open, and none for one that waited before', async () => {
+    vi.useFakeTimers()
+    shell.appShell = true
+    try {
+      auth.user = { id: 'vasyl-8', isGuest: false }
+      const old = { ...request, id: 'old', fromName: 'Anya' }
+      const alice = { ...request, id: 'new', fromName: 'Alice', bookTitle: 'Dune' }
+      const state = (incoming: object[]) => ({ discoverable: false, friends: [], outgoing: [], incoming })
+      friends.getFriends.mockResolvedValueOnce(state([old])).mockResolvedValue(state([old, alice]))
+      at('/en/library')
+      await tick(0)
+      expect(screen.queryByRole('status')).toBeNull()
+
+      await tick(FRIEND_REQUESTS_POLL_MS)
+      expect(screen.getByRole('status')).toHaveTextContent('Alice wants to read Dune together')
+      expect(screen.getByRole('button', { name: 'Open' })).toBeInTheDocument()
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it('shows no notice on the profile, which lists the requests itself', async () => {
+    vi.useFakeTimers()
+    shell.appShell = true
+    try {
+      auth.user = { id: 'vasyl-9', isGuest: false }
+      friends.getFriends.mockResolvedValueOnce(waiting(0)).mockResolvedValue(waiting(1))
+      at('/en/profile')
+      await tick(0)
+      await tick(FRIEND_REQUESTS_POLL_MS)
+      expect(screen.getByText('1')).toBeInTheDocument()
+      expect(screen.queryByRole('status')).toBeNull()
+    } finally {
+      vi.useRealTimers()
+    }
   })
 })
