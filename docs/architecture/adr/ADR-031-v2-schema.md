@@ -501,4 +501,4 @@ Owner decision 2026-12-03. Migration `0026` adds `vocabulary_words.examples`
   them before the write, a merge rewrites them, and `database/tests/invariants.sql` checks them.
 - Migration `0027` drops `vocabulary_examples` and `vocabulary_reviews`, after a final sync of the deploy windows of `0025` and `0026`.
 
-**Note (2026-12-04):** [ADR-038](ADR-038-one-sessions-table.md) (Proposed) replaces the identity tables of this ADR with `users` and one `sessions` table.
+**Note (2026-12-03):** [ADR-038](ADR-038-one-sessions-table.md) (Proposed) replaces the identity tables of this ADR with `users` and one `sessions` table.

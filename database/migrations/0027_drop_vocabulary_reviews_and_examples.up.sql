@@ -1,19 +1,23 @@
 -- 0027_drop_vocabulary_reviews_and_examples — the two vocabulary tables go; a card keeps its last answers (0025) and
 -- its examples (0026) in its own row (#1783 S4)
 --
--- What:  1. No sync of vocabulary_reviews: no code wrote it since PR #1786, and on 2026-12-04 every row of a card on
---           production was in that card's last_review_operation_ids (the last answer was 12 hours before 0025 ran).
+-- What:  1. No sync of vocabulary_reviews, although 0025's header promised one: no code wrote the table since PR #1786,
+--           and on 2026-12-03 every row of a card on production was in that card's last_review_operation_ids (the
+--           last answer was 12 hours before 0025 ran). Accepted: on another database, an answer of the window of 0025
+--           is not added, and a retry of it is applied again.
 --        2. A final sync of vocabulary_examples. In the deploy window of 0026 the old Api wrote the table, and its
 --           merge moved and repointed the table's rows, not the arrays. So:
 --           a. a live row whose id is in no array joins its card's array, unless the card has its operation;
 --           b. an element that names a missing book or file takes the book, file, chapter key and hash of the live
 --              row of its id, when that row names existing ones;
 --           c. an element that still names a missing book or file loses them (the invariant holds after this file).
+--           In a and c the element keeps the stored hash of the row, so it no longer matches the element: a retry of
+--           that operation answers 409 operation_conflict once. Production had no such row or element.
 --           A changed card gets a new updated_at, so the devices pull it.
 --        3. DROP TABLE public.vocabulary_reviews, public.vocabulary_examples.
 -- Why:   a fact is stored once (#1783). No code names the tables since PR #1787.
 -- Issue: https://github.com/mrviduus/textstack/issues/1783
--- Compatibility: the running Api does not name the tables, so the deploy window is safe. On 2026-12-04 every
+-- Compatibility: the running Api does not name the tables, so the deploy window is safe. On 2026-12-03 every
 --        example row on production was in an array, and no element named a missing book. The Api counts this file
 --        for readiness, so /me/v2 answers 503 until it is applied; compose runs the migrator first.
 -- Down:  0027_drop_vocabulary_reviews_and_examples.down.sql recreates both tables as 0026 left them.

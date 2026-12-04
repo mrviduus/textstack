@@ -1,6 +1,6 @@
 # ADR-038 — One sessions table for every credential
 
-**Status:** Proposed · **Date:** 2026-12-04 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-017](ADR-017-mcp-oauth-authorization-server.md) (MCP OAuth), [ADR-024](ADR-024-auth-fails-closed-by-path.md) (auth by path) · **Issue:** [#1783](https://github.com/mrviduus/textstack/issues/1783) (Database phase 2, slices S5–S8)
+**Status:** Proposed · **Date:** 2026-12-03 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-017](ADR-017-mcp-oauth-authorization-server.md) (MCP OAuth), [ADR-024](ADR-024-auth-fails-closed-by-path.md) (auth by path) · **Issue:** [#1783](https://github.com/mrviduus/textstack/issues/1783) (Database phase 2, slices S5–S8)
 
 ## Context
 
@@ -19,7 +19,7 @@ Identity uses 8 tables. Each kind of credential has its own table, with its own 
 
 The rows of 6 of these tables are the same thing: a credential that a reader gave to a device or an app. Each has a
 hash, a lifetime and a revoke. A password reset must cut all of them, so today it is one statement over 6 tables
-(`SessionTokenRepository.RedeemPasswordReset`). On 2026-12-04 production held 266 sessions, 1 OAuth client, 1 live
+(`SessionTokenRepository.RedeemPasswordReset`). On 2026-12-03 production held 266 sessions, 1 OAuth client, 1 live
 grant and 1 live key, and no reset code, device login or open authorization.
 
 Database phase 2 (#1783) stores each fact once. Its rules: 1:1 → columns in the parent; a small 1:N list that is
@@ -52,7 +52,8 @@ authorization code, a DCR client id) become signed tokens and need no row.
 
 - The OAuth authorization request and the code are signed tokens.
 - A code is used once through a unique `sessions.origin_code_hash`: the grant that it makes holds its hash.
-- A DCR `client_id` is signed and carries the client's name and redirect URIs. A client metadata document (CIMD) is
+- A DCR `client_id` is signed and carries the client's name, its redirect URIs and the id of the signing key. A key
+  rotation keeps the old key for checks, so a registered client still resolves. A client metadata document (CIMD) is
   cached in memory.
 - A device-flow login is a `sessions` row with `status` pending | active | denied, a `device_code_hash` and a
   `user_code` (unique while pending). The routes do not change.
@@ -66,7 +67,10 @@ After C: 13 tables, of them 2 for identity.
 - Every stored secret is a SHA-256 hex hash.
 - Rotation and reuse detection, for reader sessions and OAuth grants alike.
 - A password reset revokes every kind of credential with one UPDATE on `sessions`, and the stamp
-  `credentials_reset_at` refuses the access tokens issued before it.
+  `credentials_reset_at` refuses the access tokens issued before it. It also refuses a signed OAuth request or code
+  issued before it, as the reset expires the open consents today (`SessionTokenRepository.RedeemPasswordReset`,
+  `OAuthRepository`).
+- One helper compares every `iat` with `credentials_reset_at`, in one unit (milliseconds), with one operator.
 - The token formats (`tsk_`, `tso_`, `tsr_`) and every route stay as they are.
 
 ## Who must reconnect
@@ -86,6 +90,7 @@ Production has 1 grant and 1 key.
 ## Consequences
 
 - One revoke path and one place to list a reader's devices and apps.
-- Signed tokens move the lifetime checks from rows into code. A signing key rotation makes the open reset links,
-  OAuth requests and codes invalid. That is accepted: each lives at most 1 hour.
+- Signed tokens move the lifetime checks from rows into code. A signing key rotation that drops the old key makes the
+  open reset links, OAuth requests and codes invalid (each lives at most 1 hour), and the DCR clients too (their
+  owners reconnect). So a rotation keeps the old key for checks.
 - The slices S5–S8 each change the schema once, and a table drops one deploy after the code stops naming it.
