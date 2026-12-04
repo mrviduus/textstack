@@ -1,6 +1,6 @@
 # ADR-038 — One sessions table for every credential
 
-**Status:** Proposed · **Date:** 2026-12-03 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-017](ADR-017-mcp-oauth-authorization-server.md) (MCP OAuth), [ADR-024](ADR-024-auth-fails-closed-by-path.md) (auth by path) · **Issue:** [#1783](https://github.com/mrviduus/textstack/issues/1783) (Database phase 2, slices S5–S8)
+**Status:** Accepted (owner, 2026-12-03) · **Date:** 2026-12-03 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-017](ADR-017-mcp-oauth-authorization-server.md) (MCP OAuth), [ADR-024](ADR-024-auth-fails-closed-by-path.md) (auth by path) · **Issue:** [#1783](https://github.com/mrviduus/textstack/issues/1783) (Database phase 2, slices S5–S8)
 
 ## Context
 
