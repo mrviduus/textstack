@@ -52,6 +52,46 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     private async Task<Book> GrantedCopyAsync(Guid anya, Guid ownerBookId) =>
         (await _library.ListAsync(anya, Ct)).Single(b => b.Origin.Contains(ownerBookId.ToString()));
 
+    // #1798 (owner decision 2026-12-04): accepting a request for a book also lets the sender read it.
+    [Fact]
+    public async Task DecideAndShareAsync_MaryAsksForDuneAndVasylAccepts_MaryReadsVasylsDune()
+    {
+        var (vasyl, mary) = (await ReaderAsync("Vasyl"), await ReaderAsync("Mary"));
+        var book = await StoredBookAsync(vasyl);
+        await db.ExecAsync("UPDATE users SET discoverable = true WHERE id = @vasyl", new { vasyl });
+        var requests = new FriendRepository(db.DataSource);
+        var service = new FriendService(requests, _grants);
+        async Task<Guid> AskAsync(Guid from, string? title) => (await requests.RequestAsync(
+            new FriendRequest { Id = Guid.NewGuid(), FromUserId = from, ToUserId = vasyl, BookTitle = title }, Ct)).Request!.Id;
+
+        var request = await AskAsync(mary, " dune ");
+        var (decided, share) = await service.DecideAndShareAsync(vasyl, request, accept: true, Ct);
+
+        Assert.Equal((FriendRequest.Accepted, GrantOutcome.Created), (decided!.Status, share));
+        Assert.Equal("Dune", (await GrantedCopyAsync(mary, book.Id)).Title);
+
+        // Vasyl takes it back; a second tap on the old request shares nothing again.
+        await _grants.RevokeAsync(vasyl, book.Id, mary, Ct);
+        Assert.Equal((FriendRequest.Accepted, (GrantOutcome?)null),
+            await service.DecideAndShareAsync(vasyl, request, accept: true, Ct) is var (again, againShare) ? (again!.Status, againShare) : default);
+        Assert.Equal(0L, await LiveGrantsAsync("b.user_id = @mary", new { mary }));
+
+        // Both want it: Vasyl's own request to Ivan accepts Ivan's pending request for Dune, and shares it.
+        var ivan = await ReaderAsync("Ivan");
+        await AskAsync(ivan, "Dune");
+        await db.ExecAsync("UPDATE users SET discoverable = true WHERE id = @ivan", new { ivan });
+        Assert.Equal(200, (await service.RequestAsync(vasyl, Guid.NewGuid(), new(ivan, null, null), Ct)).Status);
+        Assert.Equal(1L, await LiveGrantsAsync("b.user_id = @ivan", new { ivan }));
+
+        // No book in the request: friends only. A declined request shares nothing.
+        var (olga, petr) = (await ReaderAsync("Olga"), await ReaderAsync("Petr"));
+        Assert.Equal((FriendRequest.Accepted, (GrantOutcome?)null),
+            await service.DecideAndShareAsync(vasyl, await AskAsync(olga, null), accept: true, Ct) is var (o, os) ? (o!.Status, os) : default);
+        Assert.Equal((FriendRequest.Cancelled, (GrantOutcome?)null),
+            await service.DecideAndShareAsync(vasyl, await AskAsync(petr, "Dune"), accept: false, Ct) is var (p, ps) ? (p!.Status, ps) : default);
+        Assert.Equal(1L, await LiveGrantsAsync("b.origin->>'ownerBookId' = @id", new { id = book.Id.ToString() }));
+    }
+
     [Fact]
     public async Task GrantAsync_VasylChecksAnya_AnyaGetsTheBookFromVasylOnHisBytes()
     {

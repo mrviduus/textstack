@@ -190,10 +190,12 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
                 decided_at = now()
             WHERE r.id = @id AND r.to_user_id = @userId AND r.status = 'pending'
             RETURNING {RequestColumns})
-        SELECT d.id, d.from_user_id, d.to_user_id, d.work_key, d.book_title, CAST(@status AS varchar) AS status, d.created_at, u.name AS from_name
+        SELECT d.id, d.from_user_id, d.to_user_id, d.work_key, d.book_title, CAST(@status AS varchar) AS status, d.created_at, u.name AS from_name,
+               true AS decided_now
         FROM decided d JOIN users u ON u.id = d.from_user_id
         UNION ALL
-        SELECT r.id, r.from_user_id, r.to_user_id, r.ol_work_key, r.book_title, r.status, r.created_at, u.name FROM friend_requests r JOIN users u ON u.id = r.from_user_id
+        SELECT r.id, r.from_user_id, r.to_user_id, r.ol_work_key, r.book_title, r.status, r.created_at, u.name, false
+        FROM friend_requests r JOIN users u ON u.id = r.from_user_id
         WHERE r.id = @id AND r.to_user_id = @userId AND r.status <> 'pending'
         """;
 

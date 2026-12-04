@@ -38,7 +38,8 @@ public static class FriendsEndpoints
             .RequireRateLimiting("reader-counts");
         v2.MapPut("/friend-requests/{id:guid}", RequestAsync).RequireRateLimiting("friend-requests");
         v2.MapPost("/friend-requests/{id:guid}/decide", async (HttpContext h, IAuthService a, FriendService s, Guid id, FriendDecisionRequest body, CancellationToken ct) =>
-            Write(await s.DecideAsync(User(h, a), id, body, ct)));
+            Write(await s.DecideAsync(User(h, a), id, body, ct)))
+            .RequireRateLimiting("book-grants"); // an accept can share a book (#1798)
 
         // "Who can read" (#1763): the owner lets friends read a book; the readers of a shared book see each other.
         v2.MapGet("/books/{bookId:guid}/grants", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, CancellationToken ct) =>
