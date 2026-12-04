@@ -18,7 +18,7 @@ public class FriendServiceTests
     {
         var repo = Substitute.For<IFriendRepository>();
 
-        var result = await new FriendService(repo).ReaderCountsAsync(Anya, new(Enumerable.Range(1, 51).Select(n => Work(n)).ToList()), CancellationToken.None);
+        var result = await new FriendService(repo, Substitute.For<IBookGrantRepository>()).ReaderCountsAsync(Anya, new(Enumerable.Range(1, 51).Select(n => Work(n)).ToList()), CancellationToken.None);
 
         Assert.Equal((400, "works"), (result.Status, Assert.IsType<SyncError>(result.Body).Field));
         Assert.Empty(repo.ReceivedCalls());
@@ -31,7 +31,7 @@ public class FriendServiceTests
     {
         var works = new List<ReaderCountWorkRequest> { Work(1), new(workKey, "Dune", null) };
 
-        var result = await new FriendService(Substitute.For<IFriendRepository>()).ReaderCountsAsync(Anya, new(works), CancellationToken.None);
+        var result = await new FriendService(Substitute.For<IFriendRepository>(), Substitute.For<IBookGrantRepository>()).ReaderCountsAsync(Anya, new(works), CancellationToken.None);
 
         Assert.Equal((400, field), (result.Status, Assert.IsType<SyncError>(result.Body).Field));
     }
@@ -48,7 +48,7 @@ public class FriendServiceTests
             Work(1, " "), Work(2, null), Work(3, new string('x', 501)), new("OL4W", "Emma", new string('a', 501)), Work(5),
         };
 
-        var result = await new FriendService(repo).ReaderCountsAsync(Anya, new(works), CancellationToken.None);
+        var result = await new FriendService(repo, Substitute.For<IBookGrantRepository>()).ReaderCountsAsync(Anya, new(works), CancellationToken.None);
 
         Assert.Equal([(0, 0), (0, 0), (0, 0), (0, 0), (2, 1)],
             Assert.IsType<ReaderCountsDto>(result.Body).Items.Select(c => (c.Readers, c.Friends)));
@@ -59,7 +59,7 @@ public class FriendServiceTests
     {
         var repo = Substitute.For<IFriendRepository>();
 
-        var result = await new FriendService(repo).ReaderCountsAsync(Anya, new([Work(1, "")]), CancellationToken.None);
+        var result = await new FriendService(repo, Substitute.For<IBookGrantRepository>()).ReaderCountsAsync(Anya, new([Work(1, "")]), CancellationToken.None);
 
         Assert.Equal(new ReaderCountDto("OL1W", 0, 0), Assert.Single(Assert.IsType<ReaderCountsDto>(result.Body).Items));
         Assert.Empty(repo.ReceivedCalls());
@@ -72,7 +72,7 @@ public class FriendServiceTests
         repo.ReaderCountsAsync(Anya, Arg.Is<IReadOnlyList<string>>(t => t.SequenceEqual(new[] { "Dune", "Emma" })), Arg.Any<CancellationToken>())
             .Returns([new ReaderCount { Readers = 3, Friends = 1 }, new ReaderCount()]);
 
-        var result = await new FriendService(repo).ReaderCountsAsync(Anya, new([Work(1, " Dune "), Work(2, "Emma")]), CancellationToken.None);
+        var result = await new FriendService(repo, Substitute.For<IBookGrantRepository>()).ReaderCountsAsync(Anya, new([Work(1, " Dune "), Work(2, "Emma")]), CancellationToken.None);
 
         Assert.Equal([new ReaderCountDto("OL1W", 3, 1), new ReaderCountDto("OL2W", 0, 0)], Assert.IsType<ReaderCountsDto>(result.Body).Items);
     }

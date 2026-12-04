@@ -9,7 +9,7 @@ namespace Application.Friends;
 /// The friends use cases (#1758): the readers of a book, friend requests, friends, and the switch "Show me on book
 /// cards". Only an account has friends; the endpoints refuse a guest before they call here.
 /// </summary>
-public sealed class FriendService(IFriendRepository friends)
+public sealed class FriendService(IFriendRepository friends, IBookGrantRepository grants)
 {
     public const string Friends = "friends";
     public const string Cancel = "cancel";
@@ -96,9 +96,24 @@ public sealed class FriendService(IFriendRepository friends)
     public async Task<SyncResult> DecideAsync(Guid userId, Guid id, FriendDecisionRequest r, CancellationToken ct)
     {
         if (r.Decision is not (Friends or Cancel)) return SyncResult.Invalid("decision", "decision is friends or cancel.");
-        return await friends.DecideAsync(userId, id, r.Decision == Friends, ct) is { } decided
+        return await DecideAndShareAsync(userId, id, r.Decision == Friends, ct) is ({ } decided, _)
             ? SyncResult.Ok(ToDto(decided))
             : SyncResult.NotFound;
+    }
+
+    /// <summary>
+    /// The receiver decides; an accepted request that names a book also lets the sender read the receiver's book of
+    /// that title (#1798, owner decision 2026-12-04), as "Who can read" does. The app and the Telegram button both
+    /// come here. Null decision: not the receiver's request. Null share: no book named, declined, or no such book.
+    /// </summary>
+    public async Task<(FriendRequest? Decided, GrantOutcome? Share)> DecideAndShareAsync(Guid userId, Guid id, bool accept, CancellationToken ct)
+    {
+        if (await friends.DecideAsync(userId, id, accept, ct) is not { } decided) return (null, null);
+        if (decided.Status != FriendRequest.Accepted || decided.BookTitle is not { } title
+            || await grants.OwnBookByTitleAsync(userId, title, ct) is not { } bookId)
+            return (decided, null);
+        var (share, _) = await grants.GrantAsync(userId, bookId, decided.FromUserId, BookGrantService.MaxReaders, ct);
+        return (decided, share);
     }
 
     public static FriendRequestDto ToDto(FriendRequest r) => new(r.Id, r.FromUserId, r.ToUserId, r.Status, r.BookTitle);

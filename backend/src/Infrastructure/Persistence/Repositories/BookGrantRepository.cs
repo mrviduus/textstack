@@ -102,6 +102,20 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         FROM src, nb
         """;
 
+    // The book a friend request names (#1798): the request stores the receiver's own title, matched as the readers are.
+    private const string OwnBookByTitle = $"""
+        SELECT b.id FROM books b
+        WHERE b.user_id = @userId AND b.removed_at IS NULL AND {LibraryRepository.NotGranted} AND lower(btrim(b.title)) = lower(btrim(@title))
+        ORDER BY b.created_at, b.id
+        LIMIT 1
+        """;
+
+    public async Task<Guid?> OwnBookByTitleAsync(Guid userId, string title, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        return await conn.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition(OwnBookByTitle, new { userId, title }, cancellationToken: ct));
+    }
+
     public async Task<(GrantOutcome Outcome, GrantFriend? Friend)> GrantAsync(Guid userId, Guid bookId, Guid friendUserId, int limit, CancellationToken ct)
     {
         var args = new

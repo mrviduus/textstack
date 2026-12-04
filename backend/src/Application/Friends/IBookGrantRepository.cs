@@ -38,6 +38,9 @@ public interface IBookGrantRepository
     /// </summary>
     Task<(GrantOutcome Outcome, GrantFriend? Friend)> GrantAsync(Guid userId, Guid bookId, Guid friendUserId, int limit, CancellationToken ct);
 
+    /// <summary>The caller's own live book of this title (not a granted one), the oldest; null when none.</summary>
+    Task<Guid?> OwnBookByTitleAsync(Guid userId, string title, CancellationToken ct);
+
     /// <summary>Ends the live grant, if any: the friend's book is removed and stops naming the owner's bytes.</summary>
     Task RevokeAsync(Guid userId, Guid bookId, Guid friendUserId, CancellationToken ct);
 
