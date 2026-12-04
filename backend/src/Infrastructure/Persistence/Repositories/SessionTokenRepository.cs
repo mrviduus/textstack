@@ -138,10 +138,8 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     }
 
     // A link spends itself: the reset stamps credentials_reset_at past its iat, and every link issued
-    // before a reset is refused (ADR-038 decision B).
-    private const string NotResetSinceLink = "(credentials_reset_at IS NULL OR credentials_reset_at < @issuedAt)";
-
-    private const string LockResetOwner = $"SELECT id FROM users WHERE id = @userId AND {NotResetSinceLink} FOR NO KEY UPDATE";
+    // before a reset is refused (ADR-038 decision B). The one iat guard of access tokens, so one operator.
+    private const string LockResetOwner = $"SELECT u.id FROM users u WHERE u.id = @userId AND {UserRepository.NotResetSinceToken} FOR NO KEY UPDATE";
 
     // One statement, so a new password never coexists with the credentials it was meant to cut off;
     // its snapshot is taken after the lock wait, so it sees what was committed meanwhile. Of two
@@ -153,9 +151,9 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     // minted a token after the transaction began, and the stamp must follow it.
     private const string RedeemPasswordReset = $"""
         WITH spent AS (
-            UPDATE users SET password_hash = @passwordHash, credentials_reset_at = @stamp
-            WHERE id = @userId AND {NotResetSinceLink}
-            RETURNING id AS user_id),
+            UPDATE users u SET password_hash = @passwordHash, credentials_reset_at = @stamp
+            WHERE u.id = @userId AND {UserRepository.NotResetSinceToken}
+            RETURNING u.id AS user_id),
         signed_out AS (
             DELETE FROM sessions WHERE user_id IN (SELECT user_id FROM spent) AND kind IN ('reader', 'admin')),
         revoked AS (
@@ -173,11 +171,13 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
-        if (await conn.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition(LockResetOwner, new { userId, issuedAt }, tx, cancellationToken: ct)) is null)
+        if (await conn.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition(LockResetOwner, new { userId, tokenIssuedAt = issuedAt }, tx, cancellationToken: ct)) is null)
             return false;
-        var stamp = (clock ?? TimeProvider.System).GetUtcNow();
+        // Past the link's iat even if the clock stepped back since it was minted: the link is spent whatever the clock does.
+        var now = (clock ?? TimeProvider.System).GetUtcNow();
+        var stamp = now > issuedAt.AddMilliseconds(1) ? now : issuedAt.AddMilliseconds(1);
         var reset = await conn.ExecuteScalarAsync<long>(new CommandDefinition(
-            RedeemPasswordReset, new { userId, issuedAt, passwordHash, stamp }, tx, cancellationToken: ct));
+            RedeemPasswordReset, new { userId, tokenIssuedAt = issuedAt, passwordHash, stamp }, tx, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return reset == 1;
     }

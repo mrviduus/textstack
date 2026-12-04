@@ -143,8 +143,9 @@ END $$;
 
 -- Migration 0002's indexes, each with its exact definition: the change feeds page by (updated_at,
 -- key) within a user; the due queue in page order over live, unretired cards; a user code shows at
--- most one pending login; a family revoke and the sweep's live-member probe; the reset sweep; one
--- chapter's checkpoints in page order. The grant sweep's indexes went with oauth_grants (0029).
+-- most one pending login; a family revoke and the sweep's live-member probe; one chapter's checkpoints
+-- in page order. The grant sweep's indexes went with oauth_grants (0029); the reset sweep's index goes
+-- with password_reset_tokens (S7).
 DO $$
 DECLARE bad text;
 BEGIN

@@ -310,6 +310,19 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
     }
 
     [Fact]
+    public async Task ResetPasswordAsync_ClockSteppedBackSinceTheLink_TheLinkIsStillSpent()
+    {
+        var user = await ReaderWithPasswordAsync("old-hash");
+        var link = DateTimeOffset.UtcNow;
+        var repo = new SessionTokenRepository(db.DataSource, new UnitTests.SteppedClock { Now = link.AddMinutes(-5) });
+
+        Assert.True(await repo.ResetPasswordAsync(user, link, "new-hash", Ct));
+
+        Assert.False(await repo.ResetPasswordAsync(user, link, "again", Ct));
+        Assert.Equal("new-hash", (await new UserRepository(db.DataSource).GetAsync(user, Ct))!.PasswordHash);
+    }
+
+    [Fact]
     // Story: the reader clicks one reset link twice at once (two tabs). The user lock queues the second reset behind
     // the first, which stamps the account past the link: one new password wins, the other is refused.
     public async Task ResetPasswordAsync_OneLinkTwiceAtOnce_OneResetWins()

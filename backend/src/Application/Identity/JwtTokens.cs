@@ -136,7 +136,10 @@ public sealed class JwtTokens
         Write([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], JwtSettings.PasswordResetAudience,
             (int)PasswordHashing.ResetCodeLifetime.TotalMinutes, null);
 
-    /// <summary>The user a reset link names and when it was issued; null when it does not validate (forged, expired, another purpose).</summary>
+    /// <summary>
+    /// The user a reset link names and when it was issued; null when it does not validate (forged, expired, another
+    /// purpose). Not logged: anyone can post to the public reset route, and a mail client can cut a long link.
+    /// </summary>
     public PasswordResetIdentity? ValidatePasswordResetToken(string token)
     {
         try
@@ -146,10 +149,8 @@ public sealed class JwtTokens
                 ? new PasswordResetIdentity(userId, IssuedAt((JwtSecurityToken)validated))
                 : null;
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            if (IsUnexpected(ex))
-                _logger?.LogWarning(ex, "Reset token validation failed for a reason other than an expired or misdirected token");
             return null;
         }
     }
