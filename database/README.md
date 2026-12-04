@@ -37,7 +37,7 @@ database/
     0022_drop_review_json                   dropped: book_insight.review_json, the retired chapter review (#1783)
     0023_wishlist_in_users                  the "Want to read" list moves to users.wishlist, a jsonb array (#1783)
     0024_drop_wishlist_items                dropped: the "Want to read" table, after a final sync (#1783)
-    0025_last_review_on_word                vocabulary_words.last_review_*: a card keeps its last answer, for a replay (#1783)
+    0025_last_review_on_word                vocabulary_words.last_review_*: a card keeps its last 20 answers' ids, for a replay (#1783)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

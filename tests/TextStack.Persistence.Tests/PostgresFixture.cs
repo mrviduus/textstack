@@ -75,7 +75,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     public Task<T> ScalarAsync<T>(string sql, object args) => Identity.TestSql.ScalarAsync<T>(DataSource.OpenConnectionAsync, sql, args);
 
-    // vocabulary_reviews: no code uses it since 0025 (a card keeps its last answer); it drops in S3 (#1783).
+    // vocabulary_reviews: no code uses it since 0025 (a card keeps its last 20 answers' ids); it drops in S3 (#1783).
     private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' AND table_name <> 'vocabulary_reviews' ORDER BY 1";
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a

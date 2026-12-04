@@ -11,7 +11,8 @@
 --        an answer without it (a merge moves answers to another card). So a retry, after the deploy, of a card's
 --        newest answer from before it answers 409 operation_conflict once. Accepted: such a retry is rare.
 -- Compatibility: new columns with a default. The running Api still writes vocabulary_reviews in the deploy window
---        and does not set the columns; S3 adds those answers before it drops the table. The Api counts this file
+--        and does not set the columns; S3 adds those answers before it drops the table. Accepted: a retry of such an
+--        answer between the deploy and S3 is applied again (the window is seconds). The Api counts this file
 --        for readiness, so /me/v2 answers 503 until it is applied; compose runs the migrator first.
 -- Down:  0025_last_review_on_word.down.sql drops the three columns. vocabulary_reviews still holds every answer up
 --        to this migration.

@@ -150,6 +150,8 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         $"DELETE FROM discussion_checkpoints g USING discussion_checkpoints a {DropByOperationTail}",
         $"DELETE FROM shared_chapters g USING shared_chapters a {DropByOperationTail}",
         $"DELETE FROM vocabulary_examples g USING vocabulary_examples a {DropByOperationTail}",
+        // vocabulary_reviews holds rows from before 0025 until S3 drops it: MoveCards' cascade must not collide there.
+        $"DELETE FROM vocabulary_reviews g USING vocabulary_reviews a {DropByOperationTail}",
         "DELETE FROM reading_sessions g USING reading_sessions a WHERE g.user_id = @guestId AND a.user_id = @accountId AND a.client_session_id = g.client_session_id RETURNING false",
     ];
 

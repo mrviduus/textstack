@@ -291,7 +291,9 @@ answers, and the payload hash and stage before of the newest. The newest operati
 the stored `stageBefore` and the card's stage now; with another hash → 409 `operation_conflict` (`current` = the
 request, with the stored stages; the stored payload is not kept). One of the other 19 → 200, both stages the card's
 (no hash is kept for them). An answer older than the last 20 is applied as a new one. The guest → account merge
-puts the guest card's last answers (at most 10) before the account card's, so the guest's device replays them there.
+puts the guest card's last answers (at most 10) before the account card's and keeps 20, so the guest's device
+replays them there; the account card's oldest ones may drop out. The scope is one card: an operation id reused for
+another word is a new answer there (201), not `operation_conflict` (rule 4 holds per card).
 
 **S3 — the server computes the schedule.** Trade-off: a client-computed schedule lets an offline
 device show the next due date at once, but it needs a TypeScript twin of `SrsEngine` that must stay
