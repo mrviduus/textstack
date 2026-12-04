@@ -150,12 +150,27 @@ public static class AuthEndpoints
 
         var result = await authService.LoginWithGoogleAsync(request.IdToken, ct);
         if (!result.Succeeded)
-            return Results.Unauthorized();
+            return ProviderSignInRefused(httpContext, "/auth/google", result.Status);
 
         var (skipped, merge) = await MergeOrExplainAsync(
             httpContext, authService, guest, result.User!.Id, "/auth/google", ct);
 
         return ReturnAuthResult(result, httpContext, skipped, merge);
+    }
+
+    /// <summary>
+    /// A Google or Apple sign-in the server refused: logged with its reason, and a 401 whose body says it (#1789:
+    /// an empty 401 left neither the reader nor the logs a cause). <c>invalid_token</c>: the provider's token did not
+    /// verify (ProviderTokens logs why); <c>email_taken</c>: another account holds the provider's email.
+    /// </summary>
+    private static IResult ProviderSignInRefused(HttpContext httpContext, string route, AuthStatus status)
+    {
+        var (code, error) = status == AuthStatus.EmailTaken
+            ? ("email_taken", "Another account already uses this email. Sign in with that account.")
+            : ("invalid_token", "The sign-in was refused. Try again, or use another way to sign in.");
+        httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Auth")
+            .LogWarning("Sign-in refused on {Route}: {Code}", route, code);
+        return Results.Json(new { error, code }, statusCode: StatusCodes.Status401Unauthorized);
     }
 
     private static async Task<IResult> LoginWithApple(
@@ -169,7 +184,7 @@ public static class AuthEndpoints
         var result = await authService.LoginWithAppleAsync(
             request.IdentityToken, request.FullName, request.Email, ct);
         if (!result.Succeeded)
-            return Results.Unauthorized();
+            return ProviderSignInRefused(httpContext, "/auth/apple", result.Status);
 
         var (skipped, merge) = await MergeOrExplainAsync(
             httpContext, authService, guest, result.User!.Id, "/auth/apple", ct);

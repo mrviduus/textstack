@@ -38,10 +38,22 @@ public class ProviderTokens(GoogleSettings? google = null, AppleSettings? apple 
             });
             return new ProviderIdentity(payload.Subject, payload.Email, payload.Name, payload.Picture);
         }
-        catch (InvalidJwtException)
+        // A malformed token throws from the library's decoding before its own checks (#1789: a 500, not a 401).
+        // Not a network error: a Google outage must stay visible.
+        catch (Exception ex) when (ex is InvalidJwtException or FormatException or Newtonsoft.Json.JsonException)
         {
+            // The library's reason ("untrusted 'aud' claim", "expired", …) and the token's aud: a client id, not a
+            // secret, and the usual cause (#1789: a build that asks Google for another client id). Never the token.
+            logger?.LogWarning("Google sign-in refused: {Reason} (aud {Audience})", ex.Message, UnverifiedAudience(idToken));
             return null;
         }
+    }
+
+    private static string UnverifiedAudience(string idToken)
+    {
+        try { return string.Join(',', new JsonWebToken(idToken).Audiences); }
+        // Only for a log line: a malformed token must not turn the 401 into a 500.
+        catch (Exception) { return "unreadable"; }
     }
 
     /// <summary>
