@@ -20,7 +20,7 @@ public sealed record DiscoverableRequest(bool? Discoverable);
 /// A reader with the book in the library: a discoverable account, or a friend. <c>Requested</c>: the caller's request
 /// to them is pending. <c>Fraction</c> (0 to 1): a friend's place in their copy; always null for a stranger.
 /// </summary>
-public sealed record BookReaderDto(Guid UserId, string? Name, string? AvatarUrl, bool IsFriend, bool Requested, decimal? Fraction, bool CanRead = false);
+public sealed record BookReaderDto(Guid UserId, string? Name, string? AvatarUrl, bool IsFriend, bool Requested, decimal? Fraction, bool CanAsk = false);
 
 public sealed record BookReadersDto(IReadOnlyList<BookReaderDto> Items);
 
@@ -37,7 +37,7 @@ public sealed record ReaderCountDto(string WorkKey, int Readers, int Friends);
 public sealed record ReaderCountsDto(IReadOnlyList<ReaderCountDto> Items);
 
 /// <summary>A new request. <c>WorkKey</c> and <c>BookTitle</c> name the book it is about.</summary>
-public sealed record FriendRequestRequest(Guid? ToUserId, string? WorkKey, string? BookTitle);
+public sealed record FriendRequestRequest(Guid? ToUserId, string? WorkKey, string? BookTitle, bool? Ask = null);
 
 /// <summary><c>friends</c> or <c>cancel</c>.</summary>
 public sealed record FriendDecisionRequest(string? Decision);

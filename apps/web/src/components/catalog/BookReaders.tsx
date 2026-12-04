@@ -47,7 +47,8 @@ export function BookReaders({ work }: { work: CatalogWork }) {
     setBusy(reader.userId)
     setFailed(false)
     try {
-      const status = await friendsApi.sendRequest(reader.userId, work.workKey, work.title)
+      // A friend: "Ask to read" the friend's book (#1801). Anyone else: a friend request that names the book.
+      const status = await friendsApi.sendRequest(reader.userId, work.workKey, work.title, undefined, reader.isFriend)
       // "accepted": the other reader had asked first, so they are friends now. Their request no longer waits.
       if (status === 'accepted') {
         update(reader.userId, { isFriend: true })
@@ -56,8 +57,9 @@ export function BookReaders({ work }: { work: CatalogWork }) {
         update(reader.userId, { requested: true })
       }
     } catch (e) {
-      // 409: already friends (the other reader accepted in the meantime).
-      if (e instanceof ApiError && e.status === 409) {
+      // 409 for a stranger: already friends (the other reader accepted in the meantime). For a friend's ask it is a
+      // refusal (the friend's own request waits, or the copy is gone): say so.
+      if (e instanceof ApiError && e.status === 409 && !reader.isFriend) {
         update(reader.userId, { isFriend: true })
         emitDataChange('friends')
       } else {
@@ -91,7 +93,7 @@ export function BookReaders({ work }: { work: CatalogWork }) {
               )}
               {r.isFriend && r.fraction === null && <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>}
               {r.isFriend ? (
-                r.canRead ? null : r.requested ? (
+                !r.canAsk ? null : r.requested ? (
                   <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
                 ) : (
                   <button type="button" className="catalog-readers__button" disabled={busy === r.userId} aria-label={t('catalog.readers.askToReadName', { name: r.name })} onClick={() => void request(r)}>

@@ -19,7 +19,7 @@ import { CatalogWorkPage } from './CatalogWorkPage'
 
 const work = { workKey: 'OL1W', title: 'E2E V2 sync', author: 'E2E Author', coverId: null, firstPublishYear: null, description: null }
 const vasyl = { userId: 'u2', name: 'Vasyl', avatarUrl: null, isFriend: false, requested: false, fraction: null }
-const anya = { userId: 'u3', name: 'Anya', avatarUrl: null, isFriend: true, requested: false, fraction: null }
+const anya = { userId: 'u3', name: 'Anya', avatarUrl: null, isFriend: true, requested: false, fraction: null, canAsk: true }
 
 const renderCard = () => render(
   <MemoryRouter initialEntries={['/catalog/works/OL1W']}>
@@ -48,7 +48,7 @@ describe('Who reads this book, on the book card', () => {
     expect(add).toHaveTextContent('Add friend')
     fireEvent.click(add)
     expect(await screen.findByText('Request sent')).toBeInTheDocument()
-    expect(api.friends.sendRequest).toHaveBeenCalledWith('u2', 'OL1W', 'E2E V2 sync')
+    expect(api.friends.sendRequest).toHaveBeenCalledWith('u2', 'OL1W', 'E2E V2 sync', undefined, false)
   })
 
   it('shows friends first, as "Friend", with "Ask to read" and no "Add friend"', async () => {
@@ -67,11 +67,11 @@ describe('Who reads this book, on the book card', () => {
     renderCard()
     fireEvent.click(await screen.findByRole('button', { name: 'Ask Anya to read the book' }))
     expect(await screen.findByText('Request sent')).toBeInTheDocument()
-    expect(api.friends.sendRequest).toHaveBeenCalledWith('u3', 'OL1W', 'E2E V2 sync')
+    expect(api.friends.sendRequest).toHaveBeenCalledWith('u3', 'OL1W', 'E2E V2 sync', undefined, true)
   })
 
   it('offers no "Ask to read" for a friend whose book the reader can read already', async () => {
-    api.friends.listReaders.mockResolvedValue([{ ...anya, canRead: true }])
+    api.friends.listReaders.mockResolvedValue([{ ...anya, canAsk: false }])
     renderCard()
     expect(await screen.findByText('Friend', { exact: true })).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'Ask Anya to read the book' })).toBeNull()

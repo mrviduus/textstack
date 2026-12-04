@@ -17,6 +17,12 @@ public sealed class FriendRequest
 
     /// <summary>Set by a decide: true only for the call that moved the request from pending (#1798: it shares the book once).</summary>
     public bool DecidedNow { get; init; }
+
+    /// <summary>Set by a decide: the two were friends already, so the accept was an "Ask to read" (#1801).</summary>
+    public bool WereFriends { get; init; }
+
+    /// <summary>On a new request only, never stored: an explicit "Ask to read" (#1801), the only request between friends.</summary>
+    public bool Ask { get; init; }
     public string? FromName { get; init; }
     public string? FromAvatarUrl { get; init; }
 }
@@ -30,8 +36,8 @@ public sealed class FriendAccount
     public bool IsFriend { get; init; }
     public bool Requested { get; init; }
 
-    /// <summary>The caller reads this friend's book already (a live grant, #1801): the card shows no "Ask to read".</summary>
-    public bool CanRead { get; init; }
+    /// <summary>"Ask to read" (#1801): a friend who owns the book, whose copy the caller does not read yet.</summary>
+    public bool CanAsk { get; init; }
 
     /// <summary>A friend's place in their matching book (0 to 1); null for a stranger, or before they open it.</summary>
     public decimal? Fraction { get; init; }

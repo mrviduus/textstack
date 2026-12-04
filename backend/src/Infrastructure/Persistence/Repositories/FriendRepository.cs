@@ -78,9 +78,13 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         SELECT r.id AS user_id, r.name, r.picture AS avatar_url, r.is_friend,
             EXISTS (SELECT FROM friend_requests q WHERE q.from_user_id = @userId AND q.to_user_id = r.id AND q.status = 'pending') AS requested,
             p.fraction,
-            -- The caller reads this friend's book already (#1801): a live grant of that title from them.
-            r.is_friend AND EXISTS (SELECT FROM books g WHERE g.user_id = @userId AND g.removed_at IS NULL
-                AND g.origin->>'kind' = 'grant' AND g.origin->>'ownerUserId' = r.id::text AND lower(btrim(g.title)) = lower(@title)) AS can_read
+            -- "Ask to read" (#1801): a friend who owns the book (not a granted copy, which cannot be shared on), and whose
+            -- copy the caller does not read yet (a live grant of that title from them).
+            r.is_friend
+              AND EXISTS (SELECT FROM books o WHERE o.user_id = r.id AND o.removed_at IS NULL
+                  AND o.origin->>'kind' IS DISTINCT FROM 'grant' AND lower(btrim(o.title)) = lower(@title))
+              AND NOT EXISTS (SELECT FROM books g WHERE g.user_id = @userId AND g.removed_at IS NULL
+                  AND g.origin->>'kind' = 'grant' AND g.origin->>'ownerUserId' = r.id::text AND lower(btrim(g.title)) = lower(@title)) AS can_ask
         FROM readers r
         LEFT JOIN LATERAL (
             SELECT rs.book_fraction AS fraction FROM books b JOIN reading_state rs ON rs.user_id = b.user_id AND rs.book_id = b.id
@@ -125,9 +129,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // Only to a discoverable account, from an account. The client's book title is not stored as sent (it goes into
     // the receiver's Telegram): only the receiver's own live book of that title, cut to 200 characters. ON CONFLICT
     // DO NOTHING: the id is taken, or the pair has a pending request (ix_friend_requests_pair_pending). Between
-    // friends (#1801, "Ask to read") only a request for a book the receiver has (not a granted one), discoverable or
-    // not; its accept shares the book and is stored as cancelled (one accepted row per pair). RequestAsync then reads
-    // which one it was.
+    // friends (#1801) only an explicit "Ask to read" for a book the receiver has (not a granted one), discoverable or
+    // not; its accept shares the book and is stored as cancelled (one accepted row per pair). One ask at a time per
+    // pair (the pending index). RequestAsync then reads which one it was.
     private static readonly string Insert = $"""
         INSERT INTO friend_requests (id, from_user_id, to_user_id, ol_work_key, book_title)
         SELECT @Id, @FromUserId, t.id, @WorkKey,
@@ -136,7 +140,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         FROM users t JOIN users f ON f.id = @FromUserId AND NOT f.is_guest
         WHERE t.id = @ToUserId AND NOT t.is_guest AND t.id <> @FromUserId
           AND CASE WHEN {AreFriends}
-                   THEN EXISTS (SELECT FROM books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
+                   THEN @Ask AND EXISTS (SELECT FROM books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
                                 AND lower(btrim(b.title)) = lower(btrim(@BookTitle::text)))
                    ELSE t.discoverable END
         ON CONFLICT DO NOTHING
@@ -152,7 +156,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         UNION ALL
         SELECT {RequestColumns}, 2 FROM friend_requests
         WHERE status = 'cancelled' AND from_user_id = @FromUserId AND to_user_id = @ToUserId AND decided_at > now() - interval '30 days'
-          AND NOT {AreFriends}
+          AND (NOT {AreFriends} OR lower(book_title) = lower(left(btrim(@BookTitle::text), 200)))
         ORDER BY rank, created_at DESC LIMIT 1;
         SELECT {AreFriends};
         """;
@@ -178,9 +182,12 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
                 return row.FromUserId == request.FromUserId && row.ToUserId == request.ToUserId
                     ? (RequestOutcome.Existing, row)
                     : (RequestOutcome.IdConflict, null);
-            // Between friends, only "Ask to read" (#1801): a request for a book the friend has. Any other, or one the
-            // insert refused (no such book), answers as before: already friends.
-            if (friends && (request.BookTitle is null || (afterInsert && row is null))) return (RequestOutcome.AlreadyFriends, null);
+            // Between friends, only "Ask to read" (#1801): an explicit ask for a book the friend has. Any other (a stale
+            // "Add friend"), one the insert refused (no such book), or one while the friend's own request waits (answer
+            // that first) answers as before: already friends.
+            if (friends && (!request.Ask || request.BookTitle is null || (afterInsert && row is null)
+                            || row is { Status: FriendRequest.Pending } && row.FromUserId != request.FromUserId))
+                return (RequestOutcome.AlreadyFriends, null);
             if (row is null) return null;
             // Both want it: the receiver's own pending request to the sender is accepted. Not between friends: an ask
             // for a book must not give away the asker's own book.
@@ -204,10 +211,10 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             WHERE r.id = @id AND r.to_user_id = @userId AND r.status = 'pending'
             RETURNING {RequestColumns})
         SELECT d.id, d.from_user_id, d.to_user_id, d.work_key, d.book_title, CAST(@status AS varchar) AS status, d.created_at, u.name AS from_name,
-               true AS decided_now
+               true AS decided_now, d.status = 'cancelled' AND @status = 'accepted' AS were_friends
         FROM decided d JOIN users u ON u.id = d.from_user_id
         UNION ALL
-        SELECT r.id, r.from_user_id, r.to_user_id, r.ol_work_key, r.book_title, r.status, r.created_at, u.name, false
+        SELECT r.id, r.from_user_id, r.to_user_id, r.ol_work_key, r.book_title, r.status, r.created_at, u.name, false, false
         FROM friend_requests r JOIN users u ON u.id = r.from_user_id
         WHERE r.id = @id AND r.to_user_id = @userId AND r.status <> 'pending'
         """;
