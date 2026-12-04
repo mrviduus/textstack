@@ -100,15 +100,13 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     /// <summary>
     /// How many rows <see cref="SeedEverythingAsync"/> gives its user in <paramref name="table"/>: two reading sessions (one of a
-    /// deleted book); four sessions (a session, a grant, a connect key and an approved device login, ADR-038); none in
-    /// <c>oauth_authorization_requests</c> and <c>device_authorizations</c> (an OAuth request is signed since S7a, a
-    /// device login is a sessions row since S7b, and both tables drop in S8); one of everything else.
+    /// deleted book); four sessions (a session, a grant, a connect key and an approved device login, ADR-038); one of
+    /// everything else.
     /// </summary>
     public static long Seeded(string table) => table switch
     {
         "reading_sessions" => 2,
         "sessions" => 4,
-        "oauth_authorization_requests" or "device_authorizations" => 0,
         _ => 1,
     };
 
@@ -129,8 +127,8 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
     /// <summary>
     /// One row of the user in every V2 table that can carry a user (two reading sessions: one of the
     /// book, one of a deleted book): the library side, and the identity and ops rows that point only at
-    /// <c>users</c> (a session, a reset code, an approved OAuth request, a grant, an approved device
-    /// login, a connect key, an LLM trace), and a "Want to read" item. Returns the book and its share.
+    /// <c>users</c> (a session, a grant, an approved device login, a connect key, an LLM trace), and a
+    /// "Want to read" item. Returns the book and its share.
     /// </summary>
     public async Task<(Book Book, SharedChapter Share)> SeedEverythingAsync(Guid userId)
     {

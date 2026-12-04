@@ -43,6 +43,8 @@ database/
     0028_sessions                           user_refresh_tokens becomes sessions; keys and grants are copied in (ADR-038, #1783)
     0029_drop_mcp_access_keys_and_oauth_grants  dropped: the old key and grant tables, 0028's view and triggers (#1783)
     0030_stateless_oauth                    dropped: password_reset_tokens; sessions.origin_code_hash spends a signed OAuth code (#1783)
+    0031_device_login_sessions              a device login is a sessions row: status, device_code_hash, user_code (#1783)
+    0032_drop_oauth_and_device_tables       dropped: oauth_clients, oauth_authorization_requests, device_authorizations; 13 tables (#1783)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```
@@ -250,4 +252,4 @@ always writes them; with their unique indexes, an insert that omitted one would 
 `ix_users_email` is unique on `lower(email)`: ADR-031 decided item 7 matches accounts by email
 case-insensitively. `reading_sessions`' percents are `numeric`, like every other fraction.
 
-`oauth_clients` has no seed: legacy seeds none, so its rows come only from the ETL (M3).
+`oauth_clients` had no seed. Migration 0032 dropped it: a registered client id is a signed token since S7a (ADR-038).

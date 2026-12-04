@@ -43,6 +43,7 @@ An ADR records one decision that the design depends on: the context, the decisio
 | 036 | [Friends and book grants](ADR-036-friends-and-book-grants.md) | Accepted | 2026-12-03 |
 | 037 | [Android live updates](ADR-037-android-live-updates.md) | Accepted | 2026-12-03 |
 | 038 | [One sessions table for every credential](ADR-038-one-sessions-table.md) | Accepted | 2026-12-03 |
+| 039 | [Domain schemas in textstack_v2](ADR-039-domain-schemas.md) | Proposed | 2026-12-04 |
 
 The date is the date of the decision, from the file. "—" means that the file gives no date.
 
