@@ -55,6 +55,7 @@ export default defineConfig({
             'architecture/story',
             'architecture',
             'architecture/flows',
+            'architecture/database',
             'architecture/frontend',
             'architecture/auth',
             'architecture/security',
