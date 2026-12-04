@@ -1,5 +1,5 @@
 -- Undoes 0033_domain_schemas: the views go, every table and is_locator move back to public, the search_path
--- is reset, and the schemas go. No row moves.
+-- is reset (a search_path set on the database before 0033 is not kept), and the schemas go. No row moves.
 
 DROP VIEW public.users;
 DROP VIEW public.sessions;

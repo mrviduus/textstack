@@ -156,6 +156,9 @@ restore:
 	[ -z "$$db" ] || { echo "$$db exists. Restore only into an absent one: make migrate-drop CONFIRM=$$db first."; exit 1; }
 	$(MIGRATOR) create
 	@set -o pipefail; . ./.env && gunzip -c $(FILE) | docker exec -i $(DB_CONTAINER) psql -X -q -v ON_ERROR_STOP=1 -U $$POSTGRES_USER -d $(DB_NAME_SH)
+	@# A dump keeps no database search_path (0033, ADR-039): set it again, for psql and scripts.
+	@. ./.env && docker exec $(DB_CONTAINER) psql -X -q -v ON_ERROR_STOP=1 -U $$POSTGRES_USER -d $(DB_NAME_SH) \
+		-c "ALTER DATABASE \"$(DB_NAME_SH)\" SET search_path = identity, reading, words, social, assistant, ops, public"
 	@echo "Done."
 
 backup-list:

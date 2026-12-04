@@ -129,7 +129,6 @@ echo "[verify] running sanity queries ..."
 # The app tables are in domain schemas since 0033 (ADR-039), in public before it. A dump keeps no database
 # search_path, so this one finds both (a schema that is not there is skipped).
 QUERY="
-SET search_path = identity, reading, words, social, assistant, ops, public;
 SELECT
   (SELECT count(*) FROM information_schema.tables
     WHERE table_type = 'BASE TABLE' AND table_schema NOT IN ('pg_catalog', 'information_schema'))::int AS tables,
@@ -140,7 +139,7 @@ SELECT
   (SELECT count(*) FROM book_files)::int AS book_files,
   (SELECT count(*) FROM annotations)::int AS annotations;
 "
-if ! RESULT=$(docker exec "$CONTAINER" psql -U "$PG_USER" -d "$PG_DB" -At -F'|' -v ON_ERROR_STOP=1 -c "$QUERY"); then
+if ! RESULT=$(docker exec -e PGOPTIONS='-c search_path=identity,reading,words,social,assistant,ops,public' "$CONTAINER" psql -U "$PG_USER" -d "$PG_DB" -At -F'|' -v ON_ERROR_STOP=1 -c "$QUERY"); then
   echo "[verify] FAIL: sanity query failed — a V2 table is missing (is this a V2 dump?)" >&2
   exit 1
 fi

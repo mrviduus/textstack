@@ -127,6 +127,8 @@ public class ArchitectureTests
             offenders.AddRange(bare.Matches(text).Select(m => $"{file} -> {m.Groups[2].Value} (no schema)"));
             var names = qualified.Matches(text).Select(m => (Schema: m.Groups[1].Value, Table: m.Groups[2].Value))
                 .Where(n => SchemaOf.ContainsValue(n.Schema)).Distinct().ToList();
+            offenders.AddRange(qualified.Matches(text).Select(m => (Schema: m.Groups[1].Value, Table: m.Groups[2].Value))
+                .Where(n => n.Schema == "public").Distinct().Select(n => $"{file} -> public.{n.Table} (a deploy-window view, not the table)"));
             offenders.AddRange(names.Where(n => SchemaOf[n.Table] != n.Schema).Select(n => $"{file} -> {n.Schema}.{n.Table} (wrong schema)"));
             if (names.Select(n => n.Schema).Distinct().Count() > 1 && !CrossSchemaFiles.Any(f => file == f || file.StartsWith(f + ".", StringComparison.Ordinal)))
                 offenders.AddRange(names.Select(n => $"{file} -> {n.Schema}.{n.Table}"));

@@ -17,6 +17,10 @@
 -- Down:  0033_domain_schemas.down.sql drops the views, moves every table and is_locator back to public, resets
 --        the search_path and drops the schemas. No row moves.
 
+-- The running Api holds row locks: wait for them 10 s at most, then fail (the deploy stops; run it again)
+-- rather than queue every new query behind this file.
+SET LOCAL lock_timeout = '10s';
+
 CREATE SCHEMA identity;
 CREATE SCHEMA reading;
 CREATE SCHEMA words;

@@ -222,7 +222,8 @@ BEGIN
         RAISE EXCEPTION 'ix_sessions_device_code_hash missing or not unique';
     END IF;
 
-    -- 0033 leaves a view in public for each app table, for one deploy window; 0034 drops them.
+    -- 0033 leaves a view in public for each app table, for one deploy window; 0034 drops them and makes this
+    -- check strict again.
     SELECT string_agg(schemaname || '.' || viewname, ', ') INTO bad FROM pg_views
     WHERE schemaname IN ('public', 'identity', 'reading', 'words', 'social', 'assistant', 'ops')
       AND NOT (schemaname = 'public' AND viewname IN (SELECT tablename FROM pg_tables WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops')));
