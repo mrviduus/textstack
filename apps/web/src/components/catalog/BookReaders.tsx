@@ -7,8 +7,9 @@ import { ReaderAvatar } from '../friends/ReaderAvatar'
 
 /**
  * "Who reads this book" (#1758, #1771): the readers who show themselves on book cards and have this book (same
- * title, and same author when both have one). Friends come first. "Add friend" sends a friend request. With
- * nobody in the list, the section says so and shows the switch "Show me on book cards".
+ * title, and same author when both have one). Friends come first. "Add friend" sends a friend request; "Ask to
+ * read" (#1801) asks a friend for the book, and the friend's accept shares it. With nobody in the list, the section
+ * says so and shows the switch "Show me on book cards".
  */
 export function BookReaders({ work }: { work: CatalogWork }) {
   const { t } = useTranslation()
@@ -16,6 +17,7 @@ export function BookReaders({ work }: { work: CatalogWork }) {
   const [discoverable, setDiscoverable] = useState<boolean | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const [refused, setRefused] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -45,8 +47,10 @@ export function BookReaders({ work }: { work: CatalogWork }) {
   const request = async (reader: BookReader) => {
     setBusy(reader.userId)
     setFailed(false)
+    setRefused(false)
     try {
-      const status = await friendsApi.sendRequest(reader.userId, work.workKey, work.title)
+      // A friend: "Ask to read" the friend's book (#1801). Anyone else: a friend request that names the book.
+      const status = await friendsApi.sendRequest(reader.userId, work.workKey, work.title, undefined, reader.isFriend)
       // "accepted": the other reader had asked first, so they are friends now. Their request no longer waits.
       if (status === 'accepted') {
         update(reader.userId, { isFriend: true })
@@ -55,10 +59,15 @@ export function BookReaders({ work }: { work: CatalogWork }) {
         update(reader.userId, { requested: true })
       }
     } catch (e) {
-      // 409: already friends (the other reader accepted in the meantime).
-      if (e instanceof ApiError && e.status === 409) {
+      // 409 for a stranger: already friends (the other reader accepted in the meantime). For a friend's ask it is a
+      // refusal (the friend's own request waits, or the copy is gone): say so.
+      if (e instanceof ApiError && e.status === 409 && !reader.isFriend) {
         update(reader.userId, { isFriend: true })
         emitDataChange('friends')
+      } else if (e instanceof ApiError && e.status === 409) {
+        // A friend's ask refused: a request of the two waits, or the friend's copy is gone. A retry cannot help.
+        update(reader.userId, { canAsk: false })
+        setRefused(true)
       } else {
         setFailed(true)
       }
@@ -88,8 +97,15 @@ export function BookReaders({ work }: { work: CatalogWork }) {
               ) : (
                 <span className="catalog-readers__name">{r.name}</span>
               )}
+              {r.isFriend && r.fraction === null && <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>}
               {r.isFriend ? (
-                r.fraction === null && <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>
+                r.requested ? (
+                  <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
+                ) : !r.canAsk ? null : (
+                  <button type="button" className="catalog-readers__button" disabled={busy === r.userId} aria-label={t('catalog.readers.askToReadName', { name: r.name })} onClick={() => void request(r)}>
+                    {t('catalog.readers.askToRead')}
+                  </button>
+                )
               ) : r.requested ? (
                 <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
               ) : (
@@ -102,6 +118,7 @@ export function BookReaders({ work }: { work: CatalogWork }) {
         </ul>
       )}
       {failed && <p className="catalog-page__status" role="alert">{t('catalog.readers.failed')}</p>}
+      {refused && <p className="catalog-page__status" role="alert">{t('catalog.readers.askRefused')}</p>}
     </section>
   )
 }

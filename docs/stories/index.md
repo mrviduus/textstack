@@ -295,6 +295,23 @@ Sources: the catalog and friends plan, W4 (#1763).
 
 ---
 
+## Story 14. A friend asks to read a book
+
+The tests of this story: [the scenarios](scenarios.md#story-14).
+
+1. The **Reader** with an account opens the card of a *book*. A *friend* who has the book shows under "Who reads
+   this book", with "Ask to read". A friend whose book the Reader can read already shows no button.
+   (owner, 2026-12-04)
+2. The Reader taps "Ask to read". The friend gets the request on the profile and in Telegram, as a friend request.
+   (owner, 2026-12-04)
+3. The friend accepts. The Reader's library shows the book, "From" and the friend's name, as in story 12. The
+   profile of the friend says that the Reader can read the book now. (owner, 2026-12-04)
+4. Every accepted request that names a book shares that book, also a first friend request. (owner, 2026-12-04)
+
+Sources: #1798, #1801.
+
+---
+
 ## Story 13. The Android app gets a new version with no store update
 
 The tests of this story: [the scenarios](scenarios.md#story-13).

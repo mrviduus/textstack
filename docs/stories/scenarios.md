@@ -408,3 +408,30 @@ Step by step:
 ```bash
 pnpm e2e:android:debug specs/reading/live-update
 ```
+
+## Story 14
+
+[A friend asks to read a book](index.md#story-14-a-friend-asks-to-read-a-book)
+
+### Reader asks a friend to read a book, and the friend lets them
+
+Area: library. Runs on: Android and web. Code: [specs/library/ask-to-read.spec.ts](../../apps/web/e2e/specs/library/ask-to-read.spec.ts).
+
+1. Given Vasyl with an account has the book in the library
+2. And Mary with an account on another device is his friend
+3. When Mary finds the book in Open Library and opens its card
+4. Then the card shows Vasyl as a friend, with Ask to read
+5. When Mary taps Ask to read
+6. Then the card says that the request is sent
+7. When Vasyl opens the profile
+8. Then the profile shows the request of Mary for the book
+9. When Vasyl taps Accept next to Mary
+10. Then the profile says that Mary can read the book now
+11. Then the library of Mary shows the book, from Vasyl
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/ask-to-read
+pnpm e2e:web:debug specs/library/ask-to-read
+```

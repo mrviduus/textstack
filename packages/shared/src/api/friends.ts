@@ -29,12 +29,14 @@ export interface FriendsState {
 
 /**
  * A reader who has the book: `isFriend` already, or `requested` (this reader sent a request that waits). `fraction`
- * is the friend's progress in the book (0 to 1); it is always null for a reader who is not a friend.
+ * is the friend's progress in the book (0 to 1); it is always null for a reader who is not a friend. `canAsk`: a
+ * friend who owns the book and whose copy the caller does not read yet, so the card offers "Ask to read" (#1801).
  */
 export interface BookReader extends Friend {
   isFriend: boolean
   requested: boolean
   fraction: number | null
+  canAsk?: boolean
 }
 
 /** How many readers have a work (never the caller), and how many of them are the caller's friends. */
@@ -78,10 +80,11 @@ export async function countReaders(works: { workKey: string; title: string; auth
  * other reader had already asked: now friends), or "cancelled" (they declined lately: nothing is sent).
  */
 export async function sendRequest(
-  toUserId: string, workKey: string | null, bookTitle: string | null, id: string = crypto.randomUUID(),
+  toUserId: string, workKey: string | null, bookTitle: string | null, id: string = crypto.randomUUID(), ask = false,
 ): Promise<'pending' | 'accepted' | 'cancelled'> {
+  // `ask`: "Ask to read" a friend's book (#1801), the only request between friends.
   const answer = await authFetch<{ status: 'pending' | 'accepted' | 'cancelled' }>(
-    `/me/v2/friend-requests/${id}`, jsonBody('PUT', { toUserId, workKey, bookTitle }))
+    `/me/v2/friend-requests/${id}`, jsonBody('PUT', { toUserId, workKey, bookTitle, ask }))
   return answer.status
 }
 

@@ -39,7 +39,7 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
         if (!WishlistService.WorkKeyPattern.IsMatch(workKey)) return SyncResult.Invalid("workKey", "workKey is an Open Library work key, as OL893415W.");
         if (RequiredText(title, "title", WishlistService.MaxTitle) is { } invalid) return invalid;
         var readers = await friends.ReadersAsync(userId, title!.Trim(), ct);
-        return SyncResult.Ok(new BookReadersDto(readers.Select(r => new BookReaderDto(r.UserId, r.Name, r.AvatarUrl, r.IsFriend, r.Requested, r.Fraction)).ToList()));
+        return SyncResult.Ok(new BookReadersDto(readers.Select(r => new BookReaderDto(r.UserId, r.Name, r.AvatarUrl, r.IsFriend, r.Requested, r.Fraction, r.CanAsk)).ToList()));
     }
 
     /// <summary>
@@ -83,6 +83,7 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
             ToUserId = to,
             WorkKey = r.WorkKey,
             BookTitle = Blank(r.BookTitle),
+            Ask = r.Ask == true,
         }, ct);
         // Both want it: the caller's request accepted the other's pending one, which may name the caller's book.
         var share = outcome == RequestOutcome.Existing && request is { DecidedNow: true } ? await ShareAsync(userId, request, ct) : null;

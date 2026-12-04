@@ -12,6 +12,10 @@ derived model: the guard table in section 4 (the rows "At most 5 live grants per
 back at any time" and "The owner removes the book or the account") and the Consequences. Sections 2 and 3 still name
 the two tables as they were first built.
 
+**Note (#1801, owner decision 2026-12-04):** a friend can ask for a book: "Ask to read" on the friend's row of a book
+card sends a request for that book (a `friend_requests` row between friends; its accept is stored as cancelled, so one
+accepted row per pair stays the friendship). The accept shares the book, as below.
+
 **Note (#1798, owner decision 2026-12-04):** accepting a friend request that names a book also lets the sender read
 the receiver's own book of that title: the same grant as "Who can read" (at most 5 readers, revoked there). A request
 with no book still makes only friends. Before this, nothing told the owner about the second step, and no grant was
