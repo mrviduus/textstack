@@ -50,7 +50,8 @@ public sealed class TelegramBot(HttpClient http, TelegramSettings settings, ITel
                 },
             },
         };
-        using var response = await http.PostAsJsonAsync($"bot{settings.BotToken}/sendMessage", body, CancellationToken.None);
+        // The leading "/": a token is "<digits>:<letters>", and without it "bot<digits>:" reads as a URI scheme (#1793).
+        using var response = await http.PostAsJsonAsync($"/bot{settings.BotToken}/sendMessage", body, CancellationToken.None);
         if (!response.IsSuccessStatusCode)
             logger.LogWarning("Telegram sendMessage answered {Status} for friend request {RequestId}", (int)response.StatusCode, requestId);
     }
