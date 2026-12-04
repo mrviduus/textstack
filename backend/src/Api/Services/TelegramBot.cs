@@ -27,8 +27,12 @@ public sealed class TelegramBot(HttpClient http, TelegramSettings settings, ITel
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            // The exception text can hold the URL, and so the token: log only its type.
-            logger.LogWarning("Telegram sendMessage failed ({Error}) for friend request {RequestId}", e.GetType().Name, requestId);
+            // The exception text can hold the URL, and so the token: log only its type. A network error or a timeout is
+            // Telegram's (Warning); anything else is a bug in this code (Error: #1793 failed every send unseen).
+            if (e is HttpRequestException or TaskCanceledException)
+                logger.LogWarning("Telegram sendMessage failed ({Error}) for friend request {RequestId}", e.GetType().Name, requestId);
+            else
+                logger.LogError("Telegram sendMessage failed ({Error}) for friend request {RequestId}", e.GetType().Name, requestId);
         }
     }
 
@@ -50,7 +54,9 @@ public sealed class TelegramBot(HttpClient http, TelegramSettings settings, ITel
                 },
             },
         };
-        using var response = await http.PostAsJsonAsync($"bot{settings.BotToken}/sendMessage", body, CancellationToken.None);
+        // The leading "/": a token is "<digits>:<letters>", and "bot<digits>:…" reads as a URI scheme, also as a
+        // UriKind.Relative Uri (#1793). Root-relative is right while BaseAddress has no path (api.telegram.org).
+        using var response = await http.PostAsJsonAsync($"/bot{settings.BotToken}/sendMessage", body, CancellationToken.None);
         if (!response.IsSuccessStatusCode)
             logger.LogWarning("Telegram sendMessage answered {Status} for friend request {RequestId}", (int)response.StatusCode, requestId);
     }
