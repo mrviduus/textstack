@@ -118,7 +118,7 @@ public sealed class VocabularySyncService(IBookAccess library, IVocabularyReposi
         if (Review(r, clock.GetUtcNow()) is { } invalid) return invalid;
         var review = new VocabularyReview
         {
-            Id = Guid.CreateVersion7(),
+            Id = r.OperationId!.Value,
             WordId = r.WordId!.Value,
             OperationId = r.OperationId!.Value,
             ReviewMode = r.ReviewMode!,

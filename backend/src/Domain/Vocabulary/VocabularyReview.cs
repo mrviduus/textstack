@@ -1,8 +1,8 @@
 namespace Domain.Vocabulary;
 
 /// <summary>
-/// One answer to a <see cref="VocabularyWord"/> (V2 table <c>vocabulary_reviews</c>), append-only.
-/// The card's schedule moves with it, in the same transaction.
+/// One answer to a <see cref="VocabularyWord"/>: the request and its result. No table stores it (0025): the card
+/// keeps the operation ids of its last 20 answers, and the payload hash and stage before of the newest, for a replay.
 /// </summary>
 public class VocabularyReview
 {
@@ -28,6 +28,6 @@ public class VocabularyReview
     /// <summary>When the client recorded the answer, by its clock.</summary>
     public DateTimeOffset ClientRecordedAt { get; set; }
 
-    /// <summary>Set by the server; ignored on write.</summary>
+    /// <summary>Set by the server: when the card took the answer (a replay: the card's last change); ignored on write.</summary>
     public DateTimeOffset CreatedAt { get; set; }
 }

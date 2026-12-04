@@ -3,7 +3,7 @@ using Domain.Vocabulary;
 
 namespace Infrastructure.Persistence.Repositories;
 
-/// <summary>The merge's vocabulary: step 2 (cards by <c>(language, word_key)</c>) and the example and review hashes of step 7.</summary>
+/// <summary>The merge's vocabulary: step 2 (cards by <c>(language, word_key)</c>) and the example hashes of step 7.</summary>
 public sealed partial class AccountMergeRepository
 {
     private const string SameKey = "a.user_id = @accountId AND g.user_id = @guestId AND a.language = g.language AND a.word_key = g.word_key";
@@ -34,18 +34,21 @@ public sealed partial class AccountMergeRepository
         WHERE {SameKey} AND e.user_id = @guestId AND e.word_id = g.id
         """;
 
-    // A review hashes its word id: the moved ones come back as step 7 rehashes them.
-    private const string MoveReviewsToSurvivors = $"""
-        UPDATE vocabulary_reviews r SET user_id = @accountId, word_id = a.id
-        FROM vocabulary_words g, vocabulary_words a
-        WHERE {SameKey} AND r.user_id = @guestId AND r.word_id = g.id
-        RETURNING r.id, r.word_id, r.review_mode, r.is_correct, r.response_time_ms, r.client_recorded_at
+    // The guest card's last answers (0025) join the survivor's: the guest's device retries them under the survivor's
+    // id (the merge's word map), and they must replay. The guest's newest becomes the newest, with its hash (it has no
+    // word id, so it stays valid). ponytail: at most 10 of the guest's, so the account keeps 10 of its own; keep more
+    // if a device ever queues more than 10 answers to one card.
+    private const string MoveLastAnswersToSurvivors = $"""
+        UPDATE vocabulary_words a SET last_review_operation_ids = (g.last_review_operation_ids[1:10] || a.last_review_operation_ids)[1:20],
+            last_review_sha256 = g.last_review_sha256, last_review_stage_before = g.last_review_stage_before
+        FROM vocabulary_words g
+        WHERE {SameKey} AND cardinality(g.last_review_operation_ids) > 0
         """;
 
-    // Emptied by the two moves above.
+    // Emptied by the moves above.
     private const string DeleteEmptiedGuestCards = $"DELETE FROM vocabulary_words g USING vocabulary_words a WHERE {SameKey}";
 
-    // The rest keep their ids; the cascade carries their examples and reviews.
+    // The rest keep their ids and their last answers; the cascade carries their examples.
     private const string MoveCards = "UPDATE vocabulary_words SET user_id = @accountId, updated_at = clock_timestamp() WHERE user_id = @guestId";
 
     // An example names its card by language and key, which a merge never changes; only its book and file can.
@@ -58,5 +61,4 @@ public sealed partial class AccountMergeRepository
 
     private const string SetHashesTail = "AS m(id, hash) WHERE t.user_id = @accountId AND t.id = m.id";
     private const string SetExampleHashes = $"UPDATE vocabulary_examples t SET payload_sha256 = m.hash FROM unnest(@exampleIds, @exampleHashes) {SetHashesTail}";
-    private const string SetReviewHashes = $"UPDATE vocabulary_reviews t SET payload_sha256 = m.hash FROM unnest(@reviewIds, @reviewHashes) {SetHashesTail}";
 }

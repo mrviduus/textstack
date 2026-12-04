@@ -20,17 +20,18 @@ public class VocabularyPayloadsTests
 
     private static string Sha(string canonical) => Convert.ToHexStringLower(SHA256.HashData(Encoding.UTF8.GetBytes(canonical)));
 
-    // The PDD's own example: the offset is normalised to UTC, milliseconds kept, the null omitted, the UUID lowered.
+    // The PDD's own example: the offset is normalised to UTC, milliseconds kept, the null omitted. No word id (0025):
+    // the card keeps the hash of its last answer, and a merge moves it to another card.
     [Fact]
     public void ReviewSha256_ThePddsExample_HashesItsCanonicalBytes()
     {
         const string canonical =
-            """{"clientRecordedAt":"2026-10-30T18:15:03.500Z","isCorrect":true,"reviewMode":"multiple_choice","wordId":"5e1a2b3c-4d5e-4f60-8172-839405a6b7c8"}""";
+            """{"clientRecordedAt":"2026-10-30T18:15:03.500Z","isCorrect":true,"reviewMode":"multiple_choice"}""";
 
         var sha = VocabularyPayloads.ReviewSha256(new VocabularyReview { WordId = WordId, ReviewMode = "multiple_choice", IsCorrect = true, ClientRecordedAt = DateTimeOffset.Parse("2026-10-30T20:15:03.5+02:00") });
 
         Assert.Equal(Sha(canonical), sha);
-        Assert.Equal("eb9e573fcda5712a5ff2bfb3c4099cd783e44de88b5ce945c4f1947ccdd7de61", sha);
+        Assert.Equal("e71ee14b754353876c1300e4aed21205ce863a3a20d59e20a8a6518fb78471c5", sha);
     }
 
     [Fact]

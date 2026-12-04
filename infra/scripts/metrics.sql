@@ -83,14 +83,13 @@ FROM vocabulary_words
 WHERE deleted_at IS NULL;
 
 \echo
-\echo '=== 9. VOCABULARY REVIEWS (last 30 days) ==='
+\echo '=== 9. WORDS REVIEWED (last 30 days) ==='
+-- No answer history since 0025 (#1783): no review count, pct_correct or avg_response_sec any more.
 SELECT
-  COUNT(*)                               AS reviews_30d,
-  COUNT(DISTINCT user_id)                AS reviewers_30d,
-  ROUND(100.0 * AVG(CASE WHEN is_correct THEN 1 ELSE 0 END), 1) AS pct_correct,
-  ROUND(AVG(response_time_ms) / 1000.0, 1) AS avg_response_sec
-FROM vocabulary_reviews
-WHERE created_at > now() - interval '30 days';
+  COUNT(*)                               AS words_reviewed_30d,
+  COUNT(DISTINCT user_id)                AS reviewers_30d
+FROM vocabulary_words
+WHERE last_reviewed_at > now() - interval '30 days';
 
 \echo
 \echo '=== 10. ANNOTATIONS ==='

@@ -4,8 +4,8 @@ using Domain.Vocabulary;
 namespace Application.Vocabulary;
 
 /// <summary>
-/// The V2 vocabulary (tables <c>vocabulary_words</c> + <c>vocabulary_examples</c> +
-/// <c>vocabulary_reviews</c>, one aggregate; ADR-031). Every method is scoped to <c>userId</c>
+/// The V2 vocabulary (tables <c>vocabulary_words</c> + <c>vocabulary_examples</c>, one aggregate;
+/// ADR-031). Every method is scoped to <c>userId</c>
 /// (docs/architecture/data-access.md rule 7): a write is stored under <c>userId</c>, whatever the
 /// entity's <c>UserId</c> says, and a card that is not the user's reads as not found.
 /// Neither the SRS math nor the payload hash is here: a review arrives with the function that computes
@@ -71,15 +71,20 @@ public interface IVocabularyRepository
     Task<WriteResult<VocabularyExample>> AddExampleAsync(Guid userId, VocabularyExample example, CancellationToken ct);
 
     /// <summary>
-    /// Records an answer, once per <c>(UserId, OperationId)</c> with the outcomes of
-    /// <see cref="AddExampleAsync"/>. In one transaction, with the card locked, <paramref name="schedule"/>
-    /// computes the next schedule from the card's current row; the review stores the card's stage
-    /// before and the schedule's stage after (set on <paramref name="review"/>), and the card moves to
-    /// the schedule, due at the server's time plus the interval. Two answers in flight on one card
-    /// therefore apply one after the other. A first retire sets <c>retired_at</c> and bumps the revision
-    /// atomically with the answer (owner decision 1); a retired card stays retired. <paramref name="schedule"/> must be pure: it may run on a
-    /// replay or a conflict on a live card, and its result is then discarded. A replay, a conflict, a
-    /// deleted or a missing card changes nothing; the last two never call it.
+    /// Applies an answer to a card. In one transaction, with the card locked, <paramref name="schedule"/> computes
+    /// the next schedule from the card's current row; the card moves to it, due at the server's time plus the
+    /// interval, and keeps the answer's operation id (the last 20), payload hash and stage before (0025). Two
+    /// answers in flight on one card therefore apply one after the other. A first retire sets <c>retired_at</c> and
+    /// bumps the revision atomically with the answer (owner decision 1); a retired card stays retired.
+    /// The outcomes, in this order, a deleted card included until the third:
+    /// a missing card: <see cref="WriteOutcome.NotFound"/>;
+    /// the card's newest operation id with the same hash: <see cref="WriteOutcome.Replayed"/> (the stored stage
+    /// before, the card's stage now), with a different hash: <see cref="WriteOutcome.OperationConflict"/>;
+    /// one of the card's other 19 operation ids: <see cref="WriteOutcome.Replayed"/>, both stages the card's (no
+    /// hash is kept for it);
+    /// a deleted card: <see cref="WriteOutcome.Deleted"/>;
+    /// else <see cref="WriteOutcome.Created"/>. Only that one changes the card; only it calls <paramref name="schedule"/>.
+    /// The stages, and the time the card took the answer, are set on <paramref name="review"/>.
     /// </summary>
     Task<WriteResult<VocabularyReview>> RecordReviewAsync(
         Guid userId, VocabularyReview review, Func<VocabularyWord, ReviewSchedule> schedule, CancellationToken ct);

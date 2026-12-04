@@ -172,6 +172,23 @@ public class VocabularyEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiF
         Assert.Equal((HttpStatusCode.Conflict, "operation_conflict"), (conflict.Status, conflict.Code));
     }
 
+    // #1783 S2: the phone sends an answer again after the next answer (a lost response). The card moves once.
+    [Fact]
+    public async Task PostReview_OlderAnswerSentAgain_Is200AndTheCardMovesOnce()
+    {
+        v2.Require();
+        var id = Id(await SaveAsync(v2.Alice, Word(NewWord())));
+        var first = Answer(id);
+        Assert.Equal(HttpStatusCode.Created, (await ReviewAsync(v2.Alice, first)).Status);
+        Assert.Equal(HttpStatusCode.Created, (await ReviewAsync(v2.Alice, Answer(id))).Status);
+
+        var again = await ReviewAsync(v2.Alice, first);
+
+        Assert.Equal(HttpStatusCode.OK, again.Status);
+        // Stage 0 → 1 on the first correct answer; the second counts towards stage 2; the retry adds nothing.
+        Assert.Equal((1, 1), (again.Body.GetProperty("word").GetProperty("stage").GetInt32(), again.Body.GetProperty("word").GetProperty("consecutiveCorrect").GetInt32()));
+    }
+
     // S3: each answer is applied to the locked card, so the second sees the first's result.
     [Fact]
     public async Task PostReview_TwoAnswersInFlight_AreBothApplied()

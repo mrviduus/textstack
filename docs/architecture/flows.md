@@ -165,7 +165,7 @@ sequenceDiagram
     U->>c: Forgot / Almost / Knew
     c->>api: POST /api/me/v2/vocabulary/reviews
     api->>api: SrsEngine.Calculate: the next stage and the next date
-    api->>db: vocabulary_reviews + the word's new schedule
+    api->>db: the word's new schedule and the answer's id (its last 20)
 ```
 
 The server keeps the schedule. Only "Knew" counts as a correct answer. Each word is at one of five
