@@ -284,18 +284,19 @@ public class DeviceAuthEndpointTests : IClassFixture<AuthenticatedApiFixture>
         var deviceCode = body.GetProperty("device_code").GetString()!;
         var userCode = body.GetProperty("user_code").GetString()!;
 
-        // An older decided row, same code, past its deadline (a device login is a sessions row since S7b).
+        // An older redeemed login, same code: since S7b it is an active reader session that keeps its codes.
         await using (var conn = new NpgsqlConnection(DbConn))
         {
             await conn.OpenAsync(ct);
             await using var cmd = new NpgsqlCommand(
                 """
                 INSERT INTO sessions
-                    (id, kind, family_id, status, device_code_hash, user_code, expires_at, created_at)
-                VALUES
-                    (@id, 'reader', @id, 'denied', @hash, @uc, now() - interval '1 hour', now() - interval '2 hour')
+                    (id, user_id, kind, family_id, status, token_hash, device_code_hash, user_code, expires_at, created_at)
+                SELECT @id, u.id, 'reader', @id, 'active', @tok, @hash, @uc, now() + interval '1 day', now() - interval '2 hour'
+                FROM users u LIMIT 1
                 """, conn);
             cmd.Parameters.AddWithValue("id", Guid.NewGuid());
+            cmd.Parameters.AddWithValue("tok", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
             cmd.Parameters.AddWithValue("hash", Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N"));
             cmd.Parameters.AddWithValue("uc", userCode);
             await cmd.ExecuteNonQueryAsync(ct);

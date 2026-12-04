@@ -214,8 +214,7 @@ public class DeviceLoginRepositoryTests(PostgresFixture db)
     {
         // The session sweep takes a device login too: a family of one that expires at its deadline.
         // Shared DB: own rows by id, never the deleted count. Expiring at the cutoff instant itself is not "before" it.
-        // The cutoff is SessionTokenRepositoryContract.SweepCutoff: every sweep of sessions shares it.
-        var cutoff = new DateTimeOffset(2001, 1, 2, 0, 0, 0, TimeSpan.Zero);
+        var cutoff = SessionTokenRepositoryContract.SweepCutoff; // every sweep of sessions shares it
         var (old, atCutoff, fresh) = (NewDeviceLogin(), NewDeviceLogin(), NewDeviceLogin());
         old.ExpiresAt = cutoff.AddDays(-1);
         atCutoff.ExpiresAt = cutoff;
