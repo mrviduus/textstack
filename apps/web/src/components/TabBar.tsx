@@ -17,9 +17,13 @@ const PHONE = '(max-width: 640px)'
  */
 let cached: { userId: string; count: number } | null = null
 
+/** How often the open app asks for new friend requests (#1796): a request that comes shows without a tap. */
+export const FRIEND_REQUESTS_POLL_MS = 30_000
+
 /**
  * The friend requests that wait (#1771), for the badge of the Profile tab. A friends call happens when the account
- * changes, when the Profile tab opens (so the count follows the profile), and on each 'friends' event (a decision).
+ * changes, when the Profile tab opens (so the count follows the profile), on each 'friends' event (a decision),
+ * when the app comes back to the screen, and every {@link FRIEND_REQUESTS_POLL_MS} while it is on the screen (#1796).
  * Only for an account. Offline the count stays as it was, with no error.
  */
 function useFriendRequestCount(onProfile: boolean): number {
@@ -38,6 +42,17 @@ function useFriendRequestCount(onProfile: boolean): number {
     }, () => {})
   }, [userId])
   useDataChange('friends', refresh)
+  useEffect(() => {
+    if (!userId) return
+    const visible = () => document.visibilityState === 'visible'
+    const onVisibility = () => { if (visible()) refresh() }
+    const timer = setInterval(() => { if (visible()) refresh() }, FRIEND_REQUESTS_POLL_MS)
+    document.addEventListener('visibilitychange', onVisibility)
+    return () => {
+      clearInterval(timer)
+      document.removeEventListener('visibilitychange', onVisibility)
+    }
+  }, [userId, refresh])
   useEffect(() => {
     // First the count of this account (its cache, or 0), so another account's badge never shows, also when the
     // call fails.

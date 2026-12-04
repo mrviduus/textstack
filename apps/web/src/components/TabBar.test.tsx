@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -9,7 +9,7 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: auth.user }) 
 const friends = vi.hoisted(() => ({ getFriends: vi.fn() }))
 vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), friendsApi: friends }))
 
-import { TabBar } from './TabBar'
+import { FRIEND_REQUESTS_POLL_MS, TabBar } from './TabBar'
 import { emitDataChange } from '../lib/dataEvents'
 
 const at = (path: string) => render(<MemoryRouter initialEntries={[path]}><TabBar /></MemoryRouter>)
@@ -113,5 +113,33 @@ describe('the phone tab bar', () => {
     at('/en/vocabulary')
     await vi.waitFor(() => expect(friends.getFriends).toHaveBeenCalledOnce())
     expect(document.querySelector('.tab-bar__badge')).toBeNull()
+  })
+
+  // #1796: a request that comes while the app is open shows with no tap.
+  it('counts again every half minute while the app is on the screen, and when it comes back to the screen', async () => {
+    vi.useFakeTimers()
+    const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
+    try {
+      auth.user = { id: 'vasyl-6', isGuest: false }
+      friends.getFriends.mockResolvedValueOnce(waiting(0)).mockResolvedValueOnce(waiting(1)).mockResolvedValue(waiting(2))
+      at('/en/library')
+      await tick(0)
+      expect(friends.getFriends).toHaveBeenCalledOnce()
+
+      await tick(FRIEND_REQUESTS_POLL_MS)
+      expect(screen.getByText('1')).toBeInTheDocument()
+
+      // Hidden: no call. Back on the screen: a call at once.
+      Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
+      await tick(FRIEND_REQUESTS_POLL_MS)
+      expect(friends.getFriends).toHaveBeenCalledTimes(2)
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+      await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
+      await tick(0)
+      expect(screen.getByText('2')).toBeInTheDocument()
+    } finally {
+      Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
+      vi.useRealTimers()
+    }
   })
 })
