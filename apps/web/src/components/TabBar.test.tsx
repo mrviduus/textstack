@@ -116,30 +116,46 @@ describe('the phone tab bar', () => {
   })
 
   // #1796: a request that comes while the app is open shows with no tap.
-  it('counts again every half minute while the app is on the screen, and when it comes back to the screen', async () => {
+  it('counts again every half minute while the tab bar is on the screen, and when it comes back, and tells the friends list', async () => {
     vi.useFakeTimers()
+    shell.appShell = true
+    const events = vi.fn()
+    window.addEventListener('textstack:data:friends', events)
     const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
     try {
       auth.user = { id: 'vasyl-6', isGuest: false }
-      friends.getFriends.mockResolvedValueOnce(waiting(0)).mockResolvedValueOnce(waiting(1)).mockResolvedValue(waiting(2))
+      friends.getFriends.mockResolvedValueOnce(waiting(0)).mockResolvedValueOnce(waiting(1)).mockResolvedValueOnce(waiting(1)).mockResolvedValue(waiting(2))
       at('/en/library')
       await tick(0)
       expect(friends.getFriends).toHaveBeenCalledOnce()
 
       await tick(FRIEND_REQUESTS_POLL_MS)
       expect(screen.getByText('1')).toBeInTheDocument()
+      // A new count is news for an open friends list. Its own reload (the event) asks once more: the same count, no event.
+      expect(events).toHaveBeenCalledOnce()
 
       // Hidden: no call. Back on the screen: a call at once.
       Object.defineProperty(document, 'visibilityState', { value: 'hidden', configurable: true })
       await tick(FRIEND_REQUESTS_POLL_MS)
-      expect(friends.getFriends).toHaveBeenCalledTimes(2)
+      expect(friends.getFriends).toHaveBeenCalledTimes(3)
       Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
       await act(async () => { document.dispatchEvent(new Event('visibilitychange')) })
       await tick(0)
       expect(screen.getByText('2')).toBeInTheDocument()
     } finally {
+      window.removeEventListener('textstack:data:friends', events)
       Object.defineProperty(document, 'visibilityState', { value: 'visible', configurable: true })
       vi.useRealTimers()
     }
+  })
+
+  it('keeps the newest answer when an older call answers last', async () => {
+    auth.user = { id: 'vasyl-7', isGuest: false }
+    let slow: (v: unknown) => void = () => {}
+    friends.getFriends.mockReturnValueOnce(new Promise((r) => { slow = r })).mockResolvedValueOnce(waiting(0))
+    at('/en/library')
+    await act(async () => { emitDataChange('friends') })
+    await act(async () => { slow(waiting(1)) })
+    expect(document.querySelector('.tab-bar__badge')).toBeNull()
   })
 })

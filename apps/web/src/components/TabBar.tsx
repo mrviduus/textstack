@@ -2,7 +2,7 @@ import { useCallback, useEffect, useRef, useState } from 'react'
 import { useLocation } from 'react-router-dom'
 import { capabilitiesFor, friendsApi } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
-import { useDataChange } from '../lib/dataEvents'
+import { emitDataChange, useDataChange } from '../lib/dataEvents'
 import { useLanguage } from '../context/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'
 import { platform } from '../platform'
@@ -12,10 +12,12 @@ import { openUpload } from '../lib/openUpload'
 const PHONE = '(max-width: 640px)'
 
 /**
- * The last count of the friend requests that wait, and its account. It lives in the module, so a new tab bar
- * (after the reading screen, which has none) shows it with no new call.
+ * The last count of the friend requests that wait, its account and when it came. It lives in the module, so a new
+ * tab bar (after the reading screen, which has none) shows it with no new call while it is fresh.
  */
-let cached: { userId: string; count: number } | null = null
+let cached: { userId: string; count: number; at: number } | null = null
+/** The number of the last friends call: an older answer that comes later changes nothing. */
+let latestCall = 0
 
 /** How often the open app asks for new friend requests (#1796): a request that comes shows without a tap. */
 export const FRIEND_REQUESTS_POLL_MS = 30_000
@@ -23,8 +25,9 @@ export const FRIEND_REQUESTS_POLL_MS = 30_000
 /**
  * The friend requests that wait (#1771), for the badge of the Profile tab. A friends call happens when the account
  * changes, when the Profile tab opens (so the count follows the profile), on each 'friends' event (a decision),
- * when the app comes back to the screen, and every {@link FRIEND_REQUESTS_POLL_MS} while it is on the screen (#1796).
- * Only for an account. Offline the count stays as it was, with no error.
+ * when the app comes back to the screen, and every {@link FRIEND_REQUESTS_POLL_MS} while the tab bar is on the
+ * screen (#1796). A count that such a call changes is a 'friends' event, so an open friends list loads the request
+ * too. Only for an account. Offline the count stays as it was, with no error.
  */
 function useFriendRequestCount(onProfile: boolean): number {
   const { user } = useAuth()
@@ -33,20 +36,27 @@ function useFriendRequestCount(onProfile: boolean): number {
   const current = useRef(userId)
   current.current = userId
 
-  const refresh = useCallback(() => {
+  /** `announce`: a count changed by this call (not by a decision here) is news for the other friends views. */
+  const refresh = useCallback((announce = false) => {
     if (!userId) { cached = null; setCount(0); return }
+    const call = ++latestCall
     friendsApi.getFriends().then((s) => {
-      cached = { userId, count: s.incoming.length }
+      if (call !== latestCall) return
+      const before = cached?.userId === userId ? cached.count : null
+      cached = { userId, count: s.incoming.length, at: Date.now() }
       // An answer for an account that left in the meantime changes nothing on the screen.
-      if (current.current === userId) setCount(s.incoming.length)
+      if (current.current !== userId) return
+      setCount(s.incoming.length)
+      if (announce && before !== null && before !== s.incoming.length) emitDataChange('friends')
     }, () => {})
   }, [userId])
-  useDataChange('friends', refresh)
+  useDataChange('friends', () => refresh())
   useEffect(() => {
     if (!userId) return
-    const visible = () => document.visibilityState === 'visible'
-    const onVisibility = () => { if (visible()) refresh() }
-    const timer = setInterval(() => { if (visible()) refresh() }, FRIEND_REQUESTS_POLL_MS)
+    // The badge shows only with the tab bar: a wide website polls for nothing (#1796).
+    const shown = () => document.visibilityState === 'visible' && document.documentElement.classList.contains('has-tab-bar')
+    const onVisibility = () => { if (shown()) refresh(true) }
+    const timer = setInterval(() => { if (shown()) refresh(true) }, FRIEND_REQUESTS_POLL_MS)
     document.addEventListener('visibilitychange', onVisibility)
     return () => {
       clearInterval(timer)
@@ -57,7 +67,8 @@ function useFriendRequestCount(onProfile: boolean): number {
     // First the count of this account (its cache, or 0), so another account's badge never shows, also when the
     // call fails.
     setCount(cached && cached.userId === userId ? cached.count : 0)
-    if (onProfile || !userId || cached?.userId !== userId) refresh()
+    const stale = !cached || cached.userId !== userId || Date.now() - cached.at >= FRIEND_REQUESTS_POLL_MS
+    if (onProfile || !userId || stale) refresh()
   }, [userId, onProfile, refresh])
   return count
 }
