@@ -191,7 +191,7 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         Assert.Equal(1L, await db.CountExamplesAsync(user));
 
         // A sentence under a new operation is a second example, and the same operation on another card is a new one
-        // there (0027: an operation id is unique per card). The examples read oldest first.
+        // there (0026: an operation id is unique per card). The examples read oldest first.
         var second = (await AddAsync(card, "Second.")).Row!;
         var elsewhere = await SavedWordAsync(user, key: "arrow");
         Assert.Equal(WriteOutcome.Created, (await AddAsync(elsewhere, "A quiver of arrows.", operation)).Outcome);

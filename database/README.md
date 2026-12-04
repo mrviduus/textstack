@@ -38,8 +38,7 @@ database/
     0023_wishlist_in_users                  the "Want to read" list moves to users.wishlist, a jsonb array (#1783)
     0024_drop_wishlist_items                dropped: the "Want to read" table, after a final sync (#1783)
     0025_last_review_on_word                vocabulary_words.last_review_*: a card keeps its last 20 answers' ids, for a replay (#1783)
-    0026_drop_vocabulary_reviews            dropped: the answers table, after a final sync (#1783)
-    0027_examples_in_word                   vocabulary_words.examples: a card keeps its examples, a jsonb array (#1783)
+    0026_examples_in_word                   vocabulary_words.examples: a card keeps its examples, a jsonb array (#1783)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

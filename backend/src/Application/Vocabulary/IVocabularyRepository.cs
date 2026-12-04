@@ -62,7 +62,7 @@ public interface IVocabularyRepository
 
     /// <summary>
     /// Adds an example to a card and bumps the card's <c>updated_at</c>, once per
-    /// operation id on the card (0027: an id used on another card is a new example there). A retry with the same payload hash returns the stored row
+    /// operation id on the card (0026: an id used on another card is a new example there). A retry with the same payload hash returns the stored row
     /// (<see cref="WriteOutcome.Replayed"/>), even when the card has been deleted since; one with a
     /// different hash is a <see cref="WriteOutcome.OperationConflict"/>. A new operation on a deleted
     /// card is <see cref="WriteOutcome.Deleted"/>, on a card the user does not have

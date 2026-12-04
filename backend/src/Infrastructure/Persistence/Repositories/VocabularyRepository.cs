@@ -9,7 +9,7 @@ namespace Infrastructure.Persistence.Repositories;
 /// Dapper implementation of <see cref="IVocabularyRepository"/> on <c>textstack_v2</c>. The rules it
 /// leans on live in the schema (database/migrations/0000_baseline.up.sql, "Vocabulary"): one card
 /// per <c>(user_id, language, word_key)</c>, tombstones included, so a retried save cannot make a
-/// second card. A card keeps its examples (0027) and its last answers (0025) in its own row; one
+/// second card. A card keeps its examples (0026) and its last answers (0025) in its own row; one
 /// example per operation id on a card, checked under the card's lock. Split by concern: this file
 /// writes (cards, examples, the answers to a card); <c>VocabularyRepository.Reads.cs</c> reads one card or a page of them.
 /// </summary>
@@ -17,7 +17,7 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
 {
     private const string WordColumns =
         "id, user_id, language, word, word_key, translation, definition, stage, interval_days, consecutive_correct, next_review_at, last_reviewed_at, created_at, updated_at, deleted_at, retired_at, revision";
-    // An example is an element of vocabulary_words.examples (0027), read as a row: no hash or tombstone (none is
+    // An example is an element of vocabulary_words.examples (0026), read as a row: no hash or tombstone (none is
     // deleted). Oldest first, the order the reads have always had.
     internal const string ExampleRecord = """
         x(id uuid, "operationId" uuid, "payloadSha256" text, "bookId" uuid, "fileId" uuid, "chapterKey" text,

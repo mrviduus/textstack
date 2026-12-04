@@ -75,8 +75,9 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     public Task<T> ScalarAsync<T>(string sql, object args) => Identity.TestSql.ScalarAsync<T>(DataSource.OpenConnectionAsync, sql, args);
 
-    // vocabulary_examples: no code uses it since 0027 (a card keeps its examples); it drops in S4 (#1783).
-    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' AND table_name <> 'vocabulary_examples' ORDER BY 1";
+    // No code uses vocabulary_reviews (0025) or vocabulary_examples (0026): a card keeps its last answers and its examples.
+    // Both drop in S4 (#1783).
+    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' AND table_name NOT IN ('vocabulary_examples', 'vocabulary_reviews') ORDER BY 1";
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a
     // reparenting of the roots carries. Tables that point only at users are reached by no cascade.
@@ -85,7 +86,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         SELECT conrelid::regclass::text FROM pg_constraint
         WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.users'::regclass
           AND EXISTS (SELECT FROM pg_attribute WHERE attrelid = conrelid AND attname = 'user_id' AND NOT attisdropped)
-          AND conrelid <> 'public.vocabulary_examples'::regclass
+          AND conrelid NOT IN ('public.vocabulary_examples'::regclass, 'public.vocabulary_reviews'::regclass)
         UNION SELECT 'books' UNION SELECT 'vocabulary_words'
         ORDER BY 1
         """;
@@ -193,7 +194,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
     /// <summary>The user's rows in <paramref name="table"/> (a constant, never input), only those of <paramref name="bookId"/> when given.</summary>
     public Task<long> CountAsync(string table, Guid userId, Guid? bookId = null) => Identity.TestSql.CountAsync(DataSource.OpenConnectionAsync, table, userId, bookId);
 
-    /// <summary>The examples on the user's cards (0027: elements of <c>vocabulary_words.examples</c>).</summary>
+    /// <summary>The examples on the user's cards (0026: elements of <c>vocabulary_words.examples</c>).</summary>
     public Task<long> CountExamplesAsync(Guid userId) =>
         ScalarAsync<long>("SELECT coalesce(sum(jsonb_array_length(examples)), 0)::bigint FROM vocabulary_words WHERE user_id = @userId", new { userId });
 

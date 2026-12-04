@@ -260,7 +260,7 @@ place (a CBZ, a pre-paginated EPUB) or a PDF page yet ([#1350](https://github.co
 | `revision` | int64 | server | bumped by explicit edit, delete, restore — **not** by reviews or examples |
 | `examples` | Example[] | server on read | the examples, in `createdAt` order |
 
-**Example** (since `0027` an element of `vocabulary_words.examples`; an operation id is unique per card, see "operation_id rules")
+**Example** (since `0026` an element of `vocabulary_words.examples`; an operation id is unique per card, see "operation_id rules")
 
 | Field | Type | Req | Rule |
 |---|---|---|---|
@@ -476,7 +476,7 @@ delete locally (for a word: offer restore).
 
 1. **Per user**, client-generated v4, one per replayable append: example, review, share, checkpoint.
    MCP tools have no outbox; how they form one is in [Endpoints](#endpoints-m22m26). Examples and reviews
-   are **per card** (`0027`, `0025`): an operation id reused for another word is a new example or answer there
+   are **per card** (`0026`, `0025`): an operation id reused for another word is a new example or answer there
    (201), not `operation_conflict`.
 2. **Retained**: a share's and a checkpoint's UNIQUE `(user_id, operation_id)` lives on the row itself; there
    is no separate operations table and no expiry. An example keeps its operation id in its element of the card,
@@ -1068,7 +1068,7 @@ Annotations and vocabulary (M1.3, schema comments):
 - **Retired = deleted — resolved by owner decision 1 (`retired_at`, migration `0001`)** (ADR-031 decided item 4 vs the `vocabulary_words` comment "re-saving a deleted
   word needs an explicit restore" vs legacy "reader-tap unretires", `SrsEngine.ShouldAutoRetire`):
   mastered words become tombstones and lose the tap-to-resurface path. Owner question 1.
-- **An example has no delete** (`0027`: an element of its card has no `deleted_at`). Every example add bumps the
+- **An example has no delete** (`0026`: an element of its card has no `deleted_at`). Every example add bumps the
   card's `updated_at`, so the feed carries it.
 - **`annotations.deleted_at` comment** "how long it is kept is not decided": decided here (forever, S8).
 

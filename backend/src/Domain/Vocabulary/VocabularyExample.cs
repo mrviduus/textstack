@@ -1,7 +1,7 @@
 namespace Domain.Vocabulary;
 
 /// <summary>
-/// A source sentence for a <see cref="VocabularyWord"/> (an element of <c>vocabulary_words.examples</c>, 0027), with
+/// A source sentence for a <see cref="VocabularyWord"/> (an element of <c>vocabulary_words.examples</c>, 0026), with
 /// where it came from when known. <see cref="OperationId"/> identifies a retry, not duplicate content:
 /// the same sentence under a new operation is a second example.
 /// </summary>

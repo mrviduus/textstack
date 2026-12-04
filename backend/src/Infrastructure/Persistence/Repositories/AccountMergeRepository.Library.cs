@@ -127,7 +127,7 @@ public sealed partial class AccountMergeRepository
     // 3b. What points into the guest's same-bytes file now points into the account's. Both users: step
     // 2 already moved some examples to the account, still naming the guest's book and file. Checkpoints
     // before shares: a share's move cascades into its checkpoints' book, which this filter keys on.
-    // Examples (0027) are elements of the cards, all the account's since step 2: an example on a matched guest
+    // Examples (0026) are elements of the cards, all the account's since step 2: an example on a matched guest
     // book names the account's book, and the account's file when it named the guest's same-bytes file (3b and 3d).
     private const string RepointTail = """
         FROM unnest(@guestBooks, @guestFiles, @accountBooks, @accountFiles) AS m(guest_book, guest_file, account_book, account_file)

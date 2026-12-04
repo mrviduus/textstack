@@ -27,7 +27,7 @@ public sealed partial class AccountMergeRepository
         RETURNING g.id, a.id
         """;
 
-    // The guest card's examples (0027) join the survivor's, oldest first, except a copy (an operation the survivor has;
+    // The guest card's examples (0026) join the survivor's, oldest first, except a copy (an operation the survivor has;
     // DropCopies counts them). They may still name a guest book until step 3 or 4.
     private const string MoveExamplesToSurvivors = $"""
         UPDATE vocabulary_words a SET examples = (

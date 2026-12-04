@@ -211,7 +211,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         Assert.Contains(kept, await RowsAsync<Guid>($"SELECT id FROM {table} WHERE user_id = @account {scope}", new { account }));
     }
 
-    // 0027: an example is a copy when the survivor card has its operation; the guest's other examples join it.
+    // 0026: an example is a copy when the survivor card has its operation; the guest's other examples join it.
     [Fact]
     public async Task MergeAsync_OneDevicePushedTheSameExampleAsBoth_AccountCopyKeptGuestCopyDropped()
     {
@@ -436,7 +436,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         Assert.Equal(theirsLastAnswer, await ScalarAsync<Guid?>("SELECT last_review_operation_ids[1] FROM vocabulary_words WHERE user_id = @account AND id = @id", new { account, id = ours.Id }));
     }
 
-    // The merge locks the account's card after the device's write commits, and reads its examples again (0027).
+    // The merge locks the account's card after the device's write commits, and reads its examples again (0026).
     [Fact]
     public async Task MergeAsync_AccountAddsAnExampleToTheSameCardDuringTheMerge_BothExamplesKept()
     {
@@ -458,6 +458,31 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         Assert.Equal((AccountMergeOutcome.Merged, 0), ((await merge).Outcome, (await merge).DroppedDuplicates));
         var merged = (await new VocabularyRepository(db.DataSource).GetWordAsync(account, card.Id, Ct))!;
         Assert.Equal(["A quiver of arrows.", "during the merge"], merged.Examples.Select(e => e.Sentence).Order());
+    }
+
+    // The merge locks the guest's cards first: an example the guest's device is adding commits before the merge reads
+    // the card, so it joins the survivor and is not deleted with the guest's card.
+    [Fact]
+    public async Task MergeAsync_GuestAddsAnExampleAsTheMergeStarts_TheExampleJoinsTheAccountCard()
+    {
+        var (guest, account) = await PairAsync();
+        var theirs = await CardWithHistoryAsync(guest);
+        var ours = (await new VocabularyRepository(db.DataSource).SaveWordAsync(account, NewWord(account), Ct)).Word!;
+        await using var writer = await db.DataSource.OpenConnectionAsync(Ct);
+        await using var write = await writer.BeginTransactionAsync(Ct);
+        await writer.ExecuteAsync(new CommandDefinition("""
+            UPDATE vocabulary_words SET examples = examples || jsonb_build_array(jsonb_build_object('id', gen_random_uuid(),
+                'operationId', gen_random_uuid(), 'payloadSha256', @hash, 'sentence', 'as the merge starts', 'createdAt', now()))
+            WHERE id = @id
+            """, new { id = theirs.Id, hash = NewHash() }, write, cancellationToken: Ct));
+
+        var merge = MergeAsync(guest, account);
+        await db.WaitUntilBlockedByAsync(writer, merge);
+        await write.CommitAsync(Ct);
+
+        Assert.Equal(AccountMergeOutcome.Merged, (await merge).Outcome);
+        var merged = (await new VocabularyRepository(db.DataSource).GetWordAsync(account, ours.Id, Ct))!;
+        Assert.Equal(["A quiver of arrows.", "as the merge starts"], merged.Examples.Select(e => e.Sentence).Order());
     }
 
     // ===== Reading position =====
