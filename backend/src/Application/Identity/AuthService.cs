@@ -28,6 +28,8 @@ public sealed class AuthService(
         var user = await users.GetByEmailAsync(email, ct)
             ?? await users.CreateAsync(new UserAccount { Id = Guid.NewGuid(), Email = email, Name = email.Split('@')[0] }, ct)
             ?? await users.GetByEmailAsync(email, ct); // a concurrent sign-in made it
+        // An email alone opens no admin account, even as a reader (#1789 review: a test stack on a copy of production).
+        if (user?.Role == UserAccount.AdminRole) return AuthResult.Failed(AuthStatus.InvalidToken);
         return user is null ? AuthResult.Failed(AuthStatus.EmailTaken) : await IssueAsync(user, null, null, ct);
     }
 
@@ -272,15 +274,13 @@ public sealed class AuthService(
     public AccessTokenIdentity? ValidateAccessTokenIdentity(string accessToken) => tokens.ValidateAccessToken(accessToken);
 
     /// <summary>
-    /// A new reader session and access token for <paramref name="user"/>. An admin account needs its
-    /// password checked (<paramref name="verifiedPasswordHash"/>): no provider, guest, test or
-    /// access-token sign-in lands in one. Refused when no session was stored: the account is gone, its
-    /// password changed since it was checked, or it was reset after <paramref name="accessTokenIssuedAt"/>.
+    /// A new reader session and access token for <paramref name="user"/>, an admin account too (#1789): a reader
+    /// token carries no admin claim, and the panel takes only an admin session after the admin password. Refused
+    /// when no session was stored: the account is gone, its password changed since it was checked, or it was reset
+    /// after <paramref name="accessTokenIssuedAt"/>.
     /// </summary>
     private async Task<AuthResult> IssueAsync(UserAccount user, string? verifiedPasswordHash, DateTimeOffset? accessTokenIssuedAt, CancellationToken ct)
     {
-        // An admin account gets a reader session too, with no password (#1789: Google is the owner's only sign-in).
-        // A reader token carries no admin claim; the panel takes only an admin session, after the admin password.
         var refused = AuthResult.Failed(verifiedPasswordHash is null ? AuthStatus.InvalidToken : AuthStatus.InvalidCredentials);
         var (raw, hash) = JwtTokens.NewOpaqueToken();
         var now = clock.GetUtcNow(); // before the write: also the token's iat
