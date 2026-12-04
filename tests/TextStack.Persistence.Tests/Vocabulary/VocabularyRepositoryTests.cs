@@ -8,8 +8,6 @@ using static TextStack.Persistence.Tests.PostgresFixture;
 
 namespace TextStack.Persistence.Tests.Vocabulary;
 
-// The deferred provenance FKs on vocabulary_examples need no SET CONSTRAINTS here: every repository
-// write commits before the call returns, so a deferred check fails inside the call that broke it.
 public class VocabularyRepositoryTests(PostgresFixture db)
 {
     private readonly VocabularyRepository _repo = new(db.DataSource);
@@ -190,31 +188,20 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         Assert.Equal(touched.UpdatedAt, (await _repo.GetWordAsync(user, card.Id, Ct))!.UpdatedAt);
         var reused = await AddAsync(card, "Something else.", operation);
         Assert.Equal((WriteOutcome.OperationConflict, first.Row.Id, "A quiver of arrows."), (reused.Outcome, reused.Row!.Id, reused.Row.Sentence));
-        Assert.Equal(1L, await db.CountAsync("vocabulary_examples", user));
+        Assert.Equal(1L, await db.CountExamplesAsync(user));
 
-        // A sentence naming a file of another of the reader's books is refused by the deferred FK.
-        var other = await db.NewBookAsync(user, "Another book");
-        var crossed = Example(card, "From the wrong file.");
-        crossed.BookId = book.Id;
-        crossed.FileId = other.CurrentFile!.Id;
-        var error = await Assert.ThrowsAsync<PostgresException>(() => _repo.AddExampleAsync(user, crossed, Ct));
-        Assert.Equal((PostgresErrorCodes.ForeignKeyViolation, "fk_vocabulary_examples_book_files_user_id_book_id_file_id"),
-            (error.SqlState, error.ConstraintName));
-
-        // A deleted example drops out of the card; the live ones read oldest first.
-        var deletedExample = (await AddAsync(card, "Deleted.")).Row!;
-        var last = (await AddAsync(card, "Last.")).Row!;
-        // No repository method deletes an example yet; the column is there for the ETL and sync.
-        await using (var conn = await db.DataSource.OpenConnectionAsync(Ct))
-            await conn.ExecuteAsync(new CommandDefinition(
-                "UPDATE vocabulary_examples SET deleted_at = now() WHERE id = @Id", deletedExample, cancellationToken: Ct));
-        Assert.Equal([first.Row.Id, last.Id], (await _repo.GetWordAsync(user, card.Id, Ct))!.Examples.Select(e => e.Id));
+        // A sentence under a new operation is a second example, and the same operation on another card is a new one
+        // there (0027: an operation id is unique per card). The examples read oldest first.
+        var second = (await AddAsync(card, "Second.")).Row!;
+        var elsewhere = await SavedWordAsync(user, key: "arrow");
+        Assert.Equal(WriteOutcome.Created, (await AddAsync(elsewhere, "A quiver of arrows.", operation)).Outcome);
+        Assert.Equal([first.Row.Id, second.Id], (await _repo.GetWordAsync(user, card.Id, Ct))!.Examples.Select(e => e.Id));
 
         // Card deleted: a new sentence is refused, the old retry still replays.
         await _repo.DeleteWordAsync(user, card.Id, Ct);
         var afterDelete = await AddAsync(card, "After the delete.");
         Assert.Equal((WriteOutcome.Deleted, (VocabularyExample?)null), (afterDelete.Outcome, afterDelete.Row));
-        Assert.Equal(3L, await db.CountAsync("vocabulary_examples", user));
+        Assert.Equal(3L, await db.CountExamplesAsync(user));
         var lateRetry = await AddAsync(card, "A quiver of arrows.", operation);
         Assert.Equal((WriteOutcome.Replayed, first.Row.Id), (lateRetry.Outcome, lateRetry.Row!.Id));
     }
@@ -236,7 +223,7 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         await delete.CommitAsync(Ct);
 
         Assert.Equal(WriteOutcome.Deleted, (await add).Outcome);
-        Assert.Equal(0L, await db.CountAsync("vocabulary_examples", card.UserId));
+        Assert.Equal(0L, await db.CountExamplesAsync(card.UserId));
     }
 
     // v2-sync-protocol.md principle 6: the idempotency check runs before the tombstone check.
@@ -425,14 +412,6 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         Assert.Equal(WriteOutcome.Created, bobsReview.Outcome);
         Assert.Equal((WriteOutcome.Replayed, bobsReview.Row!.Id), (bobsReviewRetry.Outcome, bobsReviewRetry.Row!.Id));
 
-        // Her book on his card is refused by the deferred FK.
-        var alicesBook = await db.NewReaderWithBookAsync();
-        var fromHerBook = Example(bobs, "From her book.");
-        fromHerBook.BookId = alicesBook.Id;
-        var error = await Assert.ThrowsAsync<PostgresException>(() => _repo.AddExampleAsync(bob, fromHerBook, Ct));
-        Assert.Equal((PostgresErrorCodes.ForeignKeyViolation, "fk_vocabulary_examples_books_user_id_book_id"),
-            (error.SqlState, error.ConstraintName));
-
         // Rows Alice sends naming Bob land under her.
         var namingBob = Word(bob, key: "arrow");
         var aliceSaves = await _repo.SaveWordAsync(alice, namingBob, Ct);
@@ -446,7 +425,7 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         var aliceAnswers = await _repo.RecordReviewAsync(alice, aliceReview, NextStage(), Ct);
         Assert.Equal((WriteOutcome.Created, alice), (aliceAnswers.Outcome, aliceAnswers.Row!.UserId));
 
-        Assert.Equal((1L, 1L), (await db.CountAsync("vocabulary_words", bob), await db.CountAsync("vocabulary_examples", bob)));
+        Assert.Equal((1L, 1L), (await db.CountAsync("vocabulary_words", bob), await db.CountExamplesAsync(bob)));
         Assert.Equal(1, (await _repo.GetWordAsync(alice, aliceSaves.Word.Id, Ct))!.Stage);
     }
 }

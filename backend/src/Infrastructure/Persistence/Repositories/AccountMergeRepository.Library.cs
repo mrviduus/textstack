@@ -46,7 +46,8 @@ public sealed partial class AccountMergeRepository
     // The appends on a matched guest book change book (and maybe file) id, both hashed: listed before
     // anything moves, rehashed in step 7. The guest's own rows only, the account's keep their hashes.
     private const string SelectAppendsOnMatchedBooks = """
-        SELECT 'example', id FROM vocabulary_examples WHERE user_id = @guestId AND book_id = ANY(@guestBooks)
+        SELECT 'example', (e->>'id')::uuid FROM vocabulary_words w, jsonb_array_elements(w.examples) e
+            WHERE w.user_id = @guestId AND (e->>'bookId')::uuid = ANY(@guestBooks)
         UNION ALL SELECT 'share', id FROM shared_chapters WHERE user_id = @guestId AND book_id = ANY(@guestBooks)
         UNION ALL SELECT 'checkpoint', id FROM discussion_checkpoints WHERE user_id = @guestId AND book_id = ANY(@guestBooks)
         """;
@@ -126,13 +127,24 @@ public sealed partial class AccountMergeRepository
     // 3b. What points into the guest's same-bytes file now points into the account's. Both users: step
     // 2 already moved some examples to the account, still naming the guest's book and file. Checkpoints
     // before shares: a share's move cascades into its checkpoints' book, which this filter keys on.
+    // Examples (0027) are elements of the cards, all the account's since step 2: an example on a matched guest
+    // book names the account's book, and the account's file when it named the guest's same-bytes file (3b and 3d).
     private const string RepointTail = """
         FROM unnest(@guestBooks, @guestFiles, @accountBooks, @accountFiles) AS m(guest_book, guest_file, account_book, account_file)
         WHERE t.user_id IN (@guestId, @accountId) AND t.book_id = m.guest_book AND t.file_id = m.guest_file
         """;
     private const string RepointToAccountFiles = $"""
         UPDATE annotations t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail};
-        UPDATE vocabulary_examples t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail};
+        UPDATE vocabulary_words w SET examples = (
+            SELECT jsonb_agg(CASE WHEN m.guest_book IS NULL THEN x.e
+                    ELSE x.e || jsonb_build_object('bookId', m.account_book)
+                             || CASE WHEN (x.e->>'fileId')::uuid = m.guest_file THEN jsonb_build_object('fileId', m.account_file) ELSE jsonb_build_object() END
+                    END ORDER BY x.o)
+            FROM jsonb_array_elements(w.examples) WITH ORDINALITY AS x(e, o)
+            LEFT JOIN unnest(@guestBooks, @guestFiles, @accountBooks, @accountFiles) AS m(guest_book, guest_file, account_book, account_file)
+                ON m.guest_book = (x.e->>'bookId')::uuid)
+        WHERE w.user_id = @accountId
+          AND EXISTS (SELECT FROM jsonb_array_elements(w.examples) e WHERE (e->>'bookId')::uuid = ANY(@guestBooks));
         UPDATE discussion_checkpoints t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail};
         UPDATE shared_chapters t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail}
         """;
@@ -156,7 +168,7 @@ public sealed partial class AccountMergeRepository
         WHERE f.user_id = @guestId AND f.book_id = m.guest_book
         """;
 
-    // 3d. What still names the guest book: rows with no file, and examples step 2 moved. Insights too, in 3e.
+    // 3d. What still names the guest book: rows with no file. Insights too, in 3e.
     private const string LeftoverTail = """
         SET user_id = @accountId, book_id = m.account_book
         FROM unnest(@guestBooks, @accountBooks) AS m(guest_book, account_book)
@@ -164,7 +176,6 @@ public sealed partial class AccountMergeRepository
         """;
     private const string MoveLeftoversToAccountBooks = $"""
         UPDATE annotations t {LeftoverTail};
-        UPDATE vocabulary_examples t {LeftoverTail};
         UPDATE shared_chapters t {LeftoverTail};
         UPDATE discussion_checkpoints t {LeftoverTail};
         UPDATE reading_sessions t {LeftoverTail}

@@ -189,7 +189,6 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
     public static TheoryData<string, string, string, int> DuplicateCases => new()
     {
         // table, the key both sides hold, which of the user's rows, payload anomalies counted
-        { "vocabulary_examples", "operation_id", "", 0 },
         { "shared_chapters", "operation_id", "", 1 },
         { "discussion_checkpoints", "operation_id", "", 1 },
         // A session has no payload hash: its client_session_id is the whole identity.
@@ -210,6 +209,29 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         Assert.Equal((1, anomalies), (merged.DroppedDuplicates, merged.HashAnomalies));
         Assert.Equal(2 * Seeded(table) - 1, await db.CountAsync(table, account));
         Assert.Contains(kept, await RowsAsync<Guid>($"SELECT id FROM {table} WHERE user_id = @account {scope}", new { account }));
+    }
+
+    // 0027: an example is a copy when the survivor card has its operation; the guest's other examples join it.
+    [Fact]
+    public async Task MergeAsync_OneDevicePushedTheSameExampleAsBoth_AccountCopyKeptGuestCopyDropped()
+    {
+        var (guest, account) = await PairAsync();
+        await db.SeedEverythingAsync(guest);
+        await db.SeedEverythingAsync(account);
+        var guestCard = await ScalarAsync<Guid>("SELECT id FROM vocabulary_words WHERE user_id = @guest", new { guest });
+        await new VocabularyRepository(db.DataSource).AddExampleAsync(guest, NewExample(new() { Id = guestCard, Language = "en", WordKey = "quiver" }, "Only the guest's."), Ct);
+        await db.ExecAsync("""
+            UPDATE vocabulary_words SET examples = jsonb_set(examples, '{0,operationId}',
+                (SELECT examples->0->'operationId' FROM vocabulary_words WHERE user_id = @account)) WHERE user_id = @guest
+            """, new { guest, account });
+        var kept = await ScalarAsync<Guid>("SELECT (examples->0->>'id')::uuid FROM vocabulary_words WHERE user_id = @account", new { account });
+
+        var merged = await MergeAsync(guest, account);
+
+        Assert.Equal((1, 0), (merged.DroppedDuplicates, merged.HashAnomalies));
+        var card = (await new VocabularyRepository(db.DataSource).GetWordAsync(account, merged.Words[guestCard], Ct))!;
+        Assert.Equal(["A quiver of arrows.", "Only the guest's."], card.Examples.Select(e => e.Sentence));
+        Assert.Equal(kept, card.Examples[0].Id);
     }
 
     [Fact]
@@ -245,6 +267,11 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         var oldVersion = theirs.CurrentFile!.Id;
         // The seed's annotation, example and share stay anchored in the old version; the guest reads on in the new one.
         var current = (await db.ReplaceFileAsync(theirs)).Current!;
+        // A second sentence from the new version: the same bytes as the account's current file.
+        var guestCard = await ScalarAsync<Guid>("SELECT id FROM vocabulary_words WHERE user_id = @guest", new { guest });
+        var fromCurrent = NewExample(new() { Id = guestCard, Language = "en", WordKey = "quiver" }, "From the new version.");
+        (fromCurrent.BookId, fromCurrent.FileId) = (theirs.Id, current.Id);
+        await new VocabularyRepository(db.DataSource).AddExampleAsync(guest, fromCurrent, Ct);
         // Bytes on both guest versions (an old one as a pre-M2.6 row could hold), and an unmatched book's that must stay.
         var unmatched = await db.NewBookAsync(guest);
         await db.ExecAsync("UPDATE book_files SET server_storage_key = 'k-' || id WHERE user_id = @guest", new { guest });
@@ -263,8 +290,13 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         Assert.Equal(KeyValuePair.Create(theirs.Id, ours.Id), Assert.Single(merged.Books));
         Assert.Equal(ours.CurrentFile!.Id, merged.Files[current.Id]);
         Assert.Equal(new[] { ours.Id, younger.Id, unmatched.Id }.Order(), (await RowsAsync<Guid>("SELECT id FROM books WHERE user_id = @account", new { account })).Order());
-        foreach (var table in (string[])["annotations", "vocabulary_examples", "shared_chapters", "discussion_checkpoints", "book_insight", "reading_sessions"])
+        foreach (var table in (string[])["annotations", "shared_chapters", "discussion_checkpoints", "book_insight", "reading_sessions"])
             Assert.Equal((table, 1L), (table, await db.CountAsync(table, account, ours.Id)));
+        // The examples name the account's book: the old version (moved under it), and the account's file for the same bytes.
+        Assert.Equal([(ours.Id, oldVersion), (ours.Id, ours.CurrentFile!.Id)], await RowsAsync<(Guid, Guid)>("""
+            SELECT (e->>'bookId')::uuid, (e->>'fileId')::uuid FROM vocabulary_words w, jsonb_array_elements(w.examples) WITH ORDINALITY x(e, o)
+            WHERE w.user_id = @account ORDER BY o
+            """, new { account }));
         Assert.Equal([(ours.CurrentFile.Id, true), (oldVersion, false)], (await FilesAsync(account, ours.Id)).OrderByDescending(f => f.IsCurrent));
         // The feeds: the merged-into book, the moved one and the moved annotation are stamped now; the younger copy is not.
         Assert.Equal(new[] { ours.Id, unmatched.Id }.Order(),
@@ -274,7 +306,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         // Book ids are hashed: the moved appends carry the hash of what the seed wrote, under the account's book.
         var example = new VocabularyExample { Sentence = "A quiver of arrows.", BookId = ours.Id, FileId = oldVersion };
         Assert.Equal(VocabularyPayloads.ExampleSha256(NewWord(account), example),
-            await ScalarAsync<string>("SELECT payload_sha256 FROM vocabulary_examples WHERE user_id = @account", new { account }));
+            await ScalarAsync<string>("SELECT examples->0->>'payloadSha256' FROM vocabulary_words WHERE user_id = @account", new { account }));
         (share.BookId, share.FileId) = (ours.Id, oldVersion);
         Assert.Equal(DiscussionPayloads.ShareSha256(share),
             await ScalarAsync<string>("SELECT payload_sha256 FROM shared_chapters WHERE user_id = @account", new { account }));
@@ -398,35 +430,34 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         // Revived from the guest's live card, or the account's card as it was; a revision past both either way.
         Assert.Equal((6L, deleted, translation), Assert.Single(await RowsAsync<(long, bool, string?)>(
             "SELECT revision, deleted_at IS NOT NULL, translation FROM vocabulary_words WHERE user_id = @account AND id = @id", new { account, id = ours.Id })));
-        Assert.Equal((2L, 1L), (await db.CountAsync("vocabulary_words", account), await db.CountAsync("vocabulary_examples", account)));
+        Assert.Equal((2L, 1L), (await db.CountAsync("vocabulary_words", account), await db.CountExamplesAsync(account)));
         // The guest card's last answers join the survivor's, the guest's newest first, so the guest's device can replay them there.
         Assert.NotNull(theirsLastAnswer);
         Assert.Equal(theirsLastAnswer, await ScalarAsync<Guid?>("SELECT last_review_operation_ids[1] FROM vocabulary_words WHERE user_id = @account AND id = @id", new { account, id = ours.Id }));
     }
 
+    // The merge locks the account's card after the device's write commits, and reads its examples again (0027).
     [Fact]
-    public async Task MergeAsync_AccountReplaysAGuestOperationIdDuringTheMerge_FirstRunCollidesSecondMerges()
+    public async Task MergeAsync_AccountAddsAnExampleToTheSameCardDuringTheMerge_BothExamplesKept()
     {
         var (guest, account) = await PairAsync();
         await CardWithHistoryAsync(guest);
-        var card = (await new VocabularyRepository(db.DataSource).SaveWordAsync(account, NewWord(account, "other"), Ct)).Word!;
-        var op = await ScalarAsync<Guid>("SELECT operation_id FROM vocabulary_examples WHERE user_id = @guest", new { guest });
+        var card = (await new VocabularyRepository(db.DataSource).SaveWordAsync(account, NewWord(account), Ct)).Word!;
         await using var writer = await db.DataSource.OpenConnectionAsync(Ct);
         await using var write = await writer.BeginTransactionAsync(Ct);
         await writer.ExecuteAsync(new CommandDefinition("""
-            INSERT INTO vocabulary_examples (id, user_id, word_id, sentence, operation_id, payload_sha256, created_at)
-            VALUES (gen_random_uuid(), @account, @word, 'replayed', @op, @hash, now())
-            """, new { account, word = card.Id, op, hash = NewHash() }, write, cancellationToken: Ct));
+            UPDATE vocabulary_words SET examples = examples || jsonb_build_array(jsonb_build_object('id', gen_random_uuid(),
+                'operationId', gen_random_uuid(), 'payloadSha256', @hash, 'sentence', 'during the merge', 'createdAt', now()))
+            WHERE id = @id
+            """, new { id = card.Id, hash = NewHash() }, write, cancellationToken: Ct));
 
-        var first = MergeAsync(guest, account);
-        await db.WaitUntilBlockedByAsync(writer, first);
+        var merge = MergeAsync(guest, account);
+        await db.WaitUntilBlockedByAsync(writer, merge);
         await write.CommitAsync(Ct);
 
-        // The snapshot collision a caller retries once.
-        Assert.Equal("23505", (await Assert.ThrowsAsync<PostgresException>(() => first)).SqlState);
-        var second = await MergeAsync(guest, account);
-        Assert.Equal((AccountMergeOutcome.Merged, 1), (second.Outcome, second.DroppedDuplicates));
-        Assert.Equal("replayed", await ScalarAsync<string>("SELECT sentence FROM vocabulary_examples WHERE user_id = @account AND operation_id = @op", new { account, op }));
+        Assert.Equal((AccountMergeOutcome.Merged, 0), ((await merge).Outcome, (await merge).DroppedDuplicates));
+        var merged = (await new VocabularyRepository(db.DataSource).GetWordAsync(account, card.Id, Ct))!;
+        Assert.Equal(["A quiver of arrows.", "during the merge"], merged.Examples.Select(e => e.Sentence).Order());
     }
 
     // ===== Reading position =====

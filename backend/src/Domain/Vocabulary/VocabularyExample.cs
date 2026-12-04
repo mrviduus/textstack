@@ -1,7 +1,7 @@
 namespace Domain.Vocabulary;
 
 /// <summary>
-/// A source sentence for a <see cref="VocabularyWord"/> (V2 table <c>vocabulary_examples</c>), with
+/// A source sentence for a <see cref="VocabularyWord"/> (an element of <c>vocabulary_words.examples</c>, 0027), with
 /// where it came from when known. <see cref="OperationId"/> identifies a retry, not duplicate content:
 /// the same sentence under a new operation is a second example.
 /// </summary>
@@ -30,7 +30,4 @@ public class VocabularyExample
 
     /// <summary>Set by the server; ignored on write.</summary>
     public DateTimeOffset CreatedAt { get; set; }
-
-    /// <summary>Ignored on write.</summary>
-    public DateTimeOffset? DeletedAt { get; set; }
 }

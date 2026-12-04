@@ -16,7 +16,7 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
     private static readonly string[] UserTables =
     [
         "books", "book_files", "reading_state", "reading_sessions", "annotations",
-        "vocabulary_words", "vocabulary_examples",
+        "vocabulary_words",
         "shared_chapters", "discussion_checkpoints", "book_insight",
         "user_refresh_tokens", "password_reset_tokens", "oauth_authorization_requests", "oauth_grants",
         "device_authorizations", "mcp_access_keys",
@@ -57,36 +57,6 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
         Assert.NotNull(await db.ScalarAsync<long?>("SELECT telegram_chat_id FROM users WHERE id = @bob", new { bob }));
         // No FK by design: the trace keeps its cost history after the account is gone.
         Assert.Equal(1L, await db.CountAsync("llm_traces", alice));
-    }
-
-    [Fact]
-    public async Task DeleteFromUsers_ConstraintsImmediateBeforeTheDelete_IsRefusedByAProvenanceFk()
-    {
-        // ponytail: provenance FKs to books are NO ACTION; CASCADE in a later migration if a caller ever needs immediate constraints (#1089).
-        // Checked immediately, the books cascade's check on an example runs before the words
-        // cascade has removed that example; deferred to the commit, both cascades have run.
-        var alice = await db.NewReaderAsync();
-        var book = await db.NewBookAsync(alice);
-        var vocabulary = new VocabularyRepository(db.DataSource);
-        var card = (await vocabulary.SaveWordAsync(alice, new() { Id = Guid.NewGuid(), UserId = alice, Language = "en", Word = "quiver", WordKey = "quiver" }, Ct)).Word!;
-        await vocabulary.AddExampleAsync(alice, new()
-        {
-            Id = Guid.NewGuid(),
-            UserId = alice,
-            WordId = card.Id,
-            BookId = book.Id,
-            FileId = book.CurrentFile!.Id,
-            Sentence = "A quiver of arrows.",
-            OperationId = Guid.NewGuid(),
-            PayloadSha256 = NewHash(),
-        }, Ct);
-        await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
-        await using var tx = await conn.BeginTransactionAsync(Ct);
-
-        var error = await Assert.ThrowsAsync<PostgresException>(() => conn.ExecuteAsync(new CommandDefinition(
-            "SET CONSTRAINTS ALL IMMEDIATE; DELETE FROM users WHERE id = @alice", new { alice }, tx, cancellationToken: Ct)));
-
-        Assert.Equal(("23503", "fk_vocabulary_examples_books_user_id_book_id"), (error.SqlState, error.ConstraintName));
     }
 
     [Fact]

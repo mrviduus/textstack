@@ -159,7 +159,7 @@ sequenceDiagram
 
     U->>c: save a word on the reading screen
     c->>api: PUT /api/me/v2/vocabulary/words
-    api->>db: vocabulary_words (+ the sentence in vocabulary_examples)
+    api->>db: vocabulary_words (+ the sentence in its examples)
     U->>c: open Practice
     c->>api: GET /api/me/v2/vocabulary/due
     U->>c: Forgot / Almost / Knew

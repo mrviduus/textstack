@@ -2,7 +2,6 @@ using Application.Common;
 using Application.Vocabulary;
 using Dapper;
 using Domain.Vocabulary;
-using Npgsql;
 
 namespace Infrastructure.Persistence.Repositories;
 
@@ -10,20 +9,26 @@ namespace Infrastructure.Persistence.Repositories;
 /// Dapper implementation of <see cref="IVocabularyRepository"/> on <c>textstack_v2</c>. The rules it
 /// leans on live in the schema (database/migrations/0000_baseline.up.sql, "Vocabulary"): one card
 /// per <c>(user_id, language, word_key)</c>, tombstones included, so a retried save cannot make a
-/// second card; one example per <c>(user_id, operation_id)</c>; and composite FKs that keep
-/// every row on its own user's card, book and file. Split by concern: this file writes (cards,
-/// examples, the answers to a card); <c>VocabularyRepository.Reads.cs</c> reads one card or a page of them.
+/// second card. A card keeps its examples (0027) and its last answers (0025) in its own row; one
+/// example per operation id on a card, checked under the card's lock. Split by concern: this file
+/// writes (cards, examples, the answers to a card); <c>VocabularyRepository.Reads.cs</c> reads one card or a page of them.
 /// </summary>
 public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVocabularyRepository
 {
     private const string WordColumns =
         "id, user_id, language, word, word_key, translation, definition, stage, interval_days, consecutive_correct, next_review_at, last_reviewed_at, created_at, updated_at, deleted_at, retired_at, revision";
-    // The example insert's column list is this one minus deleted_at; the two must agree.
-    private const string ExampleColumns =
-        "id, user_id, word_id, book_id, file_id, chapter_key, book_title, sentence, contextual_translation, operation_id, payload_sha256, created_at, deleted_at";
-    // What a read shows of an example: no owner, hash or tombstone (reads return live examples only).
-    private const string ExampleReadColumns =
-        "id, word_id, book_id, file_id, chapter_key, book_title, sentence, contextual_translation, operation_id, created_at";
+    // An example is an element of vocabulary_words.examples (0027), read as a row: no hash or tombstone (none is
+    // deleted). Oldest first, the order the reads have always had.
+    internal const string ExampleRecord = """
+        x(id uuid, "operationId" uuid, "payloadSha256" text, "bookId" uuid, "fileId" uuid, "chapterKey" text,
+          "bookTitle" text, sentence text, "contextualTranslation" text, "createdAt" timestamptz)
+        """;
+    private const string ExampleReadColumns = """
+        w.id AS word_id, x.id, x."operationId" AS operation_id, x."bookId" AS book_id, x."fileId" AS file_id,
+        x."chapterKey" AS chapter_key, x."bookTitle" AS book_title, x.sentence, x."contextualTranslation" AS contextual_translation,
+        x."createdAt" AS created_at
+        """;
+    private const string ExamplesOrder = "x.\"createdAt\", x.id";
 
     private const string SelectWordById = $"SELECT {WordColumns} FROM vocabulary_words WHERE user_id = @userId AND id = @wordId";
 
@@ -103,21 +108,21 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
     public Task<RevisionedWrite<VocabularyWord>> RestoreWordAsync(Guid userId, Guid wordId, long expectedRevision, CancellationToken ct) =>
         GuardedAsync(RestoreDeletedWordGuarded, new { userId, wordId, expectedRevision }, ct);
 
-    private const string UpsertExample = $"""
-        WITH ins AS (
-            INSERT INTO vocabulary_examples (id, user_id, word_id, book_id, file_id, chapter_key, book_title, sentence, contextual_translation, operation_id, payload_sha256, created_at)
-            VALUES (@Id, @UserId, @WordId, @BookId, @FileId, @ChapterKey, @BookTitle, @Sentence, @ContextualTranslation, @OperationId, @PayloadSha256, now())
-            ON CONFLICT (user_id, operation_id) DO UPDATE SET operation_id = EXCLUDED.operation_id
-            RETURNING {ExampleColumns}, (xmax = 0) AS inserted
-        ), touch AS (
-            UPDATE vocabulary_words SET updated_at = now()
-            WHERE user_id = @UserId AND id = @WordId AND EXISTS (SELECT FROM ins WHERE inserted)
-        )
-        SELECT {ExampleColumns}, inserted FROM ins
+    // The example of this operation on the card, if any: under the card's lock, an operation id is unique per card.
+    private const string SelectExampleByOperation = $"""
+        SELECT {ExampleReadColumns}, x."payloadSha256" AS payload_sha256
+        FROM vocabulary_words w, jsonb_to_recordset(w.examples) AS {ExampleRecord}
+        WHERE w.user_id = @UserId AND w.id = @WordId AND x."operationId" = @OperationId
         """;
 
-    private const string SelectExampleByOperation =
-        $"SELECT {ExampleColumns} FROM vocabulary_examples WHERE user_id = @UserId AND operation_id = @OperationId";
+    private const string AppendExample = """
+        UPDATE vocabulary_words SET updated_at = now(), examples = examples || jsonb_build_array(jsonb_strip_nulls(jsonb_build_object(
+            'id', @Id, 'operationId', @OperationId, 'payloadSha256', @PayloadSha256, 'bookId', @BookId, 'fileId', @FileId,
+            'chapterKey', @ChapterKey, 'bookTitle', @BookTitle, 'sentence', @Sentence,
+            'contextualTranslation', @ContextualTranslation, 'createdAt', now())))
+        WHERE user_id = @UserId AND id = @WordId
+        RETURNING now()
+        """;
 
     public async Task<WriteResult<VocabularyExample>> AddExampleAsync(Guid userId, VocabularyExample example, CancellationToken ct)
     {
@@ -127,13 +132,20 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
         var card = await conn.QuerySingleOrDefaultAsync<VocabularyWord>(new CommandDefinition(LockWord, args, tx, cancellationToken: ct));
-        var result = card switch
+        WriteResult<VocabularyExample> result;
+        if (card is null)
+            result = new(WriteOutcome.NotFound, null);
+        // The same operation again: a replay, or by its payload hash a reused id. Asked first, so a tombstone still answers it.
+        else if (await conn.QuerySingleOrDefaultAsync<VocabularyExample>(new CommandDefinition(SelectExampleByOperation, args, tx, cancellationToken: ct)) is { } stored)
+            result = new(stored.PayloadSha256 == example.PayloadSha256 ? WriteOutcome.Replayed : WriteOutcome.OperationConflict, stored);
+        else if (card.DeletedAt is not null)
+            result = new(WriteOutcome.Deleted, null);
+        else
         {
-            null => new WriteResult<VocabularyExample>(WriteOutcome.NotFound, null),
-            { DeletedAt: not null } => await ReplayAsync<VocabularyExample>(conn, tx, SelectExampleByOperation, args, example.PayloadSha256, e => e.PayloadSha256, ct)
-                ?? new WriteResult<VocabularyExample>(WriteOutcome.Deleted, null),
-            _ => await UpsertOnceAsync<VocabularyExample>(conn, tx, UpsertExample, args, example.PayloadSha256, e => e.PayloadSha256, ct),
-        };
+            example.CreatedAt = await conn.ExecuteScalarAsync<DateTimeOffset>(new CommandDefinition(AppendExample, args, tx, cancellationToken: ct));
+            example.UserId = userId;
+            result = new(WriteOutcome.Created, example);
+        }
         await tx.CommitAsync(ct);
         return result;
     }
@@ -203,35 +215,5 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
         await tx.CommitAsync(ct);
         review.UserId = userId;
         return new WriteResult<VocabularyReview>(outcome, outcome is WriteOutcome.NotFound or WriteOutcome.Deleted ? null : review);
-    }
-
-    /// <summary>
-    /// Runs an upsert keyed by <c>(user_id, operation_id)</c> whose no-op <c>DO UPDATE</c> returns the
-    /// stored row when the key is taken, and whose <c>inserted</c> column (<c>xmax = 0</c>) says
-    /// whether this statement created it; a taken key is a replay or, by its payload hash, a conflict.
-    /// </summary>
-    private static async Task<WriteResult<T>> UpsertOnceAsync<T>(
-        NpgsqlConnection conn, NpgsqlTransaction tx, string upsert, object args,
-        string payloadSha256, Func<T, string> storedSha256, CancellationToken ct)
-    {
-        await using var reader = await conn.ExecuteReaderAsync(new CommandDefinition(upsert, args, tx, cancellationToken: ct));
-        var parse = reader.GetRowParser<T>();
-        await reader.ReadAsync(ct);
-        var row = parse(reader);
-        var outcome = reader.GetBoolean(reader.GetOrdinal("inserted")) ? WriteOutcome.Created
-            : storedSha256(row) == payloadSha256 ? WriteOutcome.Replayed
-            : WriteOutcome.OperationConflict;
-        return new WriteResult<T>(outcome, row);
-    }
-
-    /// <summary>The stored row under the operation id, told apart from a reused id by its payload hash; null when none.</summary>
-    private static async Task<WriteResult<T>?> ReplayAsync<T>(
-        NpgsqlConnection conn, NpgsqlTransaction tx, string selectByOperation, object args,
-        string payloadSha256, Func<T, string> storedSha256, CancellationToken ct) where T : class
-    {
-        var stored = await conn.QuerySingleOrDefaultAsync<T>(new CommandDefinition(selectByOperation, args, tx, cancellationToken: ct));
-        if (stored is null) return null;
-        var outcome = storedSha256(stored) == payloadSha256 ? WriteOutcome.Replayed : WriteOutcome.OperationConflict;
-        return new WriteResult<T>(outcome, stored);
     }
 }

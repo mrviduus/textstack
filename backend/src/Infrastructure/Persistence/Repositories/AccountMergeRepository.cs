@@ -15,9 +15,9 @@ namespace Infrastructure.Persistence.Repositories;
 /// <remarks>
 /// Dapper on <c>textstack_v2</c>, in the M2.5 plan's order (§2, steps 0–9). Rows move by <c>UPDATE …
 /// SET user_id</c> on the roots and the <c>ON UPDATE CASCADE</c> of every composite FK carries their
-/// children (ADR-031, amended 2026-11-01); the three edges the cascade cannot handle are this class's:
-/// words before books, book-less sessions by hand, and every unique key the account already holds,
-/// dropped before anything moves (owner decision 12). Every statement names the guest or the account.
+/// children (ADR-031, amended 2026-11-01); the edges the cascade cannot handle are this class's:
+/// book-less sessions by hand, the book ids inside a card's examples (0027), and every unique key the
+/// account already holds, dropped before anything moves (owner decision 12). Every statement names the guest or the account.
 /// <para>Locked before any read, in one statement each and in id order: both users (no new root row,
 /// and a second merge of the guest waits), every guest book and every live account book whose current
 /// file holds the bytes of a guest book's current file (a child or a file replacement in flight commits
@@ -61,7 +61,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         }
         run.Bind(Pairs(books));
 
-        // 2. Words, first (an example's word FK is immediate, its book FKs deferred), after listing the
+        // 2. Words, first (their examples may name a guest book until step 3), after listing the
         // appends of matched books (their hashed ids change) and locking both sides' reading states.
         List<(string Kind, Guid Id)> appends;
         List<(bool OfGuest, ReadingState State)> states;
@@ -149,14 +149,22 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     [
         $"DELETE FROM discussion_checkpoints g USING discussion_checkpoints a {DropByOperationTail}",
         $"DELETE FROM shared_chapters g USING shared_chapters a {DropByOperationTail}",
-        $"DELETE FROM vocabulary_examples g USING vocabulary_examples a {DropByOperationTail}",
-        // vocabulary_reviews holds rows from before 0025 until S3 drops it: MoveCards' cascade must not collide there.
-        $"DELETE FROM vocabulary_reviews g USING vocabulary_reviews a {DropByOperationTail}",
+        // An example (0027) is a copy when the survivor card has its operation: counted here, left out by MoveExamplesToSurvivors.
+        $"""
+        SELECT ge->>'payloadSha256' <> ae->>'payloadSha256'
+        FROM vocabulary_words g, vocabulary_words a, jsonb_array_elements(g.examples) ge, jsonb_array_elements(a.examples) ae
+        WHERE {SameKey} AND ae->>'operationId' = ge->>'operationId'
+        """,
         "DELETE FROM reading_sessions g USING reading_sessions a WHERE g.user_id = @guestId AND a.user_id = @accountId AND a.client_session_id = g.client_session_id RETURNING false",
     ];
 
+    // vocabulary_examples is not used since 0027 and drops in S4. MoveCards' cascade moves its guest rows, which must not
+    // collide with the account's on the table's unique operation key. No result set.
+    private const string DropUnusedExampleCopies =
+        "DELETE FROM vocabulary_examples g USING vocabulary_examples a WHERE g.user_id = @guestId AND a.user_id = @accountId AND a.operation_id = g.operation_id";
+
     private static readonly string DropCopiesAndMatch = string.Join(";\n",
-        [ClearAccountGuestFlag, SelectCheckpointsOfDroppedShares, .. DropCopies, MatchBooks]);
+        [ClearAccountGuestFlag, SelectCheckpointsOfDroppedShares, .. DropCopies, DropUnusedExampleCopies, MatchBooks]);
 
     // No cascade reaches the tables that point only at users. Every credential dies
     // with the guest row (DeleteGuest), as legacy cascades them: sessions, reset codes, device logins,
@@ -212,6 +220,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         List<(VocabularyExample Example, VocabularyWord Card)> examples,
         List<SharedChapter> shares, List<DiscussionCheckpoint> checkpoints) => new
         {
+            exampleWordIds = examples.Select(e => e.Card.Id).ToArray(),
             exampleIds = examples.Select(e => e.Example.Id).ToArray(),
             exampleHashes = examples.Select(e => VocabularyPayloads.ExampleSha256(e.Card, e.Example)).ToArray(),
             shareIds = shares.Select(s => s.Id).ToArray(),

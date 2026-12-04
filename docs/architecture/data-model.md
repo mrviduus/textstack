@@ -10,7 +10,7 @@ changes its row here.
 
 ## Tables
 
-21 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
+20 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
 | Module | Table | A row is |
 |---|---|---|
 | Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code; `wishlist`: the books the reader wants to read (an Open Library work, not in the library yet), a jsonb array |
@@ -27,9 +27,8 @@ changes its row here.
 | Reading | `reading_state` | the accepted position + frontier for one book |
 | | `reading_sessions` | a reading interval |
 | Annotations | `annotations` | a highlight + note, or an unanchored quotation |
-| Vocabulary | `vocabulary_words` | one card per owner/language/word_key; `last_review_*`: the ids of its last 20 answers, for a replay |
-| | `vocabulary_examples` | a source sentence for a card |
-| | `vocabulary_reviews` | no code uses it since `0025` (the card keeps its last answers); it drops in S3 ([#1783](https://github.com/mrviduus/textstack/issues/1783)) |
+| Vocabulary | `vocabulary_words` | one card per owner/language/word_key; `examples`: its source sentences, a jsonb array; `last_review_*`: the ids of its last 20 answers, for a replay |
+| | `vocabulary_examples` | no code uses it since `0027` (the card keeps its examples); it drops in S4 ([#1783](https://github.com/mrviduus/textstack/issues/1783)) |
 | Discussion | `shared_chapters` | an explicit chapter snapshot for MCP |
 | | `discussion_checkpoints` | one saved stage of a discussion |
 | | `book_insight` | an assistant conclusion |
@@ -53,7 +52,6 @@ erDiagram
     books |o--o{ reading_sessions : "read in"
     books ||--o{ annotations : has
     users ||--o{ vocabulary_words : saves
-    vocabulary_words ||--o{ vocabulary_examples : "seen in"
     books ||--o{ shared_chapters : shares
     books ||--o{ discussion_checkpoints : discusses
     books ||--o{ book_insight : concludes
@@ -67,8 +65,8 @@ erDiagram
 | `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id?, wishlist (titles) | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
 | `user_refresh_tokens`, `password_reset_tokens` | user id + token hash | Sessions, reset codes |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
-| `vocabulary_words`, `vocabulary_examples` | user_id | Learning patterns |
-| `vocabulary_reviews` | user_id, answers | A copy from before `0025`; drops in S3 |
+| `vocabulary_words` | user_id, examples (sentences from books) | Learning patterns |
+| `vocabulary_examples` | user_id, sentences | A copy from before `0027`; drops in S4 |
 | `annotations`, `shared_chapters`, `discussion_checkpoints`, `book_insight` | user_id | Annotations, assistant output |
 | `mcp_access_keys`, `oauth_grants`, `device_authorizations`, `oauth_authorization_requests` | user id | Credentials |
 | `llm_traces` | user_id?, prompt/response text (scrubbed before write) | `user_id` has no FK: account deletion does not delete the traces, and a merge keeps the guest's id. Their text goes after 30 d |

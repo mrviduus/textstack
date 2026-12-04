@@ -3,7 +3,7 @@ using Domain.Vocabulary;
 
 namespace Infrastructure.Persistence.Repositories;
 
-/// <summary>The merge's vocabulary: step 2 (cards by <c>(language, word_key)</c>) and the example hashes of step 7.</summary>
+/// <summary>The merge's vocabulary: step 2 (cards by <c>(language, word_key)</c>, with their examples and last answers) and the example hashes of step 7.</summary>
 public sealed partial class AccountMergeRepository
 {
     private const string SameKey = "a.user_id = @accountId AND g.user_id = @guestId AND a.language = g.language AND a.word_key = g.word_key";
@@ -27,11 +27,17 @@ public sealed partial class AccountMergeRepository
         RETURNING g.id, a.id
         """;
 
-    // The examples' book FKs are deferred, so they may still name a guest book until step 3 or 4.
+    // The guest card's examples (0027) join the survivor's, oldest first, except a copy (an operation the survivor has;
+    // DropCopies counts them). They may still name a guest book until step 3 or 4.
     private const string MoveExamplesToSurvivors = $"""
-        UPDATE vocabulary_examples e SET user_id = @accountId, word_id = a.id
-        FROM vocabulary_words g, vocabulary_words a
-        WHERE {SameKey} AND e.user_id = @guestId AND e.word_id = g.id
+        UPDATE vocabulary_words a SET examples = (
+            SELECT jsonb_agg(e ORDER BY (e->>'createdAt')::timestamptz, (e->>'id')::uuid) FROM (
+                SELECT e FROM jsonb_array_elements(a.examples) e
+                UNION ALL
+                SELECT ge FROM jsonb_array_elements(g.examples) ge
+                WHERE NOT EXISTS (SELECT FROM jsonb_array_elements(a.examples) ae WHERE ae->>'operationId' = ge->>'operationId')) s(e))
+        FROM vocabulary_words g
+        WHERE {SameKey} AND g.examples <> '[]'
         """;
 
     // The guest card's last answers (0025) join the survivor's: the guest's device retries them under the survivor's
@@ -48,17 +54,23 @@ public sealed partial class AccountMergeRepository
     // Emptied by the moves above.
     private const string DeleteEmptiedGuestCards = $"DELETE FROM vocabulary_words g USING vocabulary_words a WHERE {SameKey}";
 
-    // The rest keep their ids and their last answers; the cascade carries their examples.
+    // The rest keep their ids, their examples and their last answers.
     private const string MoveCards = "UPDATE vocabulary_words SET user_id = @accountId, updated_at = clock_timestamp() WHERE user_id = @guestId";
 
     // An example names its card by language and key, which a merge never changes; only its book and file can.
-    private const string SelectExamplesToRehash = """
-        SELECT e.id, e.book_id, e.file_id, e.chapter_key, e.book_title, e.sentence, e.contextual_translation, w.language, w.word_key
-        FROM vocabulary_examples e
-        JOIN vocabulary_words w ON w.user_id = e.user_id AND w.id = e.word_id
-        WHERE e.user_id = @accountId AND e.id = ANY(@exampleIds)
+    private const string SelectExamplesToRehash = $"""
+        SELECT x.id, x."bookId" AS book_id, x."fileId" AS file_id, x."chapterKey" AS chapter_key, x."bookTitle" AS book_title,
+               x.sentence, x."contextualTranslation" AS contextual_translation, w.language, w.word_key, w.id
+        FROM vocabulary_words w, jsonb_to_recordset(w.examples) AS {VocabularyRepository.ExampleRecord}
+        WHERE w.user_id = @accountId AND x.id = ANY(@exampleIds)
         """;
 
     private const string SetHashesTail = "AS m(id, hash) WHERE t.user_id = @accountId AND t.id = m.id";
-    private const string SetExampleHashes = $"UPDATE vocabulary_examples t SET payload_sha256 = m.hash FROM unnest(@exampleIds, @exampleHashes) {SetHashesTail}";
+    private const string SetExampleHashes = """
+        UPDATE vocabulary_words w SET examples = (
+            SELECT jsonb_agg(CASE WHEN m.hash IS NULL THEN x.e ELSE jsonb_set(x.e, '{payloadSha256}', to_jsonb(m.hash)) END ORDER BY x.o)
+            FROM jsonb_array_elements(w.examples) WITH ORDINALITY AS x(e, o)
+            LEFT JOIN unnest(@exampleIds, @exampleHashes) AS m(id, hash) ON m.id = (x.e->>'id')::uuid)
+        WHERE w.user_id = @accountId AND w.id = ANY(@exampleWordIds)
+        """;
 }
