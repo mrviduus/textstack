@@ -18,8 +18,8 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
         "books", "book_files", "reading_state", "reading_sessions", "annotations",
         "vocabulary_words",
         "shared_chapters", "discussion_checkpoints", "book_insight",
-        "user_refresh_tokens", "password_reset_tokens", "oauth_authorization_requests", "oauth_grants",
-        "device_authorizations", "mcp_access_keys",
+        // Keys and grants are sessions rows (ADR-038); their old tables are empty until S6 drops them.
+        "sessions", "password_reset_tokens", "oauth_authorization_requests", "device_authorizations",
     ];
 
     private static UserAccount Account(string? email = null, bool isGuest = false) => new()
@@ -51,7 +51,7 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
         foreach (var table in UserTables)
         {
             Assert.Equal((table, 0L), (table, await db.CountAsync(table, alice)));
-            Assert.Equal((table, table == "reading_sessions" ? 2L : 1L), (table, await db.CountAsync(table, bob)));
+            Assert.Equal((table, PostgresFixture.Seeded(table)), (table, await db.CountAsync(table, bob)));
         }
         Assert.Null(await _repo.GetAsync(alice, Ct));
         Assert.NotNull(await db.ScalarAsync<long?>("SELECT telegram_chat_id FROM users WHERE id = @bob", new { bob }));

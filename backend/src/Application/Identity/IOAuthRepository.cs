@@ -4,7 +4,7 @@ namespace Application.Identity;
 
 /// <summary>
 /// The V2 MCP OAuth server's state (ADR-017; tables <c>oauth_clients</c>,
-/// <c>oauth_authorization_requests</c>, <c>oauth_grants</c>). Clients are shared by all users;
+/// <c>oauth_authorization_requests</c>, and the grants: <c>sessions</c> rows of kind <c>mcp_oauth</c>, ADR-038). Clients are shared by all users;
 /// requests belong to a user once approved; grants always do. Lookups by a token or code hash are
 /// not scoped to a user (the hash is the credential); the sweeps are cross-user system operations.
 /// </summary>

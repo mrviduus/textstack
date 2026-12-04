@@ -29,7 +29,7 @@ public class DeviceLoginRepositoryTests(PostgresFixture db) : DeviceLoginReposit
         _repo.RedeemAsync(login.Id, hash, DateTimeOffset.UtcNow.AddDays(7), now, Ct);
 
     private Task<long> SessionsWithHashAsync(string hash) =>
-        db.ScalarAsync<long>("SELECT count(*) FROM user_refresh_tokens WHERE token_hash = @hash", new { hash });
+        db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE token_hash = @hash", new { hash });
 
     [Fact]
     public async Task DecideAsync_ReaderApprovesTheTv_TheTvRedeemsOneSessionOnlyOnce()
@@ -51,7 +51,7 @@ public class DeviceLoginRepositoryTests(PostgresFixture db) : DeviceLoginReposit
         Assert.Equal(0L, await SessionsWithHashAsync(hash));
 
         Assert.True(await RedeemAsync(login, hash, DateTimeOffset.UtcNow));
-        Assert.Equal(alice, await db.ScalarAsync<Guid>("SELECT user_id FROM user_refresh_tokens WHERE token_hash = @hash AND expires_at > now()", new { hash }));
+        Assert.Equal(alice, await db.ScalarAsync<Guid>("SELECT user_id FROM sessions WHERE token_hash = @hash AND expires_at > now()", new { hash }));
 
         // A replayed device code mints nothing.
         var replay = NewHash();
@@ -184,12 +184,12 @@ public class DeviceLoginRepositoryTests(PostgresFixture db) : DeviceLoginReposit
 
         var (waited, redeemed) = await db.WhileUserHeldAsync(user, """
             UPDATE device_authorizations SET status = 'expired' WHERE user_id = @user AND status = 'approved';
-            DELETE FROM user_refresh_tokens WHERE user_id = @user;
+            DELETE FROM sessions WHERE user_id = @user;
             """, () => RedeemAsync(login, NewHash(), DateTimeOffset.UtcNow));
 
         Assert.True(waited);
         Assert.False(redeemed);
-        Assert.Equal(0L, await db.CountAsync("user_refresh_tokens", user));
+        Assert.Equal(0L, await db.CountAsync("sessions", user));
     }
 
     [Fact]

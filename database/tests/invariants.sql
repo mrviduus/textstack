@@ -9,12 +9,13 @@
 -- It is ADR-031's set minus the drops named here (the ETL's ledger, 0003, dropped by 0007; the two transitional
 -- tables, book_chapters and ingestion_jobs, dropped by 0010; review_question dropped by 0012, agent_run by 0013,
 -- eval_runs by 0018; telegram_links, friendships, book_grants and admin_settings by 0021; wishlist_items (0014) by
--- 0024; vocabulary_reviews and vocabulary_examples by 0027), plus friend_requests (0016).
+-- 0024; vocabulary_reviews and vocabulary_examples by 0027), plus friend_requests (0016). 0028 renamed
+-- user_refresh_tokens to sessions; its view of that name (until S6) is not a table, so this block does not see it.
 DO $$
 DECLARE missing text; extra text;
 BEGIN
     WITH adr(t) AS (VALUES
-        ('users'), ('user_refresh_tokens'), ('password_reset_tokens'), ('oauth_clients'),
+        ('users'), ('sessions'), ('password_reset_tokens'), ('oauth_clients'),
         ('oauth_authorization_requests'), ('oauth_grants'), ('device_authorizations'), ('mcp_access_keys'),
         ('books'), ('book_files'),
         ('reading_state'), ('reading_sessions'),
@@ -156,7 +157,7 @@ BEGIN
          'CREATE INDEX % USING btree (user_id, next_review_at, id) WHERE ((deleted_at IS NULL) AND (retired_at IS NULL))'),
         ('ix_device_authorizations_user_code',
          'CREATE UNIQUE INDEX % USING btree (user_code) WHERE ((status)::text = ''pending''::text)'),
-        ('ix_user_refresh_tokens_family_id_expires_at', 'CREATE INDEX % USING btree (family_id, expires_at)'),
+        ('ix_sessions_family_id_expires_at', 'CREATE INDEX % USING btree (family_id, expires_at)'),
         ('ix_password_reset_tokens_expires_at', 'CREATE INDEX % USING btree (expires_at)'),
         ('ix_oauth_grants_refresh_token_expires_at', 'CREATE INDEX % USING btree (refresh_token_expires_at)'),
         ('ix_oauth_grants_revoked_at', 'CREATE INDEX % USING btree (revoked_at) WHERE (revoked_at IS NOT NULL)'),
@@ -175,17 +176,37 @@ DECLARE bad text;
 BEGIN
     SELECT string_agg(x.t || '.' || x.c, ', ') INTO bad FROM (VALUES
         ('users', 'credentials_reset_at', 'YES'),
-        ('user_refresh_tokens', 'kind', 'NO'),
-        ('user_refresh_tokens', 'family_id', 'NO')
+        ('sessions', 'kind', 'NO'),
+        ('sessions', 'family_id', 'NO')
     ) x(t, c, nullable)
     WHERE NOT EXISTS (SELECT FROM information_schema.columns
                       WHERE table_schema = 'public' AND table_name = x.t AND column_name = x.c AND is_nullable = x.nullable);
     IF bad IS NOT NULL THEN RAISE EXCEPTION '0002 columns missing or of the wrong nullability: %', bad; END IF;
 
-    IF pg_get_constraintdef((SELECT oid FROM pg_constraint WHERE conname = 'ck_user_refresh_tokens_kind'))
-       IS DISTINCT FROM 'CHECK ((kind = ANY (ARRAY[''reader''::text, ''admin''::text])))' THEN
-        RAISE EXCEPTION 'ck_user_refresh_tokens_kind is not kind IN (reader, admin)';
+END $$;
+
+-- sessions (0028, ADR-038): the four kinds; a key and a grant have their columns (ck_sessions_mcp_*); a grant's
+-- access hash is unique. The one view is user_refresh_tokens, the deploy window's name, until S6 drops it.
+DO $$
+DECLARE bad text;
+BEGIN
+    IF pg_get_constraintdef((SELECT oid FROM pg_constraint WHERE conname = 'ck_sessions_kind'))
+       IS DISTINCT FROM 'CHECK ((kind = ANY (ARRAY[''reader''::text, ''admin''::text, ''mcp_key''::text, ''mcp_oauth''::text])))' THEN
+        RAISE EXCEPTION 'ck_sessions_kind is not kind IN (reader, admin, mcp_key, mcp_oauth)';
     END IF;
+
+    SELECT string_agg(x, ', ') INTO bad FROM (VALUES ('ck_sessions_mcp_key'), ('ck_sessions_mcp_oauth')) c(x)
+    WHERE NOT EXISTS (SELECT FROM pg_constraint WHERE conname = c.x AND conrelid = 'public.sessions'::regclass);
+    IF bad IS NOT NULL THEN RAISE EXCEPTION 'sessions CHECKs missing: %', bad; END IF;
+
+    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'ix_sessions_access_hash'
+                   AND indexdef LIKE 'CREATE UNIQUE INDEX % USING btree (access_hash) WHERE (access_hash IS NOT NULL)') THEN
+        RAISE EXCEPTION 'ix_sessions_access_hash missing or not unique';
+    END IF;
+
+    SELECT string_agg(viewname, ', ') INTO bad FROM pg_views
+    WHERE schemaname = 'public' AND viewname <> 'user_refresh_tokens';
+    IF bad IS NOT NULL THEN RAISE EXCEPTION 'unexpected views: %', bad; END IF;
 END $$;
 
 -- users.wishlist (0023): every element has an id and a work key, and neither is twice in one reader's list

@@ -1,7 +1,7 @@
 namespace Domain.Identity;
 
 /// <summary>
-/// A <c>tsk_…</c> MCP connect key (V2 table <c>mcp_access_keys</c>), stored hashed;
+/// A <c>tsk_…</c> MCP connect key (a <c>sessions</c> row of kind <c>mcp_key</c>, ADR-038), stored hashed;
 /// <see cref="Prefix"/> is the part the user sees to tell keys apart. A revoked key keeps its row:
 /// it is the record that the key was turned off.
 /// </summary>

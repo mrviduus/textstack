@@ -1,0 +1,82 @@
+-- 0028_sessions — one sessions table holds reader and admin sessions, MCP connect keys and MCP OAuth grants
+-- (ADR-038 decision A, #1783 S5)
+--
+-- What:  1. ALTER TABLE user_refresh_tokens RENAME TO sessions, with its constraints and indexes.
+--        2. kind is reader | admin | mcp_key | mcp_oauth. New columns: name, prefix (a key), client_id, client_name,
+--           redirect_uri, resource, scopes, access_hash, access_expires_at (a grant), last_used_at, revoked_at.
+--           A CHECK per kind keeps the columns that kind needs NOT NULL.
+--        3. Copy every row of mcp_access_keys and oauth_grants, revoked rows too (the key list shows them), with
+--           the same id and hashes, so nobody reconnects:
+--           a key   → token_hash = key_hash, expires_at = 'infinity' (a key does not expire), family_id = id;
+--           a grant → token_hash = refresh_token_hash, previous_token_hash = previous_refresh_token_hash,
+--                     expires_at = refresh_token_expires_at, access_hash = access_token_hash, family_id = id.
+--        4. A view public.user_refresh_tokens over the reader and admin rows, for the deploy window (below).
+-- Why:   a credential is stored in one table, and a password reset revokes all of them in one place (ADR-038).
+-- Issue: https://github.com/mrviduus/textstack/issues/1783
+-- Compatibility: the running Api names user_refresh_tokens in every sign-in, refresh, sign-out, reset and sweep.
+--        The view is a simple view, so Postgres updates it: INSERT, UPDATE, DELETE and RETURNING through it act on
+--        sessions, and WITH CASCADED CHECK OPTION keeps those writes to reader and admin rows. The running Api
+--        still reads and writes mcp_access_keys and oauth_grants. They stay until S6. Its first migration copies
+--        what the old Api changed in them after this file ran: new rows, revoked_at, a rotated grant's hashes and
+--        last_used_at. In that window a client whose grant the old Api rotated gets refused by the new Api until
+--        S6 (production: 1 grant). The new code names only sessions. The view drops in S6. The Api counts this
+--        file for readiness, so /me/v2 answers 503 until it is applied; compose runs the migrator first.
+-- Down:  0028_sessions.down.sql copies the key and grant rows back into their tables (an upsert by id), deletes them
+--        from sessions, drops the view and the new columns and renames the table back. Nothing is lost.
+
+-- 1. The rename. RENAME CONSTRAINT renames the primary key's index with it.
+ALTER TABLE public.user_refresh_tokens RENAME TO sessions;
+ALTER TABLE public.sessions RENAME CONSTRAINT pk_user_refresh_tokens TO pk_sessions;
+ALTER TABLE public.sessions RENAME CONSTRAINT fk_user_refresh_tokens_users_user_id TO fk_sessions_users_user_id;
+ALTER INDEX public.ix_user_refresh_tokens_token_hash RENAME TO ix_sessions_token_hash;
+ALTER INDEX public.ix_user_refresh_tokens_previous_token_hash RENAME TO ix_sessions_previous_token_hash;
+ALTER INDEX public.ix_user_refresh_tokens_user_id RENAME TO ix_sessions_user_id;
+ALTER INDEX public.ix_user_refresh_tokens_expires_at RENAME TO ix_sessions_expires_at;
+ALTER INDEX public.ix_user_refresh_tokens_family_id_expires_at RENAME TO ix_sessions_family_id_expires_at;
+
+-- 2. The kinds and their columns. The lengths are the old tables' ones.
+ALTER TABLE public.sessions
+    DROP CONSTRAINT ck_user_refresh_tokens_kind,
+    ADD CONSTRAINT ck_sessions_kind CHECK (kind IN ('reader', 'admin', 'mcp_key', 'mcp_oauth')),
+    ADD COLUMN name varchar(60),
+    ADD COLUMN prefix varchar(16),
+    ADD COLUMN client_id varchar(512),
+    ADD COLUMN client_name varchar(100),
+    ADD COLUMN redirect_uri varchar(2048),
+    ADD COLUMN resource varchar(512),
+    ADD COLUMN scopes varchar(200),
+    ADD COLUMN access_hash varchar(128),
+    ADD COLUMN access_expires_at timestamptz,
+    ADD COLUMN last_used_at timestamptz,
+    ADD COLUMN revoked_at timestamptz,
+    ADD CONSTRAINT ck_sessions_mcp_key CHECK (kind <> 'mcp_key' OR (name IS NOT NULL AND prefix IS NOT NULL)),
+    ADD CONSTRAINT ck_sessions_mcp_oauth CHECK (kind <> 'mcp_oauth' OR (
+        client_id IS NOT NULL AND client_name IS NOT NULL AND redirect_uri IS NOT NULL AND resource IS NOT NULL
+        AND scopes IS NOT NULL AND access_hash IS NOT NULL AND access_expires_at IS NOT NULL));
+-- A grant's access token is looked up by its hash on every MCP call.
+CREATE UNIQUE INDEX ix_sessions_access_hash ON public.sessions (access_hash) WHERE access_hash IS NOT NULL;
+-- The grant sweep reads revoked rows.
+CREATE INDEX ix_sessions_revoked_at ON public.sessions (revoked_at) WHERE revoked_at IS NOT NULL;
+COMMENT ON TABLE public.sessions IS
+    'Identity. A credential of a user: a reader or admin session (refresh token), an MCP connect key or an MCP OAuth grant (ADR-038).';
+
+-- 3. The keys and the grants.
+INSERT INTO public.sessions (id, user_id, kind, token_hash, family_id, expires_at, created_at, name, prefix, last_used_at, revoked_at)
+SELECT id, user_id, 'mcp_key', key_hash, id, 'infinity', created_at, name, prefix, last_used_at, revoked_at
+FROM public.mcp_access_keys;
+
+INSERT INTO public.sessions (id, user_id, kind, token_hash, previous_token_hash, family_id, expires_at, created_at,
+                             client_id, client_name, redirect_uri, resource, scopes, access_hash, access_expires_at,
+                             last_used_at, revoked_at)
+SELECT id, user_id, 'mcp_oauth', refresh_token_hash, previous_refresh_token_hash, id, refresh_token_expires_at, created_at,
+       client_id, client_name, redirect_uri, resource, scope, access_token_hash, access_token_expires_at,
+       last_used_at, revoked_at
+FROM public.oauth_grants;
+
+-- 4. The deploy window's view (dropped in S6).
+CREATE VIEW public.user_refresh_tokens AS
+    SELECT id, user_id, token_hash, expires_at, created_at, previous_token_hash, kind, family_id
+    FROM public.sessions WHERE kind IN ('reader', 'admin')
+    WITH CASCADED CHECK OPTION;
+COMMENT ON VIEW public.user_refresh_tokens IS
+    'The deploy window of 0028: the Api before S5 reads and writes sessions through this name. Dropped in S6.';

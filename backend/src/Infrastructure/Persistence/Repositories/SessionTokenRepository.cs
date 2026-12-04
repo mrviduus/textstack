@@ -6,7 +6,7 @@ namespace Infrastructure.Persistence.Repositories;
 
 /// <summary>
 /// Dapper implementation of <see cref="ISessionTokenRepository"/> on <c>textstack_v2</c>. A hash is
-/// unique per table (<c>ix_user_refresh_tokens_token_hash</c>, <c>ix_password_reset_tokens_token_hash</c>);
+/// unique per table (<c>ix_sessions_token_hash</c>, across the four kinds of ADR-038, <c>ix_password_reset_tokens_token_hash</c>);
 /// a session is found by its hash and its <c>kind</c>, so a hash looked up as the other kind finds nothing.
 /// <list type="bullet">
 /// <item>Lock order on the user row, so a password reset either runs before a credential write (which
@@ -26,7 +26,7 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
 
     private const string ResetColumns = "id, user_id, token_hash, expires_at, used, created_at";
 
-    /// <summary>The <c>kind</c> column's value (<c>ck_user_refresh_tokens_kind</c>).</summary>
+    /// <summary>The <c>kind</c> column's value (<c>ck_sessions_kind</c>); keys and grants have their own repositories.</summary>
     internal static string Kind(SessionKind kind) => kind == SessionKind.Admin ? "admin" : "reader";
 
     /// <summary>
@@ -35,7 +35,7 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     /// Selected from users, so a user gone is no row rather than an FK error.
     /// </summary>
     internal const string InsertSessionFromUser = """
-        INSERT INTO user_refresh_tokens (id, user_id, token_hash, kind, family_id, expires_at, created_at)
+        INSERT INTO sessions (id, user_id, token_hash, kind, family_id, expires_at, created_at)
         SELECT @id, u.id, @tokenHash, @kind, @id, @expiresAt, now() FROM users u
         """;
 
@@ -69,7 +69,7 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
 
     private const string LockLiveSessionOwner = $"""
         SELECT {UserRepository.Columns} FROM users
-        WHERE id = (SELECT user_id FROM user_refresh_tokens WHERE token_hash = @oldTokenHash AND kind = @kind AND expires_at > @now)
+        WHERE id = (SELECT user_id FROM sessions WHERE token_hash = @oldTokenHash AND kind = @kind AND expires_at > @now)
         FOR NO KEY UPDATE
         """;
 
@@ -78,12 +78,12 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     // primary key) began before @familyNotBefore.
     private const string RotateSession = $"""
         WITH spent AS (
-            UPDATE user_refresh_tokens SET expires_at = @now
+            UPDATE sessions SET expires_at = @now
             WHERE user_id = @userId AND token_hash = @oldTokenHash AND expires_at > @now
-              AND NOT EXISTS (SELECT FROM user_refresh_tokens WHERE previous_token_hash = @oldTokenHash)
-              AND (SELECT r.created_at FROM user_refresh_tokens r WHERE r.id = user_refresh_tokens.family_id) >= @familyNotBefore
+              AND NOT EXISTS (SELECT FROM sessions WHERE previous_token_hash = @oldTokenHash)
+              AND (SELECT r.created_at FROM sessions r WHERE r.id = sessions.family_id) >= @familyNotBefore
             RETURNING token_hash, kind, family_id)
-        INSERT INTO user_refresh_tokens (id, user_id, token_hash, kind, family_id, expires_at, created_at, previous_token_hash)
+        INSERT INTO sessions (id, user_id, token_hash, kind, family_id, expires_at, created_at, previous_token_hash)
         SELECT gen_random_uuid(), @userId, @newTokenHash, kind, family_id, @expiresAt, now(), token_hash FROM spent
         RETURNING {SessionColumns}
         """;
@@ -92,9 +92,9 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     // is younger than the grace (two tabs refreshing at once). The sweep keeps a live family's spent
     // rows, so the successor is there. created_at is stamped by now(), so the grace is on the same clock.
     private const string RevokeFamily = """
-        DELETE FROM user_refresh_tokens
+        DELETE FROM sessions
         WHERE family_id = (
-            SELECT family_id FROM user_refresh_tokens
+            SELECT family_id FROM sessions
             WHERE previous_token_hash = @oldTokenHash AND kind = @kind AND created_at < now() - @grace)
         RETURNING user_id
         """;
@@ -131,7 +131,7 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
 
     // Live sessions only: a spent row is its family's record (the first row its start, every row a
     // replay's way to the family) until the sweep takes the family whole.
-    private const string DeleteSession = "DELETE FROM user_refresh_tokens WHERE token_hash = @tokenHash AND kind = @kind AND expires_at > now()";
+    private const string DeleteSession = "DELETE FROM sessions WHERE token_hash = @tokenHash AND kind = @kind AND expires_at > now()";
 
     public async Task<bool> RevokeAsync(string tokenHash, SessionKind kind, CancellationToken ct)
     {
@@ -160,8 +160,8 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
 
     // One statement, so a new password never coexists with the credentials it was meant to cut off;
     // its snapshot is taken after the lock wait, so it sees what was committed meanwhile. Of two
-    // redemptions of one code, the second finds it used. Keys and grants are revoked, not deleted,
-    // as the reader's own revoke does. The stamp refuses what access tokens minted before it would
+    // redemptions of one code, the second finds it used. Reader and admin sessions are deleted; keys
+    // and grants (the same table, ADR-038) are revoked, not deleted, as the reader's own revoke does. The stamp refuses what access tokens minted before it would
     // still create (UserRepository.NotResetSinceToken). @stamp is the api's clock (the one iat comes
     // from, so no skew with the database's), read once the lock is held: a rotation this waited for
     // may have minted a token after the transaction began, and the stamp must follow it.
@@ -173,16 +173,15 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
         new_password AS (
             UPDATE users SET password_hash = @passwordHash, credentials_reset_at = @stamp WHERE id IN (SELECT user_id FROM spent)),
         signed_out AS (
-            DELETE FROM user_refresh_tokens WHERE user_id IN (SELECT user_id FROM spent)),
+            DELETE FROM sessions WHERE user_id IN (SELECT user_id FROM spent) AND kind IN ('reader', 'admin')),
+        revoked AS (
+            UPDATE sessions SET revoked_at = now()
+            WHERE user_id IN (SELECT user_id FROM spent) AND kind IN ('mcp_key', 'mcp_oauth') AND revoked_at IS NULL),
         expired_logins AS (
             UPDATE device_authorizations SET status = 'expired' WHERE user_id IN (SELECT user_id FROM spent) AND status = 'approved'),
         expired_consents AS (
             UPDATE oauth_authorization_requests SET expires_at = now()
-            WHERE user_id IN (SELECT user_id FROM spent) AND consumed_at IS NULL AND expires_at > now()),
-        revoked_keys AS (
-            UPDATE mcp_access_keys SET revoked_at = now() WHERE user_id IN (SELECT user_id FROM spent) AND revoked_at IS NULL),
-        revoked_grants AS (
-            UPDATE oauth_grants SET revoked_at = now() WHERE user_id IN (SELECT user_id FROM spent) AND revoked_at IS NULL)
+            WHERE user_id IN (SELECT user_id FROM spent) AND consumed_at IS NULL AND expires_at > now())
         SELECT user_id FROM spent
         """;
 
@@ -199,11 +198,12 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
         return reset;
     }
 
-    // A spent row lives as long as its family: a replay of any token of a live family finds it.
+    // A spent row lives as long as its family: a replay of any token of a live family finds it. Keys
+    // never expire, and the grant sweep is OAuthRepository's.
     private const string DeleteExpiredSessions = """
-        DELETE FROM user_refresh_tokens t
-        WHERE t.expires_at < @expiredBefore
-          AND NOT EXISTS (SELECT FROM user_refresh_tokens l WHERE l.family_id = t.family_id AND l.expires_at >= @expiredBefore)
+        DELETE FROM sessions t
+        WHERE t.kind IN ('reader', 'admin') AND t.expires_at < @expiredBefore
+          AND NOT EXISTS (SELECT FROM sessions l WHERE l.family_id = t.family_id AND l.expires_at >= @expiredBefore)
         """;
 
     public async Task<int> DeleteExpiredSessionsAsync(DateTimeOffset expiredBefore, CancellationToken ct)

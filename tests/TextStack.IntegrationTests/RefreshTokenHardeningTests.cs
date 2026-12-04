@@ -70,7 +70,7 @@ public class RefreshTokenHardeningTests : IClassFixture<AuthenticatedApiFixture>
         await using var conn = new NpgsqlConnection(DbConn);
         await conn.OpenAsync(ct);
         await using var cmd = new NpgsqlCommand(
-            "SELECT count(*) FROM user_refresh_tokens WHERE token_hash = @h OR token_hash = @raw", conn);
+            "SELECT count(*) FROM sessions WHERE token_hash = @h OR token_hash = @raw", conn);
         cmd.Parameters.AddWithValue("h", expected);
         cmd.Parameters.AddWithValue("raw", refresh);
         await using var hashCmd = new NpgsqlCommand(

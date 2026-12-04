@@ -38,7 +38,7 @@ public abstract class SessionTokenRepositoryContract(IIdentityFixture db, ISessi
 
         Assert.Equal(1, await _sweeps.DeleteExpiredSessionsAsync(cutoff, Ct));
 
-        Assert.Equal(1L, await db.CountAsync("user_refresh_tokens", user));
+        Assert.Equal(1L, await db.CountAsync("sessions", user));
     }
 
     [Fact]

@@ -26,10 +26,10 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         _repo.RefreshAsync(old, next, kind, _ => NextWeek, now ?? DateTimeOffset.UtcNow.AddSeconds(-1), Ct);
 
     private Task<bool> IsLiveAsync(string hash) =>
-        db.ScalarAsync<bool>("SELECT EXISTS (SELECT FROM user_refresh_tokens WHERE token_hash = @hash AND expires_at > now())", new { hash });
+        db.ScalarAsync<bool>("SELECT EXISTS (SELECT FROM sessions WHERE token_hash = @hash AND expires_at > now())", new { hash });
 
     private Task<Guid> FamilyOfAsync(string hash) =>
-        db.ScalarAsync<Guid>("SELECT family_id FROM user_refresh_tokens WHERE token_hash = @hash", new { hash });
+        db.ScalarAsync<Guid>("SELECT family_id FROM sessions WHERE token_hash = @hash", new { hash });
 
     /// <summary>Whether a token issued at <paramref name="iat"/> mints a session, approves a device login, creates an MCP key.</summary>
     private async Task<(bool Session, bool Approval, bool Key)> MintAllAsync(Guid user, DateTimeOffset iat)
@@ -63,7 +63,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         var session = await _repo.IssueAsync(user, NewHash(), NextWeek, verified, iat, SessionKind.Reader, Ct);
 
         Assert.Equal(issues, session is not null);
-        Assert.Equal(issues ? 1L : 0L, await db.CountAsync("user_refresh_tokens", user));
+        Assert.Equal(issues ? 1L : 0L, await db.CountAsync("sessions", user));
     }
 
     [Theory]
@@ -96,7 +96,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
 
         Assert.True(waited);
         Assert.Equal(issues, session is not null);
-        Assert.Equal(issues ? 1L : 0L, await db.CountAsync("user_refresh_tokens", user));
+        Assert.Equal(issues ? 1L : 0L, await db.CountAsync("sessions", user));
     }
 
     [Fact]
@@ -124,7 +124,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         // Past its expiry the successor refreshes nothing.
         Assert.Equal(SessionRefreshOutcome.Invalid, (await RefreshAsync(second, NewHash(), now: guestLifetime.AddDays(1))).Outcome);
         Assert.True(await IsLiveAsync(second));
-        Assert.Equal(2L, await db.CountAsync("user_refresh_tokens", guest));
+        Assert.Equal(2L, await db.CountAsync("sessions", guest));
 
         // Signing out with the spent token is refused and keeps the family's first row, whose start
         // the next rotation reads.
@@ -161,7 +161,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         Assert.Equal((SessionRefreshOutcome.Reused, user), (replayed.Outcome, replayed.RevokedUserId));
         Assert.False(await IsLiveAsync(third));
         Assert.True(await IsLiveAsync(otherDevice));
-        Assert.Equal(1L, await db.CountAsync("user_refresh_tokens", user));
+        Assert.Equal(1L, await db.CountAsync("sessions", user));
     }
 
     [Theory]
@@ -195,7 +195,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         await _repo.IssueAsync(expiredUser, expired, DateTimeOffset.UtcNow.AddSeconds(-1), null, null, SessionKind.Reader, Ct);
 
         Assert.Equal(SessionRefreshOutcome.Invalid, (await RefreshAsync(expired, NewHash())).Outcome);
-        Assert.Equal(1L, await db.CountAsync("user_refresh_tokens", expiredUser));
+        Assert.Equal(1L, await db.CountAsync("sessions", expiredUser));
 
         // The absolute lifetime is the sign-in's: only the family's first row is old, two generations back.
         var longUser = await db.NewReaderAsync();
@@ -203,7 +203,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         await _repo.IssueAsync(longUser, first, NextWeek, null, null, SessionKind.Reader, Ct);
         await RefreshAsync(first, second);
         await RefreshAsync(second, third);
-        await db.ExecAsync("UPDATE user_refresh_tokens SET created_at = now() - interval '91 days' WHERE token_hash = @first", new { first });
+        await db.ExecAsync("UPDATE sessions SET created_at = now() - interval '91 days' WHERE token_hash = @first", new { first });
 
         Assert.Equal(SessionRefreshOutcome.Invalid, (await RefreshAsync(third, NewHash())).Outcome);
         Assert.True(await IsLiveAsync(third));
@@ -245,7 +245,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         await _repo.IssueAsync(deadUser, deadFirst, NextWeek, null, null, SessionKind.Reader, Ct);
         await RefreshAsync(deadFirst, deadSecond);
         // A day before the shared cutoff (SweepCutoff's rule): the sweep is cross-user, so only these rows are checked.
-        await db.ExecAsync("UPDATE user_refresh_tokens SET expires_at = @before WHERE (user_id = @liveUser AND token_hash <> @third) OR user_id = @deadUser",
+        await db.ExecAsync("UPDATE sessions SET expires_at = @before WHERE (user_id = @liveUser AND token_hash <> @third) OR user_id = @deadUser",
             new { before = SweepCutoff.AddDays(-1), liveUser, third, deadUser });
 
         await _repo.DeleteExpiredSessionsAsync(SweepCutoff, Ct);
@@ -254,11 +254,13 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         Assert.Equal(3L, await RowsAsync(first, second, third));
         // The live family's spent rows were kept, so its first token replayed is still caught.
         Assert.Equal(SessionRefreshOutcome.Reused, (await RefreshAsync(first, NewHash())).Outcome);
-        Assert.Equal(0L, await db.CountAsync("user_refresh_tokens", liveUser));
+        Assert.Equal(0L, await db.CountAsync("sessions", liveUser));
     }
 
     [Fact]
-    public async Task ResetPasswordAsync_LiveCode_SetsThePasswordSignsEveryCredentialOutAndIsSpent()
+    // Story (ADR-038): a reader resets the password. Every credential of the account is in one table, and the reset
+    // cuts every kind: the reader and admin sessions go, the connect keys and the OAuth grants stay as revoked rows.
+    public async Task ResetPasswordAsync_LiveCode_SetsThePasswordRevokesEveryKindOfCredentialAndIsSpent()
     {
         var user = await ReaderWithPasswordAsync("old-hash");
         var keys = new McpKeyRepository(db.DataSource);
@@ -266,6 +268,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         var devices = new DeviceLoginRepository(db.DataSource);
         var users = new UserRepository(db.DataSource);
         await _repo.IssueAsync(user, NewHash(), NextWeek, null, null, SessionKind.Reader, Ct);
+        await _repo.IssueAsync(user, NewHash(), NextWeek, null, null, SessionKind.Admin, Ct);
         await keys.CreateAsync(user, "laptop", NewHash(), "tsk_ab", DateTimeOffset.UtcNow, Ct);
         var oldKey = (await keys.CreateAsync(user, "old", NewHash(), "tsk_cd", DateTimeOffset.UtcNow, Ct))!;
         await keys.RevokeAsync(user, oldKey.Id, Ct);
@@ -287,7 +290,8 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         var account = (await users.GetAsync(user, Ct))!;
         Assert.Equal("new-hash", account.PasswordHash);
         Assert.Equal(apiNow.UtcTicks / 10, account.CredentialsResetAt!.Value.UtcTicks / 10); // timestamptz keeps microseconds
-        Assert.Equal(0L, await db.CountAsync("user_refresh_tokens", user));
+        Assert.Equal(["mcp_key", "mcp_key", "mcp_oauth"], await KindsAsync(user));
+        Assert.Equal(0L, await LiveSessionsAsync(user));
         Assert.Equal(0, await keys.CountLiveAsync(user, Ct));
         Assert.Equal(revokedAt, (await keys.ListAsync(user, Ct)).Single(k => k.Id == oldKey.Id).RevokedAt);
         Assert.Empty(await oauth.ListLiveAsync(user, DateTimeOffset.UtcNow, Ct));
@@ -298,13 +302,20 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         await _repo.IssueAsync(user, NewHash(), NextWeek, null, null, SessionKind.Reader, Ct);
         Assert.Null(await repo.ResetPasswordAsync(code, "second", DateTimeOffset.UtcNow, Ct));
         Assert.Equal("new-hash", (await users.GetAsync(user, Ct))!.PasswordHash);
-        Assert.Equal(1L, await db.CountAsync("user_refresh_tokens", user));
+        Assert.Equal(1L, await LiveSessionsAsync(user));
 
         // Nor does an expired code.
         Assert.Null(await repo.ResetPasswordAsync(expiredCode, "too-late", DateTimeOffset.UtcNow, Ct));
         Assert.Equal("new-hash", (await users.GetAsync(user, Ct))!.PasswordHash);
-        Assert.Equal(1L, await db.CountAsync("user_refresh_tokens", user));
+        Assert.Equal(1L, await LiveSessionsAsync(user));
     }
+
+    private async Task<string[]> KindsAsync(Guid user) =>
+        (await db.ScalarAsync<string[]>("SELECT array_agg(kind ORDER BY kind) FROM sessions WHERE user_id = @user", new { user })) ?? [];
+
+    // A row that still signs in: a reader or admin session not expired, a key or a grant not revoked.
+    private Task<long> LiveSessionsAsync(Guid user) =>
+        db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE user_id = @user AND expires_at > now() AND revoked_at IS NULL", new { user });
 
     [Fact]
     public async Task ResetPasswordAsync_RotationInFlight_SignsItsSuccessorOutAndRefusesTheTokenItMinted()
@@ -318,7 +329,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         var minted = DateTimeOffset.MinValue;
 
         var (waited, reset) = await db.WhileUserHeldAsync(user, """
-            INSERT INTO user_refresh_tokens (id, user_id, token_hash, kind, family_id, expires_at, created_at)
+            INSERT INTO sessions (id, user_id, token_hash, kind, family_id, expires_at, created_at)
             VALUES (gen_random_uuid(), @user, md5(random()::text), 'reader', gen_random_uuid(), now() + interval '7 days', now());
             """, () => _repo.ResetPasswordAsync(code, "new-hash", DateTimeOffset.UtcNow, Ct), async () =>
         {
@@ -328,7 +339,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
 
         Assert.True(waited);
         Assert.Equal(user, reset);
-        Assert.Equal(0L, await db.CountAsync("user_refresh_tokens", user));
+        Assert.Equal(0L, await db.CountAsync("sessions", user));
         Assert.Equal((false, false, false), await MintAllAsync(user, minted));
     }
 
@@ -348,7 +359,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         Assert.Equal(alice, await _repo.ResetPasswordAsync(code, "new-hash", DateTimeOffset.UtcNow, Ct));
 
         Assert.Equal("bobs-hash", (await new UserRepository(db.DataSource).GetAsync(bob, Ct))!.PasswordHash);
-        Assert.Equal(1L, await db.CountAsync("user_refresh_tokens", bob));
+        Assert.Equal(3L, await LiveSessionsAsync(bob));
         Assert.Equal(1, await keys.CountLiveAsync(bob, Ct));
         Assert.Single(await oauth.ListLiveAsync(bob, DateTimeOffset.UtcNow, Ct));
         Assert.True(await new DeviceLoginRepository(db.DataSource).RedeemAsync(bobsLogin.Id, NewHash(), NextWeek, DateTimeOffset.UtcNow, Ct));
@@ -362,8 +373,8 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
     }
 
     private Task<long> RowsAsync(params string[] hashes) =>
-        db.ScalarAsync<long>("SELECT count(*) FROM user_refresh_tokens WHERE token_hash = ANY(@hashes)", new { hashes });
+        db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE token_hash = ANY(@hashes)", new { hashes });
 
     private Task<long> LiveAsync(Guid user) =>
-        db.ScalarAsync<long>("SELECT count(*) FROM user_refresh_tokens WHERE user_id = @user AND expires_at > now()", new { user });
+        db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE user_id = @user AND expires_at > now()", new { user });
 }

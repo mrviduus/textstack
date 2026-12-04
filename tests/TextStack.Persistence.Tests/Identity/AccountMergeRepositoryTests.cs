@@ -31,7 +31,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
     /// link is columns of the guest row, so it dies too (a guest cannot make one; one made anyway does not reach the account).
     /// </summary>
     private static readonly string[] Dying =
-        ["user_refresh_tokens", "password_reset_tokens", "device_authorizations", "oauth_authorization_requests", "oauth_grants", "mcp_access_keys"];
+        ["sessions", "password_reset_tokens", "device_authorizations", "oauth_authorization_requests", "oauth_grants", "mcp_access_keys"];
 
     private async Task<AccountMerge> MergeAsync(Guid guest, Guid account)
     {
@@ -139,7 +139,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         string[] fed = ["books", "reading_state", "annotations", "vocabulary_words"];
         // The seed's connect key is refused to a guest (#1120); one minted before that must die with it too.
         await db.ExecAsync("""
-            INSERT INTO mcp_access_keys (id, user_id, name, key_hash, prefix, created_at) VALUES (gen_random_uuid(), @guest, 'older', @hash, 'tsk_gu', now());
+            INSERT INTO sessions (id, user_id, kind, token_hash, family_id, expires_at, name, prefix, created_at) SELECT k, @guest, 'mcp_key', @hash, k, 'infinity', 'older', 'tsk_gu', now() FROM gen_random_uuid() k;
             UPDATE vocabulary_words SET updated_at = now() - interval '1 day' WHERE user_id = @guest;
             UPDATE books SET updated_at = now() - interval '1 day' WHERE user_id = @guest;
             UPDATE reading_state SET updated_at = now() - interval '1 day' WHERE user_id = @guest;
