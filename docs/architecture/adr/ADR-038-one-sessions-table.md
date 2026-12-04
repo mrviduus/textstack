@@ -17,7 +17,7 @@ Identity uses 8 tables. Each kind of credential has its own table, with its own 
 | `oauth_grants` | an MCP OAuth token pair (`tso_…` 1 hour, `tsr_…` 90 days) | rotation with one-generation reuse detection; one grant per app |
 | `mcp_access_keys` | a connect key (`tsk_…`) | no expiry; at most 10 per reader |
 
-The rows of 6 of these tables are the same thing: a credential that a reader gave to a device or an app, with a
+The rows of 6 of these tables are the same thing: a credential that a reader gave to a device or an app. Each has a
 hash, a lifetime and a revoke. A password reset must cut all of them, so today it is one statement over 6 tables
 (`SessionTokenRepository.RedeemPasswordReset`). On 2026-12-04 production held 266 sessions, 1 OAuth client, 1 live
 grant and 1 live key, and no reset code, device login or open authorization.
@@ -41,7 +41,8 @@ authorization code, a DCR client id) become signed tokens and need no row.
 
 ### B. The reset link is a signed token (slice S6)
 
-- The link carries a signed token `{uid, iat, exp}` with a lifetime of 1 hour. It is signed with the existing key and
+- The link carries a signed token `{uid, iat, exp}` with a lifetime of 1 hour. `iat` is in milliseconds, so a link
+  issued in the same second as a reset is told apart from it. It is signed with the existing key and
   a purpose string, so there is no new secret.
 - It is used once through the existing `users.credentials_reset_at`: the server accepts it only if
   `credentials_reset_at IS NULL OR credentials_reset_at < iat`, then sets `credentials_reset_at = now()`.
