@@ -62,17 +62,30 @@ export async function accountReadingPositions(reader: Reader): Promise<unknown[]
  * (`specs/account/read-together.spec.ts`) goes the way of the screen: discoverable, the request, the accept.
  */
 export async function makeFriends(from: Reader, to: Reader) {
-  const as = (r: Reader) => request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${r.accessToken}` } })
-  const [a, b] = await Promise.all([as(from), as(to)])
-  const ok = async (call: Promise<{ ok(): boolean; status(): number }>, what: string) => {
-    const response = await call
-    expect(response.ok(), `${what}: ${response.status()}`).toBeTruthy()
-  }
+  const id = await sendFriendRequest(from, to)
+  const b = await asReader(to)
+  await ok(b.post(`${API_URL}/me/v2/friend-requests/${id}/decide`, { data: { decision: 'friends' } }), 'POST /me/v2/friend-requests/decide')
+  await b.dispose()
+}
+
+/**
+ * One reader sends another a friend request through the API, on another device: setup for the scenarios of the
+ * receiver. The receiver shows on book cards first, as the request needs. Returns the request's id.
+ */
+export async function sendFriendRequest(from: Reader, to: Reader): Promise<string> {
+  const [a, b] = await Promise.all([asReader(from), asReader(to)])
   await ok(b.put(`${API_URL}/me/v2/friends/discoverable`, { data: { discoverable: true } }), 'PUT /me/v2/friends/discoverable')
   const id = crypto.randomUUID()
   await ok(a.put(`${API_URL}/me/v2/friend-requests/${id}`, { data: { toUserId: to.id } }), 'PUT /me/v2/friend-requests')
-  await ok(b.post(`${API_URL}/me/v2/friend-requests/${id}/decide`, { data: { decision: 'friends' } }), 'POST /me/v2/friend-requests/decide')
   await Promise.all([a.dispose(), b.dispose()])
+  return id
+}
+
+const asReader = (r: Reader) => request.newContext({ extraHTTPHeaders: { Authorization: `Bearer ${r.accessToken}` } })
+
+async function ok(call: Promise<{ ok(): boolean; status(): number }>, what: string) {
+  const response = await call
+  expect(response.ok(), `${what}: ${response.status()}`).toBeTruthy()
 }
 
 /** Waits until the account holds a reading position: the Android app sends it in a sync pass. */

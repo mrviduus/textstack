@@ -294,6 +294,20 @@ pnpm e2e:web:debug specs/account/connect-telegram
 
 [Readers find each other through a book](index.md#story-11-readers-find-each-other-through-a-book)
 
+### Reader sees a new friend request on the Profile tab without opening the profile
+
+Area: account. Runs on: Android. Code: [specs/account/friend-request-badge.spec.ts](../../apps/web/e2e/specs/account/friend-request-badge.spec.ts).
+
+1. Given Bob with an account has the app open on the library
+2. When Alice sends Bob a friend request from her device
+3. Then the Profile tab shows that one request waits, and Bob opened nothing
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/friend-request-badge
+```
+
 ### Reader finds another reader of the same book, and they become friends
 
 Area: account. Runs on: Android and web. Code: [specs/account/read-together.spec.ts](../../apps/web/e2e/specs/account/read-together.spec.ts).
