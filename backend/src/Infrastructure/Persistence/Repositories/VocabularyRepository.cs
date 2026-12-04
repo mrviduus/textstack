@@ -10,9 +10,9 @@ namespace Infrastructure.Persistence.Repositories;
 /// Dapper implementation of <see cref="IVocabularyRepository"/> on <c>textstack_v2</c>. The rules it
 /// leans on live in the schema (database/migrations/0000_baseline.up.sql, "Vocabulary"): one card
 /// per <c>(user_id, language, word_key)</c>, tombstones included, so a retried save cannot make a
-/// second card; one example or review per <c>(user_id, operation_id)</c>; and composite FKs that keep
+/// second card; one example per <c>(user_id, operation_id)</c>; and composite FKs that keep
 /// every row on its own user's card, book and file. Split by concern: this file writes (cards,
-/// examples, reviews); <c>VocabularyRepository.Reads.cs</c> reads one card or a page of them.
+/// examples, the answers to a card); <c>VocabularyRepository.Reads.cs</c> reads one card or a page of them.
 /// </summary>
 public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVocabularyRepository
 {
@@ -24,8 +24,6 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
     // What a read shows of an example: no owner, hash or tombstone (reads return live examples only).
     private const string ExampleReadColumns =
         "id, word_id, book_id, file_id, chapter_key, book_title, sentence, contextual_translation, operation_id, created_at";
-    private const string ReviewColumns =
-        "id, user_id, word_id, operation_id, payload_sha256, review_mode, is_correct, response_time_ms, stage_before, stage_after, client_recorded_at, created_at";
 
     private const string SelectWordById = $"SELECT {WordColumns} FROM vocabulary_words WHERE user_id = @userId AND id = @wordId";
 
@@ -140,60 +138,71 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
         return result;
     }
 
+    // The card with its last answer (0025), locked: the answer applies after any other in flight on the card.
+    private const string LockWordForReview = $"""
+        SELECT {WordColumns}, last_review_operation_id, last_review_sha256, last_review_stage_before
+        FROM vocabulary_words WHERE user_id = @UserId AND id = @WordId FOR UPDATE
+        """;
+
     // The due time is the server's: its clock plus the interval (ADR-031 rule 7). An answer recorded
     // offline and synced late does not move last_reviewed_at back, and a clock ahead of the server's
     // cannot move it past now() (a far-future one would pin it forever).
-    private const string UpsertReviewAndSchedule = $"""
-        WITH ins AS (
-            INSERT INTO vocabulary_reviews ({ReviewColumns})
-            VALUES (@Id, @UserId, @WordId, @OperationId, @PayloadSha256, @ReviewMode, @IsCorrect, @ResponseTimeMs, @StageBefore, @StageAfter, @ClientRecordedAt, now())
-            ON CONFLICT (user_id, operation_id) DO UPDATE SET operation_id = EXCLUDED.operation_id
-            RETURNING {ReviewColumns}, (xmax = 0) AS inserted
-        ), schedule AS (
-            UPDATE vocabulary_words SET
-                stage = @Stage,
-                interval_days = @IntervalDays,
-                consecutive_correct = @ConsecutiveCorrect,
-                next_review_at = now() + CAST(@IntervalDays AS double precision) * interval '1 day',
-                last_reviewed_at = GREATEST(last_reviewed_at, LEAST(@ClientRecordedAt, now())),
-                -- Retired once, and only a first retire bumps the revision (PDD S3, owner decision 1).
-                retired_at = COALESCE(retired_at, CASE WHEN @Retire THEN now() END),
-                revision = revision + CASE WHEN @Retire AND retired_at IS NULL THEN 1 ELSE 0 END,
-                updated_at = now()
-            WHERE user_id = @UserId AND id = @WordId AND EXISTS (SELECT FROM ins WHERE inserted)
-        )
-        SELECT {ReviewColumns}, inserted FROM ins
+    private const string ApplyReview = """
+        UPDATE vocabulary_words SET
+            stage = @Stage,
+            interval_days = @IntervalDays,
+            consecutive_correct = @ConsecutiveCorrect,
+            next_review_at = now() + CAST(@IntervalDays AS double precision) * interval '1 day',
+            last_reviewed_at = GREATEST(last_reviewed_at, LEAST(@ClientRecordedAt, now())),
+            -- Retired once, and only a first retire bumps the revision (PDD S3, owner decision 1).
+            retired_at = COALESCE(retired_at, CASE WHEN @Retire THEN now() END),
+            revision = revision + CASE WHEN @Retire AND retired_at IS NULL THEN 1 ELSE 0 END,
+            last_review_operation_id = @OperationId,
+            last_review_sha256 = @PayloadSha256,
+            last_review_stage_before = @StageBefore,
+            updated_at = now()
+        WHERE user_id = @UserId AND id = @WordId
+        RETURNING now()
         """;
-
-    private const string SelectReviewByOperation =
-        $"SELECT {ReviewColumns} FROM vocabulary_reviews WHERE user_id = @UserId AND operation_id = @OperationId";
 
     public async Task<WriteResult<VocabularyReview>> RecordReviewAsync(
         Guid userId, VocabularyReview review, Func<VocabularyWord, ReviewSchedule> schedule, CancellationToken ct)
     {
-        // A template, so the stages set below are read when the upsert runs.
+        // A template, so the stage set below is read when the update runs.
         var args = new DynamicParameters(review);
         args.Add("UserId", userId);
 
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
-        var card = await conn.QuerySingleOrDefaultAsync<VocabularyWord>(new CommandDefinition(LockWord, args, tx, cancellationToken: ct));
-        WriteResult<VocabularyReview> result;
+        var card = await conn.QuerySingleOrDefaultAsync<VocabularyWord>(new CommandDefinition(LockWordForReview, args, tx, cancellationToken: ct));
+        WriteOutcome outcome;
         if (card is null)
-            result = new WriteResult<VocabularyReview>(WriteOutcome.NotFound, null);
+            outcome = WriteOutcome.NotFound;
+        else if (card.LastReviewOperationId == review.OperationId)
+        {
+            // The last answer again: what it did, and the card as it is now.
+            (review.StageBefore, review.StageAfter, review.CreatedAt) = (card.LastReviewStageBefore!.Value, card.Stage, card.UpdatedAt);
+            outcome = card.LastReviewSha256 == review.PayloadSha256 ? WriteOutcome.Replayed : WriteOutcome.OperationConflict;
+        }
         else if (card.DeletedAt is not null)
-            result = await ReplayAsync<VocabularyReview>(conn, tx, SelectReviewByOperation, args, review.PayloadSha256, r => r.PayloadSha256, ct)
-                ?? new WriteResult<VocabularyReview>(WriteOutcome.Deleted, null);
+            outcome = WriteOutcome.Deleted;
+        else if (review.ExpectedStage is { } expected && expected != card.Stage)
+        {
+            // An answer to a stage the card has left: an older answer sent again, or one from a stale screen.
+            (review.StageBefore, review.StageAfter, review.CreatedAt) = (card.Stage, card.Stage, card.UpdatedAt);
+            outcome = WriteOutcome.Replayed;
+        }
         else
         {
             var next = schedule(card);
-            review.StageBefore = card.Stage;
-            review.StageAfter = next.Stage;
+            (review.StageBefore, review.StageAfter) = (card.Stage, next.Stage);
             args.AddDynamicParams(next);
-            result = await UpsertOnceAsync<VocabularyReview>(conn, tx, UpsertReviewAndSchedule, args, review.PayloadSha256, r => r.PayloadSha256, ct);
+            review.CreatedAt = await conn.ExecuteScalarAsync<DateTimeOffset>(new CommandDefinition(ApplyReview, args, tx, cancellationToken: ct));
+            outcome = WriteOutcome.Created;
         }
         await tx.CommitAsync(ct);
-        return result;
+        review.UserId = userId;
+        return new WriteResult<VocabularyReview>(outcome, outcome is WriteOutcome.NotFound or WriteOutcome.Deleted ? null : review);
     }
 
     /// <summary>

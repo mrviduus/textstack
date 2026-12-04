@@ -42,6 +42,14 @@ public class VocabularyWord
     /// <summary>Set by the server: 1 on creation, +1 on each edit, delete and restore (not on reviews or examples); ignored on write.</summary>
     public long Revision { get; set; }
 
+    /// <summary>
+    /// Set by the server: the last answer applied to the card (0025), so its retry is a replay. All three are
+    /// null until the first answer; read only by the review write.
+    /// </summary>
+    public Guid? LastReviewOperationId { get; set; }
+    public string? LastReviewSha256 { get; set; }
+    public int? LastReviewStageBefore { get; set; }
+
     /// <summary>The examples that are not deleted, oldest first; filled only where a read says it returns them.</summary>
     public List<VocabularyExample> Examples { get; set; } = [];
 }

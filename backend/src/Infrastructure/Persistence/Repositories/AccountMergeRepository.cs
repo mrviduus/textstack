@@ -66,13 +66,11 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         List<(string Kind, Guid Id)> appends;
         List<(bool OfGuest, ReadingState State)> states;
         List<(Guid Guest, Guid Account)> words;
-        List<VocabularyReview> reviews;
         await using (var second = await run.QueryMultipleAsync(LockStatesAndMergeWords))
         {
             appends = (await second.ReadAsync<(string, Guid)>()).AsList();
             states = second.Read<bool, ReadingState, (bool, ReadingState)>((ofGuest, state) => (ofGuest, state), splitOn: "book_id").AsList();
             words = (await second.ReadAsync<(Guid, Guid)>()).AsList();
-            reviews = (await second.ReadAsync<VocabularyReview>()).AsList();
         }
 
         // 3a–d. Matched books: state, what points into the guest's file and book; then the insight clashes.
@@ -106,7 +104,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         }
 
         // 7–9. Hashes, what no cascade reaches, the guest itself.
-        await run.ExecuteAsync(RehashAndRetire, RehashArgs(examples, reviews, shares, checkpoints));
+        await run.ExecuteAsync(RehashAndRetire, RehashArgs(examples, shares, checkpoints));
         await unit.CommitAsync(ct);
         return new(AccountMergeOutcome.Merged,
             books.ToDictionary(b => b.GuestBook, b => b.AccountBook), books.ToDictionary(b => b.GuestFile, b => b.AccountFile),
@@ -152,7 +150,6 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         $"DELETE FROM discussion_checkpoints g USING discussion_checkpoints a {DropByOperationTail}",
         $"DELETE FROM shared_chapters g USING shared_chapters a {DropByOperationTail}",
         $"DELETE FROM vocabulary_examples g USING vocabulary_examples a {DropByOperationTail}",
-        $"DELETE FROM vocabulary_reviews g USING vocabulary_reviews a {DropByOperationTail}",
         "DELETE FROM reading_sessions g USING reading_sessions a WHERE g.user_id = @guestId AND a.user_id = @accountId AND a.client_session_id = g.client_session_id RETURNING false",
     ];
 
@@ -194,7 +191,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
 
     // The round trips after the first two, each one command, its statements in step order.
     private static readonly string LockStatesAndMergeWords = string.Join(";\n",
-        [SelectAppendsOnMatchedBooks, LockStates, ReviveFromGuestCards, BumpSurvivors, MoveExamplesToSurvivors, MoveReviewsToSurvivors,
+        [SelectAppendsOnMatchedBooks, LockStates, ReviveFromGuestCards, BumpSurvivors, MoveExamplesToSurvivors, MoveLastAnswersToSurvivors,
          DeleteEmptiedGuestCards, MoveCards]);
 
     private static readonly string MoveOntoAccountBooks = string.Join(";\n",
@@ -206,17 +203,15 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
          MoveBooklessSessions, BumpFeeds, RelinkToAccountShares, SelectExamplesToRehash, SelectSharesToRehash, SelectCheckpointsToRehash]);
 
     private static readonly string RehashAndRetire = string.Join(";\n",
-        [SetExampleHashes, SetReviewHashes, SetShareHashes, SetCheckpointHashes, MoveWishlist, FoldGuestIntoAccount, DeleteGuest]);
+        [SetExampleHashes, SetShareHashes, SetCheckpointHashes, MoveWishlist, FoldGuestIntoAccount, DeleteGuest]);
 
     /// <summary>Step 7: every moved append whose hashed ids changed, hashed as the API would hash it now.</summary>
     private static object RehashArgs(
-        List<(VocabularyExample Example, VocabularyWord Card)> examples, List<VocabularyReview> reviews,
+        List<(VocabularyExample Example, VocabularyWord Card)> examples,
         List<SharedChapter> shares, List<DiscussionCheckpoint> checkpoints) => new
         {
             exampleIds = examples.Select(e => e.Example.Id).ToArray(),
             exampleHashes = examples.Select(e => VocabularyPayloads.ExampleSha256(e.Card, e.Example)).ToArray(),
-            reviewIds = reviews.Select(r => r.Id).ToArray(),
-            reviewHashes = reviews.Select(VocabularyPayloads.ReviewSha256).ToArray(),
             shareIds = shares.Select(s => s.Id).ToArray(),
             shareHashes = shares.Select(s => DiscussionPayloads.ShareSha256(s)).ToArray(),
             checkpointIds = checkpoints.Select(c => c.Id).ToArray(),

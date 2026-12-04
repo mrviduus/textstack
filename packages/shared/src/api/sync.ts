@@ -308,6 +308,8 @@ export interface ReviewWrite {
   isCorrect: boolean
   responseTimeMs?: number | null
   clientRecordedAt: string
+  /** The card's stage on the screen. The server applies the answer only at that stage, so a retry cannot move the card twice. */
+  expectedStage?: number
 }
 
 export interface Review {

@@ -190,7 +190,6 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
     {
         // table, the key both sides hold, which of the user's rows, payload anomalies counted
         { "vocabulary_examples", "operation_id", "", 0 },
-        { "vocabulary_reviews", "operation_id", "", 0 },
         { "shared_chapters", "operation_id", "", 1 },
         { "discussion_checkpoints", "operation_id", "", 1 },
         // A session has no payload hash: its client_session_id is the whole identity.
@@ -376,7 +375,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
     [InlineData(true, false, "guest's", false)]
     [InlineData(false, true, "account's", false)]
     [InlineData(true, true, "account's", true)]
-    public async Task MergeAsync_BothHoldTheWord_AccountCardSurvivesWithBothHistoriesRevisionPastBoth(
+    public async Task MergeAsync_BothHoldTheWord_AccountCardSurvivesWithTheExamplesRevisionPastBoth(
         bool accountTombstone, bool guestTombstone, string translation, bool deleted)
     {
         var (guest, account) = await PairAsync();
@@ -391,6 +390,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
             UPDATE vocabulary_words SET revision = 5, deleted_at = CASE WHEN @guestTombstone THEN now() END WHERE user_id = @guest;
             UPDATE vocabulary_words SET revision = 2, deleted_at = CASE WHEN @accountTombstone THEN now() END WHERE user_id = @account AND id = @id
             """, new { guest, account, id = ours.Id, guestTombstone, accountTombstone });
+        var theirsLastAnswer = await ScalarAsync<Guid?>("SELECT last_review_operation_id FROM vocabulary_words WHERE id = @id", new { id = theirs.Id });
 
         var merged = await MergeAsync(guest, account);
 
@@ -398,11 +398,10 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         // Revived from the guest's live card, or the account's card as it was; a revision past both either way.
         Assert.Equal((6L, deleted, translation), Assert.Single(await RowsAsync<(long, bool, string?)>(
             "SELECT revision, deleted_at IS NOT NULL, translation FROM vocabulary_words WHERE user_id = @account AND id = @id", new { account, id = ours.Id })));
-        Assert.Equal((2L, 1L, 1L), (await db.CountAsync("vocabulary_words", account), await db.CountAsync("vocabulary_examples", account), await db.CountAsync("vocabulary_reviews", account)));
-        // A review hashes its card's id: rehashed under the survivor's.
-        var review = Assert.Single(await RowsAsync<VocabularyReview>(
-            "SELECT word_id, review_mode, is_correct, response_time_ms, client_recorded_at, payload_sha256 FROM vocabulary_reviews WHERE user_id = @account", new { account }));
-        Assert.Equal((ours.Id, VocabularyPayloads.ReviewSha256(review)), (review.WordId, review.PayloadSha256));
+        Assert.Equal((2L, 1L), (await db.CountAsync("vocabulary_words", account), await db.CountAsync("vocabulary_examples", account)));
+        // The guest card's last answer moves to the survivor, so the guest's device can replay it there.
+        Assert.NotNull(theirsLastAnswer);
+        Assert.Equal(theirsLastAnswer, await ScalarAsync<Guid?>("SELECT last_review_operation_id FROM vocabulary_words WHERE user_id = @account AND id = @id", new { account, id = ours.Id }));
     }
 
     [Fact]

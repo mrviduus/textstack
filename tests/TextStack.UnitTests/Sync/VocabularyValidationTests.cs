@@ -36,9 +36,9 @@ public class VocabularyValidationTests
     private Task<string?> Save(string word = "quiver", string language = "en", Guid? id = null, VocabularyExampleRequest? example = null) =>
         FieldOf(Service.SaveWordAsync(Guid.NewGuid(), new SaveVocabularyWordRequest(id ?? Guid.NewGuid(), language, word, null, null, example), Ct));
 
-    private Task<string?> Answer(bool? isCorrect = true, int? responseTimeMs = 0, string reviewMode = "multiple_choice", DateTimeOffset? at = null, Guid? operationId = null) =>
+    private Task<string?> Answer(bool? isCorrect = true, int? responseTimeMs = 0, string reviewMode = "multiple_choice", DateTimeOffset? at = null, Guid? operationId = null, int? expectedStage = null) =>
         FieldOf(Service.RecordReviewAsync(Guid.NewGuid(),
-            new VocabularyReviewRequest(operationId ?? Guid.NewGuid(), Guid.NewGuid(), reviewMode, isCorrect, responseTimeMs, at ?? _clock.Now), Ct));
+            new VocabularyReviewRequest(operationId ?? Guid.NewGuid(), Guid.NewGuid(), reviewMode, isCorrect, responseTimeMs, at ?? _clock.Now, expectedStage), Ct));
 
     [Fact]
     public async Task SaveWordAsync_BlankWordOrMissingLanguage_IsRefusedNamingIt()
@@ -70,6 +70,9 @@ public class VocabularyValidationTests
 
     [Fact]
     public async Task RecordReviewAsync_NegativeResponseTime_IsRefused() => Assert.Equal("responseTimeMs", await Answer(responseTimeMs: -1));
+
+    [Fact]
+    public async Task RecordReviewAsync_NegativeExpectedStage_IsRefused() => Assert.Equal("expectedStage", await Answer(expectedStage: -1));
 
     [Fact]
     public async Task RecordReviewAsync_MissingAnswer_IsRefused() => Assert.Equal("isCorrect", await Answer(isCorrect: null));

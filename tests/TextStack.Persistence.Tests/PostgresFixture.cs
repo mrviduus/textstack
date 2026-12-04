@@ -75,8 +75,8 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     public Task<T> ScalarAsync<T>(string sql, object args) => Identity.TestSql.ScalarAsync<T>(DataSource.OpenConnectionAsync, sql, args);
 
-    // wishlist_items: no code uses it since 0023 (the list is users.wishlist); it drops in S2 (#1783).
-    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' AND table_name <> 'wishlist_items' ORDER BY 1";
+    // vocabulary_reviews: no code uses it since 0025 (a card keeps its last answer); it drops in S3 (#1783).
+    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' AND table_name <> 'vocabulary_reviews' ORDER BY 1";
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a
     // reparenting of the roots carries. Tables that point only at users are reached by no cascade.
@@ -85,6 +85,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         SELECT conrelid::regclass::text FROM pg_constraint
         WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.users'::regclass
           AND EXISTS (SELECT FROM pg_attribute WHERE attrelid = conrelid AND attname = 'user_id' AND NOT attisdropped)
+          AND conrelid <> 'public.vocabulary_reviews'::regclass
         UNION SELECT 'books' UNION SELECT 'vocabulary_words'
         ORDER BY 1
         """;

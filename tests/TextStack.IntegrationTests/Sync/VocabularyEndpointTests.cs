@@ -172,6 +172,22 @@ public class VocabularyEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiF
         Assert.Equal((HttpStatusCode.Conflict, "operation_conflict"), (conflict.Status, conflict.Code));
     }
 
+    // #1783 S2: the phone sends an answer again after the card moved on. expectedStage stops a second move.
+    [Fact]
+    public async Task PostReview_StaleExpectedStage_Is200AndTheCardMovesOnce()
+    {
+        v2.Require();
+        var id = Id(await SaveAsync(v2.Alice, Word(NewWord())));
+        var first = new { operationId = Guid.NewGuid(), wordId = id, reviewMode = "flashcard", isCorrect = true, responseTimeMs = 900, clientRecordedAt = DateTimeOffset.UtcNow, expectedStage = 0 };
+        Assert.Equal(HttpStatusCode.Created, (await ReviewAsync(v2.Alice, first)).Status);
+
+        var again = await ReviewAsync(v2.Alice, first with { operationId = Guid.NewGuid() });
+
+        var review = again.Body.GetProperty("review");
+        Assert.Equal((HttpStatusCode.OK, 1, 1), (again.Status, review.GetProperty("stageBefore").GetInt32(), review.GetProperty("stageAfter").GetInt32()));
+        Assert.Equal(1, again.Body.GetProperty("word").GetProperty("stage").GetInt32());
+    }
+
     // S3: each answer is applied to the locked card, so the second sees the first's result.
     [Fact]
     public async Task PostReview_TwoAnswersInFlight_AreBothApplied()

@@ -22,12 +22,15 @@ public class VocabularyRepositoryTests(PostgresFixture db)
     private static VocabularyExample Example(VocabularyWord card, string sentence, Guid? operationId = null) => NewExample(card, sentence, operationId);
 
     /// <summary>A correct answer to the card, recorded at noon.</summary>
-    private static VocabularyReview Review(VocabularyWord card, Guid? operationId = null) => new()
+    // The id is the operation id, as the API sets it.
+    private static VocabularyReview Review(VocabularyWord card, Guid? operationId = null) => Review(card, operationId ?? Guid.NewGuid());
+
+    private static VocabularyReview Review(VocabularyWord card, Guid operationId) => new()
     {
-        Id = Guid.NewGuid(),
+        Id = operationId,
         UserId = card.UserId,
         WordId = card.Id,
-        OperationId = operationId ?? Guid.NewGuid(),
+        OperationId = operationId,
         PayloadSha256 = PayloadSha256("correct"),
         ReviewMode = "multiple_choice",
         IsCorrect = true,
@@ -261,10 +264,12 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         wrong.IsCorrect = false;
         wrong.PayloadSha256 = PayloadSha256("wrong");
         var conflict = await _repo.RecordReviewAsync(user, wrong, NextStage(5m), Ct);
-        Assert.Equal((WriteOutcome.OperationConflict, true), (conflict.Outcome, conflict.Row!.IsCorrect));
+        // No table keeps the stored answer (0025): the conflict shows what the stored one did to the card.
+        Assert.Equal((WriteOutcome.OperationConflict, 0, 1), (conflict.Outcome, conflict.Row!.StageBefore, conflict.Row.StageAfter));
         var read = (await _repo.GetWordAsync(user, card.Id, Ct))!;
         Assert.Equal((1, reviewed.NextReviewAt, reviewed.UpdatedAt), (read.Stage, read.NextReviewAt, read.UpdatedAt));
-        Assert.Equal(1L, await db.CountAsync("vocabulary_reviews", user));
+        // The replay answers what the answer did, and the card as it is.
+        Assert.Equal((0, 1), (retry.Row.StageBefore, retry.Row.StageAfter));
 
         // An answer recorded offline yesterday arrives now: last_reviewed_at stays the latest.
         var offline = Review(card);
@@ -273,14 +278,37 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         var later = (await _repo.GetWordAsync(user, card.Id, Ct))!;
         Assert.Equal((2, (DateTimeOffset?)Noon), (later.Stage, later.LastReviewedAt));
 
-        // Card deleted: a new answer is refused without computing a schedule; the old retry still replays.
+        // Card deleted: a new answer is refused without computing a schedule; a retry of the last answer still replays.
         await _repo.DeleteWordAsync(user, card.Id, Ct);
         var afterDelete = await _repo.RecordReviewAsync(user, Review(card), NeverCalled, Ct);
         Assert.Equal((WriteOutcome.Deleted, (VocabularyReview?)null), (afterDelete.Outcome, afterDelete.Row));
-        Assert.Equal(2L, await db.CountAsync("vocabulary_reviews", user));
         Assert.Equal(2, (await _repo.GetWordAsync(user, card.Id, Ct))!.Stage);
-        var lateRetry = await _repo.RecordReviewAsync(user, Review(card, operation), NeverCalled, Ct);
-        Assert.Equal((WriteOutcome.Replayed, first.Row.Id), (lateRetry.Outcome, lateRetry.Row!.Id));
+        var lateRetry = await _repo.RecordReviewAsync(user, Review(card, offline.OperationId), NeverCalled, Ct);
+        Assert.Equal((WriteOutcome.Replayed, offline.Id, 1, 2), (lateRetry.Outcome, lateRetry.Row!.Id, lateRetry.Row.StageBefore, lateRetry.Row.StageAfter));
+    }
+
+    // The network drops the answer's response: the phone sends it again, after another answer too. The card moves once.
+    [Fact]
+    public async Task RecordReviewAsync_NetworkRetryAfterTheNextAnswer_TheCardAdvancesOnce()
+    {
+        var card = await SavedWordAsync();
+        var first = Review(card);
+        first.ExpectedStage = 0;
+        await _repo.RecordReviewAsync(card.UserId, first, NextStage(), Ct);
+        var second = Review(card);
+        second.ExpectedStage = 1;
+        await _repo.RecordReviewAsync(card.UserId, second, NextStage(), Ct);
+
+        var lateRetry = Review(card, first.OperationId);
+        lateRetry.ExpectedStage = 0;
+        var answer = await _repo.RecordReviewAsync(card.UserId, lateRetry, NeverCalled, Ct);
+
+        Assert.Equal((WriteOutcome.Replayed, 2, 2), (answer.Outcome, answer.Row!.StageBefore, answer.Row.StageAfter));
+        var read = (await _repo.GetWordAsync(card.UserId, card.Id, Ct))!;
+        Assert.Equal(2, read.Stage);
+        // An answer with no expected stage (an older client) applies.
+        await _repo.RecordReviewAsync(card.UserId, Review(card), NextStage(), Ct);
+        Assert.Equal(3, (await _repo.GetWordAsync(card.UserId, card.Id, Ct))!.Stage);
     }
 
     // Owner decision 1: a mastered word is retired, not deleted, and other devices see it by revision.
@@ -331,7 +359,6 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         var winnersInterval = results[0].Outcome == WriteOutcome.Created ? 1m : 5m;
         var read = (await _repo.GetWordAsync(card.UserId, card.Id, Ct))!;
         Assert.Equal((1, winnersInterval, read.UpdatedAt.AddDays((double)winnersInterval)), (read.Stage, read.IntervalDays, read.NextReviewAt));
-        Assert.Equal(1L, await db.CountAsync("vocabulary_reviews", card.UserId));
     }
 
     // Bob, holding Alice's ids and operation ids, never reads, changes or deletes her rows,
@@ -410,7 +437,7 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         var aliceAnswers = await _repo.RecordReviewAsync(alice, aliceReview, NextStage(), Ct);
         Assert.Equal((WriteOutcome.Created, alice), (aliceAnswers.Outcome, aliceAnswers.Row!.UserId));
 
-        Assert.Equal((1L, 1L, 1L), (await db.CountAsync("vocabulary_words", bob),
-            await db.CountAsync("vocabulary_examples", bob), await db.CountAsync("vocabulary_reviews", bob)));
+        Assert.Equal((1L, 1L), (await db.CountAsync("vocabulary_words", bob), await db.CountAsync("vocabulary_examples", bob)));
+        Assert.Equal(1, (await _repo.GetWordAsync(alice, aliceSaves.Word.Id, Ct))!.Stage);
     }
 }

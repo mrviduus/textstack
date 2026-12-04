@@ -481,3 +481,12 @@ Wire rules: [v2-sync-protocol.md](../../internal/v2-sync-protocol.md) "Annotatio
 - The legacy reader they fed is gone (R8), so the "Transitional" table comment ("Dropped at M6.4") is now stale;
   changing it is a migration and is not done here.
 - `migration_runs` (the ETL ledger) was dropped at M6 by `0007_drop_migration_runs`, as planned.
+
+## Amended 2026-12-03 — the answers are not kept (Database phase 2, [#1783](https://github.com/mrviduus/textstack/issues/1783))
+
+Owner decision 2026-12-03. Migration `0025` adds `vocabulary_words.last_review_operation_id`, `last_review_sha256`
+and `last_review_stage_before`: a card keeps its last answer only, for a replay. Decided item 4 changes: the totals
+of answers are not derived from `vocabulary_reviews` any more, and nothing shows them. The metrics show only the
+words reviewed in the last 30 days (`last_reviewed_at`). An older answer sent again is caught by the client's
+`expectedStage` (v2-sync-protocol.md, "Replay of an answer"). The review hash has no `wordId` now: a guest →
+account merge moves a card's last answer to the account's card. `vocabulary_reviews` drops in S3 of #1783.

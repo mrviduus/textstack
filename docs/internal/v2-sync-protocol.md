@@ -273,7 +273,7 @@ place (a CBZ, a pre-paginated EPUB) or a PDF page yet ([#1350](https://github.co
 | `bookTitle` | string | no | ≤ 500; snapshot |
 | `id`, `createdAt` | | server | |
 
-**Review** (`vocabulary_reviews`, push only)
+**Review** (push only; since `0025` no table keeps it: the card keeps its last answer, `vocabulary_words.last_review_*`)
 
 | Field | Type | Req | Rule |
 |---|---|---|---|
@@ -283,7 +283,16 @@ place (a CBZ, a pre-paginated EPUB) or a PDF page yet ([#1350](https://github.co
 | `isCorrect` | bool | yes | |
 | `responseTimeMs` | int | no | ≥ 0 |
 | `clientRecordedAt` | time | yes | at most 5 minutes ahead of the server (ADR-019's skew) |
+| `expectedStage` | int | no | ≥ 0; the card's stage that the client showed. When the card is at another stage, the answer is not applied: 200, `stageBefore` = `stageAfter` = the card's stage. So an old answer sent again cannot move the card twice. An older client omits it |
 | `stageBefore`, `stageAfter` | int | server | the schedule the server applied |
+| `id` | uuid | server | the `operationId` |
+
+**Replay of an answer (owner decision 2026-12-03, #1783 S2).** The card keeps the operation id, the payload hash and
+the stage before of its **last** answer only. The same operation id and hash as the last answer → 200, with the
+stored `stageBefore` and the card's stage now. The same operation id with another hash → 409 `operation_conflict`
+(`current` = the request, with the stored stages; the stored payload is not kept). An older answer sent again is not
+the last one: `expectedStage` catches it when the card moved since. The guest → account merge moves a guest card's
+last answer to the account's card, so the guest's device replays it there.
 
 **S3 — the server computes the schedule.** Trade-off: a client-computed schedule lets an offline
 device show the next due date at once, but it needs a TypeScript twin of `SrsEngine` that must stay
@@ -469,7 +478,7 @@ delete locally (for a word: offer restore).
 2. **Retained forever**: the UNIQUE `(user_id, operation_id)` lives on the row itself; there is no
    separate operations table and no expiry.
 3. **Same payload → 200 with the stored row** (not 201). The client cannot tell a replay from a first
-   success and does not need to.
+   success and does not need to. A review keeps only its card's last answer (see "Replay of an answer").
 4. **Different payload → 409 `operation_conflict` with the stored row.** That is a client bug (an id
    reused); the client logs it and drops the operation, never retries it with a new payload.
 5. **The idempotency check runs before everything else** ([principle 6](#principles)): a replayed
@@ -501,7 +510,7 @@ the hash sees the normalized form, so a replay compares like with like. On top o
 | Write | Fields in the hash |
 |---|---|
 | Example | `language`, `wordKey`, `sentence`, `contextualTranslation`, `bookId`, `fileId`, `chapterKey`, `bookTitle` (the card by its key, **not** `wordId`) |
-| Review | `wordId`, `reviewMode`, `isCorrect`, `responseTimeMs`, `clientRecordedAt` (not the stages: the server computes them) |
+| Review | `reviewMode`, `isCorrect`, `responseTimeMs`, `clientRecordedAt` (not the stages: the server computes them; not `wordId` since `0025`: the card keeps the hash, and a merge moves it to another card) |
 | Share | `bookId`, `fileId`, `chapterKey`, `chapterTitle`, `chapterText`, `notes`, `language` |
 | Checkpoint | `bookId`, `fileId`, `chapterKey`, `sharedChapterId`, `topic`, `readerThoughts`, `assistantSuggestions`, `conclusions`, `openQuestions`, `language` |
 
@@ -515,7 +524,7 @@ hash one example the same (M1.3 delta 5).
 
 Example: a review `{"wordId":"5E1…","isCorrect":true,"reviewMode":"multiple_choice","responseTimeMs":null,"clientRecordedAt":"2026-10-30T20:15:03.5+02:00"}`
 hashes the bytes
-`{"clientRecordedAt":"2026-10-30T18:15:03.500Z","isCorrect":true,"reviewMode":"multiple_choice","wordId":"5e1…"}`.
+`{"clientRecordedAt":"2026-10-30T18:15:03.500Z","isCorrect":true,"reviewMode":"multiple_choice"}`.
 
 ETL (M3): a migrated example or review hashes the same fields from the migrated row, after the case
 merge: the survivor's `language` + `word_key` for examples, its final `word_id` for reviews, and
@@ -900,7 +909,7 @@ All under `/me/v2`, `Features:V2Api`, V2 readiness filter (#1053), user or guest
 | M2.3 | `PATCH /vocabulary/words/{id}` | `expectedRevision`, `translation?`, `definition?` | 200 · 409 `stale_revision` / `deleted` |
 | M2.3 | `DELETE /vocabulary/words/{id}` · `POST /vocabulary/words/{id}/restore` | restore: `{expectedRevision}` | 200 (a lost restore whose card is live: its own write, 200) · 409 `stale_revision` · 404 `not_found` |
 | M2.3 | `POST /vocabulary/words/{id}/examples` | example | 201 · 200 replay · 409 `operation_conflict` / `deleted` / `unknown_file` · 404 `not_found` / `book_not_found` |
-| M2.3 | `POST /vocabulary/reviews` | review | 201 `{review, word}` · 200 replay · 409 `operation_conflict` / `deleted` · 404 `not_found` |
+| M2.3 | `POST /vocabulary/reviews` | review (+ optional `expectedStage`) | 201 `{review, word}` · 200 replay of the card's last answer, or `expectedStage` not the card's stage (nothing applied) · 409 `operation_conflict` / `deleted` · 404 `not_found` |
 | M2.4 | `POST /books/{bookId}/shares` · `GET /books/{bookId}/shares` · `GET /shares/{id}` (#1316: one share with its text, the caller's own only) · `DELETE /shares/{id}` | share | 201 · 200 replay · 409 `operation_conflict` / `unknown_file` · 404 `book_not_found` / `not_found` · 204 |
 | M2.4 | `POST /books/{bookId}/checkpoints` · `GET /books/{bookId}/checkpoints?chapterKey=&cursor=&limit=` (wire: `{items, cursor, hasMore}`, the feeds' `ChangeFeedDto`; `cursor` null on the last page; paged internally by M1.4's `CheckpointPage`) · `DELETE /checkpoints/{id}` | checkpoint | 201 · 200 replay · 400 `invalid_payload` (`sharedChapterId` without `chapterKey`) · 409 `operation_conflict` / `unknown_file` · 422 `share_mismatch` · 404 `book_not_found` / `not_found` · 204 |
 | M2.4 | `PUT /books/{bookId}/checkpoint-saving` | `{enabled}` | 200 |
