@@ -56,7 +56,7 @@ public interface ISessionTokenRepository
     /// user's password and signs every credential out: every session (one a sign-in, a rotation or a
     /// device redemption commits meanwhile too), MCP keys and OAuth grants revoked (an earlier
     /// revocation keeps its time), device logins approved and not yet redeemed
-    /// and OAuth consents approved and not yet exchanged expired. Stamps
+    /// expired (an OAuth code issued before it mints no grant: the stamp refuses it). Stamps
     /// <see cref="UserAccount.CredentialsResetAt"/>, so access tokens issued before it mint nothing
     /// more, and refuses every link issued before it. False when the user is gone or its credentials were reset
     /// after <paramref name="issuedAt"/>: the link was used, or a newer one was (nothing changed).

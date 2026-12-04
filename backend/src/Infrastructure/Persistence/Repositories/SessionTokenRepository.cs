@@ -160,10 +160,8 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
             UPDATE sessions SET revoked_at = now()
             WHERE user_id IN (SELECT user_id FROM spent) AND kind IN ('mcp_key', 'mcp_oauth') AND revoked_at IS NULL),
         expired_logins AS (
-            UPDATE device_authorizations SET status = 'expired' WHERE user_id IN (SELECT user_id FROM spent) AND status = 'approved'),
-        expired_consents AS (
-            UPDATE oauth_authorization_requests SET expires_at = now()
-            WHERE user_id IN (SELECT user_id FROM spent) AND consumed_at IS NULL AND expires_at > now())
+            UPDATE device_authorizations SET status = 'expired' WHERE user_id IN (SELECT user_id FROM spent) AND status = 'approved')
+        -- An OAuth code issued before the stamp mints no grant (OAuthRepository.ConnectAsync): nothing stores it.
         SELECT count(*) FROM spent
         """;
 

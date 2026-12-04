@@ -272,7 +272,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         await keys.RevokeAsync(user, oldKey.Id, Ct);
         var revokedAt = (await keys.ListAsync(user, Ct)).Single(k => k.Id == oldKey.Id).RevokedAt;
         Assert.NotNull(revokedAt);
-        await oauth.ConnectAsync(user, await db.ApprovedOAuthRequestAsync(user), NewGrant(), Ct);
+        await oauth.ConnectAsync(user, DateTimeOffset.UtcNow, NewHash(), NewGrant(), Ct);
         var login = await db.ApprovedDeviceLoginAsync(user);
         // iat comes from the api's clock; the stamp it is compared with must too, or skew is a window.
         var apiNow = DateTimeOffset.UtcNow.AddMinutes(-3).AddTicks(-7); // a skewed api clock, sub-millisecond
@@ -377,7 +377,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         var keys = new McpKeyRepository(db.DataSource);
         await keys.CreateAsync(bob, "laptop", NewHash(), "tsk_ab", DateTimeOffset.UtcNow, Ct);
         var oauth = new OAuthRepository(db.DataSource);
-        await oauth.ConnectAsync(bob, await db.ApprovedOAuthRequestAsync(bob), NewGrant(), Ct);
+        await oauth.ConnectAsync(bob, DateTimeOffset.UtcNow, NewHash(), NewGrant(), Ct);
         var bobsLogin = await db.ApprovedDeviceLoginAsync(bob);
 
         Assert.True(await _repo.ResetPasswordAsync(alice, DateTimeOffset.UtcNow.AddMinutes(-1), "new-hash", Ct));

@@ -100,14 +100,15 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     /// <summary>
     /// How many rows <see cref="SeedEverythingAsync"/> gives its user in <paramref name="table"/>: two reading sessions (one of a
-    /// deleted book); three sessions (a session, a grant and a connect key, ADR-038); none in <c>password_reset_tokens</c>
-    /// (a reset link is signed since S6, and the table drops in S7); one of everything else.
+    /// deleted book); three sessions (a session, a grant and a connect key, ADR-038); none in
+    /// <c>oauth_authorization_requests</c> (an OAuth request is signed since S7, and the table drops in S8); one of
+    /// everything else.
     /// </summary>
     public static long Seeded(string table) => table switch
     {
         "reading_sessions" => 2,
         "sessions" => 3,
-        "password_reset_tokens" => 0,
+        "oauth_authorization_requests" => 0,
         _ => 1,
     };
 
@@ -174,7 +175,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         var now = DateTimeOffset.UtcNow;
         var sessions = new SessionTokenRepository(DataSource);
         await sessions.IssueAsync(userId, NewHash(), now.AddDays(1), null, null, Application.Identity.SessionKind.Reader, Ct);
-        await new OAuthRepository(DataSource).ConnectAsync(userId, await ApprovedOAuthRequestAsync(userId), NewGrant(), Ct);
+        await new OAuthRepository(DataSource).ConnectAsync(userId, DateTimeOffset.UtcNow, NewHash(), NewGrant(), Ct);
         await ApprovedDeviceLoginAsync(userId);
         await new McpKeyRepository(DataSource).CreateAsync(userId, "laptop", NewHash(), "tsk_ab", DateTimeOffset.UtcNow, Ct);
         await new LlmTraceWriter(DataSource).WriteAsync(NewTrace(userId), Ct);
@@ -185,16 +186,6 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
                    (gen_random_uuid(), @userId, NULL, gen_random_uuid(), now(), now(), 60, 100, 0, 0.1, now());
             """, new { userId, bookId = book.Id }, cancellationToken: Ct));
         return (book, share);
-    }
-
-    /// <summary>An OAuth request the user approved just now (what a grant is connected for); its id.</summary>
-    public async Task<Guid> ApprovedOAuthRequestAsync(Guid userId)
-    {
-        var oauth = new OAuthRepository(DataSource);
-        var request = NewOAuthRequest();
-        await oauth.CreateRequestAsync(request, Ct);
-        await oauth.ApproveRequestAsync(request.Id, userId, NewHash(), DateTimeOffset.UtcNow.AddMinutes(5), DateTimeOffset.UtcNow, DateTimeOffset.UtcNow, Ct);
-        return request.Id;
     }
 
     /// <summary>The user's rows in <paramref name="table"/> (a constant, never input), only those of <paramref name="bookId"/> when given.</summary>
@@ -296,20 +287,6 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     /// <summary>The MCP resource the OAuth factories issue for.</summary>
     public const string OAuthResource = "https://textstack.test/mcp";
-
-    /// <summary>A pending OAuth authorization from claude.ai, open for 30 minutes.</summary>
-    public static OAuthAuthorization NewOAuthRequest() => new()
-    {
-        Id = Guid.NewGuid(),
-        ClientId = "tsc_" + Guid.NewGuid(),
-        ClientName = "Claude",
-        RedirectUri = "https://claude.ai/api/mcp/auth_callback",
-        CodeChallenge = new string('a', 43),
-        Resource = OAuthResource,
-        Scope = "library",
-        ExpiresAt = DateTimeOffset.UtcNow.AddMinutes(30),
-        CreatedAt = DateTimeOffset.UtcNow,
-    };
 
     /// <summary>A fresh grant of the app "Claude" redirecting to <paramref name="redirectUri"/>; its access token lives an hour.</summary>
     public static OAuthTokenGrant NewGrant(string redirectUri = "https://claude.ai/api/mcp/auth_callback") => new()

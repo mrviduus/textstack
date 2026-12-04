@@ -10,14 +10,13 @@ changes its row here.
 
 ## Tables
 
-17 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
+16 app tables (`schema_migrations`, the migrator's ledger, is not counted), created and migrated by `migrator` ([database/](../../database/README.md)).
 | Module | Table | A row is |
 |---|---|---|
 | Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code; `wishlist`: the books the reader wants to read (an Open Library work, not in the library yet), a jsonb array |
 | | `sessions` | a credential of an account (ADR-038), by `kind`: `reader` or `admin` (a session: a refresh token in a family), `mcp_key` (a `tsk_…` connect key, no expiry) or `mcp_oauth` (an MCP OAuth grant: the refresh token, plus `access_hash` and the client). `revoked_at` revokes a key or a grant |
-| | `password_reset_tokens` | not used since S6 (#1805): a reset link is signed and nothing stores it (ADR-038). Dropped in S7 |
-| | `oauth_clients` | a registered MCP client |
-| | `oauth_authorization_requests` | a pending OAuth authorization |
+| | `oauth_clients` | not used since S7a: a registered client id is signed and carries the client (ADR-038). Dropped in S8 |
+| | `oauth_authorization_requests` | not used since S7a: the OAuth request and code are signed; a grant's `origin_code_hash` spends the code. Dropped in S8 |
 | | `device_authorizations` | a device-flow login attempt |
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
@@ -64,7 +63,7 @@ erDiagram
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words` | user_id, examples (sentences from books) | Learning patterns |
 | `annotations`, `shared_chapters`, `discussion_checkpoints`, `book_insight` | user_id | Annotations, assistant output |
-| `device_authorizations`, `oauth_authorization_requests` | user id | Credentials |
+| `device_authorizations`, `oauth_authorization_requests` (until S8) | user id | Credentials |
 | `llm_traces` | user_id?, prompt/response text (scrubbed before write) | `user_id` has no FK: account deletion does not delete the traces, and a merge keeps the guest's id. Their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |
 | `friend_requests` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |

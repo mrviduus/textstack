@@ -77,3 +77,17 @@ client would never have started a sign-in).
 - nginx must route `/.well-known/oauth-protected-resource[/mcp]` → MCP host and
   `/.well-known/oauth-authorization-server` + `/oauth/` → API; without that they answer the SPA's HTML.
   `deploy.yml` ("Sync nginx config") applies `infra/nginx/textstack.conf` on deploy.
+
+## Amended 2026-12-04 (ADR-038 decision C, #1783 S7a)
+
+Decisions 5 and 7 change. The request, the code and a DCR client are signed tokens; no table stores them.
+- The request is a signed token (30 minutes). The code is a signed token (5 minutes) with the request, the user
+  and the issue time of the access token that approved. A deploy mid-consent loses nothing: no server state holds
+  the request.
+- A request keeps no decision: until its deadline the consent page shows it as pending, also after an approve or a
+  deny (the Back button). A second approve mints a second code; its grant replaces the first (one grant per app).
+- A code is used once through `sessions.origin_code_hash` (unique): the grant it makes holds its hash. A refused
+  exchange (a wrong verifier) does not spend the code; PKCE keeps it useless to anyone else.
+- A DCR `client_id` carries the client's name and redirect URIs, signed. A CIMD document is cached 24 hours in
+  memory, with the same SSRF guard.
+- `oauth_clients` and `oauth_authorization_requests` are not used any more; they drop in S8.

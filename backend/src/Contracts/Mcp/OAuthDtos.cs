@@ -2,7 +2,8 @@ using System.Text.Json.Serialization;
 
 namespace Contracts.Mcp;
 
-/// <summary>Where a consent request stands, derived from its row (no status column). The JSON names are the wire contract.</summary>
+/// <summary>Where a consent request stands. A signed request is pending or expired; the other two are kept for the
+/// wire contract. The JSON names are the wire contract.</summary>
 [JsonConverter(typeof(JsonStringEnumConverter<OAuthRequestStatus>))]
 public enum OAuthRequestStatus
 {
@@ -13,11 +14,11 @@ public enum OAuthRequestStatus
 }
 
 /// <summary>
-/// What the consent page shows: <c>GET /oauth/requests/{id}</c>. <see cref="Status"/> is
-/// <c>pending</c> | <c>approved</c> | <c>denied</c> | <c>expired</c>; only <c>pending</c> can be acted on.
+/// What the consent page shows: <c>GET /oauth/requests/{req}</c>. <see cref="Id"/> is the signed request itself.
+/// <see cref="Status"/> is <c>pending</c> or <c>expired</c>; only <c>pending</c> can be acted on.
 /// </summary>
 public record OAuthConsentRequestDto(
-    Guid Id,
+    string Id,
     string ClientName,
     string ClientId,
     string RedirectHost,
@@ -27,7 +28,7 @@ public record OAuthConsentRequestDto(
     DateTimeOffset ExpiresAt);
 
 /// <summary>Body of <c>POST /oauth/authorize/approve</c> and <c>/deny</c>.</summary>
-public record OAuthDecisionRequest(Guid RequestId);
+public record OAuthDecisionRequest(string RequestId);
 
 /// <summary>Where the browser goes next — the client's redirect URI with code (or error), state and iss.</summary>
 public record OAuthDecisionResponse(string Redirect);

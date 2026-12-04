@@ -19,7 +19,7 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
         "vocabulary_words",
         "shared_chapters", "discussion_checkpoints", "book_insight",
         // Keys and grants are sessions rows (ADR-038).
-        "sessions", "oauth_authorization_requests", "device_authorizations",
+        "sessions", "device_authorizations",
     ];
 
     private static UserAccount Account(string? email = null, bool isGuest = false) => new()
