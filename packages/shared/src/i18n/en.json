@@ -75,7 +75,8 @@
       "shared": "{{name}} can read {{title}} now",
       "shareLimit": "{{title}} already has 5 readers. Open the book and choose in Who can read",
       "shareNoContent": "Open {{title}} once, then share it in Who can read",
-      "someone": "This reader"
+      "someone": "This reader",
+      "notShared": "{{title}} was not shared. Open the book and use Who can read"
     }
   },
   "guest": {
@@ -470,6 +471,7 @@
       "addFriendName": "Add {{name}} as a friend",
       "askToRead": "Ask to read",
       "askToReadName": "Ask {{name}} to read the book",
+      "askRefused": "Not now: a request between you two waits, or the book is not there any more.",
       "friendProgress": "{{name}} · friend · {{percent}}%",
       "count": "{{count}} readers",
       "countOne": "1 reader",

@@ -70,6 +70,15 @@ describe('Who reads this book, on the book card', () => {
     expect(api.friends.sendRequest).toHaveBeenCalledWith('u3', 'OL1W', 'E2E V2 sync', undefined, true)
   })
 
+  it('a refused ask (409) says why, and the button goes', async () => {
+    api.friends.listReaders.mockResolvedValue([anya])
+    api.friends.sendRequest.mockRejectedValue(new ApiError(409, 'Conflict'))
+    renderCard()
+    fireEvent.click(await screen.findByRole('button', { name: 'Ask Anya to read the book' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('a request between you two waits')
+    expect(screen.queryByRole('button', { name: 'Ask Anya to read the book' })).toBeNull()
+  })
+
   it('offers no "Ask to read" for a friend whose book the reader can read already', async () => {
     api.friends.listReaders.mockResolvedValue([{ ...anya, canAsk: false }])
     renderCard()

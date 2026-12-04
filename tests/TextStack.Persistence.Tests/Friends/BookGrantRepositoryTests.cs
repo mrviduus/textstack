@@ -123,11 +123,16 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         var (asked, ask) = await AskAsync("Dune");
         Assert.Equal((RequestOutcome.Created, "Dune"), (asked, ask!.BookTitle));
         Assert.Equal((RequestOutcome.Existing, ask.Id), await AskAsync("Dune") is var (o, r) ? (o, r!.Id) : default);
-        Assert.True((await VasylOnTheCardAsync("Dune")).Requested);
+        Assert.Equal((true, false), ((await VasylOnTheCardAsync("Dune")).Requested, (await VasylOnTheCardAsync("Dune")).CanAsk));
+        // One ask at a time: none for another book while this one waits.
+        Assert.False((await VasylOnTheCardAsync("Emma")).CanAsk);
+        Assert.Equal(RequestOutcome.AlreadyFriends, (await AskAsync("Emma")).Outcome);
 
-        // Vasyl declines; the same ask again is the declined one for 30 days (no asking again and again).
+        // Vasyl declines; Mary may ask again (no 30-day pause between friends: an accepted ask is stored as cancelled too).
         await service.DecideAndShareAsync(vasyl, ask.Id, accept: false, Ct);
-        Assert.Equal((RequestOutcome.Existing, FriendRequest.Cancelled), await AskAsync("Dune") is var (o2, r2) ? (o2, r2!.Status) : default);
+        var (again, againAsk) = await AskAsync("Dune");
+        Assert.Equal((RequestOutcome.Created, FriendRequest.Pending), (again, againAsk!.Status));
+        await service.DecideAndShareAsync(vasyl, againAsk.Id, accept: false, Ct);
 
         // Another book: Vasyl accepts, Mary reads it, and the card offers no ask for it any more.
         var (_, emmaAsk) = await AskAsync("Emma");

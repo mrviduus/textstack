@@ -17,6 +17,7 @@ export function BookReaders({ work }: { work: CatalogWork }) {
   const [discoverable, setDiscoverable] = useState<boolean | null>(null)
   const [busy, setBusy] = useState<string | null>(null)
   const [failed, setFailed] = useState(false)
+  const [refused, setRefused] = useState(false)
 
   useEffect(() => {
     let live = true
@@ -46,6 +47,7 @@ export function BookReaders({ work }: { work: CatalogWork }) {
   const request = async (reader: BookReader) => {
     setBusy(reader.userId)
     setFailed(false)
+    setRefused(false)
     try {
       // A friend: "Ask to read" the friend's book (#1801). Anyone else: a friend request that names the book.
       const status = await friendsApi.sendRequest(reader.userId, work.workKey, work.title, undefined, reader.isFriend)
@@ -62,6 +64,10 @@ export function BookReaders({ work }: { work: CatalogWork }) {
       if (e instanceof ApiError && e.status === 409 && !reader.isFriend) {
         update(reader.userId, { isFriend: true })
         emitDataChange('friends')
+      } else if (e instanceof ApiError && e.status === 409) {
+        // A friend's ask refused: a request of the two waits, or the friend's copy is gone. A retry cannot help.
+        update(reader.userId, { canAsk: false })
+        setRefused(true)
       } else {
         setFailed(true)
       }
@@ -93,9 +99,9 @@ export function BookReaders({ work }: { work: CatalogWork }) {
               )}
               {r.isFriend && r.fraction === null && <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>}
               {r.isFriend ? (
-                !r.canAsk ? null : r.requested ? (
+                r.requested ? (
                   <span className="catalog-readers__state">{t('catalog.readers.requested')}</span>
-                ) : (
+                ) : !r.canAsk ? null : (
                   <button type="button" className="catalog-readers__button" disabled={busy === r.userId} aria-label={t('catalog.readers.askToReadName', { name: r.name })} onClick={() => void request(r)}>
                     {t('catalog.readers.askToRead')}
                   </button>
@@ -112,6 +118,7 @@ export function BookReaders({ work }: { work: CatalogWork }) {
         </ul>
       )}
       {failed && <p className="catalog-page__status" role="alert">{t('catalog.readers.failed')}</p>}
+      {refused && <p className="catalog-page__status" role="alert">{t('catalog.readers.askRefused')}</p>}
     </section>
   )
 }

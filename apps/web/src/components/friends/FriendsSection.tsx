@@ -40,6 +40,8 @@ export function FriendsSection() {
       if (share === 'shared') setShared(t('profile.friends.shared', words))
       else if (share === 'limit') setShared(t('profile.friends.shareLimit', words))
       else if (share === 'no_content') setShared(t('profile.friends.shareNoContent', words))
+      // An accepted request for a book that shared nothing (the book is gone): say so.
+      else if (decision === 'friends' && request?.bookTitle) setShared(t('profile.friends.notShared', words))
     } catch {
       setFailed(true)
     } finally {

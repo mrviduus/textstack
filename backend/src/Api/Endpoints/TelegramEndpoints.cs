@@ -81,7 +81,13 @@ public static class TelegramEndpoints
             return Results.Ok();
         var name = string.IsNullOrWhiteSpace(decided.FromName) ? "this reader" : decided.FromName;
         var text = decided.Status != FriendRequest.Accepted ? "Request declined."
-            : decided.WereFriends ? (share is GrantOutcome.Created or GrantOutcome.Existing ? $"{name} can read \"{decided.BookTitle}\" now." : "Accepted.")
+            : decided.WereFriends ? share switch
+            {
+                GrantOutcome.Created or GrantOutcome.Existing => $"{name} can read \"{decided.BookTitle}\" now.",
+                GrantOutcome.Limit => $"\"{decided.BookTitle}\" already has {BookGrantService.MaxReaders} readers: open it in TextStack to choose.",
+                GrantOutcome.NoContent => $"To share \"{decided.BookTitle}\", open it in TextStack once, then use Who can read.",
+                _ => $"\"{decided.BookTitle}\" was not shared: open TextStack and use Who can read.",
+            }
             : share is GrantOutcome.Created or GrantOutcome.Existing ? $"You and {name} are friends now. {name} can read \"{decided.BookTitle}\"."
             : share is GrantOutcome.Limit ? $"You and {name} are friends now. \"{decided.BookTitle}\" already has {BookGrantService.MaxReaders} readers: open it in TextStack to choose."
             : share is GrantOutcome.NoContent ? $"You and {name} are friends now. To share \"{decided.BookTitle}\", open it in TextStack once, then use Who can read."

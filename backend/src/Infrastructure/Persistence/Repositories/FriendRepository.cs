@@ -84,7 +84,10 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
               AND EXISTS (SELECT FROM books o WHERE o.user_id = r.id AND o.removed_at IS NULL
                   AND o.origin->>'kind' IS DISTINCT FROM 'grant' AND lower(btrim(o.title)) = lower(@title))
               AND NOT EXISTS (SELECT FROM books g WHERE g.user_id = @userId AND g.removed_at IS NULL
-                  AND g.origin->>'kind' = 'grant' AND g.origin->>'ownerUserId' = r.id::text AND lower(btrim(g.title)) = lower(@title)) AS can_ask
+                  AND g.origin->>'kind' = 'grant' AND g.origin->>'ownerUserId' = r.id::text AND lower(btrim(g.title)) = lower(@title))
+              -- One ask at a time per pair (the pending index): none while a request of the two waits, either way.
+              AND NOT EXISTS (SELECT FROM friend_requests q WHERE q.status = 'pending'
+                  AND least(q.from_user_id, q.to_user_id) = least(r.id, @userId) AND greatest(q.from_user_id, q.to_user_id) = greatest(r.id, @userId)) AS can_ask
         FROM readers r
         LEFT JOIN LATERAL (
             SELECT rs.book_fraction AS fraction FROM books b JOIN reading_state rs ON rs.user_id = b.user_id AND rs.book_id = b.id
@@ -156,7 +159,8 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         UNION ALL
         SELECT {RequestColumns}, 2 FROM friend_requests
         WHERE status = 'cancelled' AND from_user_id = @FromUserId AND to_user_id = @ToUserId AND decided_at > now() - interval '30 days'
-          AND (NOT {AreFriends} OR lower(book_title) = lower(left(btrim(@BookTitle::text), 200)))
+          -- Not between friends: an accepted ask is stored as cancelled too (the 10 asks per day limit holds them).
+          AND NOT {AreFriends}
         ORDER BY rank, created_at DESC LIMIT 1;
         SELECT {AreFriends};
         """;
@@ -183,10 +187,11 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
                     ? (RequestOutcome.Existing, row)
                     : (RequestOutcome.IdConflict, null);
             // Between friends, only "Ask to read" (#1801): an explicit ask for a book the friend has. Any other (a stale
-            // "Add friend"), one the insert refused (no such book), or one while the friend's own request waits (answer
-            // that first) answers as before: already friends.
+            // "Add friend"), one the insert refused (no such book), or one while another request of the two waits (the
+            // friend's, or the caller's ask for another book: one at a time) answers as before: already friends.
             if (friends && (!request.Ask || request.BookTitle is null || (afterInsert && row is null)
-                            || row is { Status: FriendRequest.Pending } && row.FromUserId != request.FromUserId))
+                            || row is { Status: FriendRequest.Pending } && (row.FromUserId != request.FromUserId
+                                || !string.Equals(row.BookTitle, request.BookTitle.Trim(), StringComparison.OrdinalIgnoreCase))))
                 return (RequestOutcome.AlreadyFriends, null);
             if (row is null) return null;
             // Both want it: the receiver's own pending request to the sender is accepted. Not between friends: an ask
