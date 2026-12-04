@@ -36,7 +36,7 @@ export function FriendsSection() {
     setState((s) => s && { ...s, incoming: s.incoming.filter((r) => r.id !== id) })
     try {
       const share = await friendsApi.decide(id, decision)
-      const words = { name: request?.fromName ?? '', title: request?.bookTitle ?? '' }
+      const words = { name: request?.fromName || t('profile.friends.someone'), title: request?.bookTitle ?? '' }
       if (share === 'shared') setShared(t('profile.friends.shared', words))
       else if (share === 'limit') setShared(t('profile.friends.shareLimit', words))
       else if (share === 'no_content') setShared(t('profile.friends.shareNoContent', words))
@@ -83,7 +83,8 @@ export function FriendsSection() {
             <span className="profile-page__row-label">{f.name}</span>
           </div>
         ))}
-        {shared && <p role="status">{shared}</p>}
+        {/* Always there, so a screen reader announces the text when it comes. */}
+        <p role="status">{shared ?? ''}</p>
         {failed && <p className="profile-modal__error" role="alert">{t('profile.friends.failed')}</p>}
       </div>
     </section>

@@ -80,8 +80,17 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         var ivan = await ReaderAsync("Ivan");
         await AskAsync(ivan, "Dune");
         await db.ExecAsync("UPDATE users SET discoverable = true WHERE id = @ivan", new { ivan });
-        Assert.Equal(200, (await service.RequestAsync(vasyl, Guid.NewGuid(), new(ivan, null, null), Ct)).Status);
+        var mutual = await service.RequestAsync(vasyl, Guid.NewGuid(), new(ivan, null, null), Ct);
+        Assert.Equal((200, "shared"), (mutual.Status, ((Contracts.Friends.FriendRequestDto)mutual.Body!).Share));
         Assert.Equal(1L, await LiveGrantsAsync("b.user_id = @ivan", new { ivan }));
+
+        // The app's answer says it: shared, or nothing on a decline.
+        var lev = await ReaderAsync("Lev");
+        var accepted = await service.DecideAsync(vasyl, await AskAsync(lev, "Dune"), new("friends"), Ct);
+        Assert.Equal("shared", ((Contracts.Friends.FriendRequestDto)accepted.Body!).Share);
+        var nina = await ReaderAsync("Nina");
+        var declined = await service.DecideAsync(vasyl, await AskAsync(nina, "Dune"), new("cancel"), Ct);
+        Assert.Null(((Contracts.Friends.FriendRequestDto)declined.Body!).Share);
 
         // No book in the request: friends only. A declined request shares nothing.
         var (olga, petr) = (await ReaderAsync("Olga"), await ReaderAsync("Petr"));
@@ -89,7 +98,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
             await service.DecideAndShareAsync(vasyl, await AskAsync(olga, null), accept: true, Ct) is var (o, os) ? (o!.Status, os) : default);
         Assert.Equal((FriendRequest.Cancelled, (GrantOutcome?)null),
             await service.DecideAndShareAsync(vasyl, await AskAsync(petr, "Dune"), accept: false, Ct) is var (p, ps) ? (p!.Status, ps) : default);
-        Assert.Equal(1L, await LiveGrantsAsync("b.origin->>'ownerBookId' = @id", new { id = book.Id.ToString() }));
+        Assert.Equal(2L, await LiveGrantsAsync("b.origin->>'ownerBookId' = @id", new { id = book.Id.ToString() })); // Ivan and Lev; Mary took back, Olga and Petr none
     }
 
     [Fact]

@@ -59,7 +59,7 @@ describe('the friends part of the profile', () => {
     api.decide.mockResolvedValue('shared')
     render(<FriendsSection />)
     fireEvent.click(await screen.findByRole('button', { name: 'Accept Anya' }))
-    expect(await screen.findByRole('status')).toHaveTextContent('Anya can read E2E V2 sync now')
+    await vi.waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('Anya can read E2E V2 sync now'))
   })
 
   it('takes the decided request off the list at once, so nobody taps it twice', async () => {

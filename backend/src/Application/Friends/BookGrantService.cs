@@ -10,6 +10,7 @@ namespace Application.Friends;
 public sealed class BookGrantService(IBookGrantRepository grants)
 {
     /// <summary>At most this many friends per book.</summary>
+    // The app's message "already has 5 readers" (packages/shared/src/i18n/en.json, shareLimit) says this number too.
     public const int MaxReaders = 5;
 
     public async Task<SyncResult> ListAsync(Guid userId, Guid bookId, CancellationToken ct) =>

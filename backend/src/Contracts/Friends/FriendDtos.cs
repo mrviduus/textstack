@@ -44,12 +44,9 @@ public sealed record FriendDecisionRequest(string? Decision);
 
 /// <summary>
 /// A request as stored. <c>Status</c>: <c>pending</c>, <c>accepted</c> or <c>cancelled</c>. <c>BookTitle</c>: the
-/// receiver's own book of that title, else null (the sender's text is never stored).
-/// </summary>
-/// <summary>
-/// A friend request. <c>Share</c> only on the decide that accepted a request for a book (#1798): <c>shared</c> (the
-/// sender can read the book now), <c>limit</c> (the book has its 5 readers) or <c>no_content</c> (no bytes on the
-/// server); null otherwise.
+/// receiver's own book of that title, else null (the sender's text is never stored). <c>Share</c>: only on the call that
+/// accepted a request for a book (#1798), <c>shared</c> (the sender can read the book now), <c>limit</c> (the book has
+/// its readers) or <c>no_content</c> (no bytes on the server); null otherwise.
 /// </summary>
 public sealed record FriendRequestDto(Guid Id, Guid FromUserId, Guid ToUserId, string Status, string? BookTitle, string? Share = null);
 
