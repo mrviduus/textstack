@@ -5,6 +5,7 @@ using Application.Identity;
 using Contracts.Mcp;
 using Domain.Identity;
 using Microsoft.AspNetCore.Mvc;
+using Microsoft.Extensions.Caching.Memory;
 
 namespace Api.Endpoints;
 
@@ -15,8 +16,8 @@ namespace Api.Endpoints;
 /// <code>
 /// client ─ GET  /.well-known/oauth-authorization-server   metadata (RFC 8414)
 ///        ─ POST /oauth/register                            DCR (RFC 7591), or a CIMD https client_id
-/// browser─ GET  /oauth/authorize                           validate → 302 web /en/oauth/consent/?req=
-/// SPA    ─ GET  /oauth/requests/{id}                       what to show
+/// browser─ GET  /oauth/authorize                           validate → 302 web /en/oauth/consent/?req=<signed request>
+/// SPA    ─ GET  /oauth/requests/{req}                      what to show
 ///        ─ POST /oauth/authorize/approve | deny            signed-in reader decides → { redirect }
 /// client ─ POST /oauth/token                               code+PKCE → tso_/tsr_; refresh rotates
 ///        ─ POST /oauth/revoke                              RFC 7009
@@ -24,7 +25,9 @@ namespace Api.Endpoints;
 /// </code>
 ///
 /// Public clients only (PKCE S256, no secrets). Tokens are opaque and hashed; <c>McpKeyAuthMiddleware</c>
-/// resolves <c>tso_</c> the way it resolves <c>tsk_</c>, plus expiry and audience.
+/// resolves <c>tso_</c> the way it resolves <c>tsk_</c>, plus expiry and audience. The request, the code and a
+/// registered client id are signed tokens that nothing stores (<see cref="OAuthSigned"/>, ADR-038 decision C); the
+/// grant is the first row stored.
 /// </summary>
 public static class OAuthEndpoints
 {
@@ -34,7 +37,7 @@ public static class OAuthEndpoints
 
         var oauth = app.MapGroup("/oauth").WithTags("OAuth");
         oauth.MapGet("/authorize", Authorize).RequireRateLimiting("oauth-browser");
-        oauth.MapGet("/requests/{id:guid}", GetRequest).RequireRateLimiting("oauth-browser");
+        oauth.MapGet("/requests/{req}", GetRequest).RequireRateLimiting("oauth-browser");
         oauth.MapPost("/authorize/approve", Approve).RequireRateLimiting("oauth-browser").RejectOAuthTokens();
         oauth.MapPost("/authorize/deny", Deny).RequireRateLimiting("oauth-browser").RejectOAuthTokens();
         oauth.MapPost("/token", Token).RequireRateLimiting("oauth-server");
@@ -89,12 +92,12 @@ public static class OAuthEndpoints
     // ── authorize ────────────────────────────────────────────────────────────────
 
     private static async Task<IResult> Authorize(
-        HttpContext http, IOAuthRepository oauth, ClientMetadataFetcher fetcher, IConfiguration config, TimeProvider clock, CancellationToken ct)
+        HttpContext http, JwtTokens tokens, ClientMetadataFetcher fetcher, IMemoryCache cache, IConfiguration config, CancellationToken ct)
     {
         var q = http.Request.Query;
         string? P(string key) => q[key].FirstOrDefault() is { Length: > 0 } v ? v : null;
 
-        var (client, clientError) = await ResolveClientAsync(P("client_id"), oauth, fetcher, clock, ct);
+        var (client, clientError) = await ResolveClientAsync(P("client_id"), tokens, fetcher, cache, ct);
         if (client is null) return Error("invalid_client", clientError);
 
         // Until redirect_uri is proven, errors go to the browser, never to the URI (RFC 6749 §4.1.2.1).
@@ -117,86 +120,50 @@ public static class OAuthEndpoints
         if (!OAuth.ResourceMatches(P("resource"), resource))
             return Fail("invalid_target", $"the only resource is {resource}");
 
-        var now = clock.GetUtcNow();
-        // Sweep: requests live minutes; a day-old row is garbage whatever state it is in.
-        await oauth.DeleteRequestsCreatedBeforeAsync(now.AddDays(-1), ct);
-
-        var request = new OAuthAuthorization
-        {
-            Id = Guid.NewGuid(),
-            ClientId = client.ClientId,
-            ClientName = client.ClientName,
-            RedirectUri = redirectUri,
-            State = state,
-            CodeChallenge = P("code_challenge")!,
-            Resource = resource,
-            Scope = OAuth.GrantedScope(P("scope")),
-            ExpiresAt = now + OAuth.ConsentLifetime,
-            CreatedAt = now,
-        };
-        await oauth.CreateRequestAsync(request, ct);
-
-        return Results.Redirect($"{issuer}/en/oauth/consent/?req={request.Id}"); // trailing slash: nginx would 301 to it
+        var request = tokens.MintRequest(new OAuthRequest(
+            client.ClientId, client.ClientName, redirectUri, state, P("code_challenge")!, resource, OAuth.GrantedScope(P("scope"))));
+        // trailing slash: nginx would 301 to it
+        return Results.Redirect($"{issuer}/en/oauth/consent/?req={Uri.EscapeDataString(request)}");
     }
 
-    private static async Task<IResult> GetRequest(Guid id, IOAuthRepository oauth, TimeProvider clock, CancellationToken ct)
+    // A signed request carries no decision: it is pending until its deadline, then expired. The page leaves once decided.
+    private static IResult GetRequest(string req, JwtTokens tokens, TimeProvider clock)
     {
-        var r = await oauth.GetRequestAsync(id, ct);
-        if (r is null) return Results.NotFound();
+        if (tokens.ReadRequest(req) is not { Request: var r, ExpiresAt: var expiresAt }) return Results.NotFound();
 
         return Results.Ok(new OAuthConsentRequestDto(
-            r.Id, r.ClientName, r.ClientId, OAuth.DisplayHost(r.RedirectUri), r.Scope,
-            OAuth.LibraryScopeDescription, StatusOf(r, clock.GetUtcNow()), r.ExpiresAt));
+            req, r.ClientName, r.ClientId, OAuth.DisplayHost(r.RedirectUri), r.Scope, OAuth.LibraryScopeDescription,
+            expiresAt <= clock.GetUtcNow() ? OAuthRequestStatus.Expired : OAuthRequestStatus.Pending, expiresAt));
     }
 
-    private static OAuthRequestStatus StatusOf(OAuthAuthorization r, DateTimeOffset now) =>
-        r.DeniedAt is not null ? OAuthRequestStatus.Denied
-        : r.UserId is not null ? OAuthRequestStatus.Approved
-        : r.ExpiresAt <= now ? OAuthRequestStatus.Expired
-        : OAuthRequestStatus.Pending;
-
     private static async Task<IResult> Approve(
-        [FromBody] OAuthDecisionRequest body, HttpContext http, IAuthService auth, IOAuthRepository oauth,
+        [FromBody] OAuthDecisionRequest body, HttpContext http, IAuthService auth, JwtTokens tokens,
         IConfiguration config, TimeProvider clock, CancellationToken ct)
     {
         var identity = http.GetAccessTokenIdentity(auth);
         if (identity is null) return Results.Unauthorized();
 
+        if (tokens.ReadRequest(body.RequestId) is not { Request: var r, ExpiresAt: var expiresAt }) return Results.NotFound();
+        if (expiresAt <= clock.GetUtcNow()) return Results.BadRequest(new { error = "request_expired" });
+
+        // Gone, or its password was reset after this access token: sign in again. The code is checked against the
+        // reset again when it is exchanged (a reset committing after this).
         var user = await auth.GetUserByIdAsync(identity.UserId, ct);
-        if (user is null) return Results.Unauthorized();
+        if (user is null || user.CredentialsResetAt > identity.IssuedAt) return Results.Unauthorized();
 
         // Owner decision: connecting an assistant needs a real account. 403 (sign UP), not 401
         // (sign in) — the same distinction and code RequireAiAccount uses.
         if (user.IsGuest) return AiAccountPolicy.AssistantAccountRequired();
 
-        var now = clock.GetUtcNow();
-        var code = OAuth.NewToken("");
-        var approved = await oauth.ApproveRequestAsync(
-            body.RequestId, identity.UserId, DeviceCodes.HashToken(code), now + OAuth.CodeLifetime, identity.IssuedAt, now, ct);
-        if (approved is null)
-        {
-            // Not pending (unknown, decided, expired), or still pending and the approver was refused:
-            // gone, or on V2 its password was reset after this token was issued, so sign in again.
-            var r = await oauth.GetRequestAsync(body.RequestId, ct);
-            if (r is null) return Results.NotFound();
-            return StatusOf(r, now) is var status && status != OAuthRequestStatus.Pending
-                ? Results.BadRequest(new { error = $"request_{status.ToString().ToLowerInvariant()}" })
-                : Results.Unauthorized();
-        }
-
-        return Results.Ok(new OAuthDecisionResponse(OAuth.AppendQuery(approved.RedirectUri,
-            ("code", code), ("state", approved.State), ("iss", Issuer(config)))));
+        return Results.Ok(new OAuthDecisionResponse(OAuth.AppendQuery(r.RedirectUri,
+            ("code", tokens.MintCode(r, user.Id)), ("state", r.State), ("iss", Issuer(config)))));
     }
 
     // No sign-in needed: "Cancel" must reach the client even from a signed-out consent page, and
-    // denying a request someone else started is not a capability worth guarding.
-    private static async Task<IResult> Deny(
-        [FromBody] OAuthDecisionRequest body, IOAuthRepository oauth, IConfiguration config, TimeProvider clock, CancellationToken ct)
+    // denying a request someone else started is not a capability worth guarding. An expired request too.
+    private static IResult Deny([FromBody] OAuthDecisionRequest body, JwtTokens tokens, IConfiguration config)
     {
-        var r = await oauth.GetRequestAsync(body.RequestId, ct);
-        if (r is null) return Results.NotFound();
-
-        await oauth.DenyRequestAsync(r.Id, clock.GetUtcNow(), ct);
+        if (tokens.ReadRequest(body.RequestId) is not { Request: var r }) return Results.NotFound();
 
         return Results.Ok(new OAuthDecisionResponse(OAuth.AppendQuery(r.RedirectUri,
             ("error", "access_denied"), ("state", r.State), ("iss", Issuer(config)))));
@@ -204,7 +171,7 @@ public static class OAuthEndpoints
 
     // ── token ────────────────────────────────────────────────────────────────────
 
-    private static async Task<IResult> Token(HttpContext http, IOAuthRepository oauth, TimeProvider clock, CancellationToken ct)
+    private static async Task<IResult> Token(HttpContext http, IOAuthRepository oauth, JwtTokens tokens, TimeProvider clock, CancellationToken ct)
     {
         // Form read by hand, not [FromForm]: form binding in minimal APIs switches on antiforgery,
         // which a machine-to-machine token endpoint must not have.
@@ -218,27 +185,20 @@ public static class OAuthEndpoints
 
         return F("grant_type") switch
         {
-            "authorization_code" => await RedeemCodeAsync(F, oauth, clock, ct),
+            "authorization_code" => await RedeemCodeAsync(F, oauth, tokens, clock, ct),
             "refresh_token" => await RefreshAsync(F, oauth, clock, ct),
             _ => Error("unsupported_grant_type", "authorization_code or refresh_token"),
         };
     }
 
     private static async Task<IResult> RedeemCodeAsync(
-        Func<string, string?> f, IOAuthRepository oauth, TimeProvider clock, CancellationToken ct)
+        Func<string, string?> f, IOAuthRepository oauth, JwtTokens tokens, TimeProvider clock, CancellationToken ct)
     {
         var code = f("code");
         if (code is null) return Error("invalid_request", "code is required");
 
-        var r = await oauth.GetRequestByCodeAsync(DeviceCodes.HashToken(code), ct);
-        if (r is null) return Error("invalid_grant", "unknown code");
-
-        // Burn the code FIRST, atomically: one redemption wins, and a failed attempt (bad verifier,
-        // wrong redirect) still spends it.
-        if (!await oauth.BurnCodeAsync(r.Id, ct)) return Error("invalid_grant", "code already used");
-
-        var now = clock.GetUtcNow();
-        if (r.UserId is null || r.ExpiresAt <= now) return Error("invalid_grant", "code expired");
+        // Forged, garbled and expired codes answer alike.
+        if (tokens.ReadCode(code) is not { Request: var r } approved) return Error("invalid_grant", "unknown or expired code");
         if (f("client_id") != r.ClientId) return Error("invalid_grant", "code was issued to another client");
         if (f("redirect_uri") != r.RedirectUri) return Error("invalid_grant", "redirect_uri does not match");
         if (!OAuth.VerifyPkce(f("code_verifier"), r.CodeChallenge)) return Error("invalid_grant", "PKCE verification failed");
@@ -246,10 +206,11 @@ public static class OAuthEndpoints
 
         // One grant per app: reconnecting replaces the previous grant(s) for the same app — matched on
         // (user, client name, redirect host), not client_id, because DCR mints a new client_id on every
-        // connect. The port revokes them atomically with the insert.
+        // connect. The port revokes them atomically with the insert, and spends the code with it.
+        var now = clock.GetUtcNow();
         var access = OAuth.NewToken(OAuth.AccessTokenPrefix);
         var refresh = OAuth.NewToken(OAuth.RefreshTokenPrefix);
-        var connected = await oauth.ConnectAsync(r.UserId.Value, r.Id, new OAuthTokenGrant
+        var connected = await oauth.ConnectAsync(approved.UserId, approved.ApprovedAt, DeviceCodes.HashToken(code), new OAuthTokenGrant
         {
             Id = Guid.NewGuid(),
             ClientId = r.ClientId,
@@ -262,8 +223,8 @@ public static class OAuthEndpoints
             RefreshTokenHash = DeviceCodes.HashToken(refresh),
             RefreshTokenExpiresAt = now + OAuth.RefreshTokenLifetime,
         }, ct);
-        // (V2) The password was reset after this consent was requested: the client asks again.
-        if (!connected) return Error("invalid_grant", "code expired");
+        // The code was used already, the account is gone, or its password was reset after the consent.
+        if (!connected) return Error("invalid_grant", "code already used or expired");
 
         return TokenResponse(access, refresh, r.Scope);
     }
@@ -331,7 +292,10 @@ public static class OAuthEndpoints
     private const int MaxRedirectUris = 10;
     private const int MaxClientNameLength = 100;
 
-    private static async Task<IResult> Register(HttpContext http, IOAuthRepository oauth, IConfiguration config, CancellationToken ct)
+    /// <summary>The length of <c>sessions.client_id</c> (0030).</summary>
+    private const int MaxClientIdLength = 2048;
+
+    private static async Task<IResult> Register(HttpContext http, JwtTokens tokens, IConfiguration config, TimeProvider clock, CancellationToken ct)
     {
         JsonElement body;
         try
@@ -356,55 +320,44 @@ public static class OAuthEndpoints
         if (name.Length > MaxClientNameLength) name = name[..MaxClientNameLength];
 
         // Always registered as a public client, whatever auth method was asked for — RFC 7591 §3.2.1
-        // lets the server substitute, and the client must use what comes back.
-        var client = await oauth.SaveClientAsync(new OAuthClientRegistration
-        {
-            Id = Guid.NewGuid(),
-            ClientId = OAuth.NewToken(OAuth.ClientIdPrefix),
-            ClientName = name,
-            RedirectUris = uris,
-        }, ct);
+        // lets the server substitute, and the client must use what comes back. Nothing is stored: the
+        // client id carries the name and the redirect URIs, signed.
+        var clientId = tokens.MintClientId(name, uris);
+        // A grant stores the client id (sessions.client_id), and it travels in every authorize URL.
+        if (clientId.Length > MaxClientIdLength)
+            return Error("invalid_redirect_uri", "the redirect_uris are too long together");
 
         return Results.Json(new
         {
-            client_id = client.ClientId,
-            client_id_issued_at = client.CreatedAt.ToUnixTimeSeconds(),
-            client_name = client.ClientName,
-            redirect_uris = client.RedirectUris,
+            client_id = clientId,
+            client_id_issued_at = clock.GetUtcNow().ToUnixTimeSeconds(),
+            client_name = name,
+            redirect_uris = uris,
             grant_types = new[] { "authorization_code", "refresh_token" },
             response_types = new[] { "code" },
             token_endpoint_auth_method = "none",
         }, statusCode: StatusCodes.Status201Created);
     }
 
-    // ── client resolution (DCR row or CIMD document) ─────────────────────────────
+    // ── client resolution (a signed DCR id or a CIMD document) ───────────────────
 
-    private static async Task<(OAuthClientRegistration? Client, string? Error)> ResolveClientAsync(
-        string? clientId, IOAuthRepository oauth, ClientMetadataFetcher fetcher, TimeProvider clock, CancellationToken ct)
+    private static async Task<(OAuthClient? Client, string? Error)> ResolveClientAsync(
+        string? clientId, JwtTokens tokens, ClientMetadataFetcher fetcher, IMemoryCache cache, CancellationToken ct)
     {
         if (clientId is null) return (null, "client_id is required");
-
-        var row = await oauth.GetClientAsync(clientId, ct);
         if (!ClientMetadataFetcher.IsMetadataUrl(clientId))
-            return row is { IsMetadataDocument: false } ? (row, null) : (null, "unknown client_id");
+            return tokens.ReadClientId(clientId) is { } registered ? (registered, null) : (null, "unknown client_id");
 
-        var now = clock.GetUtcNow();
-        if (row?.FetchedAt is { } fetched && now - fetched < OAuth.MetadataDocumentCacheLifetime)
-            return (row, null);
+        // ponytail: one cache per Api process; a restart fetches the documents again.
+        var key = "oauth-cimd:" + clientId;
+        if (cache.TryGetValue(key, out OAuthClient? cached)) return (cached, null);
 
         var (doc, error) = await fetcher.FetchAsync(clientId, ct);
         if (doc is null) return (null, error);
 
-        // A concurrent first fetch of the same document lands on the same row: last write wins.
-        return (await oauth.SaveClientAsync(new OAuthClientRegistration
-        {
-            Id = Guid.NewGuid(),
-            ClientId = clientId,
-            ClientName = doc.ClientName.Length > MaxClientNameLength ? doc.ClientName[..MaxClientNameLength] : doc.ClientName,
-            RedirectUris = doc.RedirectUris,
-            IsMetadataDocument = true,
-            FetchedAt = now,
-        }, ct), null);
+        var client = new OAuthClient(clientId,
+            doc.ClientName.Length > MaxClientNameLength ? doc.ClientName[..MaxClientNameLength] : doc.ClientName, doc.RedirectUris);
+        return (cache.Set(key, client, OAuth.MetadataDocumentCacheLifetime), null);
     }
 
     // ── connected apps ───────────────────────────────────────────────────────────

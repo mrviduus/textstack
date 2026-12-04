@@ -201,10 +201,13 @@ public sealed class NativeIdentityApiTests(PostgresFixture db) : IAsyncDisposabl
                 + "&resource=" + Uri.EscapeDataString(resource), Ct);
             Assert.Equal(HttpStatusCode.Redirect, authorize.StatusCode);
             var request = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(authorize.Headers.Location!.Query)["req"].ToString();
-            var approved = await BodyAsync(await client.PostAsJsonAsync("/oauth/authorize/approve", new { requestId = Guid.Parse(request) }, Ct));
+            // The request is a signed token (ADR-038 decision C): the consent page reads it back.
+            var shown = await BodyAsync(await client.GetAsync("/oauth/requests/" + Uri.EscapeDataString(request), Ct));
+            Assert.Equal(("Native", "pending", "127.0.0.1"), (shown.GetProperty("clientName").GetString(), shown.GetProperty("status").GetString(), shown.GetProperty("redirectHost").GetString()));
+            var approved = await BodyAsync(await client.PostAsJsonAsync("/oauth/authorize/approve", new { requestId = request }, Ct));
             var uri = new Uri(approved.GetProperty("redirect").GetString()!);
             var code = Microsoft.AspNetCore.WebUtilities.QueryHelpers.ParseQuery(uri.Query)["code"].ToString();
-            var token = await BodyAsync(await client.PostAsync("/oauth/token", new FormUrlEncodedContent(new Dictionary<string, string>
+            FormUrlEncodedContent Exchange() => new(new Dictionary<string, string>
             {
                 ["grant_type"] = "authorization_code",
                 ["client_id"] = clientId,
@@ -212,7 +215,15 @@ public sealed class NativeIdentityApiTests(PostgresFixture db) : IAsyncDisposabl
                 ["code"] = code,
                 ["code_verifier"] = verifier,
                 ["resource"] = resource,
-            }), Ct));
+            });
+            var token = await BodyAsync(await client.PostAsync("/oauth/token", Exchange(), Ct));
+            // The code is spent by its first exchange (sessions.origin_code_hash).
+            using var replay = await client.PostAsync("/oauth/token", Exchange(), Ct);
+            Assert.Equal(HttpStatusCode.BadRequest, replay.StatusCode);
+            Assert.Contains("invalid_grant", await replay.Content.ReadAsStringAsync(Ct));
+            // "Cancel" sends the client back with access_denied.
+            var denied = await BodyAsync(await client.PostAsJsonAsync("/oauth/authorize/deny", new { requestId = request }, Ct));
+            Assert.Contains("error=access_denied", denied.GetProperty("redirect").GetString());
             Bearer(client, token.GetProperty("access_token").GetString()!);
             Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/me/v2/status", Ct)).StatusCode);
         }

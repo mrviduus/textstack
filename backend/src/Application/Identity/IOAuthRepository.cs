@@ -3,63 +3,20 @@ using Domain.Identity;
 namespace Application.Identity;
 
 /// <summary>
-/// The V2 MCP OAuth server's state (ADR-017; tables <c>oauth_clients</c>,
-/// <c>oauth_authorization_requests</c>, and the grants: <c>sessions</c> rows of kind <c>mcp_oauth</c>, ADR-038). Clients are shared by all users;
-/// requests belong to a user once approved; grants always do. Lookups by a token or code hash are
-/// not scoped to a user (the hash is the credential); the sweeps are cross-user system operations.
+/// The V2 MCP OAuth server's state (ADR-017): the grants, <c>sessions</c> rows of kind <c>mcp_oauth</c> (ADR-038).
+/// Clients, requests and codes are signed tokens that nothing stores (<see cref="OAuthSigned"/>, ADR-038 decision C).
+/// Lookups by a token hash are not scoped to a user (the hash is the credential); the sweep is a cross-user system operation.
 /// </summary>
 public interface IOAuthRepository
 {
-    /// <summary>The client registered under <paramref name="clientId"/>; null when none.</summary>
-    Task<OAuthClientRegistration?> GetClientAsync(string clientId, CancellationToken ct);
-
     /// <summary>
-    /// Registers a client, or refreshes the one under its <c>ClientId</c> (name, redirect URIs, fetch
-    /// time: a metadata document fetched again). Returns the stored row.
+    /// Stores the user's new grant from the code hashed <paramref name="codeHash"/> and, atomically with it, revokes the
+    /// user's live grants for the same app (same client name and redirect host: dynamic registration mints a new client
+    /// id on every connect), so reconnecting replaces rather than adds. False (nothing stored, nothing revoked) when the
+    /// code was used already (<c>ix_sessions_origin_code_hash</c>), the user is gone, or the user's password was reset
+    /// after <paramref name="approvedAt"/> (a reset committing meanwhile included): a pre-reset consent mints no grant.
     /// </summary>
-    Task<OAuthClientRegistration> SaveClientAsync(OAuthClientRegistration client, CancellationToken ct);
-
-    /// <summary>
-    /// Stores a pending request. Its <c>CreatedAt</c> comes from the api's clock, the one that stamps
-    /// a password reset: a consent requested before the reset mints no grant.
-    /// </summary>
-    Task CreateRequestAsync(OAuthAuthorization request, CancellationToken ct);
-
-    /// <summary>The request; null when none.</summary>
-    Task<OAuthAuthorization?> GetRequestAsync(Guid requestId, CancellationToken ct);
-
-    /// <summary>
-    /// Approves a pending request (not denied, not approved, not expired at <paramref name="now"/>):
-    /// binds it to the user and gives it the code's hash and deadline. Returns it; null when it was
-    /// not pending, or the user's password was reset after <paramref name="tokenIssuedAt"/> (the
-    /// <c>iat</c> of the access token consenting; a reset committing meanwhile included).
-    /// </summary>
-    Task<OAuthAuthorization?> ApproveRequestAsync(
-        Guid requestId, Guid userId, string codeHash, DateTimeOffset codeExpiresAt, DateTimeOffset tokenIssuedAt, DateTimeOffset now, CancellationToken ct);
-
-    /// <summary>Denies a request pending at <paramref name="now"/> (the same test as approval). False when it was not pending.</summary>
-    Task<bool> DenyRequestAsync(Guid requestId, DateTimeOffset now, CancellationToken ct);
-
-    /// <summary>The request a code was issued for; null when the code is unknown.</summary>
-    Task<OAuthAuthorization?> GetRequestByCodeAsync(string codeHash, CancellationToken ct);
-
-    /// <summary>
-    /// Spends the request's code, before anything else about the redemption is checked: of two
-    /// redemptions exactly one gets true, and a failed one still spends it. False when already spent.
-    /// </summary>
-    Task<bool> BurnCodeAsync(Guid requestId, CancellationToken ct);
-
-    /// <summary>Deletes requests created before <paramref name="createdBefore"/>, whatever their state; returns how many.</summary>
-    Task<int> DeleteRequestsCreatedBeforeAsync(DateTimeOffset createdBefore, CancellationToken ct);
-
-    /// <summary>
-    /// Stores the user's new grant and, atomically with it, revokes the user's live grants for
-    /// the same app (same client name and redirect host: dynamic registration mints a new client id on
-    /// every connect), so reconnecting replaces rather than adds. False (nothing stored) unless
-    /// <paramref name="requestId"/> is a request the user approved, requested after the user's last
-    /// password reset (a reset committing meanwhile included): a pre-reset consent mints no grant.
-    /// </summary>
-    Task<bool> ConnectAsync(Guid userId, Guid requestId, OAuthTokenGrant grant, CancellationToken ct);
+    Task<bool> ConnectAsync(Guid userId, DateTimeOffset approvedAt, string codeHash, OAuthTokenGrant grant, CancellationToken ct);
 
     /// <summary>The unrevoked grant holding this refresh token (expired or not); null when none.</summary>
     Task<OAuthTokenGrant?> GetByRefreshTokenAsync(string refreshTokenHash, CancellationToken ct);

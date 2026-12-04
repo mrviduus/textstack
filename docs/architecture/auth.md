@@ -72,7 +72,18 @@ and bookmarks are all annotations), vocabulary, shares/checkpoints/insights. Rou
 - `mcp_key`: a connect key. `name`, `prefix`, `last_used_at`, `revoked_at`; `expires_at` is infinity (`McpKeyRepository`).
 - `mcp_oauth`: an MCP OAuth grant. `token_hash` is the refresh token. `access_hash`, `access_expires_at`, `client_id`,
   `client_name`, `redirect_uri`, `resource`, `scopes`, `last_used_at`, `revoked_at` (`OAuthRepository`).
+  `origin_code_hash` is the hash of the OAuth code it came from (unique), so a code makes one grant only.
 - A password reset deletes the `reader` and `admin` rows and revokes the `mcp_key` and `mcp_oauth` rows.
+
+The OAuth server ([ADR-038](adr/ADR-038-one-sessions-table.md) decision C) stores no request, code or client
+(`OAuthSigned`):
+- The request is a signed token that lives 30 minutes. The consent page gets it as `?req=`.
+- The code is a signed token that lives 5 minutes. It holds the request, the user and the approval time.
+- A DCR `client_id` is `tsc_` and a signed token with the client's name and redirect URIs. A CIMD document is
+  kept in memory for 24 hours.
+- Each has its own audience, so one is never accepted as another, nor as an access token.
+- The exchange stores the grant with `origin_code_hash`. A second exchange of the code stores nothing. A code
+  approved before a password reset makes no grant.
 
 The reset link ([ADR-038](adr/ADR-038-one-sessions-table.md) decision B) is a signed token, and nothing stores it:
 - It holds the user and the time it was issued, and it lives 1 hour (`JwtTokens.MintPasswordResetToken`).

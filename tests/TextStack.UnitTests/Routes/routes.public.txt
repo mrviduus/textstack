@@ -29,7 +29,7 @@ GET /oauth/authorize
 POST /oauth/authorize/approve
 POST /oauth/authorize/deny
 POST /oauth/register
-GET /oauth/requests/{id:guid}
+GET /oauth/requests/{req}
 POST /oauth/revoke
 POST /oauth/token
 GET /oauth/token-status

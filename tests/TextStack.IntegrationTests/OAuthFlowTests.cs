@@ -289,7 +289,7 @@ public class OAuthFlowTests : IClassFixture<LiveApiFixture>, IDisposable
     }
 
     [Fact]
-    public async Task Token_WrongVerifier_InvalidGrant_AndTheCodeIsBurned()
+    public async Task Token_WrongVerifier_InvalidGrant_TheRightOneSpendsTheCode()
     {
         var owner = await SignUpAsync();
         Assert.SkipWhen(owner is null, "registration unavailable");
@@ -299,7 +299,9 @@ public class OAuthFlowTests : IClassFixture<LiveApiFixture>, IDisposable
             await ApproveAsync(await AuthorizeAsync(clientId, verifier, "v"), owner!)).Query)["code"]!;
 
         await AssertOAuthErrorAsync(await RedeemAsync(clientId, code, NewVerifier()), "invalid_grant");
-        // A failed attempt spends the code — the right verifier cannot rescue it afterwards.
+        // Nothing stores the code, so a refused attempt does not spend it; only its holder's verifier passes PKCE.
+        Assert.True((await RedeemAsync(clientId, code, verifier)).IsSuccessStatusCode);
+        // The first exchange spends it (sessions.origin_code_hash).
         await AssertOAuthErrorAsync(await RedeemAsync(clientId, code, verifier), "invalid_grant");
     }
 
@@ -316,7 +318,6 @@ public class OAuthFlowTests : IClassFixture<LiveApiFixture>, IDisposable
         var q = HttpUtility.ParseQueryString(new Uri(body.GetProperty("redirect").GetString()!).Query);
         Assert.Equal("access_denied", q["error"]);
         Assert.Equal("d", q["state"]);
-        Assert.Equal("denied", (await SendJsonAsync(Get($"/oauth/requests/{reqId}"))).GetProperty("status").GetString());
     }
 
     [Fact]
@@ -408,16 +409,16 @@ public class OAuthFlowTests : IClassFixture<LiveApiFixture>, IDisposable
         + $"&code_challenge_method=S256&state={state}&scope={Uri.EscapeDataString("library offline_access")}"
         + $"&resource={Uri.EscapeDataString(resource)}";
 
-    private async Task<Guid> AuthorizeAsync(string clientId, string verifier, string state)
+    private async Task<string> AuthorizeAsync(string clientId, string verifier, string state)
     {
         var resp = await _http.SendAsync(Get(AuthorizeUrl(clientId, verifier, state)), Ct);
         Assert.Equal(HttpStatusCode.Redirect, resp.StatusCode);
         var location = resp.Headers.Location!;
         Assert.Equal("https://textstack.app/en/oauth/consent/", location.GetLeftPart(UriPartial.Path)); // slashed: nginx would 301 an unslashed /en/* path
-        return Guid.Parse(HttpUtility.ParseQueryString(location.Query)["req"]!);
+        return HttpUtility.ParseQueryString(location.Query)["req"]!; // a signed request (ADR-038 decision C)
     }
 
-    private async Task<string> ApproveAsync(Guid reqId, string bearer)
+    private async Task<string> ApproveAsync(string reqId, string bearer)
     {
         var req = Get("/oauth/authorize/approve", bearer);
         req.Method = HttpMethod.Post;

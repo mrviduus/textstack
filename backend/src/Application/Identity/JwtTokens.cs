@@ -61,7 +61,7 @@ public sealed class JwtTokens
         if (isGuest)
             claims.Add(new Claim(GuestClaimType, "true"));
 
-        return Write(claims, JwtSettings.UserAudience, _jwt.AccessTokenExpiryMinutes, issuedAt);
+        return Write(claims, JwtSettings.UserAudience, TimeSpan.FromMinutes(_jwt.AccessTokenExpiryMinutes), issuedAt);
     }
 
     /// <summary>The user a reader's access token names, whether it is a guest's, and its <c>iat</c>; null when it does not validate.</summary>
@@ -93,7 +93,7 @@ public sealed class JwtTokens
             new Claim(ClaimTypes.Email, email),
             new Claim(ClaimTypes.Role, role.ToString()),
             new Claim(AdminClaimType, "true")
-        ], JwtSettings.AdminAudience, expiryMinutes, issuedAt);
+        ], JwtSettings.AdminAudience, TimeSpan.FromMinutes(expiryMinutes), issuedAt);
 
     /// <summary>The admin an admin-panel token names and its role; <c>(null, null)</c> when it does not validate.</summary>
     public (Guid? AdminId, AdminRole? Role) ValidateAdminAccessToken(string accessToken)
@@ -134,7 +134,7 @@ public sealed class JwtTokens
     /// </summary>
     public string MintPasswordResetToken(Guid userId) =>
         Write([new Claim(ClaimTypes.NameIdentifier, userId.ToString())], JwtSettings.PasswordResetAudience,
-            (int)PasswordHashing.ResetCodeLifetime.TotalMinutes, null);
+            PasswordHashing.ResetCodeLifetime, null);
 
     /// <summary>
     /// The user a reset link names and when it was issued; null when it does not validate (forged, expired, another
@@ -148,6 +148,34 @@ public sealed class JwtTokens
             return Guid.TryParse(principal.FindFirst(ClaimTypes.NameIdentifier)?.Value, out var userId)
                 ? new PasswordResetIdentity(userId, IssuedAt((JwtSecurityToken)validated))
                 : null;
+        }
+        catch (Exception)
+        {
+            return null;
+        }
+    }
+
+    /// <summary>
+    /// A signed token for one <paramref name="purpose"/> (its audience) that nothing stores: an OAuth request, code or
+    /// client id (ADR-038 decision C). The claim types are the caller's own short names.
+    /// </summary>
+    public string MintSigned(string purpose, IEnumerable<Claim> claims, TimeSpan lifetime) => Write(claims, purpose, lifetime, null);
+
+    /// <summary>
+    /// The claims of a token <see cref="MintSigned"/> minted for <paramref name="purpose"/>, as they were written (no
+    /// claim type mapping); null when it is forged, garbled, for another purpose, or expired (unless
+    /// <paramref name="allowExpired"/>). Not logged: these tokens arrive on public routes.
+    /// </summary>
+    public SignedToken? ReadSigned(string? token, string purpose, bool allowExpired = false)
+    {
+        if (string.IsNullOrEmpty(token)) return null;
+        var validation = _jwt.ValidationParameters(purpose);
+        validation.ValidateLifetime = !allowExpired;
+        try
+        {
+            Handler.ValidateToken(token, validation, out var validated);
+            var jwt = (JwtSecurityToken)validated;
+            return new SignedToken(jwt.Claims.ToList(), IssuedAt(jwt), new DateTimeOffset(jwt.ValidTo, TimeSpan.Zero));
         }
         catch (Exception)
         {
@@ -181,7 +209,7 @@ public sealed class JwtTokens
         isGuest ? _jwt.GuestRefreshTokenExpiryDays : _jwt.RefreshTokenExpiryDays;
 
     // iat: what a credentials-reset stamp is compared with.
-    private string Write(IEnumerable<Claim> claims, string audience, int expiryMinutes, DateTimeOffset? issuedAt)
+    private string Write(IEnumerable<Claim> claims, string audience, TimeSpan lifetime, DateTimeOffset? issuedAt)
     {
         var now = (issuedAt ?? _clock.GetUtcNow()).UtcDateTime;
         var token = new JwtSecurityToken(
@@ -190,7 +218,7 @@ public sealed class JwtTokens
             claims: claims.Append(new Claim(JwtRegisteredClaimNames.Iat,
                 EpochTime.GetIntDate(now).ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64))
                 .Append(new Claim(IssuedAtTicksClaim, now.Ticks.ToString(CultureInfo.InvariantCulture), ClaimValueTypes.Integer64)),
-            expires: now.AddMinutes(expiryMinutes),
+            expires: now.Add(lifetime),
             signingCredentials: _signing);
         return Handler.WriteToken(token);
     }
@@ -207,3 +235,13 @@ public sealed record AdminAccessTokenIdentity(Guid AdminId, AdminRole? Role, Dat
 
 /// <summary>What a validated password reset token says: whose account, and when it was issued (UTC, to the tick).</summary>
 public sealed record PasswordResetIdentity(Guid UserId, DateTimeOffset IssuedAt);
+
+/// <summary>What a validated <see cref="JwtTokens.MintSigned"/> token says: its claims as written, its issue time (to the tick) and its expiry.</summary>
+public sealed record SignedToken(IReadOnlyList<Claim> Claims, DateTimeOffset IssuedAt, DateTimeOffset ExpiresAt)
+{
+    /// <summary>The first claim of this type; null when none.</summary>
+    public string? this[string type] => Claims.FirstOrDefault(c => c.Type == type)?.Value;
+
+    /// <summary>Every claim of this type (a JSON array in the token).</summary>
+    public string[] All(string type) => Claims.Where(c => c.Type == type).Select(c => c.Value).ToArray();
+}
