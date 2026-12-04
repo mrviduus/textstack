@@ -28,7 +28,8 @@ The tables move into 6 schemas, one for each domain:
 
 - The migrator's ledger `schema_migrations` stays in `public`.
 - The function `is_locator()` moves to `reading`. Only `reading` tables use it.
-- An FK can go from one schema to another. For example, every `user_id` refers to `identity.users`.
+- An FK can go from one schema to another. For example, every `user_id` FK refers to `identity.users`.
+  `ops.llm_traces.user_id` stays without an FK: a trace outlives its user (ADR-031).
 - The SQL in the code names every table with its schema: `identity.users`, not `users`.
 - The database `search_path` lists the 6 schemas only as a safety net. The code does not rely on it.
 - `ALTER TABLE … SET SCHEMA` moves a table with its data, indexes, constraints and FKs. No row is copied.
@@ -39,7 +40,8 @@ The tables move into 6 schemas, one for each domain:
 
 **A repository file names only the tables of its own schema.** The test reads the source text of the
 files in `Infrastructure/Persistence/Repositories/`, not IL. It finds each `schema.table` name in the SQL
-and fails when a file names tables of two schemas, naming `file -> schema.table`.
+and fails when a file names tables of two schemas, naming `file -> schema.table`. It also fails on a
+known table name with no schema (`JOIN users`), because the `search_path` would hide a cross-schema use.
 
 Some files join domains on purpose. They are on an allow-list, and each entry has its reason:
 
@@ -47,7 +49,6 @@ Some files join domains on purpose. They are on an allow-list, and each entry ha
 - `FriendRepository`: a friend's card shows the friend's name, book and reading progress.
 - `BookGrantRepository`: a shared book shows its owner and its readers.
 - `LibraryRepository`: a shared book shows the name of its owner.
-- `RetentionCleanupWorker`: the daily sweep of several domains (it uses the ports now, so it may leave the list).
 
 A new entry on the allow-list is a code change with a reason, reviewed like any other.
 
@@ -65,5 +66,8 @@ A new entry on the allow-list is a code change with a reason, reviewed like any 
 - `\dn` shows the domains, and `\dt identity.*` shows one domain.
 - A text check can miss SQL that is built at run time. The repositories build no table names at run time.
 - Every SQL string changes once in S9: a large diff with no change in behavior.
-- With the `search_path`, a table name with no schema still works in psql and in old scripts. The rule 6
-  test reads only schema names, so new code names the schema.
+- With the `search_path`, a table name with no schema still works in psql and in old scripts. In a
+  repository, the rule 6 test refuses it.
+- Some tools name `public` today, and S9 changes them too: `database/tests/invariants.sql` (the table set,
+  the view check, `public.is_locator`), `restore-drill.yml`, `backup-verify.sh` and the Persistence
+  fixture's table list.

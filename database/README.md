@@ -43,6 +43,8 @@ database/
     0028_sessions                           user_refresh_tokens becomes sessions; keys and grants are copied in (ADR-038, #1783)
     0029_drop_mcp_access_keys_and_oauth_grants  dropped: the old key and grant tables, 0028's view and triggers (#1783)
     0030_stateless_oauth                    dropped: password_reset_tokens; sessions.origin_code_hash spends a signed OAuth code (#1783)
+    0031_device_login_sessions              a device login is a sessions row: status, device_code_hash, user_code (#1783)
+    0032_drop_oauth_and_device_tables       dropped: oauth_clients, oauth_authorization_requests, device_authorizations; 13 tables (#1783)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

@@ -9,7 +9,7 @@ namespace Application.Identity;
 /// reason <see cref="DeviceCodes"/> exists.
 /// <para>
 /// Hashing is deliberately NOT duplicated here: <see cref="DeviceCodes.HashToken"/> already is
-/// SHA-256-hex and is what <c>PasswordResetToken</c> and <c>DeviceAuthorization</c> store. Two hash
+/// SHA-256-hex and is what the <c>sessions</c> rows store (<c>token_hash</c>, <c>device_code_hash</c>). Two hash
 /// helpers is how two of them end up disagreeing.
 /// </para>
 /// </summary>
