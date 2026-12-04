@@ -8,6 +8,9 @@
 --        until it is applied; compose runs the migrator first.
 -- Down:  0034_drop_deploy_window_views.down.sql creates the views again, as 0033 did.
 
+-- Wait for a lock 10 s at most, then fail (run the deploy again), as 0033 does.
+SET LOCAL lock_timeout = '10s';
+
 DROP VIEW public.users;
 DROP VIEW public.sessions;
 DROP VIEW public.books;
