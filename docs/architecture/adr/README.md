@@ -42,6 +42,7 @@ An ADR records one decision that the design depends on: the context, the decisio
 | 035 | [One UI codebase: the web app in an Android shell](ADR-035-one-ui-web-app-in-android-shell.md) | Accepted | 2026-11-27 |
 | 036 | [Friends and book grants](ADR-036-friends-and-book-grants.md) | Accepted | 2026-12-03 |
 | 037 | [Android live updates](ADR-037-android-live-updates.md) | Accepted | 2026-12-03 |
+| 038 | [One sessions table for every credential](ADR-038-one-sessions-table.md) | Proposed | 2026-12-04 |
 
 The date is the date of the decision, from the file. "—" means that the file gives no date.
 

@@ -490,7 +490,7 @@ replay. Decided item 4 changes: the totals
 of answers are not derived from `vocabulary_reviews` any more, and nothing shows them. The metrics show only the
 words reviewed in the last 30 days (`last_reviewed_at`). A retry of any of the last 20 answers is a replay
 (v2-sync-protocol.md, "Replay of an answer"). The review hash has no `wordId` now: a guest → account merge moves a
-card's last answers to the account's card. `vocabulary_reviews` drops in S4 of #1783 (amended below).
+card's last answers to the account's card. `vocabulary_reviews` dropped with migration `0027` (amended below).
 
 ## Amended 2026-12-03 — examples live in the card (Database phase 2, [#1783](https://github.com/mrviduus/textstack/issues/1783))
 
@@ -499,4 +499,6 @@ Owner decision 2026-12-03. Migration `0026` adds `vocabulary_words.examples`
 - An example's operation id is unique per card, not per user. The card's lock checks it.
 - Rule 9's deferred provenance FKs do not apply to examples: no FK checks an example's book and file. The API checks
   them before the write, a merge rewrites them, and `database/tests/invariants.sql` checks them.
-- `vocabulary_examples` is not used. It drops in S4 of #1783, with `vocabulary_reviews`.
+- Migration `0027` drops `vocabulary_examples` and `vocabulary_reviews`, after a final sync of the deploy windows of `0025` and `0026`.
+
+**Note (2026-12-04):** [ADR-038](ADR-038-one-sessions-table.md) (Proposed) replaces the identity tables of this ADR with `users` and one `sessions` table.

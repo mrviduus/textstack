@@ -2,6 +2,8 @@
 
 **Status:** Accepted · **Date:** 2026-09-29 · **Feature:** [mcp.md § Authentication](../../reference/mcp.md#authentication)
 
+**Note (2026-12-04):** [ADR-038](ADR-038-one-sessions-table.md) (Proposed) moves grants and keys into one `sessions` table and makes the authorization request, the code and the DCR client id signed tokens. The flows and routes below stay.
+
 ## Context
 
 "Connect TextStack to Claude/ChatGPT" meant creating a connect key (`tsk_…`) and pasting it — as a

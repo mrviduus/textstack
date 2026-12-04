@@ -5,6 +5,8 @@
 [ADR-017](ADR-017-mcp-oauth-authorization-server.md) (assistant credentials), review #19 (admin roles,
 audit) · **Implement after:** the Play production launch (~2026-10-16)
 
+**Note (2026-12-04):** [ADR-038](ADR-038-one-sessions-table.md) (Proposed) keeps every credential in one `sessions` table. The path rules below do not change.
+
 ## Context
 
 The Api registers no ASP.NET authentication middleware. Access is decided in five ways:
