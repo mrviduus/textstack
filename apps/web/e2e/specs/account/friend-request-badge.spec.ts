@@ -9,8 +9,11 @@ test.describe('Account', () => {
     const notice = () => page.getByRole('status').filter({ hasText: 'Alice wants to be friends' })
 
     const bob = await step('Given Bob with an account has the app open on the library', async () => {
+      // The app's first look at the requests: a request that is there already gets no notice, so Alice sends after it.
+      const firstLook = page.waitForResponse((r) => new URL(r.url()).pathname.endsWith('/me/v2/friends'))
       const bob = await signedInReader(page, 'Bob')
       await openLibrary(page)
+      await firstLook
       await expect(profileTab()).not.toHaveAccessibleDescription(/Friend requests/)
       return bob
     })

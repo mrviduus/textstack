@@ -63,7 +63,10 @@ function useFriendRequestCount(onProfile: boolean): { count: number; fresh: Inco
       const known = seen?.userId === userId ? seen.ids : null
       seen = { userId, ids: new Set([...(known ?? []), ...s.incoming.map((r) => r.id)]) }
       const news = known ? s.incoming.filter((r) => !known.has(r.id)) : []
-      if (news.length > 0 && !onProfileNow.current) setFresh(news)
+      // The notice belongs to the tab bar: none on a wide website, where the tab bar does not show.
+      const tabBarShown = document.documentElement.classList.contains('has-tab-bar')
+      // Added to a notice on the screen, so two requests that come close together both count.
+      if (news.length > 0 && !onProfileNow.current && tabBarShown) setFresh((prev) => [...prev, ...news])
       if (announce && before !== null && before !== s.incoming.length) emitDataChange('friends')
     }, () => {})
   }, [userId])
@@ -84,6 +87,8 @@ function useFriendRequestCount(onProfile: boolean): { count: number; fresh: Inco
     // First the count of this account (its cache, or 0), so another account's badge never shows, also when the
     // call fails.
     setCount(cached && cached.userId === userId ? cached.count : 0)
+    // The profile lists the requests itself: a notice on the screen goes when it opens.
+    if (onProfile) setFresh([])
     const stale = !cached || cached.userId !== userId || Date.now() - cached.at >= FRIEND_REQUESTS_POLL_MS
     if (onProfile || !userId || stale) refresh()
   }, [userId, onProfile, refresh])

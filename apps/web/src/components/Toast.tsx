@@ -20,12 +20,14 @@ export function Toast({ message, duration = 3000, onClose, onClick, action }: To
     // Trigger fade-in
     requestAnimationFrame(() => setIsVisible(true))
 
+    let fade: ReturnType<typeof setTimeout> | undefined
     const timer = setTimeout(() => {
       setIsVisible(false)
-      setTimeout(onClose, 300) // Wait for fade-out
+      fade = setTimeout(onClose, 300) // Wait for fade-out
     }, duration)
 
-    return () => clearTimeout(timer)
+    // Both timers: a toast that leaves during its fade-out must not close the one that takes its place.
+    return () => { clearTimeout(timer); clearTimeout(fade) }
   }, [duration, onClose])
 
   const handleClick = onClick && isVisible ? () => { onClick() } : undefined
