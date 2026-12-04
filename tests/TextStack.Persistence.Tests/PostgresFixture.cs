@@ -75,7 +75,8 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     public Task<T> ScalarAsync<T>(string sql, object args) => Identity.TestSql.ScalarAsync<T>(DataSource.OpenConnectionAsync, sql, args);
 
-    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' ORDER BY 1";
+    // wishlist_items: no code uses it since 0023 (the list is users.wishlist); it drops in S2 (#1783).
+    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' AND table_name <> 'wishlist_items' ORDER BY 1";
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a
     // reparenting of the roots carries. Tables that point only at users are reached by no cascade.

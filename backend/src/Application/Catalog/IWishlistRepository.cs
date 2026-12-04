@@ -1,6 +1,6 @@
 namespace Application.Catalog;
 
-/// <summary>One row of <c>wishlist_items</c>.</summary>
+/// <summary>One element of <c>users.wishlist</c>.</summary>
 public sealed class WishlistItem
 {
     public Guid Id { get; init; }
@@ -12,7 +12,7 @@ public sealed class WishlistItem
     public DateTimeOffset CreatedAt { get; init; }
 }
 
-/// <summary>The reader's "Want to read" list: one row per (reader, Open Library work).</summary>
+/// <summary>The reader's "Want to read" list: one element per (reader, Open Library work).</summary>
 public interface IWishlistRepository
 {
     /// <summary>The reader's items, the newest first.</summary>
@@ -20,7 +20,7 @@ public interface IWishlistRepository
 
     /// <summary>
     /// Adds the item. The reader's row for the same work answers when there is one (a replay, or the same book
-    /// from another device); <c>Created</c> is false then. Null: the id is taken by another book.
+    /// from another device); <c>Created</c> is false then. Null: the id names another book of this reader.
     /// </summary>
     Task<(WishlistItem Item, bool Created)?> AddAsync(WishlistItem item, CancellationToken ct);
 

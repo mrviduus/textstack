@@ -34,6 +34,8 @@ database/
     0019_telegram_in_users                  the Telegram chat and link code move to users.telegram_* (#1777)
     0020_derived_friends_and_grants         friends = accepted requests, grants = the friend's books rows (#1777)
     0021_drop_1777_leftovers                dropped: admin_settings, telegram_links, friendships, book_grants (#1777)
+    0022_drop_review_json                   dropped: book_insight.review_json, the retired chapter review (#1783)
+    0023_wishlist_in_users                  the "Want to read" list moves to users.wishlist, a jsonb array (#1783)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

@@ -176,11 +176,17 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         WHERE a.id = @accountId AND g.id = @guestId
         """;
 
-    // "Want to read" (#1752): a work both hold stays the account's; the guest's copy dies with the guest.
+    // "Want to read" (#1752, users.wishlist since 0023): the guest's elements are appended to the account's array. A work
+    // both hold stays the account's; the guest's copy dies with the guest. A guest's work whose id the account uses for
+    // another work gets a new id (an id is unique per reader only).
     private const string MoveWishlist = """
-        UPDATE wishlist_items g SET user_id = @accountId
-        WHERE g.user_id = @guestId
-          AND NOT EXISTS (SELECT FROM wishlist_items a WHERE a.user_id = @accountId AND a.ol_work_key = g.ol_work_key)
+        UPDATE users a SET wishlist = a.wishlist || coalesce((
+            SELECT jsonb_agg(CASE WHEN EXISTS (SELECT FROM jsonb_array_elements(a.wishlist) x WHERE x->>'id' = g.e->>'id')
+                                  THEN jsonb_set(g.e, '{id}', to_jsonb(gen_random_uuid())) ELSE g.e END ORDER BY g.o)
+            FROM users gu, jsonb_array_elements(gu.wishlist) WITH ORDINALITY AS g(e, o)
+            WHERE gu.id = @guestId
+              AND NOT EXISTS (SELECT FROM jsonb_array_elements(a.wishlist) x WHERE x->>'workKey' = g.e->>'workKey')), '[]')
+        WHERE a.id = @accountId
         """;
 
     // It owns nothing but what dies with it by now, so the cascade meets no NO ACTION FK (#1089).
@@ -249,7 +255,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
            AND NOT EXISTS (SELECT FROM shared_chapters WHERE user_id = {user})
            AND NOT EXISTS (SELECT FROM discussion_checkpoints WHERE user_id = {user})
            AND NOT EXISTS (SELECT FROM book_insight WHERE user_id = {user})
-           AND NOT EXISTS (SELECT FROM wishlist_items WHERE user_id = {user})
+           AND NOT EXISTS (SELECT FROM users WHERE id = {user} AND wishlist <> '[]')
         """;
 
     private static readonly string HoldsNothingDurable = $"SELECT {NothingDurableOf("@userId")}";
