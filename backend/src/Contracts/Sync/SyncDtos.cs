@@ -125,13 +125,8 @@ public sealed record PatchVocabularyWordRequest(long? ExpectedRevision, JsonElem
 
 public sealed record RestoreVocabularyWordRequest(long? ExpectedRevision);
 
-/// <summary>
-/// An answer. <see cref="ExpectedStage"/>: the card's stage that the client showed. When the card is at another stage
-/// now, the answer is not applied (200, both stages the card's), so an old answer sent again cannot move it twice.
-/// </summary>
 public sealed record VocabularyReviewRequest(
-    Guid? OperationId, Guid? WordId, string? ReviewMode, bool? IsCorrect, int? ResponseTimeMs, DateTimeOffset? ClientRecordedAt,
-    int? ExpectedStage = null);
+    Guid? OperationId, Guid? WordId, string? ReviewMode, bool? IsCorrect, int? ResponseTimeMs, DateTimeOffset? ClientRecordedAt);
 
 /// <summary>
 /// The word card ("Payloads → Vocabulary"); <c>wordKey</c> is the server's and is not sent.

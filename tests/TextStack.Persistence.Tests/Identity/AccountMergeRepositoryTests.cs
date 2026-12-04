@@ -390,7 +390,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
             UPDATE vocabulary_words SET revision = 5, deleted_at = CASE WHEN @guestTombstone THEN now() END WHERE user_id = @guest;
             UPDATE vocabulary_words SET revision = 2, deleted_at = CASE WHEN @accountTombstone THEN now() END WHERE user_id = @account AND id = @id
             """, new { guest, account, id = ours.Id, guestTombstone, accountTombstone });
-        var theirsLastAnswer = await ScalarAsync<Guid?>("SELECT last_review_operation_id FROM vocabulary_words WHERE id = @id", new { id = theirs.Id });
+        var theirsLastAnswer = await ScalarAsync<Guid?>("SELECT last_review_operation_ids[1] FROM vocabulary_words WHERE id = @id", new { id = theirs.Id });
 
         var merged = await MergeAsync(guest, account);
 
@@ -399,9 +399,9 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         Assert.Equal((6L, deleted, translation), Assert.Single(await RowsAsync<(long, bool, string?)>(
             "SELECT revision, deleted_at IS NOT NULL, translation FROM vocabulary_words WHERE user_id = @account AND id = @id", new { account, id = ours.Id })));
         Assert.Equal((2L, 1L), (await db.CountAsync("vocabulary_words", account), await db.CountAsync("vocabulary_examples", account)));
-        // The guest card's last answer moves to the survivor, so the guest's device can replay it there.
+        // The guest card's last answers join the survivor's, the guest's newest first, so the guest's device can replay them there.
         Assert.NotNull(theirsLastAnswer);
-        Assert.Equal(theirsLastAnswer, await ScalarAsync<Guid?>("SELECT last_review_operation_id FROM vocabulary_words WHERE user_id = @account AND id = @id", new { account, id = ours.Id }));
+        Assert.Equal(theirsLastAnswer, await ScalarAsync<Guid?>("SELECT last_review_operation_ids[1] FROM vocabulary_words WHERE user_id = @account AND id = @id", new { account, id = ours.Id }));
     }
 
     [Fact]

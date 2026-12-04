@@ -484,9 +484,10 @@ Wire rules: [v2-sync-protocol.md](../../internal/v2-sync-protocol.md) "Annotatio
 
 ## Amended 2026-12-03 — the answers are not kept (Database phase 2, [#1783](https://github.com/mrviduus/textstack/issues/1783))
 
-Owner decision 2026-12-03. Migration `0025` adds `vocabulary_words.last_review_operation_id`, `last_review_sha256`
-and `last_review_stage_before`: a card keeps its last answer only, for a replay. Decided item 4 changes: the totals
+Owner decisions 2026-12-03. Migration `0025` adds `vocabulary_words.last_review_operation_ids` (the last 20, the
+newest first), `last_review_sha256` and `last_review_stage_before` (of the newest): a card keeps only these, for a
+replay. Decided item 4 changes: the totals
 of answers are not derived from `vocabulary_reviews` any more, and nothing shows them. The metrics show only the
-words reviewed in the last 30 days (`last_reviewed_at`). An older answer sent again is caught by the client's
-`expectedStage` (v2-sync-protocol.md, "Replay of an answer"). The review hash has no `wordId` now: a guest →
-account merge moves a card's last answer to the account's card. `vocabulary_reviews` drops in S3 of #1783.
+words reviewed in the last 30 days (`last_reviewed_at`). A retry of any of the last 20 answers is a replay
+(v2-sync-protocol.md, "Replay of an answer"). The review hash has no `wordId` now: a guest → account merge moves a
+card's last answers to the account's card. `vocabulary_reviews` drops in S3 of #1783.

@@ -249,7 +249,6 @@ export function createVocabulary({ newId, fileIdOf, cards, epoch }: VocabularyPl
       isCorrect: data.isCorrect,
       responseTimeMs: Math.max(0, Math.round(data.responseTimeMs)),
       clientRecordedAt: new Date().toISOString(),
-      expectedStage: cards.get(data.wordId)?.stage,
     })
     remember(word)
     return {

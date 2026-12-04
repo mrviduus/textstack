@@ -287,28 +287,37 @@ public class VocabularyRepositoryTests(PostgresFixture db)
         Assert.Equal((WriteOutcome.Replayed, offline.Id, 1, 2), (lateRetry.Outcome, lateRetry.Row!.Id, lateRetry.Row.StageBefore, lateRetry.Row.StageAfter));
     }
 
-    // The network drops the answer's response: the phone sends it again, after another answer too. The card moves once.
+    // The network drops an answer's response: the phone sends it again after the next answer. The answer kept the
+    // stage (a wrong answer at stage 0), so only its operation id tells the retry apart. The card moves once.
     [Fact]
-    public async Task RecordReviewAsync_NetworkRetryAfterTheNextAnswer_TheCardAdvancesOnce()
+    public async Task RecordReviewAsync_NetworkRetryAfterTheNextAnswer_TheCardMovesOnce()
     {
         var card = await SavedWordAsync();
+        Func<VocabularyWord, ReviewSchedule> keepsTheStage = c => new ReviewSchedule(c.Stage, 1m, c.ConsecutiveCorrect + 1, Retire: false);
         var first = Review(card);
-        first.ExpectedStage = 0;
-        await _repo.RecordReviewAsync(card.UserId, first, NextStage(), Ct);
-        var second = Review(card);
-        second.ExpectedStage = 1;
-        await _repo.RecordReviewAsync(card.UserId, second, NextStage(), Ct);
+        await _repo.RecordReviewAsync(card.UserId, first, keepsTheStage, Ct);
+        await _repo.RecordReviewAsync(card.UserId, Review(card), keepsTheStage, Ct);
 
-        var lateRetry = Review(card, first.OperationId);
-        lateRetry.ExpectedStage = 0;
-        var answer = await _repo.RecordReviewAsync(card.UserId, lateRetry, NeverCalled, Ct);
+        var lateRetry = await _repo.RecordReviewAsync(card.UserId, Review(card, first.OperationId), NeverCalled, Ct);
 
-        Assert.Equal((WriteOutcome.Replayed, 2, 2), (answer.Outcome, answer.Row!.StageBefore, answer.Row.StageAfter));
-        var read = (await _repo.GetWordAsync(card.UserId, card.Id, Ct))!;
-        Assert.Equal(2, read.Stage);
-        // An answer with no expected stage (an older client) applies.
-        await _repo.RecordReviewAsync(card.UserId, Review(card), NextStage(), Ct);
-        Assert.Equal(3, (await _repo.GetWordAsync(card.UserId, card.Id, Ct))!.Stage);
+        Assert.Equal((WriteOutcome.Replayed, 0, 0), (lateRetry.Outcome, lateRetry.Row!.StageBefore, lateRetry.Row.StageAfter));
+        Assert.Equal(2, (await _repo.GetWordAsync(card.UserId, card.Id, Ct))!.ConsecutiveCorrect);
+    }
+
+    // The card keeps its last 20 answers: a retry older than that is a new answer.
+    [Fact]
+    public async Task RecordReviewAsync_TwentyOneAnswers_TheOldestIsForgotten()
+    {
+        var card = await SavedWordAsync();
+        Func<VocabularyWord, ReviewSchedule> keepsTheStage = c => new ReviewSchedule(c.Stage, 1m, c.ConsecutiveCorrect + 1, Retire: false);
+        var oldest = Review(card);
+        await _repo.RecordReviewAsync(card.UserId, oldest, keepsTheStage, Ct);
+        for (var i = 0; i < 20; i++) await _repo.RecordReviewAsync(card.UserId, Review(card), keepsTheStage, Ct);
+
+        var again = await _repo.RecordReviewAsync(card.UserId, Review(card, oldest.OperationId), keepsTheStage, Ct);
+
+        Assert.Equal(WriteOutcome.Created, again.Outcome);
+        Assert.Equal(20, await db.ScalarAsync<int>("SELECT cardinality(last_review_operation_ids) FROM vocabulary_words WHERE id = @id", new { id = card.Id }));
     }
 
     // Owner decision 1: a mastered word is retired, not deleted, and other devices see it by revision.

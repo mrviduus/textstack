@@ -83,8 +83,8 @@ FROM vocabulary_words
 WHERE deleted_at IS NULL;
 
 \echo
-\echo '=== 9. VOCABULARY REVIEWS (last 30 days) ==='
--- No answer history since 0025: a card keeps only its last answer.
+\echo '=== 9. WORDS REVIEWED (last 30 days) ==='
+-- No answer history since 0025 (#1783): no review count, pct_correct or avg_response_sec any more.
 SELECT
   COUNT(*)                               AS words_reviewed_30d,
   COUNT(DISTINCT user_id)                AS reviewers_30d

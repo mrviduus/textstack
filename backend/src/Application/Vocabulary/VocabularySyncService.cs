@@ -125,7 +125,6 @@ public sealed class VocabularySyncService(IBookAccess library, IVocabularyReposi
             IsCorrect = r.IsCorrect!.Value,
             ResponseTimeMs = r.ResponseTimeMs,
             ClientRecordedAt = r.ClientRecordedAt!.Value,
-            ExpectedStage = r.ExpectedStage,
         };
         review.PayloadSha256 = VocabularyPayloads.ReviewSha256(review);
         var result = await words.RecordReviewAsync(userId, review, Schedule(review.IsCorrect), ct);
@@ -140,8 +139,7 @@ public sealed class VocabularySyncService(IBookAccess library, IVocabularyReposi
         ClientId(r.OperationId, "operationId") ?? Required(r.WordId, "wordId") ?? RequiredText(r.ReviewMode, "reviewMode", MaxReviewMode)
         ?? Required(r.IsCorrect, "isCorrect") ?? Required(r.ClientRecordedAt, "clientRecordedAt")
         ?? NotFuture(r.ClientRecordedAt, now, "clientRecordedAt")
-        ?? (r.ResponseTimeMs is null or >= 0 ? null : SyncResult.Invalid("responseTimeMs", "responseTimeMs must be zero or more."))
-        ?? (r.ExpectedStage is null or >= 0 ? null : SyncResult.Invalid("expectedStage", "expectedStage must be zero or more."));
+        ?? (r.ResponseTimeMs is null or >= 0 ? null : SyncResult.Invalid("responseTimeMs", "responseTimeMs must be zero or more."));
 
     /// <summary>
     /// S3: the next schedule from the card as the repository holds it locked, so two answers in

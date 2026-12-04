@@ -34,13 +34,15 @@ public sealed partial class AccountMergeRepository
         WHERE {SameKey} AND e.user_id = @guestId AND e.word_id = g.id
         """;
 
-    // The guest card's last answer (0025) goes to the survivor: the guest's device retries it under the survivor's id
-    // (the merge's word map), and it must replay. The answer's hash has no word id, so it stays valid.
+    // The guest card's last answers (0025) join the survivor's: the guest's device retries them under the survivor's
+    // id (the merge's word map), and they must replay. The guest's newest becomes the newest, with its hash (it has no
+    // word id, so it stays valid). ponytail: at most 10 of the guest's, so the account keeps 10 of its own; keep more
+    // if a device ever queues more than 10 answers to one card.
     private const string MoveLastAnswersToSurvivors = $"""
-        UPDATE vocabulary_words a SET last_review_operation_id = g.last_review_operation_id,
+        UPDATE vocabulary_words a SET last_review_operation_ids = (g.last_review_operation_ids[1:10] || a.last_review_operation_ids)[1:20],
             last_review_sha256 = g.last_review_sha256, last_review_stage_before = g.last_review_stage_before
         FROM vocabulary_words g
-        WHERE {SameKey} AND g.last_review_operation_id IS NOT NULL
+        WHERE {SameKey} AND cardinality(g.last_review_operation_ids) > 0
         """;
 
     // Emptied by the moves above.

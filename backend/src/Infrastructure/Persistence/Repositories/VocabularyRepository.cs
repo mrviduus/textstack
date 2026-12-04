@@ -138,9 +138,9 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
         return result;
     }
 
-    // The card with its last answer (0025), locked: the answer applies after any other in flight on the card.
+    // The card with its last answers (0025), locked: the answer applies after any other in flight on the card.
     private const string LockWordForReview = $"""
-        SELECT {WordColumns}, last_review_operation_id, last_review_sha256, last_review_stage_before
+        SELECT {WordColumns}, last_review_operation_ids, last_review_sha256, last_review_stage_before
         FROM vocabulary_words WHERE user_id = @UserId AND id = @WordId FOR UPDATE
         """;
 
@@ -157,7 +157,7 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
             -- Retired once, and only a first retire bumps the revision (PDD S3, owner decision 1).
             retired_at = COALESCE(retired_at, CASE WHEN @Retire THEN now() END),
             revision = revision + CASE WHEN @Retire AND retired_at IS NULL THEN 1 ELSE 0 END,
-            last_review_operation_id = @OperationId,
+            last_review_operation_ids = (ARRAY[@OperationId] || last_review_operation_ids)[1:20],
             last_review_sha256 = @PayloadSha256,
             last_review_stage_before = @StageBefore,
             updated_at = now()
@@ -178,20 +178,20 @@ public sealed partial class VocabularyRepository(AppDataSource dataSource) : IVo
         WriteOutcome outcome;
         if (card is null)
             outcome = WriteOutcome.NotFound;
-        else if (card.LastReviewOperationId == review.OperationId)
+        else if (card.LastReviewOperationIds is [var newest, ..] && newest == review.OperationId)
         {
-            // The last answer again: what it did, and the card as it is now.
+            // The newest answer again: what it did, and the card as it is now.
             (review.StageBefore, review.StageAfter, review.CreatedAt) = (card.LastReviewStageBefore!.Value, card.Stage, card.UpdatedAt);
             outcome = card.LastReviewSha256 == review.PayloadSha256 ? WriteOutcome.Replayed : WriteOutcome.OperationConflict;
         }
-        else if (card.DeletedAt is not null)
-            outcome = WriteOutcome.Deleted;
-        else if (review.ExpectedStage is { } expected && expected != card.Stage)
+        else if (card.LastReviewOperationIds.Contains(review.OperationId))
         {
-            // An answer to a stage the card has left: an older answer sent again, or one from a stale screen.
+            // An older answer again (a lost response): applied once already. Only the card as it is now is known.
             (review.StageBefore, review.StageAfter, review.CreatedAt) = (card.Stage, card.Stage, card.UpdatedAt);
             outcome = WriteOutcome.Replayed;
         }
+        else if (card.DeletedAt is not null)
+            outcome = WriteOutcome.Deleted;
         else
         {
             var next = schedule(card);

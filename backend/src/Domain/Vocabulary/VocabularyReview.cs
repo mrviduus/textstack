@@ -2,7 +2,7 @@ namespace Domain.Vocabulary;
 
 /// <summary>
 /// One answer to a <see cref="VocabularyWord"/>: the request and its result. No table stores it (0025): the card
-/// keeps only its last answer's operation id, payload hash and stage before, for a replay.
+/// keeps the operation ids of its last 20 answers, and the payload hash and stage before of the newest, for a replay.
 /// </summary>
 public class VocabularyReview
 {
@@ -24,9 +24,6 @@ public class VocabularyReview
 
     /// <summary>Set by the server: the stage the schedule moved the card to; ignored on write.</summary>
     public int StageAfter { get; set; }
-
-    /// <summary>The card's stage that the client showed; null from an older client. Not hashed: not part of the answer.</summary>
-    public int? ExpectedStage { get; set; }
 
     /// <summary>When the client recorded the answer, by its clock.</summary>
     public DateTimeOffset ClientRecordedAt { get; set; }

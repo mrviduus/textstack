@@ -27,9 +27,9 @@ changes its row here.
 | Reading | `reading_state` | the accepted position + frontier for one book |
 | | `reading_sessions` | a reading interval |
 | Annotations | `annotations` | a highlight + note, or an unanchored quotation |
-| Vocabulary | `vocabulary_words` | one card per owner/language/word_key; `last_review_*`: its last answer, for a replay |
+| Vocabulary | `vocabulary_words` | one card per owner/language/word_key; `last_review_*`: the ids of its last 20 answers, for a replay |
 | | `vocabulary_examples` | a source sentence for a card |
-| | `vocabulary_reviews` | no code uses it since `0025` (the card keeps its last answer); it drops in S3 ([#1783](https://github.com/mrviduus/textstack/issues/1783)) |
+| | `vocabulary_reviews` | no code uses it since `0025` (the card keeps its last answers); it drops in S3 ([#1783](https://github.com/mrviduus/textstack/issues/1783)) |
 | Discussion | `shared_chapters` | an explicit chapter snapshot for MCP |
 | | `discussion_checkpoints` | one saved stage of a discussion |
 | | `book_insight` | an assistant conclusion |

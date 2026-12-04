@@ -43,10 +43,11 @@ public class VocabularyWord
     public long Revision { get; set; }
 
     /// <summary>
-    /// Set by the server: the last answer applied to the card (0025), so its retry is a replay. All three are
-    /// null until the first answer; read only by the review write.
+    /// Set by the server (0025): the operation ids of the card's last 20 answers, the newest first, so a retry of any
+    /// of them is a replay; and the payload hash and stage before of the newest. Empty and null until the first
+    /// answer; read only by the review write.
     /// </summary>
-    public Guid? LastReviewOperationId { get; set; }
+    public Guid[] LastReviewOperationIds { get; set; } = [];
     public string? LastReviewSha256 { get; set; }
     public int? LastReviewStageBefore { get; set; }
 

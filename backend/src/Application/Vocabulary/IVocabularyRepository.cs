@@ -73,16 +73,16 @@ public interface IVocabularyRepository
     /// <summary>
     /// Applies an answer to a card. In one transaction, with the card locked, <paramref name="schedule"/> computes
     /// the next schedule from the card's current row; the card moves to it, due at the server's time plus the
-    /// interval, and keeps the answer's operation id, payload hash and stage before (0025). Two answers in flight
-    /// on one card therefore apply one after the other. A first retire sets <c>retired_at</c> and bumps the
-    /// revision atomically with the answer (owner decision 1); a retired card stays retired.
-    /// The outcomes, in this order:
+    /// interval, and keeps the answer's operation id (the last 20), payload hash and stage before (0025). Two
+    /// answers in flight on one card therefore apply one after the other. A first retire sets <c>retired_at</c> and
+    /// bumps the revision atomically with the answer (owner decision 1); a retired card stays retired.
+    /// The outcomes, in this order, a deleted card included until the third:
     /// a missing card: <see cref="WriteOutcome.NotFound"/>;
-    /// the card's last operation id with the same hash: <see cref="WriteOutcome.Replayed"/>, with a different
-    /// hash: <see cref="WriteOutcome.OperationConflict"/> (also on a deleted card);
+    /// the card's newest operation id with the same hash: <see cref="WriteOutcome.Replayed"/> (the stored stage
+    /// before, the card's stage now), with a different hash: <see cref="WriteOutcome.OperationConflict"/>;
+    /// one of the card's other 19 operation ids: <see cref="WriteOutcome.Replayed"/>, both stages the card's (no
+    /// hash is kept for it);
     /// a deleted card: <see cref="WriteOutcome.Deleted"/>;
-    /// <c>review.ExpectedStage</c> given and not the card's stage: <see cref="WriteOutcome.Replayed"/>, both
-    /// stages the card's (an old answer sent again);
     /// else <see cref="WriteOutcome.Created"/>. Only that one changes the card; only it calls <paramref name="schedule"/>.
     /// The stages, and the time the card took the answer, are set on <paramref name="review"/>.
     /// </summary>

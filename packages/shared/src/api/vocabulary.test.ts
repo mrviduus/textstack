@@ -51,8 +51,7 @@ describe('the shared V2 vocabulary', () => {
 
     const review = await v.submitReview({ wordId: 'w1', isCorrect: true, responseTimeMs: 500, operationId: 'op-1' })
     expect(review).toMatchObject({ previousStage: 2, newStage: 3, stageChanged: true })
-    // The card's stage on the screen goes with the answer: a retry after the card moved is not applied twice.
-    expect(calls.filter((c) => c.method === 'POST').map((c) => [c.body.operationId, c.body.expectedStage])).toEqual([['op-1', 2]])
+    expect(calls.filter((c) => c.method === 'POST').map((c) => c.body.operationId)).toEqual(['op-1'])
   })
 
   // #1151: the app's store reset (cards emptied, epoch bumped) while a read is in flight.

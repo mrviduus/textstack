@@ -41,7 +41,7 @@ The bytes land under `data/library` (`LibraryFileStore.cs`). The browser extensi
 
 **Vocabulary SRS**: words saved on the reading screen sync through `/me/v2/vocabulary/*`. The server saves by key, merges case variants on `word_key`, and adds examples idempotently. To retire a word is not to delete it.
 - The server schedules (`SrsEngine.cs` in `backend/src/Vocabulary/TextStack.Vocabulary/`, called by `VocabularySyncService`).
-- `POST /me/v2/vocabulary/reviews` applies an answer to the locked card. No table keeps the answers (`0025`): the card keeps its last one (`last_review_operation_id`, `last_review_sha256`, `last_review_stage_before`). The same last answer again is a replay (200). The client sends `expectedStage` (the card's stage on the screen); at another stage nothing is applied (200), so a retry cannot move the card twice. `vocabulary_reviews` is not used; it drops in S3 (#1783). `GET /me/v2/vocabulary/due` is the queue.
+- `POST /me/v2/vocabulary/reviews` applies an answer to the locked card. No table keeps the answers (`0025`): the card keeps the operation ids of its last 20 (`last_review_operation_ids`, the newest first) and the hash and stage before of the newest. A retry of any of them is a replay (200), so a lost response cannot move the card twice. `vocabulary_reviews` is not used; it drops in S3 (#1783). `GET /me/v2/vocabulary/due` is the queue.
 - Clients: `apps/web/src/pages/VocabularyPage.tsx`, `VocabularyReviewPage.tsx`, `components/vocabulary/`. The Android app shows the same pages; its data calls are in `apps/web/src/platform/android/vocabulary.ts`.
 - `ReviewCardDto.reviewMode` is vestigial (see `packages/shared/src/types/api.ts`).
 
