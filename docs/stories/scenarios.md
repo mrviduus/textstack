@@ -294,13 +294,15 @@ pnpm e2e:web:debug specs/account/connect-telegram
 
 [Readers find each other through a book](index.md#story-11-readers-find-each-other-through-a-book)
 
-### Reader sees a new friend request on the Profile tab without opening the profile
+### Reader sees a new friend request while the app is open, and opens it from the notice
 
 Area: account. Runs on: Android. Code: [specs/account/friend-request-badge.spec.ts](../../apps/web/e2e/specs/account/friend-request-badge.spec.ts).
 
 1. Given Bob with an account has the app open on the library
 2. When Alice sends Bob a friend request from her device
-3. Then the Profile tab shows that one request waits, and Bob opened nothing
+3. Then a notice says that Alice wants to be friends, and the Profile tab counts one request
+4. When Bob taps Open on the notice
+5. Then the profile shows the request of Alice, ready to accept
 
 Step by step:
 

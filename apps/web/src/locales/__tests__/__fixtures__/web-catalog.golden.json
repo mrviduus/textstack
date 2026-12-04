@@ -357,6 +357,8 @@
   "nav.library": "Library",
   "nav.profile": "Profile",
   "nav.friendRequests": "Friend requests: {{count}}",
+  "nav.newFriendRequests": "{{count}} new friend requests",
+  "nav.openRequest": "Open",
   "nav.tabs": "Main",
   "nav.vocabulary": "Vocabulary",
   "palette.empty": "Nothing matches that.",
