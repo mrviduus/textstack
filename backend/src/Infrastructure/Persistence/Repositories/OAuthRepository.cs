@@ -19,7 +19,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
     // The owner filter is here; the statement below revokes only the ids this select returned.
     // ponytail: two first connects of one app at the same instant can both stay live (as on legacy); the user row's FOR SHARE below does not order them, FOR NO KEY UPDATE would, if that ever shows up.
     private const string SelectLiveGrantsOfClient = """
-        SELECT id, redirect_uri FROM sessions
+        SELECT id, redirect_uri FROM identity.sessions
         WHERE user_id = @userId AND kind = 'mcp_oauth' AND client_name = @clientName AND revoked_at IS NULL
         """;
 
@@ -29,15 +29,15 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
     // after it revokes the grant.
     private const string ReplaceGrants = $"""
         WITH consenting AS (
-            SELECT u.id FROM users u WHERE u.id = @UserId AND {UserRepository.NotResetSinceToken} FOR SHARE OF u),
+            SELECT u.id FROM identity.users u WHERE u.id = @UserId AND {UserRepository.NotResetSinceToken} FOR SHARE OF u),
         connected AS (
-            INSERT INTO sessions (id, user_id, kind, family_id, client_id, client_name, redirect_uri, resource, scopes, access_hash, access_expires_at, token_hash, expires_at, origin_code_hash, created_at)
+            INSERT INTO identity.sessions (id, user_id, kind, family_id, client_id, client_name, redirect_uri, resource, scopes, access_hash, access_expires_at, token_hash, expires_at, origin_code_hash, created_at)
             SELECT @Id, c.id, 'mcp_oauth', @Id, @ClientId, @ClientName, @RedirectUri, @Resource, @Scope, @AccessTokenHash, @AccessTokenExpiresAt, @RefreshTokenHash, @RefreshTokenExpiresAt, @codeHash, now()
             FROM consenting c
             ON CONFLICT (origin_code_hash) WHERE origin_code_hash IS NOT NULL DO NOTHING
             RETURNING user_id),
         revoked AS (
-            UPDATE sessions SET revoked_at = now() WHERE id = ANY(@ids) AND kind = 'mcp_oauth' AND user_id IN (SELECT user_id FROM connected))
+            UPDATE identity.sessions SET revoked_at = now() WHERE id = ANY(@ids) AND kind = 'mcp_oauth' AND user_id IN (SELECT user_id FROM connected))
         SELECT count(*) FROM connected
         """;
 
@@ -56,7 +56,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
         return await conn.ExecuteScalarAsync<long>(new CommandDefinition(ReplaceGrants, args, cancellationToken: ct)) == 1;
     }
 
-    private const string SelectByRefreshToken = $"SELECT {GrantColumns} FROM sessions WHERE token_hash = @refreshTokenHash AND kind = 'mcp_oauth' AND revoked_at IS NULL";
+    private const string SelectByRefreshToken = $"SELECT {GrantColumns} FROM identity.sessions WHERE token_hash = @refreshTokenHash AND kind = 'mcp_oauth' AND revoked_at IS NULL";
 
     public async Task<OAuthTokenGrant?> GetByRefreshTokenAsync(string refreshTokenHash, CancellationToken ct)
     {
@@ -66,7 +66,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
 
     // ponytail: remembers one generation back (previous_refresh_token_hash); an older spent token is refused but not treated as reuse.
     private const string RevokeOnReuse = """
-        UPDATE sessions SET revoked_at = now()
+        UPDATE identity.sessions SET revoked_at = now()
         WHERE previous_token_hash = @refreshTokenHash AND kind = 'mcp_oauth' AND revoked_at IS NULL
         """;
 
@@ -77,7 +77,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
     }
 
     private const string RotateGrant = """
-        UPDATE sessions SET
+        UPDATE identity.sessions SET
             access_hash = @accessTokenHash,
             access_expires_at = @accessTokenExpiresAt,
             previous_token_hash = token_hash,
@@ -99,7 +99,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
     }
 
     private const string RevokeByToken = """
-        UPDATE sessions SET revoked_at = now()
+        UPDATE identity.sessions SET revoked_at = now()
         WHERE (access_hash = @tokenHash OR token_hash = @tokenHash) AND kind = 'mcp_oauth' AND revoked_at IS NULL
         """;
 
@@ -110,7 +110,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
     }
 
     private const string SelectByAccessToken = $"""
-        SELECT {GrantColumns} FROM sessions
+        SELECT {GrantColumns} FROM identity.sessions
         WHERE access_hash = @accessTokenHash AND kind = 'mcp_oauth' AND revoked_at IS NULL AND access_expires_at > @now AND resource = @resource
         """;
 
@@ -121,7 +121,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
             SelectByAccessToken, new { accessTokenHash, resource, now }, cancellationToken: ct));
     }
 
-    private const string TouchGrant = "UPDATE sessions SET last_used_at = now() WHERE id = @grantId AND kind = 'mcp_oauth'";
+    private const string TouchGrant = "UPDATE identity.sessions SET last_used_at = now() WHERE id = @grantId AND kind = 'mcp_oauth'";
 
     public async Task TouchAsync(Guid grantId, CancellationToken ct)
     {
@@ -130,7 +130,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
     }
 
     private const string SelectLiveGrantsOfUser = $"""
-        SELECT {GrantColumns} FROM sessions
+        SELECT {GrantColumns} FROM identity.sessions
         WHERE user_id = @userId AND kind = 'mcp_oauth' AND revoked_at IS NULL AND expires_at > @now
         ORDER BY created_at DESC, id DESC
         """;
@@ -142,7 +142,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
     }
 
     // COALESCE keeps the first revocation time: the audit answer is "when was it turned off".
-    private const string RevokeGrantOfUser = "UPDATE sessions SET revoked_at = COALESCE(revoked_at, now()) WHERE user_id = @userId AND id = @grantId AND kind = 'mcp_oauth'";
+    private const string RevokeGrantOfUser = "UPDATE identity.sessions SET revoked_at = COALESCE(revoked_at, now()) WHERE user_id = @userId AND id = @grantId AND kind = 'mcp_oauth'";
 
     public async Task<bool> RevokeAsync(Guid userId, Guid grantId, CancellationToken ct)
     {
@@ -150,7 +150,7 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
         return await conn.ExecuteAsync(new CommandDefinition(RevokeGrantOfUser, new { userId, grantId }, cancellationToken: ct)) > 0;
     }
 
-    private const string DeleteDeadGrants = "DELETE FROM sessions WHERE kind = 'mcp_oauth' AND (revoked_at < @before OR expires_at < @before)";
+    private const string DeleteDeadGrants = "DELETE FROM identity.sessions WHERE kind = 'mcp_oauth' AND (revoked_at < @before OR expires_at < @before)";
 
     public async Task<int> DeleteDeadGrantsAsync(DateTimeOffset before, CancellationToken ct)
     {

@@ -30,10 +30,14 @@ lists the offending types:
    caller's transaction). No exceptions (#1498): a
    cross-feature use fails, naming `user -> port`.
 5. **No type is named `V2*`**: the V2 program is over, its names are gone.
+6. **A repository file names the tables of one schema only** ([ADR-039](ADR-039-domain-schemas.md)). This
+   rule reads the source text of `Infrastructure/Persistence/Repositories/`, not IL: SQL is text in a
+   string constant. A table name with no schema also fails. The allow-list and its reasons are in ADR-039.
 
 ## Consequences
 
 - A layer leak fails a unit test locally and in CI, with the type names in the message.
 - A rule change is a code change to one file, reviewed like any other.
-- The tests read IL, so a compile-time-only use (`nameof`, a `using` with no use) is not caught.
+- Rules 1–5 read IL, so a compile-time-only use (`nameof`, a `using` with no use) is not caught. Rule 6
+  reads text, so a table name built at run time is not caught.
 - Splitting a project or adding a layer means adding it to the root list in the test.

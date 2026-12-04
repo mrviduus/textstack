@@ -28,7 +28,7 @@ public sealed class AccountDeletion(IUserRepository users, IAccountMergeReposito
 
     /// <summary>
     /// Safe to fail at any step, so a caller without a readiness check (the Worker) leaves no half
-    /// state: the keys are read first, then the rows go in one statement (<c>DELETE FROM users</c>; the
+    /// state: the keys are read first, then the rows go in one statement (<c>DELETE FROM identity.users</c>; the
     /// cascade drops the rest), and only once it committed the bytes: the account's own directories,
     /// then any key it held elsewhere (after a merge some sit under the former guest's directory; the
     /// rest are already gone, a cheap no-op), then its files in the public <c>/storage</c> root (uploads'

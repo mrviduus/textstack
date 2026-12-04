@@ -22,7 +22,7 @@ public sealed class SharedChapterRepository(AppDataSource dataSource) : ISharedC
     // The no-op DO UPDATE returns the stored row when the operation id is taken; xmax = 0 only
     // on a row this statement inserted.
     private const string UpsertShare = $"""
-        INSERT INTO shared_chapters (id, user_id, book_id, file_id, chapter_key, chapter_title, chapter_text, notes_snapshot, language, operation_id, payload_sha256, created_at)
+        INSERT INTO assistant.shared_chapters (id, user_id, book_id, file_id, chapter_key, chapter_title, chapter_text, notes_snapshot, language, operation_id, payload_sha256, created_at)
         VALUES (@Id, @UserId, @BookId, @FileId, @ChapterKey, @ChapterTitle, @ChapterText, CAST(@NotesSnapshot AS jsonb), @Language, @OperationId, @PayloadSha256, now())
         ON CONFLICT (user_id, operation_id) DO UPDATE SET operation_id = EXCLUDED.operation_id
         RETURNING {Columns}, xmax = 0 AS inserted
@@ -40,7 +40,7 @@ public sealed class SharedChapterRepository(AppDataSource dataSource) : ISharedC
             stored);
     }
 
-    private const string SelectShare = $"SELECT {Columns} FROM shared_chapters WHERE user_id = @userId AND id = @id";
+    private const string SelectShare = $"SELECT {Columns} FROM assistant.shared_chapters WHERE user_id = @userId AND id = @id";
 
     public async Task<SharedChapter?> GetAsync(Guid userId, Guid id, CancellationToken ct)
     {
@@ -49,7 +49,7 @@ public sealed class SharedChapterRepository(AppDataSource dataSource) : ISharedC
     }
 
     private const string SelectSharesOfBook = $"""
-        SELECT {ListColumns} FROM shared_chapters
+        SELECT {ListColumns} FROM assistant.shared_chapters
         WHERE user_id = @userId AND book_id = @bookId
         ORDER BY created_at DESC, id DESC
         """;
@@ -62,7 +62,7 @@ public sealed class SharedChapterRepository(AppDataSource dataSource) : ISharedC
     }
 
     // The share FK's ON DELETE SET NULL (shared_chapter_id) unlinks its checkpoints; see migration 0001.
-    private const string DeleteShare = "DELETE FROM shared_chapters WHERE user_id = @userId AND id = @id";
+    private const string DeleteShare = "DELETE FROM assistant.shared_chapters WHERE user_id = @userId AND id = @id";
 
     public async Task<bool> DeleteAsync(Guid userId, Guid id, CancellationToken ct)
     {

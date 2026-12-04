@@ -53,6 +53,35 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         await _container.DisposeAsync();
     }
 
+    /// <summary>The schema of each app table since migration 0033 (ADR-039).</summary>
+    public static readonly IReadOnlyDictionary<string, string> SchemaOf = new Dictionary<string, string>
+    {
+        ["users"] = "identity",
+        ["sessions"] = "identity",
+        ["books"] = "reading",
+        ["book_files"] = "reading",
+        ["reading_state"] = "reading",
+        ["reading_sessions"] = "reading",
+        ["annotations"] = "reading",
+        ["vocabulary_words"] = "words",
+        ["friend_requests"] = "social",
+        ["shared_chapters"] = "assistant",
+        ["discussion_checkpoints"] = "assistant",
+        ["book_insight"] = "assistant",
+        ["llm_traces"] = "ops",
+    };
+
+    /// <summary>
+    /// An old migration's SQL (written when every table was in public), pointed at the tables where they are now:
+    /// <c>public.books</c> → <c>reading.books</c>, and <c>public.is_locator</c> → <c>reading.is_locator</c>.
+    /// </summary>
+    public static string AtHead(string sql)
+    {
+        foreach (var (table, schema) in SchemaOf)
+            sql = System.Text.RegularExpressions.Regex.Replace(sql, $@"\bpublic\.{table}\b", $"{schema}.{table}");
+        return sql.Replace("public.is_locator", "reading.is_locator");
+    }
+
     internal static string RepoRoot()
     {
         for (var dir = new DirectoryInfo(AppContext.BaseDirectory); dir is not null; dir = dir.Parent)
@@ -75,14 +104,14 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     public Task<T> ScalarAsync<T>(string sql, object args) => Identity.TestSql.ScalarAsync<T>(DataSource.OpenConnectionAsync, sql, args);
 
-    private const string UserTables = "SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name) WHERE c.table_schema = 'public' AND c.column_name = 'user_id' AND t.table_type = 'BASE TABLE' ORDER BY 1";
+    private const string UserTables = "SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name) WHERE c.table_schema IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND c.column_name = 'user_id' AND t.table_type = 'BASE TABLE' ORDER BY 1";
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a
     // reparenting of the roots carries. Tables that point only at users are reached by no cascade.
     // Only tables with a user_id.
     private const string CascadedTables = """
-        SELECT conrelid::regclass::text FROM pg_constraint
-        WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.users'::regclass
+        SELECT (SELECT relname::text FROM pg_class WHERE oid = conrelid) FROM pg_constraint
+        WHERE contype = 'f' AND connamespace::regnamespace::text IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND confrelid <> 'identity.users'::regclass
           AND EXISTS (SELECT FROM pg_attribute WHERE attrelid = conrelid AND attname = 'user_id' AND NOT attisdropped)
         UNION SELECT 'books' UNION SELECT 'vocabulary_words'
         ORDER BY 1

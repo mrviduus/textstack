@@ -11,7 +11,7 @@ namespace Infrastructure.Persistence.Repositories;
 public sealed class LlmTraceWriter(AppDataSource dataSource) : ILlmTraceWriter, Application.Ai.ILlmSpendSource
 {
     private const string SumCost = """
-        SELECT coalesce(sum(cost_usd), 0) FROM llm_traces WHERE feature_tag = @featureTag AND created_at >= @since
+        SELECT coalesce(sum(cost_usd), 0) FROM ops.llm_traces WHERE feature_tag = @featureTag AND created_at >= @since
         """;
 
     /// <summary>
@@ -25,16 +25,16 @@ public sealed class LlmTraceWriter(AppDataSource dataSource) : ILlmTraceWriter, 
     }
 
     private const string InsertTrace = """
-        INSERT INTO llm_traces (id, feature_tag, model_id, prompt_hash, system_prompt, messages_json, response_text, tool_calls_json, tokens_in, tokens_out, cost_usd, latency_ms, user_id, trace_parent_id, error, created_at)
+        INSERT INTO ops.llm_traces (id, feature_tag, model_id, prompt_hash, system_prompt, messages_json, response_text, tool_calls_json, tokens_in, tokens_out, cost_usd, latency_ms, user_id, trace_parent_id, error, created_at)
         VALUES (@Id, @FeatureTag, @ModelId, @PromptHash, @SystemPrompt, CAST(@MessagesJson AS jsonb), @ResponseText, CAST(@ToolCallsJson AS jsonb), @TokensIn, @TokensOut, @CostUsd, @LatencyMs, @UserId, @TraceParentId, @Error, @CreatedAt)
         """;
 
     // Same rule as the legacy sweep (RetentionCleanupWorker.LlmTraceTextToScrub): text goes, cost stays.
     // error too: a provider's message can echo the prompt (review 2026-10 #26).
     private const string ScrubBatch = """
-        UPDATE llm_traces SET system_prompt = NULL, messages_json = '[]'::jsonb, response_text = NULL, tool_calls_json = NULL, error = NULL
+        UPDATE ops.llm_traces SET system_prompt = NULL, messages_json = '[]'::jsonb, response_text = NULL, tool_calls_json = NULL, error = NULL
         WHERE id IN (
-            SELECT id FROM llm_traces
+            SELECT id FROM ops.llm_traces
             WHERE created_at < @cutoff
               AND (messages_json <> '[]'::jsonb OR system_prompt IS NOT NULL OR response_text IS NOT NULL OR tool_calls_json IS NOT NULL OR error IS NOT NULL)
             ORDER BY id LIMIT @limit)

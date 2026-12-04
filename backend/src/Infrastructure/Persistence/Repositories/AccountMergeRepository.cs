@@ -122,27 +122,27 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     // current files before the guest books' locks are granted, so an account book matching only the
     // bytes of a guest replacement in flight is matched but not locked. Id order: no deadlock.
     private const string Lock = """
-        SELECT id, is_guest FROM users WHERE id IN (@guestId, @accountId) ORDER BY id FOR UPDATE;
-        SELECT b.id, b.user_id = @guestId FROM books b
+        SELECT id, is_guest FROM identity.users WHERE id IN (@guestId, @accountId) ORDER BY id FOR UPDATE;
+        SELECT b.id, b.user_id = @guestId FROM reading.books b
         WHERE b.user_id = @guestId
            OR b.user_id = @accountId AND b.removed_at IS NULL AND b.id IN (
-                SELECT af.book_id FROM book_files af
-                JOIN book_files gf ON gf.user_id = @guestId AND gf.is_current AND gf.sha256 = af.sha256
+                SELECT af.book_id FROM reading.book_files af
+                JOIN reading.book_files gf ON gf.user_id = @guestId AND gf.is_current AND gf.sha256 = af.sha256
                 WHERE af.user_id = @accountId AND af.is_current)
         ORDER BY b.id FOR UPDATE;
-        SELECT id FROM vocabulary_words WHERE user_id = @guestId ORDER BY id FOR UPDATE
+        SELECT id FROM words.vocabulary_words WHERE user_id = @guestId ORDER BY id FOR UPDATE
         """;
 
     // The caller signed the account in, so it is no guest, whatever its V2 row says (a guest promoted
     // in place whose promotion did not reach V2): the merge refuses a guest as its target otherwise.
-    private const string ClearAccountGuestFlag = "UPDATE users SET is_guest = false WHERE id = @accountId AND is_guest";
+    private const string ClearAccountGuestFlag = "UPDATE identity.users SET is_guest = false WHERE id = @accountId AND is_guest";
 
     // Checkpoints whose share step 1 drops, with the account's share of the same operation: the FK's
     // SET NULL unlinks them now, RelinkToAccountShares points them at that share once all has moved.
     private const string SelectCheckpointsOfDroppedShares = """
-        SELECT c.id, a.id FROM discussion_checkpoints c
-        JOIN shared_chapters g ON g.user_id = c.user_id AND g.book_id = c.book_id AND g.id = c.shared_chapter_id
-        JOIN shared_chapters a ON a.user_id = @accountId AND a.operation_id = g.operation_id
+        SELECT c.id, a.id FROM assistant.discussion_checkpoints c
+        JOIN assistant.shared_chapters g ON g.user_id = c.user_id AND g.book_id = c.book_id AND g.id = c.shared_chapter_id
+        JOIN assistant.shared_chapters a ON a.user_id = @accountId AND a.operation_id = g.operation_id
         WHERE c.user_id = @guestId
         """;
 
@@ -154,16 +154,16 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
         "WHERE g.user_id = @guestId AND a.user_id = @accountId AND a.operation_id = g.operation_id RETURNING g.payload_sha256 <> a.payload_sha256";
     private static readonly string[] DropCopies =
     [
-        $"DELETE FROM discussion_checkpoints g USING discussion_checkpoints a {DropByOperationTail}",
-        $"DELETE FROM shared_chapters g USING shared_chapters a {DropByOperationTail}",
+        $"DELETE FROM assistant.discussion_checkpoints g USING assistant.discussion_checkpoints a {DropByOperationTail}",
+        $"DELETE FROM assistant.shared_chapters g USING assistant.shared_chapters a {DropByOperationTail}",
         // An example (0026) is a copy when the survivor card has its operation: counted here, left out by MoveExamplesToSurvivors.
         // ponytail: the account's cards are not locked yet, so a copy added in between is left out but not counted (logs only).
         $"""
         SELECT ge->>'payloadSha256' <> ae->>'payloadSha256'
-        FROM vocabulary_words g, vocabulary_words a, jsonb_array_elements(g.examples) ge, jsonb_array_elements(a.examples) ae
+        FROM words.vocabulary_words g, words.vocabulary_words a, jsonb_array_elements(g.examples) ge, jsonb_array_elements(a.examples) ae
         WHERE {SameKey} AND ae->>'operationId' = ge->>'operationId'
         """,
-        "DELETE FROM reading_sessions g USING reading_sessions a WHERE g.user_id = @guestId AND a.user_id = @accountId AND a.client_session_id = g.client_session_id RETURNING false",
+        "DELETE FROM reading.reading_sessions g USING reading.reading_sessions a WHERE g.user_id = @guestId AND a.user_id = @accountId AND a.client_session_id = g.client_session_id RETURNING false",
     ];
 
     private static readonly string DropCopiesAndMatch = string.Join(";\n",
@@ -179,10 +179,10 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     // tier, role and limits are the account's grants. ponytail: storage_used_bytes is not added: no V2
     // bytes exist before M2.6, which decides whether quota is a counter or a SUM (plan §9 q9).
     private const string FoldGuestIntoAccount = """
-        UPDATE users a SET
+        UPDATE identity.users a SET
             native_language = coalesce(nullif(a.native_language, ''), g.native_language),
             last_active_at = greatest(a.last_active_at, g.last_active_at)
-        FROM users g
+        FROM identity.users g
         WHERE a.id = @accountId AND g.id = @guestId
         """;
 
@@ -190,17 +190,17 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     // both hold stays the account's; the guest's copy dies with the guest. A guest's work whose id the account uses for
     // another work gets a new id (an id is unique per reader only).
     private const string MoveWishlist = """
-        UPDATE users a SET wishlist = a.wishlist || coalesce((
+        UPDATE identity.users a SET wishlist = a.wishlist || coalesce((
             SELECT jsonb_agg(CASE WHEN EXISTS (SELECT FROM jsonb_array_elements(a.wishlist) x WHERE x->>'id' = g.e->>'id')
                                   THEN jsonb_set(g.e, '{id}', to_jsonb(gen_random_uuid())) ELSE g.e END ORDER BY g.o)
-            FROM users gu, jsonb_array_elements(gu.wishlist) WITH ORDINALITY AS g(e, o)
+            FROM identity.users gu, jsonb_array_elements(gu.wishlist) WITH ORDINALITY AS g(e, o)
             WHERE gu.id = @guestId
               AND NOT EXISTS (SELECT FROM jsonb_array_elements(a.wishlist) x WHERE x->>'workKey' = g.e->>'workKey')), '[]')
         WHERE a.id = @accountId
         """;
 
     // It owns nothing but what dies with it by now, so the cascade meets no NO ACTION FK (#1089).
-    private const string DeleteGuest = "DELETE FROM users WHERE id = @guestId";
+    private const string DeleteGuest = "DELETE FROM identity.users WHERE id = @guestId";
 
     // The round trips after the first two, each one command, its statements in step order.
     private static readonly string LockStatesAndMergeWords = string.Join(";\n",
@@ -257,14 +257,14 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     // The one definition of "durable" (what a reader made), for the user whose id is `user`: a parameter
     // or a users column. HoldsNothingDurableAsync asks it of one user, the guest reaper of every candidate.
     private static string NothingDurableOf(string user) => $"""
-        NOT EXISTS (SELECT FROM books WHERE user_id = {user})
-           AND NOT EXISTS (SELECT FROM annotations WHERE user_id = {user})
-           AND NOT EXISTS (SELECT FROM vocabulary_words WHERE user_id = {user})
-           AND NOT EXISTS (SELECT FROM reading_state WHERE user_id = {user})
-           AND NOT EXISTS (SELECT FROM shared_chapters WHERE user_id = {user})
-           AND NOT EXISTS (SELECT FROM discussion_checkpoints WHERE user_id = {user})
-           AND NOT EXISTS (SELECT FROM book_insight WHERE user_id = {user})
-           AND NOT EXISTS (SELECT FROM users WHERE id = {user} AND wishlist <> '[]')
+        NOT EXISTS (SELECT FROM reading.books WHERE user_id = {user})
+           AND NOT EXISTS (SELECT FROM reading.annotations WHERE user_id = {user})
+           AND NOT EXISTS (SELECT FROM words.vocabulary_words WHERE user_id = {user})
+           AND NOT EXISTS (SELECT FROM reading.reading_state WHERE user_id = {user})
+           AND NOT EXISTS (SELECT FROM assistant.shared_chapters WHERE user_id = {user})
+           AND NOT EXISTS (SELECT FROM assistant.discussion_checkpoints WHERE user_id = {user})
+           AND NOT EXISTS (SELECT FROM assistant.book_insight WHERE user_id = {user})
+           AND NOT EXISTS (SELECT FROM identity.users WHERE id = {user} AND wishlist <> '[]')
         """;
 
     private static readonly string HoldsNothingDurable = $"SELECT {NothingDurableOf("@userId")}";
@@ -279,7 +279,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     // from here no book, word or annotation can be added to them. SKIP LOCKED: a guest in use right now
     // (a merge, an insert in flight) is the next run's. Null last_active_at is never idle (legacy's rule).
     private static readonly string LockIdleEmptyGuests = $"""
-        SELECT u.id FROM users u
+        SELECT u.id FROM identity.users u
         WHERE u.is_guest AND u.last_active_at < @idleSince AND {NothingDurableOf("u.id")}
         ORDER BY u.last_active_at LIMIT @limit
         FOR UPDATE SKIP LOCKED
@@ -288,7 +288,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     // The recheck, a statement of its own so its snapshot is taken once the locks are held: a promotion,
     // activity stamp or child row committed before them is seen, and that guest stays.
     private static readonly string DeleteLockedIfStillIdleAndEmpty = $"""
-        DELETE FROM users u
+        DELETE FROM identity.users u
         WHERE u.id = ANY(@ids) AND u.is_guest AND u.last_active_at < @idleSince AND {NothingDurableOf("u.id")}
         RETURNING u.picture
         """;
@@ -306,7 +306,7 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     }
 
     private const string ListIdleGuests = """
-        SELECT id FROM users
+        SELECT id FROM identity.users
         WHERE is_guest AND last_active_at < @idleSince
         ORDER BY last_active_at LIMIT @limit
         """;
@@ -321,8 +321,8 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     // and a merge take on it; SKIP LOCKED leaves such a guest to the next run) and rechecks it on its
     // latest version, so a promotion or an activity stamp committed meanwhile keeps the guest.
     private const string DeleteGuestIfIdle = """
-        DELETE FROM users WHERE id = (
-            SELECT id FROM users WHERE id = @guestId AND is_guest AND last_active_at < @idleSince
+        DELETE FROM identity.users WHERE id = (
+            SELECT id FROM identity.users WHERE id = @guestId AND is_guest AND last_active_at < @idleSince
             FOR UPDATE SKIP LOCKED)
         """;
 

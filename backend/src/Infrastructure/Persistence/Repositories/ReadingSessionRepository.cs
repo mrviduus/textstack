@@ -19,7 +19,7 @@ public sealed class ReadingSessionRepository(AppDataSource dataSource) : IReadin
     // The no-op DO UPDATE returns the stored row when the client session id is taken; xmax = 0 only
     // on a row this statement inserted.
     private const string UpsertSession = $"""
-        INSERT INTO reading_sessions (id, user_id, client_session_id, book_id, started_at, ended_at, duration_seconds, words_read, start_percent, end_percent, created_at)
+        INSERT INTO reading.reading_sessions (id, user_id, client_session_id, book_id, started_at, ended_at, duration_seconds, words_read, start_percent, end_percent, created_at)
         VALUES (gen_random_uuid(), @UserId, @ClientSessionId, @BookId, @StartedAt, @EndedAt, @DurationSeconds, @WordsRead, @StartPercent, @EndPercent, now())
         ON CONFLICT (user_id, client_session_id) DO UPDATE SET client_session_id = EXCLUDED.client_session_id
         RETURNING {Columns}, xmax = 0 AS inserted
@@ -40,7 +40,7 @@ public sealed class ReadingSessionRepository(AppDataSource dataSource) : IReadin
     private const string SelectDailyTotals = """
         SELECT (now() AT TIME ZONE @TimeZone)::date;
         SELECT (started_at AT TIME ZONE @TimeZone)::date AS day, sum(duration_seconds)::bigint AS seconds
-        FROM reading_sessions
+        FROM reading.reading_sessions
         WHERE user_id = @UserId AND duration_seconds > 0 AND started_at <= now()
         GROUP BY 1
         ORDER BY 1;

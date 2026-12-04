@@ -8,7 +8,7 @@ public sealed partial class VocabularyRepository
 {
     private const string SelectWordWithExamples = SelectWordById + $"""
         ;
-        SELECT {ExampleReadColumns} FROM vocabulary_words w, jsonb_to_recordset(w.examples) AS {ExampleRecord}
+        SELECT {ExampleReadColumns} FROM words.vocabulary_words w, jsonb_to_recordset(w.examples) AS {ExampleRecord}
         WHERE w.user_id = @userId AND w.id = @wordId
         ORDER BY {ExamplesOrder};
         """;
@@ -31,7 +31,7 @@ public sealed partial class VocabularyRepository
     // Matches the partial index ix_vocabulary_words_user_id_next_review_at (live, unretired cards by due time).
     // now(), not the api's clock: next_review_at is stamped by the database (data-access.md rule 11).
     private const string SelectDueWords = $"""
-        SELECT {WordColumns} FROM vocabulary_words
+        SELECT {WordColumns} FROM words.vocabulary_words
         WHERE user_id = @userId AND deleted_at IS NULL AND retired_at IS NULL AND next_review_at <= now()
         ORDER BY next_review_at, id
         LIMIT @limit
@@ -44,7 +44,7 @@ public sealed partial class VocabularyRepository
     }
 
     private const string SelectChangedWords = $"""
-        SELECT {WordColumns} FROM vocabulary_words
+        SELECT {WordColumns} FROM words.vocabulary_words
         WHERE user_id = @userId AND (updated_at, id) > (@since, @afterId)
         ORDER BY updated_at, id
         LIMIT @limit
@@ -56,7 +56,7 @@ public sealed partial class VocabularyRepository
     // A tombstone keeps its examples (no example delete in V2's first release): the feed carries them, so a
     // restore elsewhere brings the card back whole. Per card, oldest first.
     private const string SelectExamplesOfWords = $"""
-        SELECT {ExampleReadColumns} FROM vocabulary_words w, jsonb_to_recordset(w.examples) AS {ExampleRecord}
+        SELECT {ExampleReadColumns} FROM words.vocabulary_words w, jsonb_to_recordset(w.examples) AS {ExampleRecord}
         WHERE w.user_id = @userId AND w.id = ANY(@wordIds)
         ORDER BY w.id, {ExamplesOrder}
         """;

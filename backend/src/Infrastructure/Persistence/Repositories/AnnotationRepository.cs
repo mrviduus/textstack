@@ -18,10 +18,10 @@ public sealed class AnnotationRepository(AppDataSource dataSource) : IAnnotation
     // The insert's column list is this one minus deleted_at; the two must agree.
     private const string Columns =
         "id, user_id, book_id, file_id, selected_text, note_text, locator, color, created_at, updated_at, deleted_at, revision";
-    private const string SelectById = $"SELECT {Columns} FROM annotations WHERE user_id = @userId AND id = @id";
+    private const string SelectById = $"SELECT {Columns} FROM reading.annotations WHERE user_id = @userId AND id = @id";
 
     private const string SelectLiveOfBook = $"""
-        SELECT {Columns} FROM annotations
+        SELECT {Columns} FROM reading.annotations
         WHERE user_id = @userId AND book_id = @bookId AND deleted_at IS NULL
         ORDER BY created_at, id
         """;
@@ -36,8 +36,8 @@ public sealed class AnnotationRepository(AppDataSource dataSource) : IAnnotation
     // (ADR-033) for the locator's chapterKey, none for a key the TOC lacks (the server's old slug or ch-N); it has no id; a PDF anchor gets kind: pdf as the legacy anchor had it; an epub-cfi one (the V2 reader's)
     // its quote context. A removed book's highlights stay listed, under the title it had (legacy's #982).
     private const string ListAllFrom = """
-        FROM annotations a
-        JOIN books b ON b.user_id = a.user_id AND b.id = a.book_id
+        FROM reading.annotations a
+        JOIN reading.books b ON b.user_id = a.user_id AND b.id = a.book_id
         """;
 
     private const string ListAllWhere = """
@@ -60,7 +60,7 @@ public sealed class AnnotationRepository(AppDataSource dataSource) : IAnnotation
             NULL::uuid AS ChapterId, c.title AS ChapterTitle, c.chapter_key AS ChapterKey
         {ListAllFrom}
         LEFT JOIN LATERAL (
-            SELECT e->>'title' AS title, e->>'key' AS chapter_key FROM book_files f
+            SELECT e->>'title' AS title, e->>'key' AS chapter_key FROM reading.book_files f
             CROSS JOIN LATERAL jsonb_array_elements(CASE jsonb_typeof(f.toc) WHEN 'array' THEN f.toc END) e
             WHERE f.user_id = a.user_id AND f.book_id = a.book_id AND f.is_current AND e->>'key' = a.locator->'value'->>'chapterKey'
             LIMIT 1
@@ -93,7 +93,7 @@ public sealed class AnnotationRepository(AppDataSource dataSource) : IAnnotation
     }
 
     private const string SelectChanged = $"""
-        SELECT {Columns} FROM annotations
+        SELECT {Columns} FROM reading.annotations
         WHERE user_id = @userId AND (updated_at, id) > (@since, @afterId)
         ORDER BY updated_at, id
         LIMIT @limit
@@ -106,14 +106,14 @@ public sealed class AnnotationRepository(AppDataSource dataSource) : IAnnotation
     }
 
     private const string InsertAnnotation = $"""
-        INSERT INTO annotations (id, user_id, book_id, file_id, selected_text, note_text, locator, color, created_at, updated_at, revision)
+        INSERT INTO reading.annotations (id, user_id, book_id, file_id, selected_text, note_text, locator, color, created_at, updated_at, revision)
         VALUES (@Id, @UserId, @BookId, @FileId, @SelectedText, @NoteText, CAST(@Locator AS jsonb), @Color, now(), now(), 1)
         ON CONFLICT (id) DO NOTHING
         RETURNING {Columns}
         """;
 
     private const string UpdateGuarded = $"""
-        UPDATE annotations SET
+        UPDATE reading.annotations SET
             file_id = @FileId,
             selected_text = @SelectedText,
             note_text = @NoteText,
@@ -141,7 +141,7 @@ public sealed class AnnotationRepository(AppDataSource dataSource) : IAnnotation
     }
 
     private const string SoftDelete = $"""
-        UPDATE annotations SET deleted_at = now(), updated_at = now(), revision = revision + 1
+        UPDATE reading.annotations SET deleted_at = now(), updated_at = now(), revision = revision + 1
         WHERE user_id = @userId AND id = @id AND deleted_at IS NULL
         RETURNING {Columns}
         """;

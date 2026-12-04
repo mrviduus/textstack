@@ -11,7 +11,7 @@ public sealed class WishlistRepository(AppDataSource dataSource) : IWishlistRepo
 {
     private const string SelectForUser = """
         SELECT @userId AS user_id, w.id, w."workKey" AS work_key, w.title, w.author, w."coverId" AS cover_id, w."createdAt" AS created_at
-        FROM users u, jsonb_to_recordset(u.wishlist) AS w(id uuid, "workKey" text, title text, author text, "coverId" integer, "createdAt" timestamptz)
+        FROM identity.users u, jsonb_to_recordset(u.wishlist) AS w(id uuid, "workKey" text, title text, author text, "coverId" integer, "createdAt" timestamptz)
         WHERE u.id = @userId
         ORDER BY w."createdAt" DESC, w.id
         """;
@@ -23,10 +23,10 @@ public sealed class WishlistRepository(AppDataSource dataSource) : IWishlistRepo
     }
 
     // The user row's lock orders two adds of one reader (two devices): the second reads the first's element.
-    private const string LockUser = "SELECT true FROM users WHERE id = @userId FOR NO KEY UPDATE";
+    private const string LockUser = "SELECT true FROM identity.users WHERE id = @userId FOR NO KEY UPDATE";
 
     private const string Append = """
-        UPDATE users SET wishlist = wishlist || jsonb_build_array(jsonb_build_object(
+        UPDATE identity.users SET wishlist = wishlist || jsonb_build_array(jsonb_build_object(
             'id', @Id, 'workKey', @WorkKey, 'title', @Title, 'author', @Author, 'coverId', @CoverId, 'createdAt', now()))
         WHERE id = @UserId
         RETURNING now()
@@ -61,7 +61,7 @@ public sealed class WishlistRepository(AppDataSource dataSource) : IWishlistRepo
 
     // One statement: the UPDATE locks the row, and a concurrent change is read again before the WHERE and SET.
     private const string Remove = """
-        UPDATE users SET wishlist = (
+        UPDATE identity.users SET wishlist = (
             SELECT coalesce(jsonb_agg(e ORDER BY o), '[]') FROM jsonb_array_elements(wishlist) WITH ORDINALITY AS x(e, o)
             WHERE e->>'id' <> @id::text)
         WHERE id = @userId AND wishlist @> jsonb_build_array(jsonb_build_object('id', @id))

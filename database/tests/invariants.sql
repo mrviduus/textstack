@@ -5,7 +5,8 @@
 -- Each block raises (non-zero exit) with the offending names. Adding or dropping a table means
 -- editing the expected set below, on purpose: it is ADR-031's table list.
 
--- The table set: 13 app tables, schema_migrations not counted (data-model.md gives the same count).
+-- The table set: 13 app tables in their domain schemas (ADR-039, 0033). schema_migrations (public) is not
+-- counted; data-model.md gives the same count.
 -- It is ADR-031's set minus the drops named here (the ETL's ledger, 0003, dropped by 0007; the two transitional
 -- tables, book_chapters and ingestion_jobs, dropped by 0010; review_question dropped by 0012, agent_run by 0013,
 -- eval_runs by 0018; telegram_links, friendships, book_grants and admin_settings by 0021; wishlist_items (0014) by
@@ -16,20 +17,22 @@ DO $$
 DECLARE missing text; extra text;
 BEGIN
     WITH adr(t) AS (VALUES
-        ('users'), ('sessions'),
-        ('books'), ('book_files'),
-        ('reading_state'), ('reading_sessions'),
-        ('annotations'),
-        ('vocabulary_words'),
-        ('shared_chapters'), ('discussion_checkpoints'), ('book_insight'),
-        ('friend_requests'),
-        ('llm_traces')),
-    db(t) AS (SELECT tablename FROM pg_tables WHERE schemaname = 'public' AND tablename <> 'schema_migrations')
+        ('identity.users'), ('identity.sessions'),
+        ('reading.books'), ('reading.book_files'),
+        ('reading.reading_state'), ('reading.reading_sessions'),
+        ('reading.annotations'),
+        ('words.vocabulary_words'),
+        ('assistant.shared_chapters'), ('assistant.discussion_checkpoints'), ('assistant.book_insight'),
+        ('social.friend_requests'),
+        ('ops.llm_traces')),
+    -- A table in public other than the ledger is extra too: every app table has its domain schema (0033).
+    db(t) AS (SELECT schemaname || '.' || tablename FROM pg_tables
+              WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') OR (schemaname = 'public' AND tablename <> 'schema_migrations'))
     SELECT (SELECT string_agg(t, ', ') FROM (SELECT t FROM adr EXCEPT SELECT t FROM db) m),
            (SELECT string_agg(t, ', ') FROM (SELECT t FROM db EXCEPT SELECT t FROM adr) e)
     INTO missing, extra;
     IF missing IS NOT NULL OR extra IS NOT NULL THEN
-        RAISE EXCEPTION 'table set differs from ADR-031: missing [%], extra [%]', coalesce(missing, ''), coalesce(extra, '');
+        RAISE EXCEPTION 'table set differs from ADR-031 and ADR-039: missing [%], extra [%]', coalesce(missing, ''), coalesce(extra, '');
     END IF;
 END $$;
 
@@ -38,7 +41,7 @@ DO $$
 DECLARE bad text;
 BEGIN
     SELECT string_agg(relname, ', ') INTO bad FROM pg_class
-    WHERE relnamespace = 'public'::regnamespace AND relkind = 'r' AND relname <> 'schema_migrations'
+    WHERE relnamespace::regnamespace::text IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND relkind = 'r' AND relname <> 'schema_migrations'
       AND obj_description(oid, 'pg_class') IS NULL;
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'tables without COMMENT: %', bad; END IF;
 END $$;
@@ -50,18 +53,18 @@ DO $$
 DECLARE bad text;
 BEGIN
     SELECT string_agg(conname, ', ') INTO bad FROM pg_constraint
-    WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.users'::regclass
+    WHERE contype = 'f' AND connamespace::regnamespace::text IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND confrelid <> 'identity.users'::regclass
       AND (SELECT attname FROM pg_attribute WHERE attrelid = conrelid AND attnum = conkey[1]) NOT LIKE '%user\_id';
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'FKs not scoped by user_id: %', bad; END IF;
 
     SELECT string_agg(conname, ', ') INTO bad FROM pg_constraint
-    WHERE contype = 'f' AND connamespace = 'public'::regnamespace AND confrelid <> 'public.users'::regclass
+    WHERE contype = 'f' AND connamespace::regnamespace::text IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND confrelid <> 'identity.users'::regclass
       AND confupdtype <> 'c';
     IF bad IS NOT NULL THEN RAISE EXCEPTION '(user_id, …) FKs without ON UPDATE CASCADE: %', bad; END IF;
 
     SELECT string_agg(c.relname, ', ') INTO bad FROM pg_class c
     JOIN pg_attribute a ON a.attrelid = c.oid AND a.attname = 'user_id' AND NOT a.attisdropped
-    WHERE c.relnamespace = 'public'::regnamespace AND c.relkind = 'r' AND c.relname <> 'llm_traces'
+    WHERE c.relnamespace::regnamespace::text IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND c.relkind = 'r' AND c.relname <> 'llm_traces'
       AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE contype = 'f' AND conrelid = c.oid);
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'tables with user_id but no FK: %', bad; END IF;
 END $$;
@@ -72,7 +75,7 @@ DO $$
 DECLARE bad text;
 BEGIN
     SELECT string_agg(conname, ', ') INTO bad FROM pg_constraint
-    WHERE contype = 'f' AND connamespace = 'public'::regnamespace
+    WHERE contype = 'f' AND connamespace::regnamespace::text IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops')
       AND ((confdeltype IN ('a', 'r') AND NOT condeferred) OR (condeferrable AND NOT condeferred));
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'FKs that block an account delete: %', bad; END IF;
 END $$;
@@ -82,22 +85,24 @@ DO $$
 DECLARE bad text;
 BEGIN
     SELECT string_agg(conname, ', ') INTO bad FROM pg_constraint
-    WHERE connamespace = 'public'::regnamespace AND conrelid <> 'public.schema_migrations'::regclass
-      AND NOT ((contype = 'p' AND conname = 'pk_' || conrelid::regclass::text)
-            OR (contype = 'f' AND conname LIKE 'fk\_' || conrelid::regclass::text || '\_' || confrelid::regclass::text || '\_%')
-            OR (contype = 'u' AND conname LIKE 'ak\_' || conrelid::regclass::text || '\_%')
-            OR (contype = 'c' AND conname LIKE 'ck\_' || conrelid::regclass::text || '\_%'));
+    WHERE connamespace::regnamespace::text IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND conrelid <> 'public.schema_migrations'::regclass
+      -- relname, not regclass::text: the text names the schema when the search_path does not hold it.
+      AND NOT ((contype = 'p' AND conname = 'pk_' || (SELECT relname FROM pg_class WHERE oid = conrelid))
+            OR (contype = 'f' AND conname LIKE 'fk\_' || (SELECT relname FROM pg_class WHERE oid = conrelid) || '\_'
+                                               || (SELECT relname FROM pg_class WHERE oid = confrelid) || '\_%')
+            OR (contype = 'u' AND conname LIKE 'ak\_' || (SELECT relname FROM pg_class WHERE oid = conrelid) || '\_%')
+            OR (contype = 'c' AND conname LIKE 'ck\_' || (SELECT relname FROM pg_class WHERE oid = conrelid) || '\_%'));
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'constraint names off convention: %', bad; END IF;
 
     SELECT string_agg(c.relname, ', ') INTO bad FROM pg_index i JOIN pg_class c ON c.oid = i.indexrelid
     JOIN pg_class t ON t.oid = i.indrelid
-    WHERE c.relnamespace = 'public'::regnamespace
+    WHERE c.relnamespace::regnamespace::text IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops')
       AND NOT EXISTS (SELECT 1 FROM pg_constraint WHERE conindid = i.indexrelid)
       AND c.relname NOT LIKE 'ix\_' || t.relname || '\_%';
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'index names off convention: %', bad; END IF;
 
     SELECT string_agg(table_name || '.' || column_name, ', ') INTO bad FROM information_schema.columns
-    WHERE table_schema = 'public' AND (column_name = 'site_id' OR data_type = 'timestamp without time zone');
+    WHERE table_schema IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND (column_name = 'site_id' OR data_type = 'timestamp without time zone');
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'site_id or timestamp without time zone: %', bad; END IF;
 END $$;
 
@@ -127,7 +132,7 @@ BEGIN
         ('{"version":1,"scheme":"pdf-page"}', false),
         ('{"version":1,"scheme":"foo","value":1}', false),
         ('{}', false), ('[1]', false), ('"s"', false), ('null', false)
-    ) v(x, ok) WHERE public.is_locator(x::jsonb) IS DISTINCT FROM ok;
+    ) v(x, ok) WHERE reading.is_locator(x::jsonb) IS DISTINCT FROM ok;
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'is_locator wrong for: %', bad; END IF;
 END $$;
 
@@ -135,7 +140,7 @@ END $$;
 DO $$
 BEGIN
     IF NOT EXISTS (SELECT 1 FROM pg_indexes
-                   WHERE schemaname = 'public' AND indexname = 'ix_users_email'
+                   WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND indexname = 'ix_users_email'
                      AND indexdef LIKE '%UNIQUE%lower(%email%') THEN
         RAISE EXCEPTION 'ix_users_email is not a unique index on lower(email)';
     END IF;
@@ -160,7 +165,7 @@ BEGIN
         ('ix_discussion_checkpoints_user_id_book_id_chapter_key',
          'CREATE INDEX % USING btree (user_id, book_id, chapter_key, created_at, id)')
     ) x(ix, def)
-    WHERE NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'public' AND indexname = x.ix AND indexdef LIKE x.def);
+    WHERE NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND indexname = x.ix AND indexdef LIKE x.def);
     IF bad IS NOT NULL THEN RAISE EXCEPTION '0002 indexes missing or not as defined: %', bad; END IF;
 END $$;
 
@@ -176,13 +181,13 @@ BEGIN
         ('sessions', 'family_id', 'NO')
     ) x(t, c, nullable)
     WHERE NOT EXISTS (SELECT FROM information_schema.columns
-                      WHERE table_schema = 'public' AND table_name = x.t AND column_name = x.c AND is_nullable = x.nullable);
+                      WHERE table_schema IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND table_name = x.t AND column_name = x.c AND is_nullable = x.nullable);
     IF bad IS NOT NULL THEN RAISE EXCEPTION '0002 columns missing or of the wrong nullability: %', bad; END IF;
 
 END $$;
 
 -- sessions (0028, ADR-038): the four kinds; a key and a grant have their columns (ck_sessions_mcp_*); a grant's
--- access hash is unique; a device login is a row with a status (0031). The schema has no view (0029 dropped 0028's user_refresh_tokens).
+-- access hash is unique; a device login is a row with a status (0031). No view but 0033's deploy-window views (0029 dropped 0028's user_refresh_tokens).
 DO $$
 DECLARE bad text;
 BEGIN
@@ -192,34 +197,38 @@ BEGIN
     END IF;
 
     SELECT string_agg(x, ', ') INTO bad FROM (VALUES ('ck_sessions_mcp_key'), ('ck_sessions_mcp_oauth')) c(x)
-    WHERE NOT EXISTS (SELECT FROM pg_constraint WHERE conname = c.x AND conrelid = 'public.sessions'::regclass);
+    WHERE NOT EXISTS (SELECT FROM pg_constraint WHERE conname = c.x AND conrelid = 'identity.sessions'::regclass);
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'sessions CHECKs missing: %', bad; END IF;
 
-    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'ix_sessions_access_hash'
+    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND indexname = 'ix_sessions_access_hash'
                    AND indexdef LIKE 'CREATE UNIQUE INDEX % USING btree (access_hash) WHERE (access_hash IS NOT NULL)') THEN
         RAISE EXCEPTION 'ix_sessions_access_hash missing or not unique';
     END IF;
 
     -- 0030: an OAuth code is spent by the first grant that names it.
-    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'ix_sessions_origin_code_hash'
+    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND indexname = 'ix_sessions_origin_code_hash'
                    AND indexdef LIKE 'CREATE UNIQUE INDEX % USING btree (origin_code_hash) WHERE (origin_code_hash IS NOT NULL)') THEN
         RAISE EXCEPTION 'ix_sessions_origin_code_hash missing or not unique';
     END IF;
 
     -- 0031: a device login is a reader row; its user code shows one pending login, its device code one row.
     SELECT string_agg(x, ', ') INTO bad FROM (VALUES ('ck_sessions_status'), ('ck_sessions_device_login')) c(x)
-    WHERE NOT EXISTS (SELECT FROM pg_constraint WHERE conname = c.x AND conrelid = 'public.sessions'::regclass);
+    WHERE NOT EXISTS (SELECT FROM pg_constraint WHERE conname = c.x AND conrelid = 'identity.sessions'::regclass);
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'sessions device-login CHECKs missing: %', bad; END IF;
-    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'ix_sessions_user_code'
+    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND indexname = 'ix_sessions_user_code'
                    AND indexdef LIKE 'CREATE UNIQUE INDEX % USING btree (user_code) WHERE ((status)::text = ''pending''::text)') THEN
         RAISE EXCEPTION 'ix_sessions_user_code missing or not unique while pending';
     END IF;
-    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname = 'public' AND indexname = 'ix_sessions_device_code_hash'
+    IF NOT EXISTS (SELECT FROM pg_indexes WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops') AND indexname = 'ix_sessions_device_code_hash'
                    AND indexdef LIKE 'CREATE UNIQUE INDEX % USING btree (device_code_hash) WHERE (device_code_hash IS NOT NULL)') THEN
         RAISE EXCEPTION 'ix_sessions_device_code_hash missing or not unique';
     END IF;
 
-    SELECT string_agg(viewname, ', ') INTO bad FROM pg_views WHERE schemaname = 'public';
+    -- 0033 leaves a view in public for each app table, for one deploy window; 0034 drops them and makes this
+    -- check strict again.
+    SELECT string_agg(schemaname || '.' || viewname, ', ') INTO bad FROM pg_views
+    WHERE schemaname IN ('public', 'identity', 'reading', 'words', 'social', 'assistant', 'ops')
+      AND NOT (schemaname = 'public' AND viewname IN (SELECT tablename FROM pg_tables WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops')));
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'unexpected views: %', bad; END IF;
 END $$;
 
@@ -229,7 +238,7 @@ DO $$
 DECLARE bad text;
 BEGIN
     SELECT string_agg(DISTINCT u.id::text, ', ') INTO bad
-    FROM public.users u
+    FROM identity.users u
     WHERE EXISTS (SELECT FROM jsonb_array_elements(u.wishlist) e WHERE e->>'id' IS NULL OR e->>'workKey' IS NULL)
        OR (SELECT count(DISTINCT e->>'id') FROM jsonb_array_elements(u.wishlist) e) <> jsonb_array_length(u.wishlist)
        OR (SELECT count(DISTINCT e->>'workKey') FROM jsonb_array_elements(u.wishlist) e) <> jsonb_array_length(u.wishlist);
@@ -244,18 +253,18 @@ DO $$
 DECLARE bad text;
 BEGIN
     SELECT string_agg(DISTINCT w.id::text, ', ') INTO bad
-    FROM public.vocabulary_words w
+    FROM words.vocabulary_words w
     WHERE EXISTS (SELECT FROM jsonb_array_elements(w.examples) e
                   WHERE e->>'id' IS NULL OR e->>'operationId' IS NULL OR e->>'payloadSha256' IS NULL
                      OR e->>'sentence' IS NULL OR e->>'createdAt' IS NULL
                      OR (e ? 'fileId' AND NOT e ? 'bookId')
-                     OR (e ? 'bookId' AND NOT EXISTS (SELECT FROM public.books b WHERE b.user_id = w.user_id AND b.id = (e->>'bookId')::uuid))
-                     OR (e ? 'fileId' AND NOT EXISTS (SELECT FROM public.book_files f WHERE f.user_id = w.user_id
+                     OR (e ? 'bookId' AND NOT EXISTS (SELECT FROM reading.books b WHERE b.user_id = w.user_id AND b.id = (e->>'bookId')::uuid))
+                     OR (e ? 'fileId' AND NOT EXISTS (SELECT FROM reading.book_files f WHERE f.user_id = w.user_id
                                                          AND f.book_id = (e->>'bookId')::uuid AND f.id = (e->>'fileId')::uuid)))
        OR (SELECT count(DISTINCT e->>'operationId') FROM jsonb_array_elements(w.examples) e) <> jsonb_array_length(w.examples);
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'vocabulary_words.examples with a missing field, a foreign book or file, or an operation twice: %', bad; END IF;
 
     SELECT string_agg(id, ', ') INTO bad FROM (
-        SELECT e->>'id' AS id FROM public.vocabulary_words w, jsonb_array_elements(w.examples) e GROUP BY 1 HAVING count(*) > 1) d;
+        SELECT e->>'id' AS id FROM words.vocabulary_words w, jsonb_array_elements(w.examples) e GROUP BY 1 HAVING count(*) > 1) d;
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'vocabulary_words.examples: an example id twice: %', bad; END IF;
 END $$;

@@ -15,11 +15,11 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
 
     /// <summary>SQL: <paramref name="a"/> and <paramref name="b"/> (SQL constants, never input) are friends. Reads ix_friend_requests_pair_accepted.</summary>
     internal static string AreFriendsSql(string a, string b) =>
-        $"EXISTS (SELECT FROM friend_requests fr WHERE fr.status = 'accepted' AND least(fr.from_user_id, fr.to_user_id) = least({a}, {b}) AND greatest(fr.from_user_id, fr.to_user_id) = greatest({a}, {b}))";
+        $"EXISTS (SELECT FROM social.friend_requests fr WHERE fr.status = 'accepted' AND least(fr.from_user_id, fr.to_user_id) = least({a}, {b}) AND greatest(fr.from_user_id, fr.to_user_id) = greatest({a}, {b}))";
 
     /// <summary>SQL: FROM and WHERE of the friends of @userId, each as <c>u</c> (a users row).</summary>
     internal const string FromFriendsOfUser = """
-        FROM friend_requests fr JOIN users u ON u.id = CASE WHEN fr.from_user_id = @userId THEN fr.to_user_id ELSE fr.from_user_id END
+        FROM social.friend_requests fr JOIN identity.users u ON u.id = CASE WHEN fr.from_user_id = @userId THEN fr.to_user_id ELSE fr.from_user_id END
         WHERE fr.status = 'accepted' AND (fr.from_user_id = @userId OR fr.to_user_id = @userId)
         """;
 
@@ -28,15 +28,15 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     private const string RequestColumns = "id, from_user_id, to_user_id, ol_work_key AS work_key, book_title, status, created_at";
 
     private const string List = $"""
-        SELECT discoverable FROM users WHERE id = @userId;
+        SELECT discoverable FROM identity.users WHERE id = @userId;
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, true AS is_friend
         {FromFriendsOfUser}
         ORDER BY u.name NULLS LAST, u.id;
         SELECT r.id, r.from_user_id, r.to_user_id, r.book_title, r.status, r.created_at, u.name AS from_name, u.picture AS from_avatar_url
-        FROM friend_requests r JOIN users u ON u.id = r.from_user_id
+        FROM social.friend_requests r JOIN identity.users u ON u.id = r.from_user_id
         WHERE r.to_user_id = @userId AND r.status = 'pending'
         ORDER BY r.created_at DESC, r.id;
-        SELECT id, from_user_id, to_user_id, status, created_at FROM friend_requests
+        SELECT id, from_user_id, to_user_id, status, created_at FROM social.friend_requests
         WHERE from_user_id = @userId AND status = 'pending'
         ORDER BY created_at DESC, id;
         """;
@@ -52,7 +52,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         return new FriendsOverview(discoverable, friends, incoming, outgoing);
     }
 
-    private const string SetDiscoverable = "UPDATE users SET discoverable = @discoverable WHERE id = @userId AND NOT is_guest";
+    private const string SetDiscoverable = "UPDATE identity.users SET discoverable = @discoverable WHERE id = @userId AND NOT is_guest";
 
     public async Task SetDiscoverableAsync(Guid userId, bool discoverable, CancellationToken ct)
     {
@@ -68,29 +68,29 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // than 50, the active ones show.
     private static readonly string Readers = $"""
         WITH candidates AS (
-            SELECT b.user_id, max(b.updated_at) AS touched FROM books b
+            SELECT b.user_id, max(b.updated_at) AS touched FROM reading.books b
             WHERE b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = lower(@title)
             GROUP BY b.user_id),
         readers AS (
             SELECT u.id, u.name, u.picture, u.discoverable, c.touched,
                 {AreFriendsSql("u.id", "@userId")} AS is_friend
-            FROM candidates c JOIN users u ON u.id = c.user_id AND NOT u.is_guest)
+            FROM candidates c JOIN identity.users u ON u.id = c.user_id AND NOT u.is_guest)
         SELECT r.id AS user_id, r.name, r.picture AS avatar_url, r.is_friend,
-            EXISTS (SELECT FROM friend_requests q WHERE q.from_user_id = @userId AND q.to_user_id = r.id AND q.status = 'pending') AS requested,
+            EXISTS (SELECT FROM social.friend_requests q WHERE q.from_user_id = @userId AND q.to_user_id = r.id AND q.status = 'pending') AS requested,
             p.fraction,
             -- "Ask to read" (#1801): a friend who owns the book (not a granted copy, which cannot be shared on), and whose
             -- copy the caller does not read yet (a live grant of that title from them).
             r.is_friend
-              AND EXISTS (SELECT FROM books o WHERE o.user_id = r.id AND o.removed_at IS NULL
+              AND EXISTS (SELECT FROM reading.books o WHERE o.user_id = r.id AND o.removed_at IS NULL
                   AND o.origin->>'kind' IS DISTINCT FROM 'grant' AND lower(btrim(o.title)) = lower(@title))
-              AND NOT EXISTS (SELECT FROM books g WHERE g.user_id = @userId AND g.removed_at IS NULL
+              AND NOT EXISTS (SELECT FROM reading.books g WHERE g.user_id = @userId AND g.removed_at IS NULL
                   AND g.origin->>'kind' = 'grant' AND g.origin->>'ownerUserId' = r.id::text AND lower(btrim(g.title)) = lower(@title))
               -- One ask at a time per pair (the pending index): none while a request of the two waits, either way.
-              AND NOT EXISTS (SELECT FROM friend_requests q WHERE q.status = 'pending'
+              AND NOT EXISTS (SELECT FROM social.friend_requests q WHERE q.status = 'pending'
                   AND least(q.from_user_id, q.to_user_id) = least(r.id, @userId) AND greatest(q.from_user_id, q.to_user_id) = greatest(r.id, @userId)) AS can_ask
         FROM readers r
         LEFT JOIN LATERAL (
-            SELECT rs.book_fraction AS fraction FROM books b JOIN reading_state rs ON rs.user_id = b.user_id AND rs.book_id = b.id
+            SELECT rs.book_fraction AS fraction FROM reading.books b JOIN reading.reading_state rs ON rs.user_id = b.user_id AND rs.book_id = b.id
             WHERE r.is_friend AND b.user_id = r.id AND b.removed_at IS NULL AND lower(btrim(b.title)) = lower(@title)
             ORDER BY rs.updated_at DESC LIMIT 1) p ON true
         WHERE r.discoverable OR r.is_friend
@@ -111,11 +111,11 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             SELECT ord, lower(btrim(title)) AS title FROM unnest(@titles::text[]) WITH ORDINALITY AS t(title, ord)),
         matches AS (
             SELECT DISTINCT w.ord, b.user_id FROM works w
-            JOIN books b ON b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = w.title),
+            JOIN reading.books b ON b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = w.title),
         readers AS (
             SELECT m.ord, u.discoverable,
                 {AreFriendsSql("u.id", "@userId")} AS is_friend
-            FROM matches m JOIN users u ON u.id = m.user_id AND NOT u.is_guest)
+            FROM matches m JOIN identity.users u ON u.id = m.user_id AND NOT u.is_guest)
         SELECT count(r.ord) FILTER (WHERE r.discoverable OR r.is_friend)::int AS readers,
             count(r.ord) FILTER (WHERE r.is_friend)::int AS friends
         FROM works w LEFT JOIN readers r ON r.ord = w.ord
@@ -136,14 +136,14 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // not; its accept shares the book and is stored as cancelled (one accepted row per pair). One ask at a time per
     // pair (the pending index). RequestAsync then reads which one it was.
     private static readonly string Insert = $"""
-        INSERT INTO friend_requests (id, from_user_id, to_user_id, ol_work_key, book_title)
+        INSERT INTO social.friend_requests (id, from_user_id, to_user_id, ol_work_key, book_title)
         SELECT @Id, @FromUserId, t.id, @WorkKey,
-            (SELECT left(btrim(b.title), 200) FROM books b
+            (SELECT left(btrim(b.title), 200) FROM reading.books b
              WHERE b.user_id = t.id AND b.removed_at IS NULL AND lower(btrim(b.title)) = lower(btrim(@BookTitle::text)) LIMIT 1)
-        FROM users t JOIN users f ON f.id = @FromUserId AND NOT f.is_guest
+        FROM identity.users t JOIN identity.users f ON f.id = @FromUserId AND NOT f.is_guest
         WHERE t.id = @ToUserId AND NOT t.is_guest AND t.id <> @FromUserId
           AND CASE WHEN {AreFriends}
-                   THEN @Ask AND EXISTS (SELECT FROM books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
+                   THEN @Ask AND EXISTS (SELECT FROM reading.books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
                                 AND lower(btrim(b.title)) = lower(btrim(@BookTitle::text)))
                    ELSE t.discoverable END
         ON CONFLICT DO NOTHING
@@ -153,11 +153,11 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // What is there already, first match wins: the row of this id; the pending request of the pair (either way); the
     // sender's request the receiver declined in the last 30 days (no asking again and again). And if they are friends.
     private static readonly string Existing = $"""
-        SELECT {RequestColumns}, 0 AS rank FROM friend_requests WHERE id = @Id
+        SELECT {RequestColumns}, 0 AS rank FROM social.friend_requests WHERE id = @Id
         UNION ALL
-        SELECT {RequestColumns}, 1 FROM friend_requests WHERE status = 'pending' AND {SamePair}
+        SELECT {RequestColumns}, 1 FROM social.friend_requests WHERE status = 'pending' AND {SamePair}
         UNION ALL
-        SELECT {RequestColumns}, 2 FROM friend_requests
+        SELECT {RequestColumns}, 2 FROM social.friend_requests
         WHERE status = 'cancelled' AND from_user_id = @FromUserId AND to_user_id = @ToUserId AND decided_at > now() - interval '30 days'
           -- Not between friends: an accepted ask is stored as cancelled too (the 10 asks per day limit holds them).
           AND NOT {AreFriends}
@@ -210,17 +210,17 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // one decided.
     private static readonly string Decide = $"""
         WITH decided AS (
-            UPDATE friend_requests r
+            UPDATE social.friend_requests r
             SET status = CASE WHEN @status = 'accepted' AND {AreFriendsSql("r.from_user_id", "r.to_user_id")} THEN 'cancelled' ELSE @status END,
                 decided_at = now()
             WHERE r.id = @id AND r.to_user_id = @userId AND r.status = 'pending'
             RETURNING {RequestColumns})
         SELECT d.id, d.from_user_id, d.to_user_id, d.work_key, d.book_title, CAST(@status AS varchar) AS status, d.created_at, u.name AS from_name,
                true AS decided_now, d.status = 'cancelled' AND @status = 'accepted' AS were_friends
-        FROM decided d JOIN users u ON u.id = d.from_user_id
+        FROM decided d JOIN identity.users u ON u.id = d.from_user_id
         UNION ALL
         SELECT r.id, r.from_user_id, r.to_user_id, r.ol_work_key, r.book_title, r.status, r.created_at, u.name, false, false
-        FROM friend_requests r JOIN users u ON u.id = r.from_user_id
+        FROM social.friend_requests r JOIN identity.users u ON u.id = r.from_user_id
         WHERE r.id = @id AND r.to_user_id = @userId AND r.status <> 'pending'
         """;
 

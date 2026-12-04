@@ -23,10 +23,10 @@ public sealed partial class AccountMergeRepository
     private const string MatchBooks = """
         WITH candidate AS (
             SELECT DISTINCT ON (gb.id) gb.id AS guest_book, gf.id AS guest_file, ab.id AS account_book, af.id AS account_file, gb.created_at
-            FROM books gb
-            JOIN book_files gf ON gf.user_id = gb.user_id AND gf.book_id = gb.id AND gf.is_current
-            JOIN book_files af ON af.user_id = @accountId AND af.is_current AND af.sha256 = gf.sha256
-            JOIN books ab ON ab.user_id = af.user_id AND ab.id = af.book_id AND ab.removed_at IS NULL
+            FROM reading.books gb
+            JOIN reading.book_files gf ON gf.user_id = gb.user_id AND gf.book_id = gb.id AND gf.is_current
+            JOIN reading.book_files af ON af.user_id = @accountId AND af.is_current AND af.sha256 = gf.sha256
+            JOIN reading.books ab ON ab.user_id = af.user_id AND ab.id = af.book_id AND ab.removed_at IS NULL
             WHERE gb.user_id = @guestId AND gb.removed_at IS NULL
             ORDER BY gb.id, ab.created_at, ab.id)
         SELECT DISTINCT ON (account_book) guest_book, guest_file, account_book, account_file
@@ -46,17 +46,17 @@ public sealed partial class AccountMergeRepository
     // The appends on a matched guest book change book (and maybe file) id, both hashed: listed before
     // anything moves, rehashed in step 7. The guest's own rows only, the account's keep their hashes.
     private const string SelectAppendsOnMatchedBooks = """
-        SELECT 'example', (e->>'id')::uuid FROM vocabulary_words w, jsonb_array_elements(w.examples) e
+        SELECT 'example', (e->>'id')::uuid FROM words.vocabulary_words w, jsonb_array_elements(w.examples) e
             WHERE w.user_id = @guestId AND (e->>'bookId')::uuid = ANY(@guestBooks)
-        UNION ALL SELECT 'share', id FROM shared_chapters WHERE user_id = @guestId AND book_id = ANY(@guestBooks)
-        UNION ALL SELECT 'checkpoint', id FROM discussion_checkpoints WHERE user_id = @guestId AND book_id = ANY(@guestBooks)
+        UNION ALL SELECT 'share', id FROM assistant.shared_chapters WHERE user_id = @guestId AND book_id = ANY(@guestBooks)
+        UNION ALL SELECT 'checkpoint', id FROM assistant.discussion_checkpoints WHERE user_id = @guestId AND book_id = ANY(@guestBooks)
         """;
 
     private static Guid[] Of(List<(string Kind, Guid Id)> appends, string kind) => appends.Where(a => a.Kind == kind).Select(a => a.Id).ToArray();
 
     // Locked: a device of either user must not advance a state this merge is about to overwrite.
     private const string LockStates = $"""
-        SELECT user_id = @guestId, {ReadingStateRepository.Columns} FROM reading_state
+        SELECT user_id = @guestId, {ReadingStateRepository.Columns} FROM reading.reading_state
         WHERE (user_id = @guestId AND book_id = ANY(@guestBooks)) OR (user_id = @accountId AND book_id = ANY(@accountBooks))
         FOR UPDATE
         """;
@@ -109,7 +109,7 @@ public sealed partial class AccountMergeRepository
     };
 
     private const string UpsertAccountStates = """
-        INSERT INTO reading_state (user_id, book_id, file_id, current_locator, book_fraction, frontier_locator, frontier_fraction, completed_at, client_recorded_at, updated_at, revision, reset_revision)
+        INSERT INTO reading.reading_state (user_id, book_id, file_id, current_locator, book_fraction, frontier_locator, frontier_fraction, completed_at, client_recorded_at, updated_at, revision, reset_revision)
         SELECT @accountId, m.book_id, m.file_id, CAST(m.current_locator AS jsonb), m.book_fraction, CAST(m.frontier_locator AS jsonb),
                m.frontier_fraction, m.completed_at, m.client_recorded_at, clock_timestamp(), m.revision, m.reset_revision
         FROM unnest(@stateBooks, @stateFiles, @currentLocators, @bookFractions, @frontierLocators, @frontierFractions, @completedAts, @clientRecordedAts, @revisions, @resetRevisions)
@@ -122,7 +122,7 @@ public sealed partial class AccountMergeRepository
         """;
 
     // Merged or not, the guest's row must go before its files move, or the cascade lands it on the account's key.
-    private const string DeleteGuestStates = "DELETE FROM reading_state WHERE user_id = @guestId AND book_id = ANY(@guestBooks)";
+    private const string DeleteGuestStates = "DELETE FROM reading.reading_state WHERE user_id = @guestId AND book_id = ANY(@guestBooks)";
 
     // 3b. What points into the guest's same-bytes file now points into the account's. Both users: step
     // 2 already moved some examples to the account, still naming the guest's book and file. Checkpoints
@@ -134,8 +134,8 @@ public sealed partial class AccountMergeRepository
         WHERE t.user_id IN (@guestId, @accountId) AND t.book_id = m.guest_book AND t.file_id = m.guest_file
         """;
     private const string RepointToAccountFiles = $"""
-        UPDATE annotations t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail};
-        UPDATE vocabulary_words w SET examples = (
+        UPDATE reading.annotations t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail};
+        UPDATE words.vocabulary_words w SET examples = (
             SELECT jsonb_agg(CASE WHEN m.guest_book IS NULL THEN x.e
                     ELSE x.e || jsonb_build_object('bookId', m.account_book)
                              || CASE WHEN (x.e->>'fileId')::uuid = m.guest_file THEN jsonb_build_object('fileId', m.account_file) ELSE jsonb_build_object() END
@@ -145,25 +145,25 @@ public sealed partial class AccountMergeRepository
                 ON m.guest_book = (x.e->>'bookId')::uuid)
         WHERE w.user_id = @accountId
           AND EXISTS (SELECT FROM jsonb_array_elements(w.examples) e WHERE (e->>'bookId')::uuid = ANY(@guestBooks));
-        UPDATE discussion_checkpoints t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail};
-        UPDATE shared_chapters t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail}
+        UPDATE assistant.discussion_checkpoints t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail};
+        UPDATE assistant.shared_chapters t SET user_id = @accountId, book_id = m.account_book, file_id = m.account_file {RepointTail}
         """;
 
     // The matched guest books' files all stop being anyone's stored current file: the same-bytes one is
     // deleted below, the others become superseded versions. Their bytes are released as a replacement
     // releases them, for the caller to delete after the commit.
     private const string SelectReleasedKeys = """
-        SELECT server_storage_key FROM book_files
+        SELECT server_storage_key FROM reading.book_files
         WHERE user_id = @guestId AND book_id = ANY(@guestBooks) AND server_storage_key IS NOT NULL
         """;
 
-    private const string DeleteSameBytesFiles = "DELETE FROM book_files WHERE user_id = @guestId AND id = ANY(@guestFiles)";
+    private const string DeleteSameBytesFiles = "DELETE FROM reading.book_files WHERE user_id = @guestId AND id = ANY(@guestFiles)";
 
     // 3c. The guest book's other versions become non-current versions of the account's book,
     // provenance for what is anchored in them; the cascade carries it. is_current is set, not assumed:
     // the account's book has its own current file.
     private const string MoveOtherVersions = """
-        UPDATE book_files f SET user_id = @accountId, book_id = m.account_book, is_current = false, server_storage_key = NULL
+        UPDATE reading.book_files f SET user_id = @accountId, book_id = m.account_book, is_current = false, server_storage_key = NULL
         FROM unnest(@guestBooks, @accountBooks) AS m(guest_book, account_book)
         WHERE f.user_id = @guestId AND f.book_id = m.guest_book
         """;
@@ -175,29 +175,29 @@ public sealed partial class AccountMergeRepository
         WHERE t.user_id IN (@guestId, @accountId) AND t.book_id = m.guest_book
         """;
     private const string MoveLeftoversToAccountBooks = $"""
-        UPDATE annotations t {LeftoverTail};
-        UPDATE shared_chapters t {LeftoverTail};
-        UPDATE discussion_checkpoints t {LeftoverTail};
-        UPDATE reading_sessions t {LeftoverTail}
+        UPDATE reading.annotations t {LeftoverTail};
+        UPDATE assistant.shared_chapters t {LeftoverTail};
+        UPDATE assistant.discussion_checkpoints t {LeftoverTail};
+        UPDATE reading.reading_sessions t {LeftoverTail}
         """;
 
     // 3f. Emptied by now, so the cascade deletes nothing.
-    private const string DeleteMatchedGuestBooks = "DELETE FROM books WHERE user_id = @guestId AND id = ANY(@guestBooks)";
+    private const string DeleteMatchedGuestBooks = "DELETE FROM reading.books WHERE user_id = @guestId AND id = ANY(@guestBooks)";
 
     // 6, and the moved books of 4. The cascade does not touch updated_at, and the account's other
     // devices pull by it. clock_timestamp(), not now() (the transaction's start): a row stamped when it
     // moved cannot fall behind a cursor that passed an account write committed during the merge.
     // Bumps the account's own rows of a matched book too: extra feed entries, nothing wrong.
-    private const string TouchAccountBooks = "UPDATE books SET updated_at = clock_timestamp() WHERE user_id = @accountId AND id = ANY(@accountBooks)";
+    private const string TouchAccountBooks = "UPDATE reading.books SET updated_at = clock_timestamp() WHERE user_id = @accountId AND id = ANY(@accountBooks)";
 
     // 4. Ids kept (decision 12); files, state, annotations, sessions, appends, and insights follow.
-    private const string MoveUnmatchedBooks = "UPDATE books SET user_id = @accountId, updated_at = clock_timestamp() WHERE user_id = @guestId";
+    private const string MoveUnmatchedBooks = "UPDATE reading.books SET user_id = @accountId, updated_at = clock_timestamp() WHERE user_id = @guestId";
 
     // 5. A session of a deleted book has no (user_id, book_id) for the cascade to follow.
-    private const string MoveBooklessSessions = "UPDATE reading_sessions SET user_id = @accountId WHERE user_id = @guestId AND book_id IS NULL";
+    private const string MoveBooklessSessions = "UPDATE reading.reading_sessions SET user_id = @accountId WHERE user_id = @guestId AND book_id IS NULL";
 
     private const string BumpFeeds = """
-        UPDATE reading_state SET updated_at = clock_timestamp() WHERE user_id = @accountId AND book_id = ANY(@bumped);
-        UPDATE annotations SET updated_at = clock_timestamp() WHERE user_id = @accountId AND book_id = ANY(@bumped)
+        UPDATE reading.reading_state SET updated_at = clock_timestamp() WHERE user_id = @accountId AND book_id = ANY(@bumped);
+        UPDATE reading.annotations SET updated_at = clock_timestamp() WHERE user_id = @accountId AND book_id = ANY(@bumped)
         """;
 }

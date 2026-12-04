@@ -23,13 +23,13 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
     /// </summary>
     internal static string Revoke(string where) => $"""
         WITH revoked AS (
-            UPDATE books b SET removed_at = COALESCE(b.removed_at, clock_timestamp()), cover_key = NULL, cover_updated_at = NULL, updated_at = clock_timestamp()
+            UPDATE reading.books b SET removed_at = COALESCE(b.removed_at, clock_timestamp()), cover_key = NULL, cover_updated_at = NULL, updated_at = clock_timestamp()
             WHERE b.origin->>'kind' = 'grant' AND ({where})
               AND (b.removed_at IS NULL OR b.cover_key IS NOT NULL
-                   OR EXISTS (SELECT FROM book_files k WHERE k.user_id = b.user_id AND k.book_id = b.id AND k.server_storage_key IS NOT NULL))
+                   OR EXISTS (SELECT FROM reading.book_files k WHERE k.user_id = b.user_id AND k.book_id = b.id AND k.server_storage_key IS NOT NULL))
             RETURNING b.user_id, b.id
         )
-        UPDATE book_files f SET server_storage_key = NULL
+        UPDATE reading.book_files f SET server_storage_key = NULL
         FROM revoked r
         WHERE f.user_id = r.user_id AND f.book_id = r.id AND f.server_storage_key IS NOT NULL
         """;
@@ -38,12 +38,12 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
     internal const string GrantOfBook = "b.origin->>'kind' = 'grant' AND b.origin->>'ownerBookId' = @bookId::text";
 
     private const string OwnLiveBook =
-        $"EXISTS (SELECT FROM books b WHERE b.user_id = @userId AND b.id = @bookId AND b.removed_at IS NULL AND {LibraryRepository.NotGranted})";
+        $"EXISTS (SELECT FROM reading.books b WHERE b.user_id = @userId AND b.id = @bookId AND b.removed_at IS NULL AND {LibraryRepository.NotGranted})";
 
     private static readonly string IsFriend = FriendRepository.AreFriendsSql("@userId", "u.id");
 
     // A live grant of the book to the friend u.
-    private const string CanRead = $"EXISTS (SELECT FROM books b WHERE {GrantOfBook} AND b.removed_at IS NULL AND b.user_id = u.id)";
+    private const string CanRead = $"EXISTS (SELECT FROM reading.books b WHERE {GrantOfBook} AND b.removed_at IS NULL AND b.user_id = u.id)";
 
     private const string List = $"""
         SELECT {OwnLiveBook};
@@ -62,19 +62,19 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
 
     // The book row lock serializes the grants of one book, so the limit holds under concurrent requests.
     private const string LockOwnBook = $"""
-        SELECT b.id FROM books b
+        SELECT b.id FROM reading.books b
         WHERE b.user_id = @userId AND b.id = @bookId AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
         FOR UPDATE
         """;
 
     private static readonly string SelectFriend = $"""
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, {CanRead} AS can_read
-        FROM users u WHERE u.id = @friendUserId AND {IsFriend};
+        FROM identity.users u WHERE u.id = @friendUserId AND {IsFriend};
         {Stored};
         """;
 
     private const string Stored =
-        "SELECT EXISTS (SELECT FROM book_files WHERE user_id = @userId AND book_id = @bookId AND is_current AND server_storage_key IS NOT NULL)";
+        "SELECT EXISTS (SELECT FROM reading.book_files WHERE user_id = @userId AND book_id = @bookId AND is_current AND server_storage_key IS NOT NULL)";
 
     // The limit is in the insert: no row of src when the book has @limit live grantee books (the count's own b is
     // the grantee's). The friend's book gets the owner's metadata, cover and current file; its origin names the
@@ -85,18 +85,18 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         WITH src AS (
             SELECT b.title, b.author, b.language, b.cover_key, b.cover_updated_at,
                    f.sha256, f.byte_size, f.original_name, f.format, f.page_count, f.toc, f.server_storage_key
-            FROM books b JOIN book_files f ON f.user_id = b.user_id AND f.book_id = b.id AND f.is_current
+            FROM reading.books b JOIN reading.book_files f ON f.user_id = b.user_id AND f.book_id = b.id AND f.is_current
             WHERE b.user_id = @userId AND b.id = @bookId AND f.server_storage_key IS NOT NULL
-              AND (SELECT count(*) FROM books b WHERE {GrantOfBook} AND b.removed_at IS NULL) < @limit
+              AND (SELECT count(*) FROM reading.books b WHERE {GrantOfBook} AND b.removed_at IS NULL) < @limit
             FOR SHARE OF f
         ), nb AS (
-            INSERT INTO books (id, user_id, title, author, language, cover_key, cover_updated_at, origin, created_at, updated_at)
+            INSERT INTO reading.books (id, user_id, title, author, language, cover_key, cover_updated_at, origin, created_at, updated_at)
             SELECT @granteeBookId, @friendUserId, title, author, language, cover_key, cover_updated_at,
                    jsonb_build_object('kind', 'grant', 'ownerUserId', @userId::text, 'ownerBookId', @bookId::text), clock_timestamp(), clock_timestamp()
             FROM src
             RETURNING id
         )
-        INSERT INTO book_files (id, user_id, book_id, sha256, byte_size, original_name, format, page_count, toc, server_storage_key, is_current, created_at)
+        INSERT INTO reading.book_files (id, user_id, book_id, sha256, byte_size, original_name, format, page_count, toc, server_storage_key, is_current, created_at)
         SELECT @granteeFileId, @friendUserId, nb.id, src.sha256, src.byte_size, src.original_name, src.format, src.page_count, src.toc,
                src.server_storage_key, true, now()
         FROM src, nb
@@ -105,8 +105,8 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
     // The book a friend request names (#1798): the request stores the receiver's own title, cut to 200 characters,
     // matched as the readers are. A copy whose bytes are on the server first: only that one can be shared.
     private const string OwnBookByTitle = $"""
-        SELECT b.id FROM books b
-        LEFT JOIN book_files f ON f.user_id = b.user_id AND f.book_id = b.id AND f.is_current
+        SELECT b.id FROM reading.books b
+        LEFT JOIN reading.book_files f ON f.user_id = b.user_id AND f.book_id = b.id AND f.is_current
         WHERE b.user_id = @userId AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
           AND lower(left(btrim(b.title), 200)) = lower(btrim(@title))
         ORDER BY (f.server_storage_key IS NULL), b.created_at, b.id
@@ -164,17 +164,17 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
     // The owner sees the live grantees; a grantee sees only the owner (one friend never learns of the owner's other
     // friends). Each one's place is in their own copy.
     private const string Companions = $"""
-        SELECT EXISTS (SELECT FROM books WHERE user_id = @userId AND id = @bookId);
+        SELECT EXISTS (SELECT FROM reading.books WHERE user_id = @userId AND id = @bookId);
         WITH members AS (
-            SELECT CAST(b.origin->>'ownerUserId' AS uuid) AS user_id, CAST(b.origin->>'ownerBookId' AS uuid) AS book_id FROM books b
+            SELECT CAST(b.origin->>'ownerUserId' AS uuid) AS user_id, CAST(b.origin->>'ownerBookId' AS uuid) AS book_id FROM reading.books b
             WHERE b.user_id = @userId AND b.id = @bookId AND b.origin->>'kind' = 'grant' AND b.removed_at IS NULL
             UNION ALL
-            SELECT b.user_id, b.id FROM books b
+            SELECT b.user_id, b.id FROM reading.books b
             WHERE {GrantOfBook} AND b.removed_at IS NULL AND b.origin->>'ownerUserId' = @userId::text
         )
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, rs.book_fraction AS fraction, rs.updated_at
-        FROM members m JOIN users u ON u.id = m.user_id
-        LEFT JOIN reading_state rs ON rs.user_id = m.user_id AND rs.book_id = m.book_id
+        FROM members m JOIN identity.users u ON u.id = m.user_id
+        LEFT JOIN reading.reading_state rs ON rs.user_id = m.user_id AND rs.book_id = m.book_id
         ORDER BY u.name NULLS LAST, u.id;
         """;
 

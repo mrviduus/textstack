@@ -7,7 +7,7 @@ namespace Infrastructure.Persistence.Repositories;
 /// <summary>Dapper implementation of <see cref="ITelegramLinkRepository"/>: the <c>telegram_*</c> columns of <c>users</c>.</summary>
 public sealed class TelegramLinkRepository(AppDataSource dataSource) : ITelegramLinkRepository
 {
-    private const string SelectChat = "SELECT telegram_chat_id FROM users WHERE id = @userId";
+    private const string SelectChat = "SELECT telegram_chat_id FROM identity.users WHERE id = @userId";
 
     public async Task<long?> GetChatAsync(Guid userId, CancellationToken ct)
     {
@@ -16,7 +16,7 @@ public sealed class TelegramLinkRepository(AppDataSource dataSource) : ITelegram
     }
 
     // ix_users_telegram_chat_id: one account per chat (CompleteLinkAsync keeps it).
-    private const string SelectUser = "SELECT id FROM users WHERE telegram_chat_id = @chatId";
+    private const string SelectUser = "SELECT id FROM identity.users WHERE telegram_chat_id = @chatId";
 
     public async Task<Guid?> GetUserByChatAsync(long chatId, CancellationToken ct)
     {
@@ -27,7 +27,7 @@ public sealed class TelegramLinkRepository(AppDataSource dataSource) : ITelegram
     // A guest gets no code: friends and messages are for an account. A new code replaces the old one; the chat stays
     // until Start with the new code. A code lives on its user row, so no old code piles up anywhere.
     private const string Start = """
-        UPDATE users SET telegram_code_hash = @codeHash, telegram_code_expires_at = @expiresAt
+        UPDATE identity.users SET telegram_code_hash = @codeHash, telegram_code_expires_at = @expiresAt
         WHERE id = @userId AND NOT is_guest
         """;
 
@@ -42,16 +42,16 @@ public sealed class TelegramLinkRepository(AppDataSource dataSource) : ITelegram
     // then release the chat from any other account, then link. The unique index checks each row as it changes,
     // so the chat is released first.
     private const string LockHolder = """
-        SELECT id FROM users WHERE telegram_code_hash = @codeHash AND telegram_code_expires_at > now() FOR UPDATE
+        SELECT id FROM identity.users WHERE telegram_code_hash = @codeHash AND telegram_code_expires_at > now() FOR UPDATE
         """;
 
     private const string ReleaseChat = """
-        UPDATE users SET telegram_chat_id = NULL, telegram_linked_at = NULL
+        UPDATE identity.users SET telegram_chat_id = NULL, telegram_linked_at = NULL
         WHERE telegram_chat_id = @chatId AND id <> @userId
         """;
 
     private const string Link = """
-        UPDATE users SET telegram_chat_id = @chatId, telegram_linked_at = now(), telegram_code_hash = NULL, telegram_code_expires_at = NULL
+        UPDATE identity.users SET telegram_chat_id = @chatId, telegram_linked_at = now(), telegram_code_hash = NULL, telegram_code_expires_at = NULL
         WHERE id = @userId
         """;
 
@@ -77,7 +77,7 @@ public sealed class TelegramLinkRepository(AppDataSource dataSource) : ITelegram
     }
 
     private const string Unlink = """
-        UPDATE users SET telegram_chat_id = NULL, telegram_linked_at = NULL, telegram_code_hash = NULL, telegram_code_expires_at = NULL
+        UPDATE identity.users SET telegram_chat_id = NULL, telegram_linked_at = NULL, telegram_code_hash = NULL, telegram_code_expires_at = NULL
         WHERE id = @userId
         """;
 

@@ -22,9 +22,9 @@ public sealed partial class AccountMergeRepository
     // One per (book, chapter) both hold (NULLS NOT DISTINCT, as the unique index). Owner decision 7: the
     // newer stays current, the other (a tie: the guest's) is kept as a checkpoint.
     private const string InsightClashes = """
-        FROM book_insight g
+        FROM assistant.book_insight g
         JOIN unnest(@guestBooks, @accountBooks) AS m(guest_book, account_book) ON g.book_id = m.guest_book
-        JOIN book_insight a ON a.user_id = @accountId AND a.book_id = m.account_book AND a.chapter_slug IS NOT DISTINCT FROM g.chapter_slug
+        JOIN assistant.book_insight a ON a.user_id = @accountId AND a.book_id = m.account_book AND a.chapter_slug IS NOT DISTINCT FROM g.chapter_slug
         WHERE g.user_id = @guestId
         """;
     private const string GuestNewer = "g.updated_at > a.updated_at";
@@ -82,7 +82,7 @@ public sealed partial class AccountMergeRepository
     }
 
     private const string InsertLoserCheckpoints = """
-        INSERT INTO discussion_checkpoints (id, user_id, book_id, chapter_key, topic, reader_thoughts, assistant_suggestions, conclusions, open_questions, language, operation_id, payload_sha256, created_at)
+        INSERT INTO assistant.discussion_checkpoints (id, user_id, book_id, chapter_key, topic, reader_thoughts, assistant_suggestions, conclusions, open_questions, language, operation_id, payload_sha256, created_at)
         SELECT m.id, @accountId, m.book_id, m.chapter_key, m.topic, CAST(m.reader_thoughts AS jsonb), CAST(m.assistant_suggestions AS jsonb),
                CAST(m.conclusions AS jsonb), CAST(m.open_questions AS jsonb), 'und', m.id, m.payload_sha256, m.created_at
         FROM unnest(@loserIds, @loserBooks, @chapterKeys, @topics, @readerThoughts, @assistantSuggestions, @conclusions, @openQuestions, @hashes, @createdAts)
@@ -90,31 +90,31 @@ public sealed partial class AccountMergeRepository
         """;
 
     // After its checkpoint holds its text.
-    private const string DeleteLosers = "DELETE FROM book_insight WHERE user_id IN (@guestId, @accountId) AND id = ANY(@loserIds)";
+    private const string DeleteLosers = "DELETE FROM assistant.book_insight WHERE user_id IN (@guestId, @accountId) AND id = ANY(@loserIds)";
 
     // Winners and insights with no clash.
-    private const string MoveInsightsToAccountBooks = $"UPDATE book_insight t {LeftoverTail}";
+    private const string MoveInsightsToAccountBooks = $"UPDATE assistant.book_insight t {LeftoverTail}";
 
     // The same share under both identities: the checkpoint now names the account's, when that share is
     // on the checkpoint's (merged) book, chapter and file version, as the share FK and the same-chapter
     // rule require. Otherwise it stays unlinked, its text intact.
     private const string RelinkToAccountShares = """
-        UPDATE discussion_checkpoints c SET shared_chapter_id = s.id
+        UPDATE assistant.discussion_checkpoints c SET shared_chapter_id = s.id
         FROM unnest(@checkpoints, @shares) AS m(checkpoint, share)
-        JOIN shared_chapters s ON s.user_id = @accountId AND s.id = m.share
+        JOIN assistant.shared_chapters s ON s.user_id = @accountId AND s.id = m.share
         WHERE c.user_id = @accountId AND c.id = m.checkpoint
           AND s.book_id = c.book_id AND s.chapter_key = c.chapter_key AND s.file_id IS NOT DISTINCT FROM c.file_id
         """;
 
     private const string SelectSharesToRehash = """
         SELECT id, book_id, file_id, chapter_key, chapter_title, chapter_text, notes_snapshot, language
-        FROM shared_chapters WHERE user_id = @accountId AND id = ANY(@shareIds)
+        FROM assistant.shared_chapters WHERE user_id = @accountId AND id = ANY(@shareIds)
         """;
     private const string SelectCheckpointsToRehash = """
         SELECT id, book_id, file_id, chapter_key, shared_chapter_id, topic, reader_thoughts, assistant_suggestions, conclusions, open_questions, language
-        FROM discussion_checkpoints WHERE user_id = @accountId AND id = ANY(@checkpointIds)
+        FROM assistant.discussion_checkpoints WHERE user_id = @accountId AND id = ANY(@checkpointIds)
         """;
 
-    private const string SetShareHashes = $"UPDATE shared_chapters t SET payload_sha256 = m.hash FROM unnest(@shareIds, @shareHashes) {SetHashesTail}";
-    private const string SetCheckpointHashes = $"UPDATE discussion_checkpoints t SET payload_sha256 = m.hash FROM unnest(@checkpointIds, @checkpointHashes) {SetHashesTail}";
+    private const string SetShareHashes = $"UPDATE assistant.shared_chapters t SET payload_sha256 = m.hash FROM unnest(@shareIds, @shareHashes) {SetHashesTail}";
+    private const string SetCheckpointHashes = $"UPDATE assistant.discussion_checkpoints t SET payload_sha256 = m.hash FROM unnest(@checkpointIds, @checkpointHashes) {SetHashesTail}";
 }
