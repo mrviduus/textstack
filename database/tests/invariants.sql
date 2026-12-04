@@ -5,19 +5,18 @@
 -- Each block raises (non-zero exit) with the offending names. Adding or dropping a table means
 -- editing the expected set below, on purpose: it is ADR-031's table list.
 
--- The table set: 16 app tables, schema_migrations not counted (data-model.md gives the same count).
+-- The table set: 13 app tables, schema_migrations not counted (data-model.md gives the same count).
 -- It is ADR-031's set minus the drops named here (the ETL's ledger, 0003, dropped by 0007; the two transitional
 -- tables, book_chapters and ingestion_jobs, dropped by 0010; review_question dropped by 0012, agent_run by 0013,
 -- eval_runs by 0018; telegram_links, friendships, book_grants and admin_settings by 0021; wishlist_items (0014) by
 -- 0024; vocabulary_reviews and vocabulary_examples by 0027; mcp_access_keys and oauth_grants by 0029;
--- password_reset_tokens by 0030), plus
+-- password_reset_tokens by 0030; oauth_clients, oauth_authorization_requests and device_authorizations by 0032), plus
 -- friend_requests (0016). 0028 renamed user_refresh_tokens to sessions.
 DO $$
 DECLARE missing text; extra text;
 BEGIN
     WITH adr(t) AS (VALUES
-        ('users'), ('sessions'), ('oauth_clients'),
-        ('oauth_authorization_requests'), ('device_authorizations'),
+        ('users'), ('sessions'),
         ('books'), ('book_files'),
         ('reading_state'), ('reading_sessions'),
         ('annotations'),
@@ -143,10 +142,10 @@ BEGIN
 END $$;
 
 -- Migration 0002's indexes, each with its exact definition: the change feeds page by (updated_at,
--- key) within a user; the due queue in page order over live, unretired cards; a user code shows at
--- most one pending login; a family revoke and the sweep's live-member probe; one chapter's checkpoints
--- in page order. The grant sweep's indexes went with oauth_grants (0029), the reset sweep's with
--- password_reset_tokens (0030).
+-- key) within a user; the due queue in page order over live, unretired cards; a family revoke and
+-- the sweep's live-member probe; one chapter's checkpoints in page order. The grant sweep's indexes
+-- went with oauth_grants (0029), the reset sweep's with password_reset_tokens (0030), the device
+-- login's with device_authorizations (0032).
 DO $$
 DECLARE bad text;
 BEGIN
@@ -157,8 +156,6 @@ BEGIN
         ('ix_vocabulary_words_user_id_updated_at_id', 'CREATE INDEX % USING btree (user_id, updated_at, id)'),
         ('ix_vocabulary_words_user_id_next_review_at',
          'CREATE INDEX % USING btree (user_id, next_review_at, id) WHERE ((deleted_at IS NULL) AND (retired_at IS NULL))'),
-        ('ix_device_authorizations_user_code',
-         'CREATE UNIQUE INDEX % USING btree (user_code) WHERE ((status)::text = ''pending''::text)'),
         ('ix_sessions_family_id_expires_at', 'CREATE INDEX % USING btree (family_id, expires_at)'),
         ('ix_discussion_checkpoints_user_id_book_id_chapter_key',
          'CREATE INDEX % USING btree (user_id, book_id, chapter_key, created_at, id)')

@@ -90,4 +90,4 @@ Decisions 5 and 7 change. The request, the code and a DCR client are signed toke
   exchange (a wrong verifier) does not spend the code; PKCE keeps it useless to anyone else.
 - A DCR `client_id` carries the client's name and redirect URIs, signed. A CIMD document is cached 24 hours in
   memory, with the same SSRF guard.
-- `oauth_clients` and `oauth_authorization_requests` are not used any more; they drop in S8.
+- `oauth_clients` and `oauth_authorization_requests` are not used any more; migration 0032 (S8) dropped them.

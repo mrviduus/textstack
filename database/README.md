@@ -250,4 +250,4 @@ always writes them; with their unique indexes, an insert that omitted one would 
 `ix_users_email` is unique on `lower(email)`: ADR-031 decided item 7 matches accounts by email
 case-insensitively. `reading_sessions`' percents are `numeric`, like every other fraction.
 
-`oauth_clients` has no seed: legacy seeds none, so its rows come only from the ETL (M3).
+`oauth_clients` had no seed. Migration 0032 dropped it: a registered client id is a signed token since S7a (ADR-038).
