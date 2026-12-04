@@ -187,7 +187,7 @@ BEGIN
 END $$;
 
 -- sessions (0028, ADR-038): the four kinds; a key and a grant have their columns (ck_sessions_mcp_*); a grant's
--- access hash is unique; a device login is a row with a status (0031). No view but 0033's deploy-window views (0029 dropped 0028's user_refresh_tokens).
+-- access hash is unique; a device login is a row with a status (0031). The schemas have no view.
 DO $$
 DECLARE bad text;
 BEGIN
@@ -224,11 +224,9 @@ BEGIN
         RAISE EXCEPTION 'ix_sessions_device_code_hash missing or not unique';
     END IF;
 
-    -- 0033 leaves a view in public for each app table, for one deploy window; 0034 drops them and makes this
-    -- check strict again.
+    -- No view: 0029 dropped 0028's user_refresh_tokens, 0034 the deploy-window views of 0033.
     SELECT string_agg(schemaname || '.' || viewname, ', ') INTO bad FROM pg_views
-    WHERE schemaname IN ('public', 'identity', 'reading', 'words', 'social', 'assistant', 'ops')
-      AND NOT (schemaname = 'public' AND viewname IN (SELECT tablename FROM pg_tables WHERE schemaname IN ('identity', 'reading', 'words', 'social', 'assistant', 'ops')));
+    WHERE schemaname IN ('public', 'identity', 'reading', 'words', 'social', 'assistant', 'ops');
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'unexpected views: %', bad; END IF;
 END $$;
 
