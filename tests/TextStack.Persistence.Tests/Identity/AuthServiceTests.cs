@@ -148,7 +148,7 @@ public class AuthServiceTests(PostgresFixture db)
 
         // Refreshing forever does not stretch a sign-in past its absolute lifetime, counted from the
         // family's first row: only that row is aged, the presented child is fresh.
-        await db.ExecAsync("UPDATE user_refresh_tokens SET created_at = now() - interval '91 days' WHERE token_hash = @hash",
+        await db.ExecAsync("UPDATE sessions SET created_at = now() - interval '91 days' WHERE token_hash = @hash",
             new { hash = DeviceCodes.HashToken(refresh) });
         Assert.Equal(AuthStatus.InvalidToken, (await Auth.RefreshTokenAsync(accountNext.RefreshToken!, Ct)).Status);
     }
@@ -257,7 +257,7 @@ public class AuthServiceTests(PostgresFixture db)
 
         Assert.Equal(AuthStatus.InvalidToken, (await Auth.IssueSessionAsync(account, issuedAt, Ct)).Status);
         Assert.Equal(DeviceApprovalResult.Unauthorized, await Auth.ApproveDeviceAsync(device.UserCode, account.Id, issuedAt, Ct));
-        Assert.Equal(0L, await db.CountAsync("user_refresh_tokens", account.Id));
+        Assert.Equal(0L, await db.CountAsync("sessions", account.Id));
         Assert.Equal(DeviceRedeemStatus.AuthorizationPending, (await Auth.RedeemDeviceCodeAsync(device.DeviceCode, Ct)).Status);
     }
 
@@ -269,14 +269,14 @@ public class AuthServiceTests(PostgresFixture db)
         var readerUsers = new HookedUsers(_users) { AfterGetByEmail = async () => Assert.True(await Auth.ResetPasswordAsync(readerCode, NewPassword, Ct)) };
 
         Assert.Equal(AuthStatus.InvalidCredentials, (await AuthWith(users: readerUsers).LoginWithEmailAsync(reader.Email, Password, Ct)).Status);
-        Assert.Equal(0L, await db.CountAsync("user_refresh_tokens", reader.Id));
+        Assert.Equal(0L, await db.CountAsync("sessions", reader.Id));
 
         var admin = await NewAccountAsync(UserAccount.AdminRole);
         var adminCode = (await Auth.RequestPasswordResetAsync(admin.Email, Ct))!;
         var adminUsers = new HookedUsers(_users) { AfterGetByEmail = async () => Assert.True(await Auth.ResetPasswordAsync(adminCode, NewPassword, Ct)) };
 
         Assert.Null(await AdminWith(adminUsers).LoginAsync(admin.Email, Password, Ct));
-        Assert.Equal(0L, await db.CountAsync("user_refresh_tokens", admin.Id));
+        Assert.Equal(0L, await db.CountAsync("sessions", admin.Id));
     }
 
     // Account deletion.
@@ -298,7 +298,7 @@ public class AuthServiceTests(PostgresFixture db)
 
         Assert.Null(await _users.GetAsync(account.Id, Ct));
         Assert.Null(await Auth.GetUserByIdAsync(account.Id, Ct));
-        Assert.Equal(0L, await db.CountAsync("user_refresh_tokens", account.Id));
+        Assert.Equal(0L, await db.CountAsync("sessions", account.Id));
         Assert.False(File.Exists(Path.Combine(FilesRoot, cover)));
         Assert.False(File.Exists(Path.Combine(LegacyStorageRoot, avatar)));
         Assert.False(Directory.Exists(uploads));
@@ -511,7 +511,7 @@ public class AuthServiceTests(PostgresFixture db)
         Assert.Equal(AuthStatus.InvalidToken, (await Auth.TestLoginAsync(admin.Email, Ct)).Status);
         Assert.All(signIns, s => Assert.Equal((AuthStatus.Ok, admin.Id), (s.Status, s.User!.Id)));
         Assert.Equal(["reader"], await db.ScalarAsync<string[]>(
-            "SELECT array_agg(DISTINCT kind) FROM user_refresh_tokens WHERE user_id = @id", new { id = admin.Id }));
+            "SELECT array_agg(DISTINCT kind) FROM sessions WHERE user_id = @id", new { id = admin.Id }));
         // The panel still needs the admin password: a reader token is no admin token.
         Assert.Null(_tokens.ValidateAdminAccessToken(signIns[0].AccessToken!).AdminId);
         Assert.Null(await Admin.LoginAsync(admin.Email, Password, Ct));
@@ -521,7 +521,7 @@ public class AuthServiceTests(PostgresFixture db)
 
     // When a session of either kind expires.
     private Task<DateTimeOffset> ExpiresAtAsync(string refreshToken) =>
-        db.ScalarAsync<DateTimeOffset>("SELECT expires_at FROM user_refresh_tokens WHERE token_hash = @hash", new { hash = DeviceCodes.HashToken(refreshToken) });
+        db.ScalarAsync<DateTimeOffset>("SELECT expires_at FROM sessions WHERE token_hash = @hash", new { hash = DeviceCodes.HashToken(refreshToken) });
 
     /// <summary>A merge that throws the given SQLSTATEs on its first and second call (null: it merges).</summary>
     private sealed class ScriptedMerge(string first, string? second) : IAccountMergeRepository

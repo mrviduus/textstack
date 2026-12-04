@@ -23,7 +23,7 @@ public class OAuthRepositoryTests(PostgresFixture db) : OAuthRepositoryContract(
         Assert.Equal(0L, await db.ScalarAsync<long>(
             "SELECT count(*) FROM oauth_authorization_requests WHERE id = @requestId AND expires_at > now()", new { requestId }));
         Assert.False(await _repo.ConnectAsync(user, requestId, NewGrant(), Ct));
-        Assert.Equal(0L, await db.CountAsync("oauth_grants", user));
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE user_id = @u AND kind = 'mcp_oauth'", new { u = user }));
     }
 
     [Fact]
@@ -54,7 +54,7 @@ public class OAuthRepositoryTests(PostgresFixture db) : OAuthRepositoryContract(
         await db.ResetCredentialsAtAsync(user, DateTimeOffset.UtcNow.AddMinutes(resetAtMinutes));
 
         Assert.Equal(expected, await _repo.ConnectAsync(user, request.Id, NewGrant(), Ct));
-        Assert.Equal(expected ? 1L : 0L, await db.CountAsync("oauth_grants", user));
+        Assert.Equal(expected ? 1L : 0L, await db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE user_id = @u AND kind = 'mcp_oauth'", new { u = user }));
     }
 
     [Fact]
@@ -70,6 +70,6 @@ public class OAuthRepositoryTests(PostgresFixture db) : OAuthRepositoryContract(
 
         Assert.True(waited);
         Assert.False(connected);
-        Assert.Equal(0L, await db.CountAsync("oauth_grants", user));
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE user_id = @u AND kind = 'mcp_oauth'", new { u = user }));
     }
 }

@@ -45,10 +45,10 @@ public abstract class OAuthRepositoryContract(IIdentityFixture db, IOAuthReposit
     private Task<IReadOnlyList<OAuthTokenGrant>> LiveAsync(Guid user) => _repo.ListLiveAsync(user, DateTimeOffset.UtcNow, Ct);
 
     private Task<long> StoredAsync(OAuthTokenGrant grant) =>
-        db.ScalarAsync<long>("SELECT count(*) FROM oauth_grants WHERE id = @Id", grant);
+        db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE id = @Id", grant);
 
     private Task<DateTimeOffset> RevokedAtAsync(OAuthTokenGrant grant) =>
-        db.ScalarAsync<DateTimeOffset>("SELECT revoked_at FROM oauth_grants WHERE id = @Id", grant);
+        db.ScalarAsync<DateTimeOffset>("SELECT revoked_at FROM sessions WHERE id = @Id", grant);
 
     [Fact]
     public async Task SaveClientAsync_AppRegistersThenRefetchesItsMetadata_StoresThenRefreshesTheClient()
@@ -172,7 +172,7 @@ public abstract class OAuthRepositoryContract(IIdentityFixture db, IOAuthReposit
 
         Assert.Empty(await LiveAsync(bob));
         Assert.False(await _repo.ConnectAsync(bob, await ApprovedRequestAsync(alice), NewGrant(), Ct));
-        Assert.Equal(0L, await db.CountAsync("oauth_grants", bob));
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE user_id = @u AND kind = 'mcp_oauth'", new { u = bob }));
         Assert.False(await _repo.RevokeAsync(bob, alices.Id, Ct));
         // Bob connecting the same app with his own consent leaves Alice's grant live.
         Assert.True(await _repo.ConnectAsync(bob, await ApprovedRequestAsync(bob), NewGrant(), Ct));
@@ -273,7 +273,7 @@ public abstract class OAuthRepositoryContract(IIdentityFixture db, IOAuthReposit
         var revoked = NewGrant("http://127.0.0.1:3/cb"); // another host, so connecting it leaves `expired` unrevoked
         await _repo.ConnectAsync(user, await ApprovedRequestAsync(user), revoked, Ct);
         // Revocation is stamped by the database; the test backdates it past the cutoff.
-        await db.ExecAsync("UPDATE oauth_grants SET revoked_at = '2004-01-01Z' WHERE id = @Id", revoked);
+        await db.ExecAsync("UPDATE sessions SET revoked_at = '2004-01-01Z' WHERE id = @Id", revoked);
         var live = NewGrant();
         await _repo.ConnectAsync(user, await ApprovedRequestAsync(user), live, Ct);
         Assert.Equal((1L, 1L, 1L), (await StoredAsync(expired), await StoredAsync(revoked), await StoredAsync(live)));

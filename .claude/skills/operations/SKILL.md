@@ -86,7 +86,7 @@ The write-back exists because the reasoning happens in Claude/ChatGPT. There, th
   - **Bearer required on all of `/mcp`.** With none, the host answers `401` + `WWW-Authenticate: Bearer resource_metadata=…` (ADR-017). The host also serves the protected-resource metadata.
   - Each connection authenticates with its OWN `Authorization: Bearer <token>`. The token is one of these:
     - an OAuth access token (`tso_…`, `OAuthGrant`). The AS is in the API (`OAuthEndpoints.cs`): authorize → web consent `/en/oauth/consent` → token, CIMD+DCR, refresh rotation, account required;
-    - a connect key (`tsk_…`, `McpAccessKey`);
+    - a connect key (`tsk_…`, `McpAccessKey`). The key and the OAuth grant are rows of `sessions` (ADR-038);
     - the AI-050 device-flow JWT.
   - `RejectOAuthTokens` refuses both assistant credentials on account management (403 `insufficient_scope`). So a leaked one cannot mint another key or approve a device login.
   - `HttpContextTokenProvider` reads the token per request (SCOPED). `McpToolCatalog` + the provider are scoped, so no identity leaks across connections. The http mode NEVER touches the device-flow cache.

@@ -14,13 +14,13 @@ changes its row here.
 | Module | Table | A row is |
 |---|---|---|
 | Identity | `users` | an account: reader, guest or staff (`role`); `discoverable`: shown on book cards; `telegram_*`: the Telegram chat of the account, and its one-time link code; `wishlist`: the books the reader wants to read (an Open Library work, not in the library yet), a jsonb array |
-| | `user_refresh_tokens` | a session |
+| | `sessions` | a credential of an account (ADR-038), by `kind`: `reader` or `admin` (a session: a refresh token in a family), `mcp_key` (a `tsk_…` connect key, no expiry) or `mcp_oauth` (an MCP OAuth grant: the refresh token, plus `access_hash` and the client). `revoked_at` revokes a key or a grant |
 | | `password_reset_tokens` | a reset code |
 | | `oauth_clients` | a registered MCP client |
 | | `oauth_authorization_requests` | a pending OAuth authorization |
-| | `oauth_grants` | an MCP OAuth token pair |
+| | `oauth_grants` | not used since 0028: the grants are `sessions` rows. Dropped in S6 |
 | | `device_authorizations` | a device-flow login attempt |
-| | `mcp_access_keys` | a `tsk_…` connect key |
+| | `mcp_access_keys` | not used since 0028: the keys are `sessions` rows. Dropped in S6 |
 | Library | `books` | a library entry |
 | | `book_files` | an exact file version |
 | Friends | `friend_requests` | a request from one account to another to read a book together. Two accounts are friends while the pair has an accepted request (one per pair, a unique index) |
@@ -62,11 +62,11 @@ erDiagram
 | Table | Fields | Notes |
 |-------|--------|-------|
 | `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id?, wishlist (titles) | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
-| `user_refresh_tokens`, `password_reset_tokens` | user id + token hash | Sessions, reset codes |
+| `sessions`, `password_reset_tokens` | user id + token hash; a grant's client name and redirect URI | Sessions, connect keys, OAuth grants, reset codes |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words` | user_id, examples (sentences from books) | Learning patterns |
 | `annotations`, `shared_chapters`, `discussion_checkpoints`, `book_insight` | user_id | Annotations, assistant output |
-| `mcp_access_keys`, `oauth_grants`, `device_authorizations`, `oauth_authorization_requests` | user id | Credentials |
+| `device_authorizations`, `oauth_authorization_requests` | user id | Credentials |
 | `llm_traces` | user_id?, prompt/response text (scrubbed before write) | `user_id` has no FK: account deletion does not delete the traces, and a merge keeps the guest's id. Their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |
 | `friend_requests` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |

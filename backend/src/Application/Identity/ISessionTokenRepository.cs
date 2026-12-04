@@ -3,7 +3,7 @@ using Domain.Identity;
 namespace Application.Identity;
 
 /// <summary>
-/// V2 sessions and password resets (tables <c>user_refresh_tokens</c>, <c>password_reset_tokens</c>):
+/// V2 sessions and password resets (tables <c>sessions</c>, kinds reader and admin, and <c>password_reset_tokens</c>):
 /// the session protocol of readers and admins. Only hashes are stored; a token is found by its hash,
 /// which is the credential, so lookups by hash are not scoped to a user. Admin and reader sessions
 /// are not interchangeable: a hash is found only under the <see cref="SessionKind"/> it was issued

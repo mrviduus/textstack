@@ -75,7 +75,8 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     public Task<T> ScalarAsync<T>(string sql, object args) => Identity.TestSql.ScalarAsync<T>(DataSource.OpenConnectionAsync, sql, args);
 
-    private const string UserTables = "SELECT table_name FROM information_schema.columns WHERE table_schema = 'public' AND column_name = 'user_id' ORDER BY 1";
+    // Base tables only: the view user_refresh_tokens (0028, until S6) shows rows of sessions.
+    private const string UserTables = "SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name) WHERE c.table_schema = 'public' AND c.column_name = 'user_id' AND t.table_type = 'BASE TABLE' ORDER BY 1";
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a
     // reparenting of the roots carries. Tables that point only at users are reached by no cascade.
@@ -98,8 +99,18 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         return (await conn.QueryAsync<string>(new CommandDefinition(reachedByCascade ? CascadedTables : UserTables, cancellationToken: Ct))).AsList();
     }
 
-    /// <summary>How many rows <see cref="SeedEverythingAsync"/> gives its user in <paramref name="table"/>: two sessions (one of a deleted book), one of everything else.</summary>
-    public static long Seeded(string table) => table == "reading_sessions" ? 2 : 1;
+    /// <summary>
+    /// How many rows <see cref="SeedEverythingAsync"/> gives its user in <paramref name="table"/>: two reading sessions (one of a
+    /// deleted book); three sessions (a session, a grant and a connect key, ADR-038), so none in the old key and grant
+    /// tables (dropped in S6); one of everything else.
+    /// </summary>
+    public static long Seeded(string table) => table switch
+    {
+        "reading_sessions" => 2,
+        "sessions" => 3,
+        "mcp_access_keys" or "oauth_grants" => 0,
+        _ => 1,
+    };
 
     /// <summary>A fresh user with one imported book, titled "A book" and tagged "fiction"; it carries its current file.</summary>
     public async Task<Book> NewReaderWithBookAsync() => await NewBookAsync(await NewReaderAsync());
@@ -361,7 +372,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     /// <summary>Moves every session of the user <paramref name="interval"/> (SQL, a constant) into the past: past the reuse grace, or the absolute lifetime.</summary>
     public Task AgeSessionsAsync(Guid user, string interval) =>
-        ExecAsync($"UPDATE user_refresh_tokens SET created_at = now() - interval '{interval}' WHERE user_id = @user", new { user });
+        ExecAsync($"UPDATE sessions SET created_at = now() - interval '{interval}' WHERE user_id = @user AND kind IN ('reader', 'admin')", new { user });
 
     /// <summary>Stamps the user's password reset at <paramref name="at"/>, as a reset would.</summary>
     public Task ResetCredentialsAtAsync(Guid user, DateTimeOffset at) =>

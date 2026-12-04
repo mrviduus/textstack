@@ -66,8 +66,13 @@ and bookmarks are all annotations), vocabulary, shares/checkpoints/insights. Rou
 `google_subject?`, `apple_subject?` (each unique where not null), `is_guest`, `promoted_at`,
 `last_active_at`, `tier`, `role` (`reader` / `admin`), `native_language`, storage counters.
 
-`user_refresh_tokens`: `user_id`, `token_hash` (unique), `kind`, `family_id`, `expires_at`, `created_at`
-(`SessionTokenRepository`).
+`sessions` ([ADR-038](adr/ADR-038-one-sessions-table.md)): every credential of an account, one row each.
+- All kinds: `user_id`, `kind`, `token_hash` (unique), `family_id`, `expires_at`, `created_at`.
+- `reader` and `admin`: a session (refresh token). A rotation adds a row with `previous_token_hash` (`SessionTokenRepository`).
+- `mcp_key`: a connect key. `name`, `prefix`, `last_used_at`, `revoked_at`; `expires_at` is infinity (`McpKeyRepository`).
+- `mcp_oauth`: an MCP OAuth grant. `token_hash` is the refresh token. `access_hash`, `access_expires_at`, `client_id`,
+  `client_name`, `redirect_uri`, `resource`, `scopes`, `last_used_at`, `revoked_at` (`OAuthRepository`).
+- A password reset deletes the `reader` and `admin` rows and revokes the `mcp_key` and `mcp_oauth` rows.
 
 ## Key Files
 

@@ -3,7 +3,7 @@ using Domain.Identity;
 namespace Application.Identity;
 
 /// <summary>
-/// The V2 MCP connect keys (table <c>mcp_access_keys</c>). The reader's methods are scoped to
+/// The V2 MCP connect keys (<c>sessions</c> rows of kind <c>mcp_key</c>, ADR-038). The reader's methods are scoped to
 /// <c>userId</c> (docs/architecture/data-access.md rule 7); the lookup by hash is not, the hash
 /// being the credential.
 /// </summary>

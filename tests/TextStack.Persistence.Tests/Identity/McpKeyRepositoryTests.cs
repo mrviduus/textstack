@@ -20,6 +20,6 @@ public class McpKeyRepositoryTests(PostgresFixture db) : McpKeyRepositoryContrac
 
         Assert.True(waited);
         Assert.Null(key);
-        Assert.Equal(0L, await db.CountAsync("mcp_access_keys", user));
+        Assert.Equal(0L, await db.ScalarAsync<long>("SELECT count(*) FROM sessions WHERE user_id = @u AND kind = 'mcp_key'", new { u = user }));
     }
 }

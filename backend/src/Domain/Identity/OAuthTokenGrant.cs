@@ -1,7 +1,7 @@
 namespace Domain.Identity;
 
 /// <summary>
-/// What a connected MCP client holds (V2 table <c>oauth_grants</c>): the hashes of its access and
+/// What a connected MCP client holds (a <c>sessions</c> row of kind <c>mcp_oauth</c>, ADR-038): the hashes of its access and
 /// refresh tokens, rotated together. <see cref="PreviousRefreshTokenHash"/> is the refresh token it
 /// was rotated from, so a spent refresh token presented again is recognised as reuse.
 /// </summary>
