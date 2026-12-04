@@ -1,5 +1,7 @@
+using System.Text.Json;
 using Api.Services;
 using Application.Telegram;
+using Microsoft.Extensions.Logging;
 using NSubstitute;
 using TextStack.UnitTests.Fakes;
 
@@ -12,31 +14,58 @@ namespace TextStack.UnitTests;
 /// </summary>
 public class TelegramBotTests
 {
-    private sealed class Recorder : HttpMessageHandler
-    {
-        public List<Uri?> Uris { get; } = [];
+    private const string Token = "123456:ABC-def_ghi";
 
-        protected override Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
+    private sealed class Recorder(Func<HttpResponseMessage> answer) : HttpMessageHandler
+    {
+        public List<(HttpMethod Method, Uri? Uri, string Body)> Requests { get; } = [];
+
+        protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
-            Uris.Add(request.RequestUri);
-            return Task.FromResult(new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+            Requests.Add((request.Method, request.RequestUri, await request.Content!.ReadAsStringAsync(ct)));
+            return answer();
         }
     }
 
-    [Fact]
-    public async Task SendFriendRequestAsync_ARealTokenFormat_PostsToTheBotsSendMessage()
+    private static (TelegramBot Bot, Guid Receiver, CapturingLogger<TelegramBot> Logger) Bot(Recorder handler)
     {
-        var handler = new Recorder();
         var links = Substitute.For<ITelegramLinkRepository>();
         var receiver = Guid.NewGuid();
         links.GetChatAsync(receiver, Arg.Any<CancellationToken>()).Returns(42L);
         var logger = new CapturingLogger<TelegramBot>();
-        var bot = new TelegramBot(new HttpClient(handler) { BaseAddress = TelegramBot.BaseAddress },
-            new TelegramSettings("textstack_bot", "secret", "123456:ABC-def_ghi"), links, logger);
+        var http = new HttpClient(handler) { BaseAddress = TelegramBot.BaseAddress };
+        return (new TelegramBot(http, new TelegramSettings("textstack_bot", "secret", Token), links, logger), receiver, logger);
+    }
 
-        await bot.SendFriendRequestAsync(receiver, "Alice", "Dune", Guid.NewGuid());
+    [Fact]
+    public async Task SendFriendRequestAsync_ARealTokenFormat_PostsTheRequestToTheReceiversChat()
+    {
+        using var handler = new Recorder(() => new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+        var (bot, receiver, logger) = Bot(handler);
+        var request = Guid.NewGuid();
+
+        await bot.SendFriendRequestAsync(receiver, "Alice", "Dune", request);
 
         Assert.Empty(logger.Entries);
-        Assert.Equal(new Uri("https://api.telegram.org/bot123456:ABC-def_ghi/sendMessage"), Assert.Single(handler.Uris));
+        var (method, uri, body) = Assert.Single(handler.Requests);
+        Assert.Equal((HttpMethod.Post, new Uri($"https://api.telegram.org/bot{Token}/sendMessage")), (method, uri));
+        var json = JsonDocument.Parse(body).RootElement;
+        Assert.Equal(42L, json.GetProperty("chat_id").GetInt64());
+        var buttons = json.GetProperty("reply_markup").GetProperty("inline_keyboard").EnumerateArray()
+            .Select(row => row[0].GetProperty("callback_data").GetString());
+        Assert.Equal([TelegramLinks.FriendCallback(request, true), TelegramLinks.FriendCallback(request, false)], buttons);
+    }
+
+    [Fact]
+    public async Task SendFriendRequestAsync_TelegramIsDown_LogsAWarningWithoutTheToken()
+    {
+        using var handler = new Recorder(() => throw new HttpRequestException($"failed: https://api.telegram.org/bot{Token}/sendMessage"));
+        var (bot, receiver, logger) = Bot(handler);
+
+        await bot.SendFriendRequestAsync(receiver, "Alice", null, Guid.NewGuid());
+
+        var entry = Assert.Single(logger.Entries);
+        Assert.Equal(LogLevel.Warning, entry.Level);
+        Assert.DoesNotContain(Token, entry.Message);
     }
 }
