@@ -7,6 +7,13 @@ DROP TRIGGER mirror_to_sessions ON public.mcp_access_keys;
 DROP FUNCTION public.mirror_oauth_grant();
 DROP FUNCTION public.mirror_mcp_access_key();
 
+-- A key or grant with no sessions copy is dead: the grant sweep deleted it after a revoke or an expiry. Its old row
+-- must not come back live.
+UPDATE public.mcp_access_keys SET revoked_at = now()
+WHERE revoked_at IS NULL AND id NOT IN (SELECT id FROM public.sessions);
+UPDATE public.oauth_grants SET revoked_at = now()
+WHERE revoked_at IS NULL AND id NOT IN (SELECT id FROM public.sessions);
+
 INSERT INTO public.mcp_access_keys (id, user_id, name, key_hash, prefix, created_at, last_used_at, revoked_at)
 SELECT id, user_id, name, token_hash, prefix, created_at, last_used_at, revoked_at
 FROM public.sessions WHERE kind = 'mcp_key'

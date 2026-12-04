@@ -22,8 +22,11 @@
 --        sessions in the same transaction, so S6 needs no final sync. The new code names only sessions. The view,
 --        the triggers and the two tables drop in S6. The Api counts this file for readiness, so /me/v2 answers 503
 --        until it is applied; compose runs the migrator first.
--- Down:  0028_sessions.down.sql copies the key and grant rows back into their tables (an upsert by id), deletes them
---        from sessions, drops the view and the new columns and renames the table back. Nothing is lost.
+--        Rollback: schema first. The new Api writes keys and grants only to sessions, so the old Api with the
+--        schema still at 0028 would read stale keys and grants (a revoke it does not see).
+-- Down:  0028_sessions.down.sql revokes an old key or grant that has no sessions copy (the sweep deleted it), copies
+--        the rest back into their tables (an upsert by id), deletes them from sessions, drops the mirrors, the view and
+--        the new columns and renames the table back. Nothing is lost.
 
 -- 1. The rename. RENAME CONSTRAINT renames the primary key's index with it.
 ALTER TABLE public.user_refresh_tokens RENAME TO sessions;
