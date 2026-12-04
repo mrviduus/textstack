@@ -74,6 +74,14 @@ and bookmarks are all annotations), vocabulary, shares/checkpoints/insights. Rou
   `client_name`, `redirect_uri`, `resource`, `scopes`, `last_used_at`, `revoked_at` (`OAuthRepository`).
 - A password reset deletes the `reader` and `admin` rows and revokes the `mcp_key` and `mcp_oauth` rows.
 
+The reset link ([ADR-038](adr/ADR-038-one-sessions-table.md) decision B) is a signed token, and nothing stores it:
+- It holds the user and the time it was issued, and it lives 1 hour (`JwtTokens.MintPasswordResetToken`).
+- It is signed with the JWT key. Its audience `textstack-password-reset` is the purpose, so it is not an access token.
+- A reset accepts it only if `users.credentials_reset_at` is empty or older than the link. The reset then sets
+  `credentials_reset_at`, so the link is spent, and every link issued before it stops working. The stamp is
+  always later than the link's issue time, also when the server clock steps back.
+- The token is not encrypted: the link shows the user id and the issue time. Neither is a secret; this is accepted.
+
 ## Key Files
 
 | File | Purpose |

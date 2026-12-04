@@ -61,10 +61,10 @@ public interface IAuthService
     Task<AuthResult> LoginWithEmailAsync(string email, string password, CancellationToken ct);
 
 
-    /// <summary>The raw reset code to email; null when no password account has this email (the caller says nothing either way).</summary>
+    /// <summary>The signed reset link token to email (1 hour, ADR-038 decision B); null when no password account has this email (the caller says nothing either way).</summary>
     Task<string?> RequestPasswordResetAsync(string email, CancellationToken ct);
 
-    /// <summary>Sets the password and signs every credential out. False for a bad password or an unknown, used or expired code.</summary>
+    /// <summary>Sets the password and signs every credential out. False for a bad password, or a link that is forged, expired, used or older than the last reset.</summary>
     Task<bool> ResetPasswordAsync(string token, string newPassword, CancellationToken ct);
 
     /// <summary>

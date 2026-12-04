@@ -75,7 +75,6 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     public Task<T> ScalarAsync<T>(string sql, object args) => Identity.TestSql.ScalarAsync<T>(DataSource.OpenConnectionAsync, sql, args);
 
-    // Base tables only: the view user_refresh_tokens (0028, until S6) shows rows of sessions.
     private const string UserTables = "SELECT c.table_name FROM information_schema.columns c JOIN information_schema.tables t USING (table_schema, table_name) WHERE c.table_schema = 'public' AND c.column_name = 'user_id' AND t.table_type = 'BASE TABLE' ORDER BY 1";
 
     // The two roots and every table whose ownership is in a composite key (ADR-031 rule 2): what a
@@ -101,14 +100,14 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
 
     /// <summary>
     /// How many rows <see cref="SeedEverythingAsync"/> gives its user in <paramref name="table"/>: two reading sessions (one of a
-    /// deleted book); three sessions (a session, a grant and a connect key, ADR-038), so none in the old key and grant
-    /// tables (dropped in S6); one of everything else.
+    /// deleted book); three sessions (a session, a grant and a connect key, ADR-038); none in <c>password_reset_tokens</c>
+    /// (a reset link is signed since S6, and the table drops in S7); one of everything else.
     /// </summary>
     public static long Seeded(string table) => table switch
     {
         "reading_sessions" => 2,
         "sessions" => 3,
-        "mcp_access_keys" or "oauth_grants" => 0,
+        "password_reset_tokens" => 0,
         _ => 1,
     };
 
@@ -175,7 +174,6 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         var now = DateTimeOffset.UtcNow;
         var sessions = new SessionTokenRepository(DataSource);
         await sessions.IssueAsync(userId, NewHash(), now.AddDays(1), null, null, Application.Identity.SessionKind.Reader, Ct);
-        await sessions.CreatePasswordResetAsync(userId, NewHash(), now.AddHours(1), Ct);
         await new OAuthRepository(DataSource).ConnectAsync(userId, await ApprovedOAuthRequestAsync(userId), NewGrant(), Ct);
         await ApprovedDeviceLoginAsync(userId);
         await new McpKeyRepository(DataSource).CreateAsync(userId, "laptop", NewHash(), "tsk_ab", DateTimeOffset.UtcNow, Ct);

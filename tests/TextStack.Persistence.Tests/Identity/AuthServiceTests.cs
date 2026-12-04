@@ -579,10 +579,8 @@ public class AuthServiceTests(PostgresFixture db)
 
         public Task<SessionToken?> IssueAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt, string? verifiedPasswordHash, DateTimeOffset? tokenIssuedAt, SessionKind kind, CancellationToken ct) => inner.IssueAsync(userId, tokenHash, expiresAt, verifiedPasswordHash, tokenIssuedAt, kind, ct);
         public Task<bool> RevokeAsync(string tokenHash, SessionKind kind, CancellationToken ct) => inner.RevokeAsync(tokenHash, kind, ct);
-        public Task<PasswordReset> CreatePasswordResetAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt, CancellationToken ct) => inner.CreatePasswordResetAsync(userId, tokenHash, expiresAt, ct);
-        public Task<Guid?> ResetPasswordAsync(string tokenHash, string passwordHash, DateTimeOffset now, CancellationToken ct) => inner.ResetPasswordAsync(tokenHash, passwordHash, now, ct);
+        public Task<bool> ResetPasswordAsync(Guid userId, DateTimeOffset issuedAt, string passwordHash, CancellationToken ct) => inner.ResetPasswordAsync(userId, issuedAt, passwordHash, ct);
         public Task<int> DeleteExpiredSessionsAsync(DateTimeOffset expiredBefore, CancellationToken ct) => inner.DeleteExpiredSessionsAsync(expiredBefore, ct);
-        public Task<int> DeleteExpiredPasswordResetsAsync(DateTimeOffset expiredBefore, CancellationToken ct) => inner.DeleteExpiredPasswordResetsAsync(expiredBefore, ct);
     }
 
     /// <summary>Google and Apple, stood in for: a token is whatever identity the test filed under it.</summary>

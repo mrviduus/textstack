@@ -17,6 +17,12 @@ public class JwtSettings
     /// <summary><c>aud</c> of an admin-panel access token. See <see cref="UserAudience"/>.</summary>
     public const string AdminAudience = "textstack-admin";
 
+    /// <summary>
+    /// <c>aud</c> of a password reset link (ADR-038 decision B): the purpose string. Neither access token is
+    /// accepted as a reset link, and a reset link is not accepted as an access token. See <see cref="UserAudience"/>.
+    /// </summary>
+    public const string PasswordResetAudience = "textstack-password-reset";
+
     /// <summary>Below this many UTF-8 bytes the HMAC-SHA256 key is weaker than the hash it feeds.</summary>
     public const int MinSecretKeyBytes = 32;
 

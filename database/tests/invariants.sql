@@ -5,18 +5,18 @@
 -- Each block raises (non-zero exit) with the offending names. Adding or dropping a table means
 -- editing the expected set below, on purpose: it is ADR-031's table list.
 
--- The table set: 19 app tables, schema_migrations not counted (data-model.md gives the same count).
+-- The table set: 17 app tables, schema_migrations not counted (data-model.md gives the same count).
 -- It is ADR-031's set minus the drops named here (the ETL's ledger, 0003, dropped by 0007; the two transitional
 -- tables, book_chapters and ingestion_jobs, dropped by 0010; review_question dropped by 0012, agent_run by 0013,
 -- eval_runs by 0018; telegram_links, friendships, book_grants and admin_settings by 0021; wishlist_items (0014) by
--- 0024; vocabulary_reviews and vocabulary_examples by 0027), plus friend_requests (0016). 0028 renamed
--- user_refresh_tokens to sessions; its view of that name (until S6) is not a table, so this block does not see it.
+-- 0024; vocabulary_reviews and vocabulary_examples by 0027; mcp_access_keys and oauth_grants by 0029), plus
+-- friend_requests (0016). 0028 renamed user_refresh_tokens to sessions.
 DO $$
 DECLARE missing text; extra text;
 BEGIN
     WITH adr(t) AS (VALUES
         ('users'), ('sessions'), ('password_reset_tokens'), ('oauth_clients'),
-        ('oauth_authorization_requests'), ('oauth_grants'), ('device_authorizations'), ('mcp_access_keys'),
+        ('oauth_authorization_requests'), ('device_authorizations'),
         ('books'), ('book_files'),
         ('reading_state'), ('reading_sessions'),
         ('annotations'),
@@ -143,8 +143,9 @@ END $$;
 
 -- Migration 0002's indexes, each with its exact definition: the change feeds page by (updated_at,
 -- key) within a user; the due queue in page order over live, unretired cards; a user code shows at
--- most one pending login; a family revoke and the sweep's live-member probe; the two sweeps (the
--- grant sweep's OR needs an index on each arm); one chapter's checkpoints in page order.
+-- most one pending login; a family revoke and the sweep's live-member probe; one chapter's checkpoints
+-- in page order. The grant sweep's indexes went with oauth_grants (0029); the reset sweep's index goes
+-- with password_reset_tokens (S7).
 DO $$
 DECLARE bad text;
 BEGIN
@@ -159,8 +160,6 @@ BEGIN
          'CREATE UNIQUE INDEX % USING btree (user_code) WHERE ((status)::text = ''pending''::text)'),
         ('ix_sessions_family_id_expires_at', 'CREATE INDEX % USING btree (family_id, expires_at)'),
         ('ix_password_reset_tokens_expires_at', 'CREATE INDEX % USING btree (expires_at)'),
-        ('ix_oauth_grants_refresh_token_expires_at', 'CREATE INDEX % USING btree (refresh_token_expires_at)'),
-        ('ix_oauth_grants_revoked_at', 'CREATE INDEX % USING btree (revoked_at) WHERE (revoked_at IS NOT NULL)'),
         ('ix_discussion_checkpoints_user_id_book_id_chapter_key',
          'CREATE INDEX % USING btree (user_id, book_id, chapter_key, created_at, id)')
     ) x(ix, def)
@@ -186,7 +185,7 @@ BEGIN
 END $$;
 
 -- sessions (0028, ADR-038): the four kinds; a key and a grant have their columns (ck_sessions_mcp_*); a grant's
--- access hash is unique. The one view is user_refresh_tokens, the deploy window's name, until S6 drops it.
+-- access hash is unique. The schema has no view (0029 dropped 0028's user_refresh_tokens).
 DO $$
 DECLARE bad text;
 BEGIN
@@ -204,8 +203,7 @@ BEGIN
         RAISE EXCEPTION 'ix_sessions_access_hash missing or not unique';
     END IF;
 
-    SELECT string_agg(viewname, ', ') INTO bad FROM pg_views
-    WHERE schemaname = 'public' AND viewname <> 'user_refresh_tokens';
+    SELECT string_agg(viewname, ', ') INTO bad FROM pg_views WHERE schemaname = 'public';
     IF bad IS NOT NULL THEN RAISE EXCEPTION 'unexpected views: %', bad; END IF;
 END $$;
 

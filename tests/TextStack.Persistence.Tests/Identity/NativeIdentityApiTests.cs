@@ -92,6 +92,8 @@ public sealed class NativeIdentityApiTests(PostgresFixture db) : IAsyncDisposabl
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/auth/forgot-password", new { email = "native@example.test" }, Ct)).StatusCode);
             Assert.NotNull(_mail.ResetToken);
             Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/auth/reset-password", new { token = _mail.ResetToken, password = "a changed password" }, Ct)).StatusCode);
+            // The link is spent (ADR-038 decision B): a second click is refused.
+            Assert.Equal(HttpStatusCode.BadRequest, (await client.PostAsJsonAsync("/auth/reset-password", new { token = _mail.ResetToken, password = "a third password" }, Ct)).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/auth/me/", Ct)).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/me/v2/status", Ct)).StatusCode);
             Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync("/auth/refresh-mobile",

@@ -13,9 +13,6 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
     protected override Task SeedSessionAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt) =>
         _repo.IssueAsync(userId, tokenHash, expiresAt, null, null, SessionKind.Reader, Ct);
 
-    protected override Task SeedPasswordResetAsync(Guid userId, string tokenHash, DateTimeOffset expiresAt) =>
-        _repo.CreatePasswordResetAsync(userId, tokenHash, expiresAt, Ct);
-
     private static DateTimeOffset NextWeek => DateTimeOffset.UtcNow.AddDays(7);
 
     private static readonly DateTimeOffset Stamp = new(2030, 1, 1, 12, 0, 0, 500, TimeSpan.Zero);
@@ -260,7 +257,8 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
     [Fact]
     // Story (ADR-038): a reader resets the password. Every credential of the account is in one table, and the reset
     // cuts every kind: the reader and admin sessions go, the connect keys and the OAuth grants stay as revoked rows.
-    public async Task ResetPasswordAsync_LiveCode_SetsThePasswordRevokesEveryKindOfCredentialAndIsSpent()
+    // The link is signed and nothing stores it: the reset's stamp spends it, and every link issued before it.
+    public async Task ResetPasswordAsync_Link_SetsThePasswordRevokesEveryKindOfCredentialAndIsSpent()
     {
         var user = await ReaderWithPasswordAsync("old-hash");
         var keys = new McpKeyRepository(db.DataSource);
@@ -276,16 +274,13 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         Assert.NotNull(revokedAt);
         await oauth.ConnectAsync(user, await db.ApprovedOAuthRequestAsync(user), NewGrant(), Ct);
         var login = await db.ApprovedDeviceLoginAsync(user);
-        var expiredCode = NewHash();
-        await _repo.CreatePasswordResetAsync(user, expiredCode, DateTimeOffset.UtcNow.AddMinutes(-1), Ct);
-        var code = NewHash();
-        var created = await _repo.CreatePasswordResetAsync(user, code, DateTimeOffset.UtcNow.AddHours(1), Ct);
-        Assert.Equal((user, false), (created.UserId, created.Used));
         // iat comes from the api's clock; the stamp it is compared with must too, or skew is a window.
         var apiNow = DateTimeOffset.UtcNow.AddMinutes(-3).AddTicks(-7); // a skewed api clock, sub-millisecond
+        var olderLink = apiNow.AddMinutes(-20);
+        var link = apiNow.AddMinutes(-10);
         var repo = new SessionTokenRepository(db.DataSource, new UnitTests.SteppedClock { Now = apiNow });
 
-        Assert.Equal(user, await repo.ResetPasswordAsync(code, "new-hash", DateTimeOffset.UtcNow, Ct));
+        Assert.True(await repo.ResetPasswordAsync(user, link, "new-hash", Ct));
 
         var account = (await users.GetAsync(user, Ct))!;
         Assert.Equal("new-hash", account.PasswordHash);
@@ -298,16 +293,48 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         Assert.False(await devices.RedeemAsync(login.Id, NewHash(), NextWeek, DateTimeOffset.UtcNow, Ct));
         Assert.Equal("expired", (await devices.GetByDeviceCodeAsync(login.DeviceCodeHash, Ct))!.Status);
 
-        // The code is spent: a second use changes nothing, nor signs out the session that followed.
+        // The link is spent: a second use changes nothing, nor signs out the session that followed.
         await _repo.IssueAsync(user, NewHash(), NextWeek, null, null, SessionKind.Reader, Ct);
-        Assert.Null(await repo.ResetPasswordAsync(code, "second", DateTimeOffset.UtcNow, Ct));
+        Assert.False(await repo.ResetPasswordAsync(user, link, "second", Ct));
         Assert.Equal("new-hash", (await users.GetAsync(user, Ct))!.PasswordHash);
         Assert.Equal(1L, await LiveSessionsAsync(user));
 
-        // Nor does an expired code.
-        Assert.Null(await repo.ResetPasswordAsync(expiredCode, "too-late", DateTimeOffset.UtcNow, Ct));
+        // Nor does a link issued before the reset.
+        Assert.False(await repo.ResetPasswordAsync(user, olderLink, "too-old", Ct));
         Assert.Equal("new-hash", (await users.GetAsync(user, Ct))!.PasswordHash);
         Assert.Equal(1L, await LiveSessionsAsync(user));
+
+        // A link issued after the reset works.
+        Assert.True(await _repo.ResetPasswordAsync(user, DateTimeOffset.UtcNow, "newer-hash", Ct));
+        Assert.Equal("newer-hash", (await users.GetAsync(user, Ct))!.PasswordHash);
+    }
+
+    [Fact]
+    public async Task ResetPasswordAsync_ClockSteppedBackSinceTheLink_TheLinkIsStillSpent()
+    {
+        var user = await ReaderWithPasswordAsync("old-hash");
+        var link = DateTimeOffset.UtcNow;
+        var repo = new SessionTokenRepository(db.DataSource, new UnitTests.SteppedClock { Now = link.AddMinutes(-5) });
+
+        Assert.True(await repo.ResetPasswordAsync(user, link, "new-hash", Ct));
+
+        Assert.False(await repo.ResetPasswordAsync(user, link, "again", Ct));
+        Assert.Equal("new-hash", (await new UserRepository(db.DataSource).GetAsync(user, Ct))!.PasswordHash);
+    }
+
+    [Fact]
+    // Story: the reader clicks one reset link twice at once (two tabs). The user lock queues the second reset behind
+    // the first, which stamps the account past the link: one new password wins, the other is refused.
+    public async Task ResetPasswordAsync_OneLinkTwiceAtOnce_OneResetWins()
+    {
+        var user = await ReaderWithPasswordAsync("old-hash");
+        var link = DateTimeOffset.UtcNow.AddMinutes(-1);
+
+        var results = await Task.WhenAll(
+            _repo.ResetPasswordAsync(user, link, "first", Ct), _repo.ResetPasswordAsync(user, link, "second", Ct));
+
+        Assert.Single(results, true);
+        Assert.Equal(results[0] ? "first" : "second", (await new UserRepository(db.DataSource).GetAsync(user, Ct))!.PasswordHash);
     }
 
     private async Task<string[]> KindsAsync(Guid user) =>
@@ -324,31 +351,28 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         // and mints an access token after the reset's transaction began. #1107: the stamp is taken once
         // the lock is held, so that token still predates it.
         var user = await db.NewReaderAsync();
-        var code = NewHash();
-        await _repo.CreatePasswordResetAsync(user, code, DateTimeOffset.UtcNow.AddHours(1), Ct);
+        var link = DateTimeOffset.UtcNow.AddMinutes(-1);
         var minted = DateTimeOffset.MinValue;
 
         var (waited, reset) = await db.WhileUserHeldAsync(user, """
             INSERT INTO sessions (id, user_id, token_hash, kind, family_id, expires_at, created_at)
             VALUES (gen_random_uuid(), @user, md5(random()::text), 'reader', gen_random_uuid(), now() + interval '7 days', now());
-            """, () => _repo.ResetPasswordAsync(code, "new-hash", DateTimeOffset.UtcNow, Ct), async () =>
+            """, () => _repo.ResetPasswordAsync(user, link, "new-hash", Ct), async () =>
         {
             await Task.Delay(TimeSpan.FromSeconds(1.1), Ct); // past the reset's start, in whole seconds
             minted = DateTimeOffset.FromUnixTimeSeconds(DateTimeOffset.UtcNow.ToUnixTimeSeconds()); // the rotation's iat
         });
 
         Assert.True(waited);
-        Assert.Equal(user, reset);
+        Assert.True(reset);
         Assert.Equal(0L, await db.CountAsync("sessions", user));
         Assert.Equal((false, false, false), await MintAllAsync(user, minted));
     }
 
     [Fact]
-    public async Task ResetPasswordAsync_AlicesCode_LeavesBobsCredentialsAndPassword()
+    public async Task ResetPasswordAsync_AlicesLink_LeavesBobsCredentialsAndPassword()
     {
         var (alice, bob) = (await db.NewReaderAsync(), await ReaderWithPasswordAsync("bobs-hash"));
-        var code = NewHash();
-        await _repo.CreatePasswordResetAsync(alice, code, DateTimeOffset.UtcNow.AddHours(1), Ct);
         await _repo.IssueAsync(bob, NewHash(), NextWeek, null, null, SessionKind.Reader, Ct);
         var keys = new McpKeyRepository(db.DataSource);
         await keys.CreateAsync(bob, "laptop", NewHash(), "tsk_ab", DateTimeOffset.UtcNow, Ct);
@@ -356,7 +380,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
         await oauth.ConnectAsync(bob, await db.ApprovedOAuthRequestAsync(bob), NewGrant(), Ct);
         var bobsLogin = await db.ApprovedDeviceLoginAsync(bob);
 
-        Assert.Equal(alice, await _repo.ResetPasswordAsync(code, "new-hash", DateTimeOffset.UtcNow, Ct));
+        Assert.True(await _repo.ResetPasswordAsync(alice, DateTimeOffset.UtcNow.AddMinutes(-1), "new-hash", Ct));
 
         Assert.Equal("bobs-hash", (await new UserRepository(db.DataSource).GetAsync(bob, Ct))!.PasswordHash);
         Assert.Equal(3L, await LiveSessionsAsync(bob));
