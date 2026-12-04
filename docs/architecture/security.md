@@ -11,7 +11,9 @@ Which paths need what: [ADR-024](adr/ADR-024-auth-fails-closed-by-path.md).
   connect keys (`tsk_…`), device-flow JWT. OAuth tokens and connect keys are refused on account management
   (403 `insufficient_scope`, `RejectOAuthTokens`).
 - **Admins**: separate email/password login; an admin is an account with `role = 'admin'` (one role, ADR-031).
-  BCrypt, `admin_access_token` cookie, `AdminAuthMiddleware`.
+  BCrypt, `admin_access_token` cookie, `AdminAuthMiddleware`. An admin account also signs in to the app as a reader
+  with Google, Apple or a password (#1789, owner decision 2026-12-04): a reader token carries no admin claim, and the
+  panel takes only an admin session after the admin password. Test login never opens an admin account.
 - No ASP.NET authentication middleware: endpoints resolve identity per request (`GetUserId`).
 
 ## Authorization

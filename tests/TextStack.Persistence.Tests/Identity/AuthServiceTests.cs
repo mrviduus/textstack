@@ -490,21 +490,31 @@ public class AuthServiceTests(PostgresFixture db)
         Assert.Null(await Admin.LoginAsync(email, "wrong password", Ct));
     }
 
+    // #1789: the owner's account is an admin with no password (the M3 fold-in) and signs in with Google only.
     [Fact]
-    public async Task SignInWithoutAPassword_AdminAccount_InvalidToken()
+    public async Task SignInWithoutAPassword_AdminAccount_AReaderSessionButNeverThePanel()
     {
-        // Test login, Google, Apple and a session re-issue never land in an admin account.
         var admin = await NewAccountAsync(UserAccount.AdminRole);
         var (google, apple) = (Guid.NewGuid().ToString(), Guid.NewGuid().ToString());
-        await db.ExecAsync("UPDATE users SET google_subject = @google, apple_subject = @apple WHERE id = @user", new { google, apple, user = admin.Id });
+        await db.ExecAsync("UPDATE users SET google_subject = @google, apple_subject = @apple, password_hash = NULL WHERE id = @user",
+            new { google, apple, user = admin.Id });
         _providers.Google["g"] = new(google, admin.Email, "Admin", null);
         _providers.Apple["a"] = new(apple, null, null, null);
 
+        // Google, Apple and a session re-issue: each a reader session of the same account. Test login (an email
+        // alone) never opens an admin account.
+        var signIns = new[]
+        {
+            await Auth.LoginWithGoogleAsync("g", Ct), await Auth.LoginWithAppleAsync("a", null, null, Ct),
+            await Auth.IssueSessionAsync(admin, DateTimeOffset.UtcNow, Ct),
+        };
         Assert.Equal(AuthStatus.InvalidToken, (await Auth.TestLoginAsync(admin.Email, Ct)).Status);
-        Assert.Equal(AuthStatus.InvalidToken, (await Auth.LoginWithGoogleAsync("g", Ct)).Status);
-        Assert.Equal(AuthStatus.InvalidToken, (await Auth.LoginWithAppleAsync("a", null, null, Ct)).Status);
-        Assert.Equal(AuthStatus.InvalidToken, (await Auth.IssueSessionAsync(admin, DateTimeOffset.UtcNow, Ct)).Status);
-        Assert.Equal(0L, await db.CountAsync("user_refresh_tokens", admin.Id));
+        Assert.All(signIns, s => Assert.Equal((AuthStatus.Ok, admin.Id), (s.Status, s.User!.Id)));
+        Assert.Equal(["reader"], await db.ScalarAsync<string[]>(
+            "SELECT array_agg(DISTINCT kind) FROM user_refresh_tokens WHERE user_id = @id", new { id = admin.Id }));
+        // The panel still needs the admin password: a reader token is no admin token.
+        Assert.Null(_tokens.ValidateAdminAccessToken(signIns[0].AccessToken!).AdminId);
+        Assert.Null(await Admin.LoginAsync(admin.Email, Password, Ct));
     }
 
     private Task<Guid> OwnerAsync(Guid bookId) => db.ScalarAsync<Guid>("SELECT user_id FROM books WHERE id = @bookId", new { bookId });
