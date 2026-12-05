@@ -104,8 +104,23 @@ async function assertLocalApi(page: Page) {
 /** The app may show notifications, as if the reader allowed them in the system dialog (Android 13+). */
 export const allowNotifications = () => adb('shell', 'pm', 'grant', PKG, 'android.permission.POST_NOTIFICATIONS')
 
-/** The app goes to the background: the reader is on the home screen. */
-export const goHome = () => adb('shell', 'input', 'keyevent', 'HOME')
+/**
+ * The app goes to the background: the reader is on the home screen. Resolves once Android has stopped the app's
+ * screen: before that, a push still counts as one for an open app, and it shows no notification.
+ */
+export async function goHome() {
+  adb('shell', 'input', 'keyevent', 'HOME')
+  for (const until = Date.now() + 10_000; Date.now() < until;) {
+    const resumed = adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity[:=] ?ActivityRecord\{[^}]*\}/g) ?? []
+    if (!resumed.some((r) => r.includes(`${PKG}/`))) {
+      // The process importance follows the stop a moment later.
+      await new Promise((r) => setTimeout(r, 1500))
+      return
+    }
+    await new Promise((r) => setTimeout(r, 250))
+  }
+  throw new Error('The app did not go to the background')
+}
 
 /** The texts of the app's notifications in the system shade. */
 export function notificationTexts(): string[] {

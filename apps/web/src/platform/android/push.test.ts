@@ -11,6 +11,8 @@ const plugin = vi.hoisted(() => ({
 vi.mock('@capacitor/push-notifications', () => ({ PushNotifications: plugin }))
 const setPushToken = vi.hoisted(() => vi.fn(async () => {}))
 vi.mock('@textstack/shared', () => ({ friendsApi: { setPushToken } }))
+const emitDataChange = vi.hoisted(() => vi.fn())
+vi.mock('../../lib/dataEvents', () => ({ emitDataChange }))
 vi.mock('./native', () => ({ SecureStore: { getItemAsync: async (k: string) => (k === 'refresh_token' ? 'refresh-1' : null) } }))
 
 import { CHANNEL, startPush } from './push'
@@ -52,5 +54,16 @@ describe('the friend request pushes (#1796)', () => {
     plugin.listeners.pushNotificationActionPerformed({ notification: { data: { type: 'friend_request' } } })
 
     expect(location.pathname).toBe('/en/profile')
+    // Already on the profile when the app went to the background: its list loads again.
+    expect(emitDataChange).toHaveBeenCalledWith('friends')
+  })
+
+  it('a push while the app is open makes the friends views ask again', async () => {
+    plugin.checkPermissions.mockResolvedValue({ receive: 'granted' })
+    await startPush(false)
+
+    plugin.listeners.pushNotificationReceived({ data: { type: 'friend_request' } })
+
+    expect(emitDataChange).toHaveBeenCalledWith('friends')
   })
 })

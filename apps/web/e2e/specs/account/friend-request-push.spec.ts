@@ -25,7 +25,7 @@ test.describe('Account', () => {
       return bob
     })
     await step('And Bob leaves the app for the home screen', async () => {
-      goHome()
+      await goHome()
     })
     await step('When Alice sends Bob a friend request from her device', async () => {
       await sendFriendRequest(await registeredReader('Alice'), bob)

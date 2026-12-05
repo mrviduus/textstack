@@ -4,6 +4,7 @@
  * The API sends to the channel `friend_requests`; a tap on the notification opens the profile, where the request is.
  */
 import { friendsApi } from '@textstack/shared'
+import { emitDataChange } from '../../lib/dataEvents'
 import { SecureStore } from './native'
 
 /** The channel the API names (`PushSender.FriendRequestsChannel`). */
@@ -26,6 +27,11 @@ function listen(): Promise<void> {
     await PushNotifications.addListener('pushNotificationActionPerformed', ({ notification }) => {
       if (notification.data?.type === 'friend_request') openProfile()
     })
+    // While the app is open, a push shows no system notification: the friends views ask the API at once, so the
+    // badge and the notice come without the wait for the next poll.
+    await PushNotifications.addListener('pushNotificationReceived', (notification) => {
+      if (notification.data?.type === 'friend_request') emitDataChange('friends')
+    })
   })())
 }
 
@@ -39,11 +45,14 @@ async function sendToken(token: string): Promise<void> {
   }
 }
 
+/** The profile, with the request on it: the app may come from the background with the list of before. */
 function openProfile() {
-  if (location.pathname === PROFILE) return
-  // As appLinks.ts: the router reads the new address on `popstate`.
-  history.pushState(null, '', PROFILE)
-  dispatchEvent(new PopStateEvent('popstate'))
+  if (location.pathname !== PROFILE) {
+    // As appLinks.ts: the router reads the new address on `popstate`.
+    history.pushState(null, '', PROFILE)
+    dispatchEvent(new PopStateEvent('popstate'))
+  }
+  emitDataChange('friends')
 }
 
 /**
