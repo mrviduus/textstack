@@ -334,6 +334,23 @@ Sources: the live updates plan (#1762).
 
 ---
 
+## Story 15. A reader reports a problem
+
+The tests of this story: [the scenarios](scenarios.md#story-15).
+
+1. The **Reader** with an account taps "Send feedback" on the Profile tab, writes what is wrong and taps Send.
+   (owner, 2026-12-05, #1790)
+2. TextStack makes a GitHub issue from it, with the label `feedback`. The issue has the text, the app and its
+   version, and "from an account". It has no email, no name and no account id: issues are public. (owner, 2026-12-05)
+3. The Reader can also tell an assistant connected through MCP to send the feedback. The issue is the same.
+   (owner, 2026-12-05)
+4. When GitHub does not answer, the app says so and keeps the text. The Reader taps Send again. (owner, 2026-12-05)
+5. A guest cannot send feedback. One account sends at most 10 a day. (owner, 2026-12-05)
+
+Sources: #1790.
+
+---
+
 ## The words and the areas
 
 The stories gave the project its words. They live in one place: the [glossary](../glossary.md).

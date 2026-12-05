@@ -468,3 +468,25 @@ Step by step:
 pnpm e2e:android:debug specs/library/ask-to-read
 pnpm e2e:web:debug specs/library/ask-to-read
 ```
+
+## Story 15
+
+[A reader reports a problem](index.md#story-15-a-reader-reports-a-problem)
+
+### Reader sends feedback, and it becomes a GitHub issue with no private data
+
+Area: account. Runs on: Android and web. Code: [specs/account/send-feedback.spec.ts](../../apps/web/e2e/specs/account/send-feedback.spec.ts).
+
+1. Given a reader with an account on the Profile tab, and GitHub does not answer
+2. When the reader taps Send feedback, writes what is wrong and taps Send
+3. Then the app says that it could not send, and the text stays
+4. When GitHub answers again and the reader taps Send again
+5. Then the app thanks the reader
+6. And GitHub has one issue with the text and the label feedback, and no email, name or account id
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/send-feedback
+pnpm e2e:web:debug specs/account/send-feedback
+```

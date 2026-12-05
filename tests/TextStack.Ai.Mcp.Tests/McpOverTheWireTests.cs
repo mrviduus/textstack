@@ -77,12 +77,12 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         // The tool count is asserted here and in three other tests (CLAUDE.md): change all together.
         Assert.Equal(
-            ["add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "set_book_progress", "share_chapter", "update_vocabulary_word"],
+            ["add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "update_vocabulary_word"],
             listed.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.Equal(Contracts.Mcp.McpManifestCatalog.Tools.Count, listed.Count);
 
         // Directory review: every tool carries a title and honest hints.
-        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint"];
+        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback"];
         var tools = listed.Select(t => t.ProtocolTool).ToList();
         foreach (var tool in tools)
         {
@@ -91,7 +91,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
             Assert.NotNull(a);
             Assert.Equal(tool.Title, a!.Title);
             Assert.Equal(!writes.Contains(tool.Name), a.ReadOnlyHint);
-            Assert.False(a.OpenWorldHint);
+            Assert.Equal(tool.Name == "send_feedback", a.OpenWorldHint); // only it reaches outside TextStack
             Assert.NotNull(a.DestructiveHint);
             if (a.ReadOnlyHint == true) Assert.False(a.DestructiveHint);
         }

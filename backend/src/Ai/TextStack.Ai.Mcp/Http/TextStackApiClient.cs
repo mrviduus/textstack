@@ -40,6 +40,10 @@ public sealed partial class TextStackApiClient
     public Task<ApiResult<JsonElement>> DeleteWordAsync(Guid id, CancellationToken ct) =>
         SendAsync<object>(HttpMethod.Delete, $"/me/v2/vocabulary/words/{id}", null, ct);
 
+    /// <summary><c>POST /me/v2/feedback</c> (#1790): 201 with the GitHub issue's number and url.</summary>
+    public Task<ApiResult<JsonElement>> SendFeedbackAsync(Contracts.Feedback.FeedbackRequest feedback, CancellationToken ct) =>
+        SendAsync(HttpMethod.Post, "/me/v2/feedback", feedback, ct);
+
     /// <summary>One authorized JSON request (a body when given), answered by <see cref="ReadResultAsync"/>.</summary>
     private async Task<ApiResult<JsonElement>> SendAsync<T>(HttpMethod method, string url, T? body, CancellationToken ct)
     {

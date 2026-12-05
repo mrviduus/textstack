@@ -573,3 +573,11 @@ div.profile-page__row {
   min-height: 44px;
   cursor: default;
 }
+
+/* "Send feedback" (#1790): the text and the Send button under the row. */
+.profile-page__feedback {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  padding: 0 16px 12px;
+}

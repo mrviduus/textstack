@@ -22,13 +22,15 @@ public sealed class McpToolDescriptor
     public required string Title { get; init; }
 
     /// <summary>
-    /// <c>readOnlyHint</c>. Required, so a new tool cannot ship without deciding. Every tool here is
-    /// closed-world (it only touches TextStack), so <c>openWorldHint</c> is always false.
+    /// <c>readOnlyHint</c>. Required, so a new tool cannot ship without deciding.
     /// </summary>
     public required bool ReadOnly { get; init; }
 
     /// <summary><c>destructiveHint</c> for a write: true when it overwrites (replace-on-save), not just adds.</summary>
     public bool Destructive { get; init; }
+
+    /// <summary><c>openWorldHint</c>: true when the tool reaches outside TextStack (send_feedback: a public GitHub issue).</summary>
+    public bool OpenWorld { get; init; }
 
     /// <summary><c>idempotentHint</c> for a write: the same call twice leaves the same state.</summary>
     public bool Idempotent { get; init; }
@@ -57,7 +59,7 @@ public sealed class McpToolDescriptor
             ReadOnlyHint = ReadOnly,
             DestructiveHint = !ReadOnly && Destructive,
             IdempotentHint = ReadOnly || Idempotent,
-            OpenWorldHint = false,
+            OpenWorldHint = OpenWorld,
         },
     };
 }

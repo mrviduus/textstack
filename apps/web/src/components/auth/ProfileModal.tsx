@@ -8,6 +8,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
 import { ReadingStatsSection } from './ReadingStatsSection'
 import { TelegramRow } from '../profile/TelegramRow'
+import { FeedbackRow } from '../profile/FeedbackRow'
 import { FriendsSection } from '../friends/FriendsSection'
 
 /**
@@ -35,7 +36,7 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
     ? user.picture
     : user.picture ? `/storage/${user.picture}` : null)
 
-  const { isGuest, canDeleteAccount, canUseFriends } = capabilitiesFor(user)
+  const { isGuest, isAccount, canDeleteAccount, canUseFriends } = capabilitiesFor(user)
   const initials = getUserInitials(user)
   const hasUserAvatar = !!(avatarSrc && avatarSrc !== '__remove__')
 
@@ -185,6 +186,7 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
           <ReadingStatsSection />
           {/* Here, not on the page only: the web's way to the profile is this dialog (#1754). */}
           {canUseFriends && <div className="profile-page__rows"><TelegramRow /></div>}
+          {isAccount && <div className="profile-page__rows"><FeedbackRow /></div>}
           {children}
           {canDeleteAccount && (
             <section className="profile-modal__danger-zone">

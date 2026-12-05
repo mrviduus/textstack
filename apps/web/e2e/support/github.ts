@@ -1,0 +1,35 @@
+import { createServer, type Server } from 'node:http'
+
+/**
+ * A fake GitHub on the test machine, for the issues that the API makes from feedback (#1790). The e2e stack points
+ * the API at it: `GITHUB_API_URL=http://host.docker.internal:4599/` (`make e2e-stack`, CI).
+ */
+const PORT = 4599
+export interface FakeIssue { title: string; body: string; labels: string[] }
+
+export async function fakeGitHub() {
+  const issues: FakeIssue[] = []
+  let down = false
+  const server: Server = createServer((req, res) => {
+    let raw = ''
+    req.on('data', (chunk) => { raw += chunk })
+    req.on('end', () => {
+      if (down || req.method !== 'POST' || !/^\/repos\/[^/]+\/[^/]+\/issues$/.test(req.url ?? '')) {
+        res.writeHead(down ? 503 : 404).end()
+        return
+      }
+      issues.push(JSON.parse(raw) as FakeIssue)
+      const number = issues.length
+      res.writeHead(201, { 'content-type': 'application/json' })
+        .end(JSON.stringify({ number, html_url: `https://github.com/e2e/issues/${number}` }))
+    })
+  })
+  await new Promise<void>((resolve, reject) => server.once('error', reject).listen(PORT, resolve))
+  return {
+    issues,
+    /** GitHub does not answer (503) until `up()`. */
+    down: () => { down = true },
+    up: () => { down = false },
+    close: () => new Promise<void>((resolve) => server.close(() => resolve())),
+  }
+}
