@@ -62,6 +62,14 @@
       "disconnect": "Disconnect Telegram",
       "failed": "Telegram did not answer. Try again."
     },
+    "feedback": {
+      "label": "Send feedback",
+      "why": "A bug or an idea. It becomes a public GitHub issue",
+      "prompt": "What is wrong?",
+      "send": "Send",
+      "sent": "Thank you! We got it.",
+      "failed": "Could not send. Your text is kept: try again."
+    },
     "friends": {
       "discoverable": "Show me on book cards",
       "discoverableWhy": "Readers who open the card of a book you have see your name and photo",

@@ -206,6 +206,21 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
+            // Feedback (POST /me/v2/feedback, #1790): 10 per day per user. Each one is a public GitHub issue.
+            options.AddPolicy("feedback", httpContext =>
+            {
+                var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
+                var key = httpContext.GetUserId(auth)?.ToString()
+                    ?? IpPartitionKey(httpContext.Connection.RemoteIpAddress)
+                    ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    Window = TimeSpan.FromDays(1),
+                    PermitLimit = 10,
+                    QueueLimit = 0,
+                });
+            });
+
             // Friend requests (PUT /me/v2/friend-requests/{id}, #1758): 10 per day per user. A reader asks a few people;
             // a script that asks every reader of a book stops here. Per user, as catalog; a replay counts too.
             options.AddPolicy("friend-requests", httpContext =>

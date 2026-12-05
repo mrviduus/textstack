@@ -60,6 +60,17 @@ builder.Services.AddHttpClient<Api.Services.PushSender>(http =>
     http.Timeout = TimeSpan.FromSeconds(5);
 });
 
+// Feedback becomes a GitHub issue (#1790): no token, no feedback. GitHub:ApiUrl is for the e2e stack's fake GitHub.
+builder.Services.AddSingleton(new Api.Services.FeedbackSettings(
+    builder.Configuration["GitHub:FeedbackToken"], builder.Configuration["GitHub:FeedbackRepo"] ?? "mrviduus/textstack"));
+builder.Services.AddHttpClient<Api.Services.GitHubIssues>(http =>
+{
+    http.BaseAddress = builder.Configuration["GitHub:ApiUrl"] is { Length: > 0 } url ? new Uri(url) : Api.Services.GitHubIssues.BaseAddress;
+    http.Timeout = TimeSpan.FromSeconds(10);
+    http.DefaultRequestHeaders.UserAgent.ParseAdd("TextStack");
+    http.DefaultRequestHeaders.Accept.ParseAdd("application/vnd.github+json");
+}).RemoveAllLoggers();
+
 // OAuth CIMD fetches go to URLs strangers choose — SSRF-guarded handler (ADR-017).
 builder.Services.AddHttpClient<Api.Services.ClientMetadataFetcher>(http => http.Timeout = TimeSpan.FromSeconds(5))
     .ConfigurePrimaryHttpMessageHandler(Api.Services.ClientMetadataFetcher.CreateHandler);
@@ -378,6 +389,7 @@ app.MapSyncEndpoints();
 app.MapCatalogEndpoints();
 app.MapTelegramEndpoints();
 app.MapFriendsEndpoints();
+app.MapFeedbackEndpoints();
 app.MapCompatEndpoints();
 
 // CLI: create-admin command. One role since ADR-031 decided 7 (editor and moderator collapsed to admin).

@@ -24,6 +24,7 @@ Claude loads this guide when it works under `backend/`. The guide was rewritten 
 | Profile, account | `backend/src/Api/Endpoints/ProfileEndpoints.cs`, `AccountEndpoints.cs` |
 | Email | `backend/src/Infrastructure/Services/ResendEmailService.cs` |
 | AI account policy | `backend/src/Api/Extensions/AiAccountPolicy.cs` |
+| Feedback → GitHub issue | `backend/src/Api/Endpoints/FeedbackEndpoints.cs`, `backend/src/Api/Services/GitHubIssues.cs` |
 | MCP | `backend/src/Ai/TextStack.Ai.Mcp/`, manifest `backend/src/Contracts/Mcp/McpManifest.cs` |
 
 ## API endpoints
@@ -47,6 +48,7 @@ The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Progr
 - annotations (highlights, notes, bookmarks): `GET /annotations/changes`, `PUT/DELETE /annotations/{id}`
 - vocabulary: `GET /vocabulary/changes`, `GET /vocabulary/due`, `PUT /vocabulary/words`, `GET/PATCH/DELETE /vocabulary/words/{id}`, `POST /vocabulary/words/{id}/{restore,examples}`, `POST /vocabulary/reviews`
 - discussion: `POST/GET /books/{id}/shares`, `GET/DELETE /shares/{id}`, `POST/GET /books/{id}/checkpoints`, `DELETE /checkpoints/{id}`, `GET/POST /books/{id}/insights`
+- feedback (`FeedbackEndpoints.cs`, #1790; account only, rate limit `feedback`, 10 per day per user): `POST /feedback` makes a public GitHub issue (`GitHubIssues`); the MCP tool `send_feedback` calls it too
 - catalog (`CatalogEndpoints.cs`, #1752): `GET /catalog/search?q=`, `GET /catalog/works/{workKey}` (Open Library, through the API); "Want to read": `GET /wishlist`, `PUT/DELETE /wishlist/{id}`
 - friends (`FriendsEndpoints.cs`, #1758; account only, a guest gets 403 `account_required`): `GET /friends`, `PUT /friends/discoverable`, `GET /catalog/works/{workKey}/readers?title=` (friends first, with their `fraction`; a friend shows also when not discoverable), `POST /catalog/readers/counts` (#1771; at most 50 works, one SQL round trip), `PUT /friend-requests/{id}` (rate limit `friend-requests`, 10 per day per user; the receiver's Telegram chat and Android phones get the request, `PushSender`, FCM), `POST /friend-requests/{id}/decide`, `PUT /push-token` (#1796; body `token` + `refreshToken`: the phone's FCM token on its own sign-in, `sessions.push_token`); "Who can read" (#1763): `GET /books/{id}/grants`, `PUT/DELETE /books/{id}/grants/{friendUserId}` (rate limit `book-grants`, 30 per day per user; at most 5 friends per book, 409 `grant_limit`), `GET /books/{id}/companions`. A grant gives the friend a books row on the owner's bytes; the feed's book carries `sharedBy`
 

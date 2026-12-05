@@ -69,6 +69,23 @@ public class McpReadToolsTests
 
     private const string Book = "33333333-3333-3333-3333-333333333333";
 
+    // ── send_feedback (#1790) ───────────────────────────────────────────────────
+
+    [Fact]
+    public async Task SendFeedback_ReaderAsksTheAssistant_PostsTheTextAsFromTheAssistant()
+    {
+        var (catalog, handler) = BuildCatalog(Json("""{"number":7,"url":"https://github.com/mrviduus/textstack/issues/7"}""", HttpStatusCode.Created));
+
+        var result = await catalog.CallAsync("send_feedback", Args("""{"text":"Search misses books with accents"}"""), CancellationToken.None);
+
+        Assert.NotEqual(true, result.IsError);
+        Assert.Contains("issues/7", TextOf(result));
+        Assert.Equal("https://api.example/me/v2/feedback", handler.LastRequest!.RequestUri!.ToString());
+        var body = JsonDocument.Parse(handler.LastRequestBody!).RootElement;
+        Assert.Equal("Search misses books with accents", body.GetProperty("text").GetString());
+        Assert.Equal("assistant", body.GetProperty("app").GetString());
+    }
+
     // ── tools/list: the whole surface, with correct schemas ──────────────────────
 
     [Fact]
@@ -79,7 +96,7 @@ public class McpReadToolsTests
         var names = catalog.ListTools().Select(t => t.Name).OrderBy(n => n).ToArray();
 
         Assert.Equal(
-            ["add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "set_book_progress", "share_chapter", "update_vocabulary_word"],
+            ["add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "update_vocabulary_word"],
             names);
     }
 

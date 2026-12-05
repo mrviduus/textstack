@@ -85,6 +85,7 @@ export function McpLandingPage() {
     { name: 'save_checkpoint', desc: t('mcp.tools.saveCheckpoint') },
     { name: 'list_checkpoints', desc: t('mcp.tools.listCheckpoints') },
     { name: 'delete_checkpoint', desc: t('mcp.tools.deleteCheckpoint') },
+    { name: 'send_feedback', desc: t('mcp.tools.sendFeedback') },
   ]
 
   return (

@@ -47,6 +47,7 @@ public sealed partial class McpToolCatalog
             BuildListCheckpoints(api),
             BuildDeleteTool("delete_checkpoint", "Delete a discussion checkpoint", "checkpoint", "list_checkpoints", api.DeleteCheckpointAsync),
             BuildGetSharedChapter(api),
+            BuildSendFeedback(api),
         };
         _byName = tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
     }
@@ -1048,6 +1049,46 @@ public sealed partial class McpToolCatalog
     {
         IsError = true,
         Content = [new TextContentBlock { Text = message }],
+    };
+
+    // ── send_feedback (#1790) ───────────────────────────────────────────────────
+
+    private const int MaxFeedback = global::Contracts.Feedback.FeedbackRequest.MaxText;
+
+    private static readonly JsonElement SendFeedbackSchema = JsonDocument.Parse(
+        $$"""
+        {
+          "type": "object",
+          "properties": {
+            "text": { "type": "string", "minLength": 1, "maxLength": {{MaxFeedback}} }
+          },
+          "required": ["text"],
+          "additionalProperties": false
+        }
+        """).RootElement;
+
+    /// <summary>The reader's feedback becomes a public GitHub issue, the same as from the app (#1790).</summary>
+    private McpToolDescriptor BuildSendFeedback(TextStackApiClient api) => new()
+    {
+        Name = "send_feedback",
+        Title = "Send feedback",
+        ReadOnly = false,
+        OpenWorld = true,
+        Description = global::Contracts.Mcp.McpManifestCatalog.Describe("send_feedback"),
+        InputSchema = SendFeedbackSchema,
+        Handler = (args, ct) =>
+        {
+            if (!ArgReader.TryObject(args, out var obj, out var err, "text")
+                || !ArgReader.TryRequiredString(obj, "text", 1, MaxFeedback, out var text, out err))
+                return Task.FromResult(Error(err));
+
+            return InvokeAsync("send_feedback", ct, async () =>
+            {
+                var sent = await api.SendFeedbackAsync(new global::Contracts.Feedback.FeedbackRequest(text, "assistant"), ct);
+                if (Refused("send_feedback", sent) is { } refused) return refused;
+                return Text(JsonSerializer.Serialize(new { number = sent.Value.GetProperty("number"), url = sent.Value.GetProperty("url"), sent = true }));
+            });
+        },
     };
 
     /// <summary>
