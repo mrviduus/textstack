@@ -57,6 +57,15 @@ public class GitHubIssuesTests
     }
 
     [Fact]
+    public void Issue_ReaderNamesAnotherIssueAndCutsAtAnEmoji_NoReferenceAndNoHalfEmoji()
+    {
+        var (title, body) = GitHubIssues.Issue(new string('x', 78) + "😀 see torvalds/linux#1", null);
+
+        Assert.DoesNotContain("linux#1", body, StringComparison.Ordinal);
+        Assert.EndsWith("x…", title);
+    }
+
+    [Fact]
     public async Task CreateAsync_GitHubRefuses_Throws()
     {
         var (issues, _) = Make(HttpStatusCode.Unauthorized);

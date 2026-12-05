@@ -57,7 +57,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
     // ── connecting: who the server is, what it offers, who may open a session ──────
 
     [Fact]
-    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheEighteenToolsWithHonestHints()
+    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheNineteenToolsWithHonestHints()
     {
         await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
 

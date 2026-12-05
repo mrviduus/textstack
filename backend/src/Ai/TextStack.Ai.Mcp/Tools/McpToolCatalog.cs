@@ -1051,10 +1051,6 @@ public sealed partial class McpToolCatalog
         Content = [new TextContentBlock { Text = message }],
     };
 
-    /// <summary>
-    /// Null on success. A V2 <c>book_not_found</c> names <paramref name="bookId"/>; any other refusal
-    /// relays the server's message (a bare 404, the V2 API off, reads "upstream answered 404").
-    /// </summary>
     // ── send_feedback (#1790) ───────────────────────────────────────────────────
 
     private const int MaxFeedback = global::Contracts.Feedback.FeedbackRequest.MaxText;
@@ -1095,6 +1091,10 @@ public sealed partial class McpToolCatalog
         },
     };
 
+    /// <summary>
+    /// Null on success. A V2 <c>book_not_found</c> names <paramref name="bookId"/>; any other refusal
+    /// relays the server's message (a bare 404, the V2 API off, reads "upstream answered 404").
+    /// </summary>
     private static CallToolResult? Refused<T>(string tool, ApiResult<T> result, Guid? bookId = null) =>
         result.Error is not { } message ? null
         : result.Code == "book_not_found" && bookId is { } id ? Error($"{tool}: no uploaded book found with id '{id}'")

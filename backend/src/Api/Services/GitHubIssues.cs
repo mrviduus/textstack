@@ -33,23 +33,34 @@ public sealed class GitHubIssues(HttpClient http, FeedbackSettings settings)
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", settings.Token);
         using var response = await http.SendAsync(request, ct);
         response.EnsureSuccessStatusCode();
-        var created = await response.Content.ReadFromJsonAsync<Created>(ct)
-            ?? throw new HttpRequestException("GitHub answered no issue");
-        return (created.Number, created.Url);
+        try
+        {
+            var created = await response.Content.ReadFromJsonAsync<Created>(ct)
+                ?? throw new HttpRequestException("GitHub answered no issue");
+            return (created.Number, created.Url);
+        }
+        catch (Exception e) when (e is System.Text.Json.JsonException or NotSupportedException)
+        {
+            throw new HttpRequestException("GitHub answered no issue", e);
+        }
     }
 
     /// <summary>
-    /// The title is the text's first line, cut to 80 characters. A zero-width space follows each "@", so a reader's
-    /// "@someone" does not notify a GitHub user.
+    /// The title is the text's first line, cut to 80 characters. A zero-width space follows each "@" and "#", so a
+    /// reader's "@someone" or "owner/repo#1" does not notify a GitHub user or mark another issue.
     /// </summary>
     public static (string Title, string Body) Issue(string text, string? app)
     {
-        text = text.Trim().Replace("@", "@​");
+        text = Defuse(text.Trim());
         var first = text.Split('\n', 2)[0].Trim();
-        var title = "Feedback: " + (first.Length > MaxTitle ? first[..(MaxTitle - 1)] + "…" : first);
-        var from = string.IsNullOrWhiteSpace(app) ? "From an account." : $"From an account, in {app.Trim().Replace("@", "@​")}.";
+        var cut = MaxTitle - 1;
+        if (first.Length > MaxTitle && char.IsHighSurrogate(first[cut - 1])) cut--; // never half an emoji
+        var title = "Feedback: " + (first.Length > MaxTitle ? first[..cut] + "…" : first);
+        var from = string.IsNullOrWhiteSpace(app) ? "From an account." : $"From an account, in {Defuse(app.Trim())}.";
         return (title, $"{text}\n\n---\n{from}");
     }
+
+    private static string Defuse(string text) => text.Replace("@", "@\u200b").Replace("#", "#\u200b");
 
     private sealed record Created([property: JsonPropertyName("number")] int Number, [property: JsonPropertyName("html_url")] string Url);
 }
