@@ -345,7 +345,8 @@ flowchart TB
 
 A sign-in gives the app two tokens: an *access token* that works for 60 minutes, and a *refresh token* that gets
 new ones. The database stores only the refresh token's hash. When the app refreshes, the old row is spent and a
-new row comes, in the same *family*. A family lives 90 days at most; then the reader signs in again.
+new row comes, in the same *family*. A family lives 90 days at most; then the reader signs in again. The new
+row also takes the phone's push token (part 10).
 
 ```mermaid
 sequenceDiagram
@@ -413,6 +414,39 @@ stateDiagram-v2
   book (next section).
 - A reader shows on the book cards of other readers only after turning on "Show me on book cards"
   (`users.discoverable`). A friend shows there always.
+
+### How a friend request reaches Boris's phone
+
+Boris sees a new request in three ways: a badge on the Profile tab, a notice while the app is open, and a *push*: a
+system notification on his Android phone, also when TextStack is closed. A push goes through Firebase Cloud
+Messaging (FCM), Google's service for pushes. FCM gives the app on each phone a *push token*. The app stores it on
+its own sign-in: the column `sessions.push_token`.
+
+```mermaid
+sequenceDiagram
+    autonumber
+    participant P as Boris's phone
+    participant API
+    participant S as identity.sessions
+    participant FCM as Firebase (FCM)
+    P->>FCM: give me a push token
+    FCM-->>P: push token t
+    P->>API: PUT /me/v2/push-token (t + my refresh token)
+    API->>S: the row of that refresh token gets push_token = t
+    Note over P,S: later: Anna sends Boris a request
+    API->>S: the push tokens of Boris's live sign-ins
+    S-->>API: t
+    API->>FCM: send "Anna wants to read Dune together" to t
+    FCM-->>P: the notification shows
+```
+
+- **One sign-in is one phone**, so the token is a column of the sign-in row, not a table of its own.
+- A refresh copies the token to the new row. A sign-out or a password reset deletes the row, so the token goes with
+  it.
+- When another account signs in on the same phone, the token moves to that account's row: the phone never gets
+  the pushes of the account that was there before.
+- When the app is gone from the phone, FCM answers "not found" for its token, and the API clears it.
+- A guest gets no push. Without the server's FCM key (`FCM_SERVICE_ACCOUNT_JSON`), no push goes out.
 
 ### Letting a friend read a book
 

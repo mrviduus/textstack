@@ -37,6 +37,7 @@ public static class FriendsEndpoints
             Write(await s.ReaderCountsAsync(User(h, a), body, ct)))
             .RequireRateLimiting("reader-counts");
         v2.MapPut("/friend-requests/{id:guid}", RequestAsync).RequireRateLimiting("friend-requests");
+        v2.MapPut("/push-token", SetPushTokenAsync);
         v2.MapPost("/friend-requests/{id:guid}/decide", async (HttpContext h, IAuthService a, FriendService s, Guid id, FriendDecisionRequest body, CancellationToken ct) =>
             Write(await s.DecideAsync(User(h, a), id, body, ct)))
             .RequireRateLimiting("book-grants"); // an accept can share a book (#1798)
@@ -54,17 +55,39 @@ public static class FriendsEndpoints
             Write(await s.CompanionsAsync(User(h, a), bookId, ct)));
     }
 
-    /// <summary>A new request goes to the receiver's Telegram chat, when there is one (best effort, never throws).</summary>
-    private static async Task<IResult> RequestAsync(HttpContext h, IAuthService a, FriendService s, TelegramBot bot,
+    /// <summary>
+    /// A new request goes to the receiver's Telegram chat and to the receiver's Android devices, when there are any
+    /// (best effort, never throws).
+    /// </summary>
+    private static async Task<IResult> RequestAsync(HttpContext h, IAuthService a, FriendService s, TelegramBot bot, PushSender push,
         Guid id, FriendRequestRequest body, CancellationToken ct)
     {
         var result = await s.RequestAsync(User(h, a), id, body, ct);
         if (result.Status == StatusCodes.Status201Created && result.Body is FriendRequestDto created)
         {
             var from = (UserAccount)h.Items[AccountGuard.AccountItemKey]!;
-            await bot.SendFriendRequestAsync(created.ToUserId, string.IsNullOrWhiteSpace(from.Name) ? "A reader" : from.Name, created.BookTitle, created.Id);
+            var name = string.IsNullOrWhiteSpace(from.Name) ? "A reader" : from.Name;
+            await Task.WhenAll(
+                bot.SendFriendRequestAsync(created.ToUserId, name, created.BookTitle, created.Id),
+                push.SendFriendRequestAsync(created.ToUserId, name, created.BookTitle, created.Id));
         }
         return Write(result);
+    }
+
+    /// <summary>
+    /// The Android app stores its push token on its own sign-in (#1796). The refresh token names the sign-in: the
+    /// access token does not. 404 when that sign-in is not live (a refresh rotated it meanwhile: the app sends again).
+    /// </summary>
+    private static async Task<IResult> SetPushTokenAsync(HttpContext h, IAuthService a, ISessionTokenRepository sessions,
+        PushTokenRequest body, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(body.Token) || body.Token.Length > PushTokenRequest.MaxTokenLength)
+            return Write(SyncResult.Invalid("token", $"1 to {PushTokenRequest.MaxTokenLength} characters"));
+        if (string.IsNullOrWhiteSpace(body.RefreshToken))
+            return Write(SyncResult.Invalid("refreshToken", "required"));
+        return await sessions.SetPushTokenAsync(User(h, a), DeviceCodes.HashToken(body.RefreshToken), body.Token, ct)
+            ? Results.NoContent()
+            : Write(SyncResult.NotFound);
     }
 
     // PathGates and SyncGate resolved it already.

@@ -117,7 +117,7 @@ connections), `DeviceLoginRepository` (device-flow sign-ins).
 
 | `kind` | What it is | Columns it uses |
 |---|---|---|
-| `reader` | the app's sign-in on one device | `token_hash`, `previous_token_hash`, `family_id`, `expires_at` |
+| `reader` | the app's sign-in on one device | `token_hash`, `previous_token_hash`, `family_id`, `expires_at`, `push_token` |
 | `admin` | the admin panel's sign-in | the same |
 | `mcp_key` | a key `tsk_…` for the reader's assistant | `name`, `prefix`, `last_used_at`, `revoked_at`; `expires_at` is infinity |
 | `mcp_oauth` | an assistant connected by OAuth | `client_id`, `client_name`, `redirect_uri`, `resource`, `scopes`, `access_hash`, `access_expires_at`, `origin_code_hash`, `revoked_at` |
@@ -125,6 +125,12 @@ connections), `DeviceLoginRepository` (device-flow sign-ins).
 `status` is `active` for every credential. A device-flow sign-in is a `reader` row with its own path: `pending`,
 then `approved`, then `active`; or `pending`, then `denied`. Until it is active, it has `device_code_hash` and
 `user_code`, and no token. It has an account only when it is approved or active (`ck_sessions_device_login`).
+
+`push_token` (NULL by default): the FCM token of the Android phone of a `reader` row. The app sends it with
+`PUT /me/v2/push-token`. A refresh copies it to the new row; the same token is on one row only (another sign-in on
+the phone takes it); the API clears it when FCM answers that the app is gone. A new friend request sends a push to
+every live `reader` row of the receiver that has one. The index `ix_sessions_push_token` (not unique, only rows with a
+token) finds a token's rows.
 
 | Unique index | Why |
 |---|---|
@@ -283,7 +289,7 @@ each for its reason in [ADR-039](adr/ADR-039-domain-schemas.md): `AccountMergeRe
 | Table | Fields | Notes |
 |-------|--------|-------|
 | `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id?, wishlist (titles) | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
-| `sessions` | user id + token hash; an assistant's name and redirect URI | Sign-ins, keys, assistant connections, device-flow sign-ins |
+| `sessions` | user id + token hash; an assistant's name and redirect URI; a phone's push token | Sign-ins, keys, assistant connections, device-flow sign-ins |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words` | user_id, examples (sentences from books) | Learning patterns |
 | `annotations`, `shared_chapters`, `discussion_checkpoints`, `book_insight` | user_id | Annotations, assistant output |

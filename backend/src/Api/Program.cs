@@ -52,6 +52,14 @@ builder.Services.AddHttpClient<Api.Services.TelegramBot>(http =>
     http.Timeout = TimeSpan.FromSeconds(5);
 }).RemoveAllLoggers();
 
+// Pushes to the Android app (#1796): no service account, no pushes.
+builder.Services.AddSingleton(Api.Services.PushSettings.FromBase64(builder.Configuration["Fcm:ServiceAccountJson"]));
+builder.Services.AddHttpClient<Api.Services.PushSender>(http =>
+{
+    http.BaseAddress = Api.Services.PushSender.BaseAddress;
+    http.Timeout = TimeSpan.FromSeconds(5);
+});
+
 // OAuth CIMD fetches go to URLs strangers choose — SSRF-guarded handler (ADR-017).
 builder.Services.AddHttpClient<Api.Services.ClientMetadataFetcher>(http => http.Timeout = TimeSpan.FromSeconds(5))
     .ConfigurePrimaryHttpMessageHandler(Api.Services.ClientMetadataFetcher.CreateHandler);

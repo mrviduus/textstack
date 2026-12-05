@@ -117,6 +117,36 @@ public class AuthServiceTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task SetPushTokenAsync_PhoneSignsInRefreshesAndChangesAccounts_PushesGoToTheLiveSignInOnly()
+    {
+        var (bob, phone, _) = await SignedInAsync();
+        var (alice, laptop, _) = await SignedInAsync();
+        var token = "fcm-" + Guid.NewGuid();
+        Task<bool> Set(Guid user, string refresh) => _sessions.SetPushTokenAsync(user, DeviceCodes.HashToken(refresh), token, Ct);
+
+        // Only the reader's own live sign-in takes the token.
+        Assert.False(await Set(alice.Id, phone));
+        Assert.True(await Set(bob.Id, phone));
+        Assert.Equal([token], await _sessions.GetPushTokensAsync(bob.Id, Ct));
+
+        // A refresh keeps it: the phone does not send it again. The spent row gets no push.
+        phone = (await Auth.RefreshTokenAsync(phone, Ct)).RefreshToken!;
+        Assert.Equal([token], await _sessions.GetPushTokensAsync(bob.Id, Ct));
+
+        // Alice signs in on Bob's phone with no sign-out: the token goes to her, Bob gets no pushes on it.
+        Assert.True(await Set(alice.Id, laptop));
+        Assert.Empty(await _sessions.GetPushTokensAsync(bob.Id, Ct));
+        Assert.Equal([token], await _sessions.GetPushTokensAsync(alice.Id, Ct));
+
+        // FCM says the app is gone: the token goes. A sign-out takes it too.
+        await _sessions.ClearPushTokenAsync(token, Ct);
+        Assert.Empty(await _sessions.GetPushTokensAsync(alice.Id, Ct));
+        Assert.True(await Set(alice.Id, laptop));
+        Assert.True(await Auth.LogoutAsync(laptop, Ct));
+        Assert.Empty(await _sessions.GetPushTokensAsync(alice.Id, Ct));
+    }
+
+    [Fact]
     public async Task RefreshTokenAsync_RotationLostThenStolenTokenReplayed_LostRaceRefusedReplayKillsTheFamily()
     {
         var (user, refresh, _) = await SignedInAsync();
@@ -581,6 +611,9 @@ public class AuthServiceTests(PostgresFixture db)
         public Task<bool> RevokeAsync(string tokenHash, SessionKind kind, CancellationToken ct) => inner.RevokeAsync(tokenHash, kind, ct);
         public Task<bool> ResetPasswordAsync(Guid userId, DateTimeOffset issuedAt, string passwordHash, CancellationToken ct) => inner.ResetPasswordAsync(userId, issuedAt, passwordHash, ct);
         public Task<int> DeleteExpiredSessionsAsync(DateTimeOffset expiredBefore, CancellationToken ct) => inner.DeleteExpiredSessionsAsync(expiredBefore, ct);
+        public Task<bool> SetPushTokenAsync(Guid userId, string tokenHash, string pushToken, CancellationToken ct) => inner.SetPushTokenAsync(userId, tokenHash, pushToken, ct);
+        public Task<IReadOnlyList<string>> GetPushTokensAsync(Guid userId, CancellationToken ct) => inner.GetPushTokensAsync(userId, ct);
+        public Task ClearPushTokenAsync(string pushToken, CancellationToken ct) => inner.ClearPushTokenAsync(pushToken, ct);
     }
 
     /// <summary>Google and Apple, stood in for: a token is whatever identity the test filed under it.</summary>

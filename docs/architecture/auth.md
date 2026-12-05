@@ -69,6 +69,7 @@ and bookmarks are all annotations), vocabulary, shares/checkpoints/insights. Rou
 `sessions` ([ADR-038](adr/ADR-038-one-sessions-table.md)): every credential of an account, one row each.
 - All kinds: `user_id`, `kind`, `token_hash` (unique), `family_id`, `expires_at`, `created_at`.
 - `reader` and `admin`: a session (refresh token). A rotation adds a row with `previous_token_hash` (`SessionTokenRepository`).
+  A `reader` row of the Android app holds the phone's FCM `push_token` (`PUT /me/v2/push-token`, #1796); a rotation copies it.
 - `mcp_key`: a connect key. `name`, `prefix`, `last_used_at`, `revoked_at`; `expires_at` is infinity (`McpKeyRepository`).
 - `mcp_oauth`: an MCP OAuth grant. `token_hash` is the refresh token. `access_hash`, `access_expires_at`, `client_id`,
   `client_name`, `redirect_uri`, `resource`, `scopes`, `last_used_at`, `revoked_at` (`OAuthRepository`).
