@@ -48,6 +48,7 @@ database/
     0033_domain_schemas                     the 13 tables in 6 domain schemas, the search_path, views for the deploy window (#1783)
     0034_drop_deploy_window_views           dropped: the 13 views of 0033 (#1783)
     0035_table_comments                     five table comments say what the tables hold now (#1783)
+    0036_session_push_token                 a reader session holds the push token of its device (#1796)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

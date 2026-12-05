@@ -59,3 +59,11 @@ public sealed record BookGrantsDto(IReadOnlyList<BookGrantDto> Items);
 public sealed record CompanionDto(Guid UserId, string? Name, string? AvatarUrl, decimal? Fraction, DateTimeOffset? UpdatedAt);
 
 public sealed record CompanionsDto(IReadOnlyList<CompanionDto> Items);
+
+/// <summary>
+/// The Android app's push token (FCM) for the sign-in of <c>RefreshToken</c> (#1796). A guest gets 403: no pushes.
+/// </summary>
+public sealed record PushTokenRequest(string? Token, string? RefreshToken)
+{
+    public const int MaxTokenLength = 4096;
+}

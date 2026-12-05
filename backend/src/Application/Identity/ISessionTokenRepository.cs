@@ -70,6 +70,18 @@ public interface ISessionTokenRepository
     /// detection. Returns how many.
     /// </summary>
     Task<int> DeleteExpiredSessionsAsync(DateTimeOffset expiredBefore, CancellationToken ct);
+
+    /// <summary>
+    /// Stores the device's push token (#1796) on the live reader session <paramref name="tokenHash"/> of
+    /// <paramref name="userId"/>, and takes it off every other row. False when there is no such live session.
+    /// </summary>
+    Task<bool> SetPushTokenAsync(Guid userId, string tokenHash, string pushToken, CancellationToken ct);
+
+    /// <summary>The push tokens of the live reader sessions of <paramref name="userId"/>.</summary>
+    Task<IReadOnlyList<string>> GetPushTokensAsync(Guid userId, CancellationToken ct);
+
+    /// <summary>Takes a dead push token off every row: FCM said the app is gone from the device.</summary>
+    Task ClearPushTokenAsync(string pushToken, CancellationToken ct);
 }
 
 /// <summary>Whose session: a reader's (apps, device flow) or the admin panel's.</summary>

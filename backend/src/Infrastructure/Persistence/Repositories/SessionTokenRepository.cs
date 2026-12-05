@@ -71,6 +71,7 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
         FOR NO KEY UPDATE
         """;
 
+    // The successor takes the device's push token (#1796): the device does not send it again.
     // Of two rotations of one token, the second waits for the first and then finds a successor:
     // nothing to spend. Nor is an expired token, or one whose sign-in (its family's first row, by
     // primary key) began before @familyNotBefore.
@@ -80,9 +81,9 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
             WHERE user_id = @userId AND token_hash = @oldTokenHash AND kind IN ('reader', 'admin') AND expires_at > @now
               AND NOT EXISTS (SELECT FROM identity.sessions WHERE previous_token_hash = @oldTokenHash AND kind IN ('reader', 'admin'))
               AND (SELECT r.created_at FROM identity.sessions r WHERE r.id = sessions.family_id) >= @familyNotBefore
-            RETURNING token_hash, kind, family_id)
-        INSERT INTO identity.sessions (id, user_id, token_hash, kind, family_id, expires_at, created_at, previous_token_hash)
-        SELECT gen_random_uuid(), @userId, @newTokenHash, kind, family_id, @expiresAt, now(), token_hash FROM spent
+            RETURNING token_hash, kind, family_id, push_token)
+        INSERT INTO identity.sessions (id, user_id, token_hash, kind, family_id, expires_at, created_at, previous_token_hash, push_token)
+        SELECT gen_random_uuid(), @userId, @newTokenHash, kind, family_id, @expiresAt, now(), token_hash, push_token FROM spent
         RETURNING {SessionColumns}
         """;
 
@@ -191,5 +192,42 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         return await conn.ExecuteAsync(new CommandDefinition(DeleteExpiredSessions, new { expiredBefore }, cancellationToken: ct));
+    }
+
+    // The device's token goes to its own live sign-in and leaves every other row: a phone that changed accounts
+    // with no sign-out must not get the old account's pushes.
+    // ponytail: no index on push_token, a scan of the sessions table per call; add one if the table grows large.
+    public async Task<bool> SetPushTokenAsync(Guid userId, string tokenHash, string pushToken, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await using var tx = await conn.BeginTransactionAsync(ct);
+        // Two statements: the UPDATEs of one statement do not see each other's rows.
+        var set = await conn.ExecuteAsync(new CommandDefinition("""
+            UPDATE identity.sessions SET push_token = @pushToken
+            WHERE token_hash = @tokenHash AND user_id = @userId AND kind = 'reader' AND status = 'active' AND expires_at > now()
+            """, new { userId, tokenHash, pushToken }, tx, cancellationToken: ct)) > 0;
+        if (set)
+            await conn.ExecuteAsync(new CommandDefinition("""
+                UPDATE identity.sessions SET push_token = NULL
+                WHERE push_token = @pushToken AND NOT (token_hash = @tokenHash AND kind = 'reader')
+                """, new { tokenHash, pushToken }, tx, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+        return set;
+    }
+
+    public async Task<IReadOnlyList<string>> GetPushTokensAsync(Guid userId, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        return (await conn.QueryAsync<string>(new CommandDefinition("""
+            SELECT push_token FROM identity.sessions
+            WHERE user_id = @userId AND kind = 'reader' AND status = 'active' AND expires_at > now() AND push_token IS NOT NULL
+            """, new { userId }, cancellationToken: ct))).ToList();
+    }
+
+    public async Task ClearPushTokenAsync(string pushToken, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await conn.ExecuteAsync(new CommandDefinition(
+            "UPDATE identity.sessions SET push_token = NULL WHERE push_token = @pushToken", new { pushToken }, cancellationToken: ct));
     }
 }
