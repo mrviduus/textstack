@@ -16,6 +16,7 @@ import { highlights, vocabulary } from './android/vocabulary'
 import { startSyncProbe } from './android/syncClient'
 import { startSystemBars, statusBarHidden, underBars } from './android/systemBars'
 import { vocabReminder } from './android/vocabReminder'
+import { startPush } from './android/push'
 import { appBuild } from './android/appBuild'
 import { startLiveUpdate } from './android/liveUpdate'
 import { keepAwake } from './keepAwake'
@@ -48,7 +49,12 @@ export const platform: Platform = {
   session: {
     // The V2 probe once a user is set (the Expo AuthContext's userId effect), then a library pass.
     // A session's first pass retries what an earlier one stopped (`retryFailed`).
-    userSet: () => void startSyncProbe().then(() => syncSoon(true), (e: unknown) => console.warn('[v2] status probe failed:', e)),
+    userSet: () => {
+      void startSyncProbe().then(() => syncSoon(true), (e: unknown) => console.warn('[v2] status probe failed:', e))
+      // Apart from the probe, so a tap on a push that started the app opens the profile also offline. A phone that
+      // allowed pushes sends its token again: a new sign-in is a new row with no token (#1796).
+      void startPush(false)
+    },
     settled: () => {},
     // account.ts bumps its session epoch where the tokens change (`sessionEpoch`), before the UI knows.
     // The covers held in memory are the previous account's.
@@ -74,6 +80,7 @@ export const platform: Platform = {
   statusBarHidden,
   haptic,
   vocabReminder,
+  push: { ask: () => void startPush(true) },
   appBuild,
   google,
   library,

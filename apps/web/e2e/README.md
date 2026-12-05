@@ -81,6 +81,11 @@ A run from a terminal starts the same things by itself. The two commands of the 
 For a phone, connect it with USB debugging on. The e2e app installs beside the Play app. With more than one
 device, `ANDROID_SERIAL` names the device.
 
+The push scenario (`friend-request-push`) needs Firebase. Put `google-services.json` in
+`apps/android/android/app/` (Firebase console, project settings), and put `FCM_SERVICE_ACCOUNT_JSON` (the service
+account key in base64) in `.env`. Then build the e2e app again (`pnpm e2e:android:setup --force`) and start the stack
+again. With no `google-services.json`, the scenario does not run.
+
 The API is at `http://localhost:8080`. For another port, set `API_URL` for every command, and start that stack
 yourself: the run starts only the stack of the default address.
 

@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import { friendsApi } from '@textstack/shared'
+import { platform } from '../../platform'
 import { useTranslation } from '../../hooks/useTranslation'
 import { SwitchRow } from '../profile/SwitchRow'
 
@@ -17,6 +18,8 @@ export function DiscoverableSwitch({ value, onChange }: { value: boolean; onChan
     try {
       await friendsApi.setDiscoverable(!value)
       onChange(!value)
+      // Shown on book cards: requests can come, so the app asks for pushes (#1796).
+      if (!value) platform.push?.ask()
     } catch {
       setFailed(true)
     } finally {

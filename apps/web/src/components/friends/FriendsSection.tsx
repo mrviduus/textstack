@@ -2,6 +2,7 @@ import { useEffect, useId, useState } from 'react'
 import { friendsApi, type FriendsState } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
 import { emitDataChange, useDataChange } from '../../lib/dataEvents'
+import { platform } from '../../platform'
 import { DiscoverableSwitch } from './DiscoverableSwitch'
 import { ReaderAvatar } from './ReaderAvatar'
 
@@ -18,7 +19,13 @@ export function FriendsSection() {
   const [shared, setShared] = useState<string | null>(null)
   const titleId = useId()
 
-  const reload = () => { friendsApi.getFriends().then(setState, () => {}) }
+  const reload = () => {
+    friendsApi.getFriends().then((s) => {
+      setState(s)
+      // A reader shown on book cards gets requests: one who turned it on before pushes came is asked here (#1796).
+      if (s.discoverable) platform.push?.ask()
+    }, () => {})
+  }
   useEffect(reload, [])
   // A decision here, in another friends section or on a book card: ask the API again.
   useDataChange('friends', reload)
@@ -36,6 +43,8 @@ export function FriendsSection() {
     setState((s) => s && { ...s, incoming: s.incoming.filter((r) => r.id !== id) })
     try {
       const share = await friendsApi.decide(id, decision)
+      // An answer to a request is a friend action: the app asks for pushes (#1796).
+      platform.push?.ask()
       const words = { name: request?.fromName || t('profile.friends.someone'), title: request?.bookTitle ?? '' }
       if (share === 'shared') setShared(t('profile.friends.shared', words))
       else if (share === 'limit') setShared(t('profile.friends.shareLimit', words))

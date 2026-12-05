@@ -97,7 +97,8 @@ public sealed class PushSender(HttpClient http, PushSettings settings, ISessionT
                 token,
                 notification = new { title = "Friend request", body = text },
                 data = new { type = "friend_request", requestId = requestId.ToString() },
-                android = new { notification = new { channel_id = FriendRequestsChannel } },
+                // High: a request is for the reader to see now. A normal push can wait while the phone is idle.
+                android = new { priority = "high", notification = new { channel_id = FriendRequestsChannel } },
             },
         };
         using var request = new HttpRequestMessage(HttpMethod.Post, $"/v1/projects/{projectId}/messages:send")

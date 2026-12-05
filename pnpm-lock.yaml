@@ -33,6 +33,9 @@ catalogs:
     '@capacitor/network':
       specifier: 8.0.1
       version: 8.0.1
+    '@capacitor/push-notifications':
+      specifier: 8.1.3
+      version: 8.1.3
     '@capawesome/capacitor-live-update':
       specifier: 8.10.0
       version: 8.10.0
@@ -143,6 +146,9 @@ importers:
       '@capacitor/network':
         specifier: 'catalog:'
         version: 8.0.1(@capacitor/core@8.6.3)
+      '@capacitor/push-notifications':
+        specifier: 'catalog:'
+        version: 8.1.3(@capacitor/core@8.6.3)
       '@capawesome/capacitor-live-update':
         specifier: 'catalog:'
         version: 8.10.0(@capacitor/core@8.6.3)
@@ -180,6 +186,9 @@ importers:
       '@capacitor/network':
         specifier: 'catalog:'
         version: 8.0.1(@capacitor/core@8.6.3)
+      '@capacitor/push-notifications':
+        specifier: 'catalog:'
+        version: 8.1.3(@capacitor/core@8.6.3)
       '@capawesome/capacitor-live-update':
         specifier: 'catalog:'
         version: 8.10.0(@capacitor/core@8.6.3)
@@ -450,6 +459,11 @@ packages:
 
   '@capacitor/network@8.0.1':
     resolution: {integrity: sha512-9xK/FHFmzKGanB6BdoSZOzXk8vF0OFVQSQ4PAsIrzAzLuXHryO317qy8dcHVpgxYeuZq2noI0My9z1DvVDi/9w==}
+    peerDependencies:
+      '@capacitor/core': '>=8.0.0'
+
+  '@capacitor/push-notifications@8.1.3':
+    resolution: {integrity: sha512-UlOCTS3uiw8ZUJ1rkFKJgoqPADipHDNn0lq5mNRwtXALVxQXIeIoRd3iqpzC+962R2LpCRJRkCTjPX2OHK3tBA==}
     peerDependencies:
       '@capacitor/core': '>=8.0.0'
 
@@ -2986,6 +3000,10 @@ snapshots:
       '@capacitor/core': 8.6.3
 
   '@capacitor/network@8.0.1(@capacitor/core@8.6.3)':
+    dependencies:
+      '@capacitor/core': 8.6.3
+
+  '@capacitor/push-notifications@8.1.3(@capacitor/core@8.6.3)':
     dependencies:
       '@capacitor/core': 8.6.3
 

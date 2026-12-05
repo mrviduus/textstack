@@ -310,6 +310,23 @@ Step by step:
 pnpm e2e:android:debug specs/account/friend-request-badge
 ```
 
+### Reader gets a push for a new friend request while the app is closed, and opens it
+
+Area: account. Runs on: Android. Code: [specs/account/friend-request-push.spec.ts](../../apps/web/e2e/specs/account/friend-request-push.spec.ts).
+
+1. Given Bob with an account allowed notifications and is shown on book cards
+2. And Bob leaves the app for the home screen
+3. When Alice sends Bob a friend request from her device
+4. Then the phone shows a notification that Alice wants to be friends
+5. When Bob taps the notification
+6. Then the app opens on the profile, with the request of Alice ready to accept
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/friend-request-push
+```
+
 ### Reader finds another reader of the same book, and they become friends
 
 Area: account. Runs on: Android and web. Code: [specs/account/read-together.spec.ts](../../apps/web/e2e/specs/account/read-together.spec.ts).

@@ -56,6 +56,7 @@ public class PushSenderTests
         Assert.Equal("Alice wants to read \"Dune\" together.", message.GetProperty("notification").GetProperty("body").GetString());
         Assert.Equal(request.ToString(), message.GetProperty("data").GetProperty("requestId").GetString());
         Assert.Equal(PushSender.FriendRequestsChannel, message.GetProperty("android").GetProperty("notification").GetProperty("channel_id").GetString());
+        Assert.Equal("high", message.GetProperty("android").GetProperty("priority").GetString());
         await sessions.Received(1).ClearPushTokenAsync("gone", Arg.Any<CancellationToken>());
         await sessions.DidNotReceive().ClearPushTokenAsync("phone", Arg.Any<CancellationToken>());
     }

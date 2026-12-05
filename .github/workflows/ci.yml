@@ -553,6 +553,15 @@ jobs:
         working-directory: apps/android
         run: pnpm exec cap sync android
 
+      # With Firebase's config the build applies google-services, as the release does (#1796). A fork's PR has no secrets.
+      - name: Write google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+        run: |
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > apps/android/android/app/google-services.json
+          fi
+
       # assembleE2e: the build type that the e2e scenarios drive (apps/web/e2e) must keep building.
       - name: Build debug APK, the e2e APK and the merged release manifest
         working-directory: apps/android/android
