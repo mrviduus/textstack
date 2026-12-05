@@ -96,3 +96,11 @@ export async function decide(id: string, decision: 'friends' | 'cancel'): Promis
   const answer = await authFetch<{ share?: ShareOutcome }>(`/me/v2/friend-requests/${id}/decide`, jsonBody('POST', { decision }))
   return answer.share ?? null
 }
+
+/**
+ * The Android app's push token (FCM) on its own sign-in (#1796): the refresh token names the sign-in. A 404 (a refresh
+ * rotated the sign-in meanwhile) or a 403 (a guest) is thrown like any other failure.
+ */
+export async function setPushToken(token: string, refreshToken: string): Promise<void> {
+  await authFetchResponse('/me/v2/push-token', jsonBody('PUT', { token, refreshToken }))
+}

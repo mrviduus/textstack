@@ -19,6 +19,7 @@
     "@capacitor/filesystem": "catalog:",
     "@capacitor/local-notifications": "catalog:",
     "@capacitor/network": "catalog:",
+    "@capacitor/push-notifications": "catalog:",
     "@capawesome/capacitor-live-update": "catalog:",
     "@capgo/capacitor-social-login": "catalog:"
   },

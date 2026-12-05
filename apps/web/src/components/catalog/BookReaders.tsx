@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import { platform } from '../../platform'
 import { ApiError, friendsApi, type BookReader, type CatalogWork } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
 import { emitDataChange } from '../../lib/dataEvents'
@@ -51,6 +52,8 @@ export function BookReaders({ work }: { work: CatalogWork }) {
     try {
       // A friend: "Ask to read" the friend's book (#1801). Anyone else: a friend request that names the book.
       const status = await friendsApi.sendRequest(reader.userId, work.workKey, work.title, undefined, reader.isFriend)
+      // The first friend action asks for pushes, so the answer can reach this phone (#1796).
+      platform.push?.ask()
       // "accepted": the other reader had asked first, so they are friends now. Their request no longer waits.
       if (status === 'accepted') {
         update(reader.userId, { isFriend: true })

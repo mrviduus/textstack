@@ -91,6 +91,22 @@ jobs:
         working-directory: apps/android
         run: pnpm exec cap sync android
 
+      # Firebase's config (#1796): with it, app/build.gradle applies google-services and the app gets pushes. A release
+      # with no config would have no pushes, so an upload refuses to go on without it.
+      - name: Write google-services.json
+        env:
+          GOOGLE_SERVICES_JSON: ${{ secrets.GOOGLE_SERVICES_JSON }}
+          UPLOAD: ${{ inputs.upload }}
+        run: |
+          set -euo pipefail
+          if [ -n "$GOOGLE_SERVICES_JSON" ]; then
+            printf '%s' "$GOOGLE_SERVICES_JSON" | base64 -d > apps/android/android/app/google-services.json
+          elif [ "$UPLOAD" = "true" ]; then
+            echo "::error::no GOOGLE_SERVICES_JSON secret: the release would have no pushes"; exit 1
+          else
+            echo "::warning::no GOOGLE_SERVICES_JSON secret: this AAB has no pushes"
+          fi
+
       # The keystore goes to the runner's temp folder, outside the checkout. app/build.gradle reads the four values.
       - name: Build and sign the AAB
         working-directory: apps/android/android

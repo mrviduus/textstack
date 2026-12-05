@@ -100,3 +100,33 @@ async function assertLocalApi(page: Page) {
   })
   if (!local) throw new Error('The installed e2e app does not talk to the local API. Run: pnpm e2e:android:setup --force')
 }
+
+/** The app may show notifications, as if the reader allowed them in the system dialog (Android 13+). */
+export const allowNotifications = () => adb('shell', 'pm', 'grant', PKG, 'android.permission.POST_NOTIFICATIONS')
+
+/** The app goes to the background: the reader is on the home screen. */
+export const goHome = () => adb('shell', 'input', 'keyevent', 'HOME')
+
+/** The texts of the app's notifications in the system shade. */
+export function notificationTexts(): string[] {
+  const dump = adb('shell', 'dumpsys', 'notification', '--noredact')
+  const texts: string[] = []
+  // One record per notification: its package, then its extras (android.text=String (…)).
+  for (const record of dump.split(/NotificationRecord\(/).slice(1)) {
+    if (!record.includes(`pkg=${PKG}`)) continue
+    for (const m of record.matchAll(/android\.(?:title|text)=String \((.*)\)/g)) texts.push(m[1])
+  }
+  return texts
+}
+
+/** Opens the system shade and taps the app's notification that shows `text`. */
+export function tapNotification(text: string) {
+  adb('shell', 'cmd', 'statusbar', 'expand-notifications')
+  adb('shell', 'uiautomator', 'dump', '/sdcard/e2e-ui.xml')
+  const ui = adb('shell', 'cat', '/sdcard/e2e-ui.xml')
+  const node = [...ui.matchAll(/<node [^>]*>/g)].map((m) => m[0]).find((n) => n.includes(`text="${text}"`))
+  const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+  if (!bounds) throw new Error(`No notification "${text}" in the shade`)
+  const [x1, y1, x2, y2] = bounds.slice(1).map(Number)
+  adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1))
+}

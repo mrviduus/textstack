@@ -104,6 +104,11 @@ export interface Platform {
   statusBarHidden?(hidden: boolean): void
   /** A short vibration as feedback for an action. Android only; a no-op on the website. Never throws. */
   haptic(kind: 'light' | 'success' | 'error'): void
+  /**
+   * Pushes for a new friend request (#1796). `ask`: the first friend action asks for the permission, when the
+   * reader has not answered yet. Absent on the website. Never throws.
+   */
+  push?: { ask(): void }
   /** The daily vocabulary reminder, a notification of the Android app. Absent on the website. */
   vocabReminder?: VocabReminder
   /**

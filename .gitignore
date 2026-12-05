@@ -178,3 +178,6 @@ tools/import/__pycache__/
 # EAS credentials download (upload keystore and its passwords). Never commit.
 credentials.json
 credentials/
+
+# Firebase config of the Android app (#1796): a GitHub secret, written by CI and the release.
+apps/android/android/app/google-services.json
