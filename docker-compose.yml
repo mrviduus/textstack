@@ -152,10 +152,11 @@ services:
       Telegram__BotToken: ${TELEGRAM_BOT_TOKEN:-}
       # Empty ⇒ no pushes to the Android app; the badge and the notice in the app still work (#1796).
       Fcm__ServiceAccountJson: ${FCM_SERVICE_ACCOUNT_JSON:-}
-      # Empty ⇒ no feedback: POST /me/v2/feedback answers 503 (#1790). GITHUB_API_URL: only the e2e stack's fake GitHub.
+      # Empty ⇒ no feedback: POST /me/v2/feedback answers 503 (#1790). FEEDBACK_GITHUB_API_URL: only the e2e stack's fake GitHub
+      # (not GITHUB_API_URL: GitHub Actions sets that one, and the shell wins over .env).
       GitHub__FeedbackToken: ${GITHUB_FEEDBACK_TOKEN:-}
       GitHub__FeedbackRepo: ${GITHUB_FEEDBACK_REPO:-mrviduus/textstack}
-      GitHub__ApiUrl: ${GITHUB_API_URL:-}
+      GitHub__ApiUrl: ${FEEDBACK_GITHUB_API_URL:-}
       # Empty ⇒ no OpenTelemetry export at all (production: nothing receives it). Set it in .env
       # only when something listens — locally, Aspire: `docker compose --profile observability up -d
       # aspire-dashboard` and OTEL_EXPORTER_OTLP_ENDPOINT=http://aspire-dashboard:18889.

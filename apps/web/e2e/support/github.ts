@@ -2,7 +2,7 @@ import { createServer, type Server } from 'node:http'
 
 /**
  * A fake GitHub on the test machine, for the issues that the API makes from feedback (#1790). The e2e stack points
- * the API at it: `GITHUB_API_URL=http://host.docker.internal:4599/` (`make e2e-stack`, CI).
+ * the API at it: `FEEDBACK_GITHUB_API_URL=http://host.docker.internal:4599/` (`make e2e-stack`, CI).
  */
 const PORT = 4599
 export interface FakeIssue { title: string; body: string; labels: string[] }

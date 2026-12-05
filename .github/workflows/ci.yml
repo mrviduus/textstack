@@ -734,7 +734,7 @@ jobs:
           TELEGRAM_BOT_USERNAME=TextStackE2EBot
           TELEGRAM_WEBHOOK_SECRET=e2e-telegram-secret
           GITHUB_FEEDBACK_TOKEN=e2e
-          GITHUB_API_URL=http://host.docker.internal:4599/
+          FEEDBACK_GITHUB_API_URL=http://host.docker.internal:4599/
           EOF
 
       - name: Create volume dirs for non-root containers
