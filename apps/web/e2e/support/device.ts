@@ -114,6 +114,7 @@ export async function goHome() {
     const resumed = adb('shell', 'dumpsys', 'activity', 'activities').match(/ResumedActivity[:=] ?ActivityRecord\{[^}]*\}/g) ?? []
     if (!resumed.some((r) => r.includes(`${PKG}/`))) {
       // The process importance follows the stop a moment later.
+      // ponytail: a fixed wait; poll `cmd activity get-uid-state` if a slow emulator makes it too short.
       await new Promise((r) => setTimeout(r, 1500))
       return
     }
@@ -139,7 +140,9 @@ export function tapNotification(text: string) {
   adb('shell', 'cmd', 'statusbar', 'expand-notifications')
   adb('shell', 'uiautomator', 'dump', '/sdcard/e2e-ui.xml')
   const ui = adb('shell', 'cat', '/sdcard/e2e-ui.xml')
-  const node = [...ui.matchAll(/<node [^>]*>/g)].map((m) => m[0]).find((n) => n.includes(`text="${text}"`))
+  // The dump is XML: its attributes escape these characters.
+  const attr = text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+  const node = [...ui.matchAll(/<node [^>]*>/g)].map((m) => m[0]).find((n) => n.includes(`text="${attr}"`))
   const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
   if (!bounds) throw new Error(`No notification "${text}" in the shade`)
   const [x1, y1, x2, y2] = bounds.slice(1).map(Number)

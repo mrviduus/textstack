@@ -49,8 +49,12 @@ export const platform: Platform = {
   session: {
     // The V2 probe once a user is set (the Expo AuthContext's userId effect), then a library pass.
     // A session's first pass retries what an earlier one stopped (`retryFailed`).
-    // A phone that allowed pushes sends its token again: a new sign-in is a new row with no token (#1796).
-    userSet: () => void startSyncProbe().then(() => { syncSoon(true); void startPush(false) }, (e: unknown) => console.warn('[v2] status probe failed:', e)),
+    userSet: () => {
+      void startSyncProbe().then(() => syncSoon(true), (e: unknown) => console.warn('[v2] status probe failed:', e))
+      // Apart from the probe, so a tap on a push that started the app opens the profile also offline. A phone that
+      // allowed pushes sends its token again: a new sign-in is a new row with no token (#1796).
+      void startPush(false)
+    },
     settled: () => {},
     // account.ts bumps its session epoch where the tokens change (`sessionEpoch`), before the UI knows.
     // The covers held in memory are the previous account's.

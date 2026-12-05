@@ -9,6 +9,7 @@ import { SecureStore } from './native'
 
 /** The channel the API names (`PushSender.FriendRequestsChannel`). */
 export const CHANNEL = 'friend_requests'
+// ponytail: the app has one language (en); a second one takes the language of the current path here.
 const PROFILE = '/en/profile'
 
 // The module, never the plugin: a promise resolved with a Capacitor plugin proxy calls its `then` (not a method).
@@ -18,6 +19,7 @@ const pluginModule = () => import('@capacitor/push-notifications')
 let listening: Promise<void> | null = null
 
 function listen(): Promise<void> {
+  // A failed setup is tried again at the next start of pushes, not kept for the life of the page.
   return (listening ??= (async () => {
     const { PushNotifications } = await pluginModule()
     await PushNotifications.createChannel({ id: CHANNEL, name: 'Friend requests', importance: 4, visibility: 0 })
@@ -32,7 +34,7 @@ function listen(): Promise<void> {
     await PushNotifications.addListener('pushNotificationReceived', (notification) => {
       if (notification.data?.type === 'friend_request') emitDataChange('friends')
     })
-  })())
+  })().catch((e: unknown) => { listening = null; throw e }))
 }
 
 async function sendToken(token: string): Promise<void> {
@@ -63,7 +65,9 @@ export async function startPush(ask: boolean): Promise<void> {
   try {
     const { PushNotifications } = await pluginModule()
     let { receive } = await PushNotifications.checkPermissions()
-    if (receive !== 'granted' && receive !== 'denied') {
+    // Only a reader who never answered is asked. After a "Don't allow", Android reports `prompt-with-rationale`:
+    // that reader is not asked again.
+    if (receive === 'prompt') {
       if (!ask) return
       ;({ receive } = await PushNotifications.requestPermissions())
     }

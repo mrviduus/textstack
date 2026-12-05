@@ -39,8 +39,8 @@ describe('the friend request pushes (#1796)', () => {
     await vi.waitFor(() => expect(setPushToken).toHaveBeenCalledWith('fcm-token', 'refresh-1'))
   })
 
-  it('a reader who said no is never asked again', async () => {
-    plugin.checkPermissions.mockResolvedValue({ receive: 'denied' })
+  it.each(['denied', 'prompt-with-rationale'])('a reader who said no (%s) is never asked again', async (receive) => {
+    plugin.checkPermissions.mockResolvedValue({ receive })
     await startPush(true)
     expect(plugin.requestPermissions).not.toHaveBeenCalled()
     expect(plugin.register).not.toHaveBeenCalled()
