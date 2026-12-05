@@ -24,7 +24,7 @@ export async function fakeGitHub() {
         .end(JSON.stringify({ number, html_url: `https://github.com/e2e/issues/${number}` }))
     })
   })
-  await new Promise<void>((resolve, reject) => server.once('error', reject).listen(PORT, resolve))
+  await new Promise<void>((resolve, reject) => server.once('error', reject).listen(PORT, '0.0.0.0', resolve))
   return {
     issues,
     /** GitHub does not answer (503) until `up()`. */

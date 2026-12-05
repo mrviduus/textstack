@@ -48,7 +48,9 @@ public static class FeedbackEndpoints
         }
         catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
-            logger.LogWarning("GitHub did not create the feedback issue ({Error})", e.GetType().Name);
+            // The status, or the cause (a refused connection, a timeout): never the message, which can hold the URL.
+            logger.LogWarning("GitHub did not create the feedback issue ({Error}, {Status}, {Cause})",
+                e.GetType().Name, (e as HttpRequestException)?.StatusCode, (e as HttpRequestException)?.HttpRequestError);
             return Results.Json(new SyncError(FeedbackUnavailable, "GitHub does not answer. Try again later."), statusCode: StatusCodes.Status502BadGateway);
         }
     }
