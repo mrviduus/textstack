@@ -129,7 +129,8 @@ then `approved`, then `active`; or `pending`, then `denied`. Until it is active,
 `push_token` (NULL by default): the FCM token of the Android phone of a `reader` row. The app sends it with
 `PUT /me/v2/push-token`. A refresh copies it to the new row; the same token is on one row only (another sign-in on
 the phone takes it); the API clears it when FCM answers that the app is gone. A new friend request sends a push to
-every live `reader` row of the receiver that has one.
+every live `reader` row of the receiver that has one. The index `ix_sessions_push_token` (not unique, only rows with a
+token) finds a token's rows.
 
 | Unique index | Why |
 |---|---|

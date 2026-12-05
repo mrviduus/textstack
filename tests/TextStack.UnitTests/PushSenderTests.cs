@@ -20,8 +20,13 @@ public class PushSenderTests
         protected override async Task<HttpResponseMessage> SendAsync(HttpRequestMessage request, CancellationToken ct)
         {
             var message = JsonDocument.Parse(await request.Content!.ReadAsStringAsync(ct)).RootElement.GetProperty("message");
-            Requests.Add((request.RequestUri, request.Headers.Authorization?.Parameter, message));
-            return new HttpResponseMessage(answer(message.GetProperty("token").GetString()!));
+            lock (Requests) Requests.Add((request.RequestUri, request.Headers.Authorization?.Parameter, message)); // sends run in parallel
+            var status = answer(message.GetProperty("token").GetString()!);
+            return new HttpResponseMessage(status)
+            {
+                Content = new StringContent(status == HttpStatusCode.NotFound
+                    ? """{"error":{"status":"NOT_FOUND","details":[{"errorCode":"UNREGISTERED"}]}}""" : "{}"),
+            };
         }
     }
 
@@ -46,7 +51,7 @@ public class PushSenderTests
         await push.SendFriendRequestAsync(receiver, "Alice", "Dune", request);
 
         Assert.Equal(2, fcm.Requests.Count);
-        var (uri, bearer, message) = fcm.Requests[0];
+        var (uri, bearer, message) = fcm.Requests.Single(r => r.Message.GetProperty("token").GetString() == "phone");
         Assert.Equal((new Uri("https://fcm.googleapis.com/v1/projects/textstack/messages:send"), "access"), (uri, bearer));
         Assert.Equal("Alice wants to read \"Dune\" together.", message.GetProperty("notification").GetProperty("body").GetString());
         Assert.Equal(request.ToString(), message.GetProperty("data").GetProperty("requestId").GetString());

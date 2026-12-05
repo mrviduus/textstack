@@ -196,7 +196,6 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
 
     // The device's token goes to its own live sign-in and leaves every other row: a phone that changed accounts
     // with no sign-out must not get the old account's pushes.
-    // ponytail: no index on push_token, a scan of the sessions table per call; add one if the table grows large.
     public async Task<bool> SetPushTokenAsync(Guid userId, string tokenHash, string pushToken, CancellationToken ct)
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
@@ -219,7 +218,7 @@ public sealed class SessionTokenRepository(AppDataSource dataSource, TimeProvide
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         return (await conn.QueryAsync<string>(new CommandDefinition("""
-            SELECT push_token FROM identity.sessions
+            SELECT DISTINCT push_token FROM identity.sessions
             WHERE user_id = @userId AND kind = 'reader' AND status = 'active' AND expires_at > now() AND push_token IS NOT NULL
             """, new { userId }, cancellationToken: ct))).ToList();
     }

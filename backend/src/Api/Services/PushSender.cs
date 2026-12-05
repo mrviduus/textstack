@@ -15,7 +15,10 @@ public sealed record PushSettings(string? ProjectId, ITokenAccess? Credential)
 {
     public static readonly PushSettings Off = new(null, null);
 
-    /// <summary>From the service-account JSON file in base64 (<c>FCM_SERVICE_ACCOUNT_JSON</c>); empty: off.</summary>
+    /// <summary>
+    /// From the service-account JSON file in base64 (<c>FCM_SERVICE_ACCOUNT_JSON</c>); empty: off. A value that is
+    /// not such a file throws, so the Api does not start: a wrong key fails at the deploy, not at the first push.
+    /// </summary>
     public static PushSettings FromBase64(string? base64)
     {
         if (string.IsNullOrWhiteSpace(base64)) return Off;
@@ -41,28 +44,48 @@ public sealed class PushSender(HttpClient http, PushSettings settings, ISessionT
     /// <summary>
     /// A new friend request goes to every device the receiver is signed in on. Best effort, as
     /// <see cref="TelegramBot.SendFriendRequestAsync"/>: the request is committed already, so a failure is logged,
-    /// never thrown. FCM answers 404 for a token of an app that is gone from its device: that token is cleared.
+    /// never thrown. FCM answers 404 <c>UNREGISTERED</c> for a token of an app that is gone from its device: that token is cleared.
     /// </summary>
     // ponytail: no outbox and no retry. A lost push is fine: the badge and the notice in the app still show the request.
     public async Task SendFriendRequestAsync(Guid toUserId, string fromName, string? bookTitle, Guid requestId)
     {
         if (settings is not { Credential: { } credential, ProjectId: { } projectId }) return;
+        string access;
+        IReadOnlyList<string> tokens;
         try
         {
-            var tokens = await sessions.GetPushTokensAsync(toUserId, CancellationToken.None);
+            tokens = await sessions.GetPushTokensAsync(toUserId, CancellationToken.None);
             if (tokens.Count == 0) return;
-            var access = await credential.GetAccessTokenForRequestAsync(cancellationToken: CancellationToken.None);
-            var text = bookTitle is null ? $"{fromName} wants to be friends." : $"{fromName} wants to read \"{bookTitle}\" together.";
-            foreach (var token in tokens)
-                await SendAsync(projectId, access, token, text, requestId);
+            // The friend request waits for this: a slow Google must not hold it up.
+            using var timeout = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+            access = await credential.GetAccessTokenForRequestAsync(cancellationToken: timeout.Token);
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            if (e is HttpRequestException or TaskCanceledException)
-                logger.LogWarning("FCM send failed ({Error}) for friend request {RequestId}", e.GetType().Name, requestId);
-            else
-                logger.LogError(e, "FCM send failed for friend request {RequestId}", requestId);
+            Log(e, requestId);
+            return;
         }
+        var text = bookTitle is null ? $"{fromName} wants to be friends." : $"{fromName} wants to read \"{bookTitle}\" together.";
+        // In parallel, and each one on its own: one phone that fails does not stop the others.
+        await Task.WhenAll(tokens.Select(async token =>
+        {
+            try
+            {
+                await SendAsync(projectId, access, token, text, requestId);
+            }
+            catch (Exception e) when (e is not OutOfMemoryException)
+            {
+                Log(e, requestId);
+            }
+        }));
+    }
+
+    private void Log(Exception e, Guid requestId)
+    {
+        if (e is HttpRequestException or TaskCanceledException or OperationCanceledException)
+            logger.LogWarning("FCM send failed ({Error}) for friend request {RequestId}", e.GetType().Name, requestId);
+        else
+            logger.LogError(e, "FCM send failed for friend request {RequestId}", requestId);
     }
 
     private async Task SendAsync(string projectId, string access, string token, string text, Guid requestId)
@@ -83,9 +106,10 @@ public sealed class PushSender(HttpClient http, PushSettings settings, ISessionT
         };
         request.Headers.Authorization = new AuthenticationHeaderValue("Bearer", access);
         using var response = await http.SendAsync(request, CancellationToken.None);
-        if (response.StatusCode == HttpStatusCode.NotFound)
+        if (response.IsSuccessStatusCode) return;
+        if (response.StatusCode == HttpStatusCode.NotFound && (await response.Content.ReadAsStringAsync()).Contains("\"UNREGISTERED\""))
             await sessions.ClearPushTokenAsync(token, CancellationToken.None);
-        else if (!response.IsSuccessStatusCode)
+        else
             logger.LogWarning("FCM answered {Status} for friend request {RequestId}", (int)response.StatusCode, requestId);
     }
 }
