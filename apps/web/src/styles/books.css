@@ -1471,6 +1471,8 @@ html.dark .user-book-detail__back {
 .library-sidebar-v3 {
   position: sticky;
   top: 112px;
+  /* Its own height, not the row's: else sticky has nothing to stick with. */
+  align-self: flex-start;
   width: 220px;
 }
 

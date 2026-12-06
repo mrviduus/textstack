@@ -141,11 +141,11 @@ export async function expectBookAfterSync(page: Page, shown: boolean) {
 }
 
 /**
- * The "Library" filter with its count. In the Android app the filters are a drawer behind "Open filters"; on a
- * wide website they always show beside the books.
+ * The "Library" filter with its count: the first button of the filters. The tags, the reader's own words, follow it.
+ * In the Android app the filters are a drawer behind "Open filters"; on a wide website they always show.
  */
 export const libraryFilter = (page: Page) =>
-  page.getByRole('navigation', { name: 'Library' }).getByRole('button', { name: /Library/ })
+  page.getByRole('navigation', { name: 'Library' }).getByRole('button').first()
 
 /** The reader opens the filters of the library: they are on the screen after it. */
 export async function openLibraryFilters(page: Page) {

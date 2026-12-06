@@ -29,7 +29,8 @@ test.describe('Library', () => {
       await openLibraryFilters(page)
     })
     await step('Then the filters show the whole library with its one book, and the reader chooses it', async () => {
-      await expect(libraryFilter(page)).toContainText('1')
+      await expect(libraryFilter(page)).toContainText('Library')
+      await expect(libraryFilter(page).locator('.library-sidebar-v3__count')).toHaveText('1')
       await chooseWholeLibrary(page)
     })
     await step('When the reader marks the book as finished', async () => {
