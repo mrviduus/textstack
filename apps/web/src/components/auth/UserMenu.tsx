@@ -34,7 +34,7 @@ export function UserMenu() {
 
   if (!user) return null
 
-  const isGuest = !!user.isGuest
+  const { isGuest, isAccount } = capabilitiesFor(user)
   const displayName = isGuest ? (user.name || t('guest.name')) : (user.name || 'User')
   // A guest's email is synthetic (guest-<hex>@guest.local) — never show it.
   const displaySubtitle = isGuest ? t('userMenu.anonymousReader') : user.email
@@ -98,7 +98,7 @@ export function UserMenu() {
             >
               Edit profile
             </button>
-            {capabilitiesFor(user).isAccount && (
+            {isAccount && (
               <button
                 className="user-menu__item"
                 onClick={() => { setOpen(false); setShowFeedback(true) }}
