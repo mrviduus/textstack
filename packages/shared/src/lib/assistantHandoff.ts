@@ -126,7 +126,7 @@ export function feedbackBrief(draft: string, app: string, connected = true): str
     note ? `My draft: "${clipText(note, MAX_DRAFT_CHARS)}".` : null,
     'Ask me short questions until the report is clear: what I did, what I expected, what happened.',
     connected
-      ? 'Show me the final text. When I agree, send it to TextStack as feedback.'
+      ? 'Show me the final text. When I agree, send it to TextStack as feedback. If you cannot send it, give me the final text in one block to paste into the app.'
       : 'Then give me the final text in one block, so I can paste it into the TextStack app.',
   ]
   return lines.filter(Boolean).join('\n').slice(0, MAX_BRIEF_CHARS)

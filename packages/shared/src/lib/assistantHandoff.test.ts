@@ -105,6 +105,8 @@ describe('feedbackBrief', () => {
     expect(brief).toContain('"the list jumps"')
     expect(brief).toContain('(android 1.2.0 (121))')
     expect(brief).toContain('send it to TextStack as feedback')
+    // A connector with an old tool list cannot send: the reader still gets the text.
+    expect(brief).toContain('If you cannot send it, give me the final text')
   })
 
   it('with no connector, asks for a text to paste back, not for a send', () => {
