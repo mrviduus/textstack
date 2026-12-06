@@ -48,6 +48,29 @@ export async function expectTheChatOpens(page: Page, about: { book: string; chap
   expect(chat.searchParams.get('q')).toMatch(/share [0-9a-f-]{36}\)/i)
 }
 
+/** ChatGPT answers with an empty page: a chat that opens goes to no real service. */
+export async function fakeChatGpt(page: Page) {
+  await page.context().route('https://chatgpt.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>chat</title>' }))
+}
+
+/**
+ * "Write it with Claude" (or ChatGPT) of the feedback sheet opens a chat. The address has the draft. A connected
+ * assistant is asked to send the report; one with no connector, to give the text back. On Android the check stops at the control, as in {@link expectTheChatOpens}.
+ */
+export async function expectFeedbackChatOpens(page: Page, draft: string, assistant: 'Claude' | 'ChatGPT') {
+  const write = page.getByRole('button', { name: `Write it with ${assistant}` })
+  await expect(write).toBeVisible()
+  if (target(page) === 'android') return
+  const tab = page.waitForEvent('popup')
+  await write.click()
+  const chat = new URL((await tab).url())
+  expect(chat.origin + chat.pathname).toBe(assistant === 'Claude' ? 'https://claude.ai/new' : 'https://chatgpt.com/')
+  expect(chat.searchParams.get('q')).toContain(`"${draft}"`)
+  // Claude is connected in the scenario and sends the report; ChatGPT is not, so it gives the text back.
+  expect(chat.searchParams.get('q')).toContain(assistant === 'Claude' ? 'send it to TextStack as feedback' : 'paste it into the TextStack app')
+  await expect(page.getByRole('status')).toContainText(`Opened in ${assistant}`)
+}
+
 /** The one book that the fake Open Library knows. No cover: the scenario loads no picture from outside. */
 export const FOUND_BOOK = { workKey: 'OL893415W', title: 'Dune', author: 'Frank Herbert', coverId: null, firstPublishYear: 1965 }
 

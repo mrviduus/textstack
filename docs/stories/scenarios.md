@@ -492,3 +492,33 @@ Step by step:
 pnpm e2e:android:debug specs/account/send-feedback
 pnpm e2e:web:debug specs/account/send-feedback
 ```
+
+### Reader with no connected assistant writes the feedback with ChatGPT
+
+Area: account. Runs on: Android and web. Code: [specs/account/write-feedback-with-chatgpt.spec.ts](../../apps/web/e2e/specs/account/write-feedback-with-chatgpt.spec.ts).
+
+1. Given a reader with an account and no connected assistant
+2. When the reader taps Send feedback in the header and writes a draft
+3. Then Write it with ChatGPT opens a chat that has the draft, as the book Discuss does
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/write-feedback-with-chatgpt
+pnpm e2e:web:debug specs/account/write-feedback-with-chatgpt
+```
+
+### Reader with Claude connected writes the feedback with it
+
+Area: account. Runs on: Android and web. Code: [specs/account/write-feedback-with-claude.spec.ts](../../apps/web/e2e/specs/account/write-feedback-with-claude.spec.ts).
+
+1. Given a reader with an account and Claude connected
+2. When the reader taps Send feedback in the header and writes a draft
+3. Then Write it with Claude opens a chat that has the draft and asks Claude to send the report
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/write-feedback-with-claude
+pnpm e2e:web:debug specs/account/write-feedback-with-claude
+```
