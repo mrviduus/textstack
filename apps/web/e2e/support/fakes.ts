@@ -48,21 +48,26 @@ export async function expectTheChatOpens(page: Page, about: { book: string; chap
   expect(chat.searchParams.get('q')).toMatch(/share [0-9a-f-]{36}\)/i)
 }
 
+/** ChatGPT answers with an empty page: a chat that opens goes to no real service. */
+export async function fakeChatGpt(page: Page) {
+  await page.context().route('https://chatgpt.com/**', (route) => route.fulfill({ contentType: 'text/html', body: '<title>chat</title>' }))
+}
+
 /**
- * "Write it with Claude" of the feedback sheet opens a chat. The address has the draft and asks the assistant to call
- * send_feedback. On Android the check stops at the control, as in {@link expectTheChatOpens}.
+ * "Write it with Claude" (or ChatGPT) of the feedback sheet opens a chat. The address has the draft and asks the
+ * assistant to send the report. On Android the check stops at the control, as in {@link expectTheChatOpens}.
  */
-export async function expectFeedbackChatOpens(page: Page, draft: string) {
-  const write = page.getByRole('button', { name: 'Write it with Claude' })
+export async function expectFeedbackChatOpens(page: Page, draft: string, assistant: 'Claude' | 'ChatGPT') {
+  const write = page.getByRole('button', { name: `Write it with ${assistant}` })
   await expect(write).toBeVisible()
   if (target(page) === 'android') return
   const tab = page.waitForEvent('popup')
   await write.click()
   const chat = new URL((await tab).url())
-  expect(chat.origin + chat.pathname).toBe('https://claude.ai/new')
+  expect(chat.origin + chat.pathname).toBe(assistant === 'Claude' ? 'https://claude.ai/new' : 'https://chatgpt.com/')
   expect(chat.searchParams.get('q')).toContain(`"${draft}"`)
   expect(chat.searchParams.get('q')).toContain('send it to TextStack as feedback')
-  await expect(page.getByRole('status')).toContainText('Opened in Claude')
+  await expect(page.getByRole('status')).toContainText(`Opened in ${assistant}`)
 }
 
 /** The one book that the fake Open Library knows. No cover: the scenario loads no picture from outside. */

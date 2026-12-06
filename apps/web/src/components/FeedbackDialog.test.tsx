@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 const auth = vi.hoisted(() => ({ user: null as null | { id: string; isGuest?: boolean } }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }))
@@ -7,28 +7,31 @@ vi.mock('../hooks/useTranslation', () => ({ useTranslation: () => ({ t: (k: stri
 vi.mock('../platform', () => ({ platform: { onBackButton: () => () => {} } }))
 const grants = vi.hoisted(() => ({ items: [] as { clientName: string }[] }))
 vi.mock('../api/oauth', () => ({ listOAuthGrants: () => Promise.resolve(grants.items) }))
-vi.mock('./library/ReviewChapterButton', () => ({ ConnectAssistantDialog: () => <div role="dialog" aria-label="connect" /> }))
 
 import { FeedbackHeaderButton } from './FeedbackDialog'
+import { __resetAssistantGrants } from '../hooks/useAssistantLauncher'
 
 const icon = () => screen.queryByRole('button', { name: 'profile.feedback.label' })
 
 describe('the header feedback icon', () => {
+  beforeEach(() => { __resetAssistantGrants(); localStorage.clear() })
+  afterEach(() => { vi.restoreAllMocks() })
+
   it('is not there for a guest', () => {
     auth.user = { id: 'g', isGuest: true }
     render(<FeedbackHeaderButton />)
     expect(icon()).toBeNull()
   })
 
-  it('with no assistant connected, shows how to connect one and opens no chat', async () => {
+  it('with no assistant connected, opens ChatGPT with the draft, as the book Discuss does', async () => {
     auth.user = { id: 'a' }
     grants.items = []
     const open = vi.spyOn(window, 'open').mockReturnValue(null)
     render(<FeedbackHeaderButton />)
     fireEvent.click(icon()!)
-    fireEvent.click(await screen.findByRole('button', { name: 'profile.feedback.withAssistant' }))
-    expect(screen.getByRole('dialog', { name: 'connect' })).toBeInTheDocument()
-    expect(open).not.toHaveBeenCalled()
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'it jumps' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'profile.feedback.withOne' }))
+    expect(new URL(open.mock.calls[0][0] as string).origin).toBe('https://chatgpt.com')
   })
 
   it('with Claude connected, opens claude.ai with the draft', async () => {
@@ -48,11 +51,10 @@ describe('the header feedback icon', () => {
   it('with both connected and none chosen, asks which one', async () => {
     auth.user = { id: 'a' }
     grants.items = [{ clientName: 'Claude' }, { clientName: 'ChatGPT' }]
-    localStorage.clear()
     render(<FeedbackHeaderButton />)
     fireEvent.click(icon()!)
     fireEvent.click(await screen.findByRole('button', { name: 'profile.feedback.withAssistant' }))
-    expect(screen.getByRole('menuitem', { name: 'ChatGPT' })).toBeInTheDocument()
+    expect(screen.getByRole('menuitem', { name: 'library.assistant.chatgpt' })).toBeInTheDocument()
   })
 
   it('opens the sheet for an account, and the text stays when the sheet closes by mistake', () => {

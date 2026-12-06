@@ -453,7 +453,7 @@
   "profile.feedback.label": "Send feedback",
   "profile.feedback.withAssistant": "Write it with an assistant",
   "profile.feedback.withOne": "Write it with {{name}}",
-  "profile.feedback.opened": "Opened in {{name}}. It sends the report when you agree.",
+  "profile.feedback.opened": "Opened in {{name}}. When you agree, it sends the report. If it cannot, paste the final text here and tap Send.",
   "profile.feedback.why": "A bug or an idea. It becomes a public GitHub issue",
   "profile.feedback.prompt": "What is wrong?",
   "profile.feedback.send": "Send",

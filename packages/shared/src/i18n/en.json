@@ -71,7 +71,7 @@
       "failed": "Could not send. Your text is kept: try again.",
       "withAssistant": "Write it with an assistant",
       "withOne": "Write it with {{name}}",
-      "opened": "Opened in {{name}}. It sends the report when you agree."
+      "opened": "Opened in {{name}}. When you agree, it sends the report. If it cannot, paste the final text here and tap Send."
     },
     "friends": {
       "discoverable": "Show me on book cards",
