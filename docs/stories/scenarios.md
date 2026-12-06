@@ -477,8 +477,8 @@ pnpm e2e:web:debug specs/library/ask-to-read
 
 Area: account. Runs on: Android and web. Code: [specs/account/send-feedback.spec.ts](../../apps/web/e2e/specs/account/send-feedback.spec.ts).
 
-1. Given a reader with an account on the Profile tab, and GitHub does not answer
-2. When the reader taps Send feedback, writes what is wrong and taps Send
+1. Given a reader with an account in the library, and GitHub does not answer
+2. When the reader taps Send feedback in the header, writes what is wrong and taps Send
 3. Then the app says that it could not send, and the text stays
 4. When GitHub answers again and the reader taps Send again
 5. Then the app thanks the reader

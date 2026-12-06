@@ -1,6 +1,5 @@
 import { test, expect } from '../../support/test'
 import { signedInReader, type Reader } from '../../support/account'
-import { openProfile } from '../../support/telegram'
 import { fakeGitHub } from '../../support/github'
 
 test.describe('Account', () => {
@@ -9,12 +8,11 @@ test.describe('Account', () => {
     const text = 'The book list jumps when I scroll'
     let reader: Reader
     try {
-      await step('Given a reader with an account on the Profile tab, and GitHub does not answer', async () => {
+      await step('Given a reader with an account in the library, and GitHub does not answer', async () => {
         reader = await signedInReader(page)
-        await openProfile(page)
         github.down()
       })
-      await step('When the reader taps Send feedback, writes what is wrong and taps Send', async () => {
+      await step('When the reader taps Send feedback in the header, writes what is wrong and taps Send', async () => {
         await page.getByRole('button', { name: 'Send feedback' }).click()
         await page.getByRole('textbox', { name: 'What is wrong?' }).fill(text)
         await page.getByRole('button', { name: 'Send', exact: true }).click()

@@ -6,6 +6,7 @@ import { useScrolled } from '../hooks/useScrolled'
 import { useDarkMode } from '../hooks/useDarkMode'
 import { useTranslation } from '../hooks/useTranslation'
 import { UploadButton } from './library/UploadButton'
+import { FeedbackHeaderButton } from './FeedbackDialog'
 import { emit } from '../lib/telemetry/navTelemetry'
 
 export function Header() {
@@ -68,6 +69,7 @@ export function Header() {
         </nav>
       </div>
       <div className="site-header__right">
+        <FeedbackHeaderButton />
         <UploadButton />
         <button
           className="site-header__icon-btn site-header__theme-btn"

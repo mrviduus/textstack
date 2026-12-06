@@ -35,6 +35,7 @@ vi.mock('../../hooks/useTranslation', () => ({
 vi.mock('../auth/LoginButton', () => ({ LoginButton: () => <button>Sign in</button> }))
 vi.mock('../auth/UserMenu', () => ({ UserMenu: () => <div data-testid="user-menu" /> }))
 vi.mock('../library/UploadButton', () => ({ UploadButton: () => <button>Upload</button> }))
+vi.mock('../FeedbackDialog', () => ({ FeedbackHeaderButton: () => null }))
 function renderHeader(initialPath = '/') {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
