@@ -338,7 +338,7 @@ Sources: the live updates plan (#1762).
 
 The tests of this story: [the scenarios](scenarios.md#story-15).
 
-1. The **Reader** with an account taps "Send feedback" on the Profile tab, writes what is wrong and taps Send.
+1. The **Reader** with an account taps the "Send feedback" icon in the header (on the web also in the account menu), writes what is wrong and taps Send.
    (owner, 2026-12-05, #1790)
 2. TextStack makes a GitHub issue from it, with the label `feedback`. The issue has the text, the app and its
    version, and "from an account". It has no email, no name and no account id: issues are public. (owner, 2026-12-05)

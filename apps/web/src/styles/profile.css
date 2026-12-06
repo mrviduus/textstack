@@ -574,10 +574,9 @@ div.profile-page__row {
   cursor: default;
 }
 
-/* "Send feedback" (#1790): the text and the Send button under the row. */
+/* "Send feedback" (#1790, #1824): the form in its sheet. */
 .profile-page__feedback {
   display: flex;
   flex-direction: column;
   gap: 8px;
-  padding: 0 16px 12px;
 }

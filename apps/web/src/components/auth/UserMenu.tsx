@@ -1,7 +1,9 @@
+import { capabilitiesFor } from '@textstack/shared'
 import { useState, useRef, useEffect } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { ProfileModal } from './ProfileModal'
 import { GuestDeleteDialog } from './GuestDeleteDialog'
+import { FeedbackDialog } from '../FeedbackDialog'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useOnline } from '../../hooks/useOnline'
 import { getUserInitials } from '../../lib/userInitials'
@@ -13,6 +15,7 @@ export function UserMenu() {
   const [open, setOpen] = useState(false)
   const [showProfile, setShowProfile] = useState(false)
   const [showGuestDelete, setShowGuestDelete] = useState(false)
+  const [showFeedback, setShowFeedback] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
 
   // Close on outside click
@@ -95,6 +98,14 @@ export function UserMenu() {
             >
               Edit profile
             </button>
+            {capabilitiesFor(user).isAccount && (
+              <button
+                className="user-menu__item"
+                onClick={() => { setOpen(false); setShowFeedback(true) }}
+              >
+                {t('profile.feedback.label')}
+              </button>
+            )}
             <hr className="user-menu__divider" />
             {isGuest ? (
               // A guest has no credentials to come back with — "sign out" would orphan the row.
@@ -121,6 +132,7 @@ export function UserMenu() {
       </div>
       {showProfile && <ProfileModal onClose={() => setShowProfile(false)} />}
       {showGuestDelete && <GuestDeleteDialog onClose={() => setShowGuestDelete(false)} />}
+      {showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
     </>
   )
 }
