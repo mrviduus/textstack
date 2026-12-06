@@ -580,3 +580,19 @@ div.profile-page__row {
   flex-direction: column;
   gap: 8px;
 }
+
+/* "Write it with an assistant" (#1824): a quiet text button under Send; the pick menu opens under it. */
+.feedback-sheet__assistant { position: relative; align-self: center; }
+.feedback-sheet__with {
+  border: 0;
+  background: none;
+  padding: 6px 8px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+.feedback-sheet__with:hover { color: var(--color-text); }
+.feedback-sheet__with:disabled { opacity: 0.5; cursor: default; }
+.feedback-sheet__assistant .review-chapter__menu { left: 50%; right: auto; transform: translateX(-50%); }

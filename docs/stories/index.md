@@ -344,10 +344,13 @@ The tests of this story: [the scenarios](scenarios.md#story-15).
    version, and "from an account". It has no email, no name and no account id: issues are public. (owner, 2026-12-05)
 3. The Reader can also tell an assistant connected through MCP to send the feedback. The issue is the same.
    (owner, 2026-12-05)
+   In the feedback sheet, "Write it with an assistant" opens the connected Claude or ChatGPT with the draft. The
+   assistant asks short questions, shows the final text and sends it when the Reader agrees. With no assistant
+   connected, the app shows how to connect one, as the chapter Discuss does. (owner, 2026-12-06, #1824)
 4. When GitHub does not answer, the app says so and keeps the text. The Reader taps Send again. (owner, 2026-12-05)
 5. A guest cannot send feedback. One account sends at most 10 a day. (owner, 2026-12-05)
 
-Sources: #1790.
+Sources: #1790, #1824.
 
 ---
 

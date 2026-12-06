@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildHandoffBrief, handoffUrl, MAX_BRIEF_CHARS } from './assistantHandoff'
+import { buildHandoffBrief, feedbackBrief, handoffUrl, MAX_BRIEF_CHARS } from './assistantHandoff'
 
 /**
  * The handoff is a LINK the reader sees prefilled. These tests pin what breaks silently: a brief
@@ -96,5 +96,19 @@ describe('handoffUrl', () => {
     expect(url).not.toContain('"')
     expect(url).toContain('%26')
     expect(url).toContain('%23')
+  })
+})
+
+describe('feedbackBrief', () => {
+  it('carries the draft and the app, and asks the assistant to send it when the reader agrees', () => {
+    const brief = feedbackBrief('  the list jumps ', 'android 1.2.0 (121)')
+    expect(brief).toContain('"the list jumps"')
+    expect(brief).toContain('(android 1.2.0 (121))')
+    expect(brief).toContain('send it to TextStack as feedback')
+  })
+
+  it('has no draft line for an empty draft, and stays under the cap for a long one', () => {
+    expect(feedbackBrief(' ', 'web')).not.toContain('My draft')
+    expect(feedbackBrief('x'.repeat(5000), 'web').length).toBeLessThanOrEqual(MAX_BRIEF_CHARS)
   })
 })

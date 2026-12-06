@@ -5,6 +5,9 @@ const auth = vi.hoisted(() => ({ user: null as null | { id: string; isGuest?: bo
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../hooks/useTranslation', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock('../platform', () => ({ platform: { onBackButton: () => () => {} } }))
+const grants = vi.hoisted(() => ({ items: [] as { clientName: string }[] }))
+vi.mock('../api/oauth', () => ({ listOAuthGrants: () => Promise.resolve(grants.items) }))
+vi.mock('./library/ReviewChapterButton', () => ({ ConnectAssistantDialog: () => <div role="dialog" aria-label="connect" /> }))
 
 import { FeedbackHeaderButton } from './FeedbackDialog'
 
@@ -15,6 +18,41 @@ describe('the header feedback icon', () => {
     auth.user = { id: 'g', isGuest: true }
     render(<FeedbackHeaderButton />)
     expect(icon()).toBeNull()
+  })
+
+  it('with no assistant connected, shows how to connect one and opens no chat', async () => {
+    auth.user = { id: 'a' }
+    grants.items = []
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    render(<FeedbackHeaderButton />)
+    fireEvent.click(icon()!)
+    fireEvent.click(await screen.findByRole('button', { name: 'profile.feedback.withAssistant' }))
+    expect(screen.getByRole('dialog', { name: 'connect' })).toBeInTheDocument()
+    expect(open).not.toHaveBeenCalled()
+  })
+
+  it('with Claude connected, opens claude.ai with the draft', async () => {
+    auth.user = { id: 'a' }
+    grants.items = [{ clientName: 'Claude' }]
+    const open = vi.spyOn(window, 'open').mockReturnValue(null)
+    render(<FeedbackHeaderButton />)
+    fireEvent.click(icon()!)
+    fireEvent.change(screen.getByRole('textbox'), { target: { value: 'it jumps' } })
+    fireEvent.click(await screen.findByRole('button', { name: 'profile.feedback.withOne' }))
+    const url = new URL(open.mock.calls[0][0] as string)
+    expect(url.origin + url.pathname).toBe('https://claude.ai/new')
+    expect(url.searchParams.get('q')).toContain('"it jumps"')
+    expect(screen.getByRole('status')).toHaveTextContent('profile.feedback.opened')
+  })
+
+  it('with both connected and none chosen, asks which one', async () => {
+    auth.user = { id: 'a' }
+    grants.items = [{ clientName: 'Claude' }, { clientName: 'ChatGPT' }]
+    localStorage.clear()
+    render(<FeedbackHeaderButton />)
+    fireEvent.click(icon()!)
+    fireEvent.click(await screen.findByRole('button', { name: 'profile.feedback.withAssistant' }))
+    expect(screen.getByRole('menuitem', { name: 'ChatGPT' })).toBeInTheDocument()
   })
 
   it('opens the sheet for an account, and the text stays when the sheet closes by mistake', () => {
