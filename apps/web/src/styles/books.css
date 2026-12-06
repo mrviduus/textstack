@@ -1471,10 +1471,16 @@ html.dark .user-book-detail__back {
 .library-sidebar-v3 {
   position: sticky;
   top: 112px;
+  /* Its own height, not the row's: else sticky has nothing to stick with. */
+  align-self: flex-start;
+  width: 220px;
+}
+
+/* The list inside the aside: its own class, so the drawer rules below move the aside only. */
+.library-sidebar-v3__nav {
   display: flex;
   flex-direction: column;
   gap: 20px;
-  width: 220px;
 }
 
 .library-sidebar-v3__section {
@@ -1586,7 +1592,8 @@ html.dark .user-book-detail__back {
     width: 280px;
     max-width: 85vw;
     background: var(--color-bg);
-    z-index: 50;
+    /* Above the header (100) and the tab bar (90): a drawer covers the whole screen. */
+    z-index: 110;
     padding: 24px 16px;
     overflow-y: auto;
     box-shadow: 2px 0 12px rgba(0, 0, 0, 0.15);
@@ -1601,7 +1608,7 @@ html.dark .user-book-detail__back {
     position: fixed;
     inset: 0;
     background: rgba(0, 0, 0, 0.4);
-    z-index: 49;
+    z-index: 109;
   }
 }
 

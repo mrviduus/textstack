@@ -139,3 +139,23 @@ export async function expectBookAfterSync(page: Page, shown: boolean) {
     else await expectEmptyLibrary(page)
   }).toPass({ timeout: 30_000 })
 }
+
+/**
+ * The "Library" filter with its count: the first button of the filters. The tags, the reader's own words, follow it.
+ * In the Android app the filters are a drawer behind "Open filters"; on a wide website they always show.
+ */
+export const libraryFilter = (page: Page) =>
+  page.getByRole('navigation', { name: 'Library' }).getByRole('button').first()
+
+/** The reader opens the filters of the library: they are on the screen after it. */
+export async function openLibraryFilters(page: Page) {
+  if (target(page) === 'android') await page.getByRole('button', { name: 'Open filters' }).click()
+  await expect(libraryFilter(page)).toBeInViewport()
+}
+
+/** The reader taps the "Library" filter. In the Android app the drawer then closes. */
+export async function chooseWholeLibrary(page: Page) {
+  const library = libraryFilter(page)
+  await library.click()
+  if (target(page) === 'android') await expect(library).not.toBeInViewport()
+}

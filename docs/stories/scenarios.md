@@ -21,10 +21,12 @@ Area: library. Runs on: Android and web. Code: [specs/library/find-and-delete-a-
 3. Then the library shows no book
 4. When the reader searches the library for the title of the book
 5. Then the library shows the book
-6. When the reader marks the book as finished
-7. Then the Finished tab of the library shows the book
-8. When the reader deletes the book and confirms
-9. Then the library has no book, also after the reader opens it again
+6. When the reader clears the search and opens the filters of the library
+7. Then the filters show the whole library with its one book, and the reader chooses it
+8. When the reader marks the book as finished
+9. Then the Finished tab of the library shows the book
+10. When the reader deletes the book and confirms
+11. Then the library has no book, also after the reader opens it again
 
 Step by step:
 

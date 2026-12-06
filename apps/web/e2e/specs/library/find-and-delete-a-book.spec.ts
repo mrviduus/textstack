@@ -1,6 +1,6 @@
 import { test, expect, openTextStackAgain } from '../../support/test'
 import { signedInReader } from '../../support/account'
-import { backToLibrary, bookInLibrary, bookOption, expectEmptyLibrary, openLibrary, openNewBook, searchLibrary } from '../../support/library'
+import { backToLibrary, bookInLibrary, chooseWholeLibrary, libraryFilter, openLibraryFilters, bookOption, expectEmptyLibrary, openLibrary, openNewBook, searchLibrary } from '../../support/library'
 import { expectBookOpen } from '../../support/readingScreen'
 
 test.describe('Library', () => {
@@ -24,8 +24,16 @@ test.describe('Library', () => {
     await step('Then the library shows the book', async () => {
       await expect(bookInLibrary(page)).toBeVisible()
     })
-    await step('When the reader marks the book as finished', async () => {
+    await step('When the reader clears the search and opens the filters of the library', async () => {
       await searchLibrary(page, '')
+      await openLibraryFilters(page)
+    })
+    await step('Then the filters show the whole library with its one book, and the reader chooses it', async () => {
+      await expect(libraryFilter(page)).toContainText('Library')
+      await expect(libraryFilter(page).locator('.library-sidebar-v3__count')).toHaveText('1')
+      await chooseWholeLibrary(page)
+    })
+    await step('When the reader marks the book as finished', async () => {
       await bookOption(page, 'Mark as finished')
     })
     await step('Then the Finished tab of the library shows the book', async () => {
