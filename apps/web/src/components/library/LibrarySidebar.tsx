@@ -28,7 +28,7 @@ export function LibrarySidebar({
   const isSourceActive = (s: LibrarySource) => source === s && !tag
 
   return (
-    <nav className="library-sidebar-v3" aria-label={t('library.title')}>
+    <nav className="library-sidebar-v3__nav" aria-label={t('library.title')}>
       <div className="library-sidebar-v3__section">
         <button
           type="button"
