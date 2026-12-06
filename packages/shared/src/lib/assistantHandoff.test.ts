@@ -107,6 +107,12 @@ describe('feedbackBrief', () => {
     expect(brief).toContain('send it to TextStack as feedback')
   })
 
+  it('with no connector, asks for a text to paste back, not for a send', () => {
+    const brief = feedbackBrief('it jumps', 'web', false)
+    expect(brief).toContain('paste it into the TextStack app')
+    expect(brief).not.toContain('send it to TextStack')
+  })
+
   it('has no draft line for an empty draft, and stays under the cap for a long one', () => {
     expect(feedbackBrief(' ', 'web')).not.toContain('My draft')
     expect(feedbackBrief('x'.repeat(5000), 'web').length).toBeLessThanOrEqual(MAX_BRIEF_CHARS)

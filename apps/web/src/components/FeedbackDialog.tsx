@@ -1,5 +1,5 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { capabilitiesFor, chooseChat, feedbackApi, feedbackBrief, type Assistant } from '@textstack/shared'
+import { capabilitiesFor, chooseChat, connectedAssistants, feedbackApi, feedbackBrief, type Assistant } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
 import { useAssistantLauncher } from '../hooks/useAssistantLauncher'
 import { platform } from '../platform'
@@ -36,7 +36,10 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   useEffect(() => { void appName().then(setApp) }, [])
 
   const choice = launcher.grants && app ? chooseChat(launcher.grants, launcher.remembered, { requireConnection: false }) : null
-  const brief = () => feedbackBrief(text, app ?? 'web')
+  // Nothing connected: the chat cannot send, so it gives the text back for Send here.
+  const connected = !!launcher.grants && connectedAssistants(launcher.grants).length > 0
+  // The live draft (not this render's text): the pick menu may stay open while the reader types.
+  const brief = () => feedbackBrief(draft, app ?? 'web', connected)
   const withAssistant = () => {
     if (choice?.kind === 'open') { void launcher.launch(brief); setOpened(choice.assistant) }
     else if (choice?.kind === 'pick') launcher.choose(brief)
@@ -90,7 +93,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
               </span>
             )}
           </span>
-          {opened && <p className="profile-modal__hint" role="status">{t('profile.feedback.opened', { name: name(opened) })}</p>}
+          {opened && <p className="profile-modal__hint" role="status">{t(connected ? 'profile.feedback.opened' : 'profile.feedback.openedPaste', { name: name(opened) })}</p>}
         </form>
       )}
     </Sheet>

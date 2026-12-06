@@ -115,16 +115,19 @@ const MAX_DRAFT_CHARS = 700
 
 /**
  * The opening message of "Write it with an assistant" in the feedback sheet (#1824). The assistant asks the reader
- * short questions, shows the final text and, when the reader agrees, sends it with the connector (send_feedback).
+ * short questions and shows the final text. `connected`: the assistant has the TextStack connector, so it sends the
+ * text when the reader agrees (send_feedback). Without it, the reader pastes the text back into the sheet.
  * `app` is where the reader is ("android 1.2.0 (121)", "web").
  */
-export function feedbackBrief(draft: string, app: string): string {
+export function feedbackBrief(draft: string, app: string, connected = true): string {
   const note = draft.trim()
   const lines = [
     `I want to send feedback about the TextStack app (${app}).`,
     note ? `My draft: "${clipText(note, MAX_DRAFT_CHARS)}".` : null,
     'Ask me short questions until the report is clear: what I did, what I expected, what happened.',
-    'Show me the final text. When I agree, send it to TextStack as feedback.',
+    connected
+      ? 'Show me the final text. When I agree, send it to TextStack as feedback.'
+      : 'Then give me the final text in one block, so I can paste it into the TextStack app.',
   ]
   return lines.filter(Boolean).join('\n').slice(0, MAX_BRIEF_CHARS)
 }

@@ -595,4 +595,5 @@ div.profile-page__row {
 }
 .feedback-sheet__with:hover { color: var(--color-text); }
 .feedback-sheet__with:disabled { opacity: 0.5; cursor: default; }
-.feedback-sheet__assistant .review-chapter__menu { left: 50%; right: auto; transform: translateX(-50%); }
+/* Upward: the button is the last thing in a sheet that scrolls, so a menu below it would be cut off. */
+.feedback-sheet__assistant .review-chapter__menu { left: 50%; right: auto; top: auto; bottom: calc(100% + 4px); transform: translateX(-50%); }

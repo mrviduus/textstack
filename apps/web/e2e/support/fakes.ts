@@ -54,8 +54,8 @@ export async function fakeChatGpt(page: Page) {
 }
 
 /**
- * "Write it with Claude" (or ChatGPT) of the feedback sheet opens a chat. The address has the draft and asks the
- * assistant to send the report. On Android the check stops at the control, as in {@link expectTheChatOpens}.
+ * "Write it with Claude" (or ChatGPT) of the feedback sheet opens a chat. The address has the draft. A connected
+ * assistant is asked to send the report; one with no connector, to give the text back. On Android the check stops at the control, as in {@link expectTheChatOpens}.
  */
 export async function expectFeedbackChatOpens(page: Page, draft: string, assistant: 'Claude' | 'ChatGPT') {
   const write = page.getByRole('button', { name: `Write it with ${assistant}` })
@@ -66,7 +66,8 @@ export async function expectFeedbackChatOpens(page: Page, draft: string, assista
   const chat = new URL((await tab).url())
   expect(chat.origin + chat.pathname).toBe(assistant === 'Claude' ? 'https://claude.ai/new' : 'https://chatgpt.com/')
   expect(chat.searchParams.get('q')).toContain(`"${draft}"`)
-  expect(chat.searchParams.get('q')).toContain('send it to TextStack as feedback')
+  // Claude is connected in the scenario and sends the report; ChatGPT is not, so it gives the text back.
+  expect(chat.searchParams.get('q')).toContain(assistant === 'Claude' ? 'send it to TextStack as feedback' : 'paste it into the TextStack app')
   await expect(page.getByRole('status')).toContainText(`Opened in ${assistant}`)
 }
 
