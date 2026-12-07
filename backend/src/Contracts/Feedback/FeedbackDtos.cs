@@ -2,7 +2,7 @@ namespace Contracts.Feedback;
 
 /// <summary>
 /// Feedback from a reader (#1790). <c>App</c> names where it comes from, for example "android 1.2.0 (121)",
-/// "web" or "assistant". The server makes a public GitHub issue from it.
+/// "web" or "assistant". The server makes a GitHub issue in a private repository from it.
 /// </summary>
 public sealed record FeedbackRequest(string? Text, string? App)
 {

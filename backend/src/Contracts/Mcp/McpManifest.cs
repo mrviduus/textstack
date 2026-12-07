@@ -159,7 +159,7 @@ public static class McpManifestCatalog
         new("send_feedback",
             "Send feedback about TextStack to its maintainers: a bug, a problem or an idea (requires an account). "
             + "Only when the user asks you to send it; write it in the user's words, in English if you can. "
-            + "It becomes a PUBLIC GitHub issue: put no email, name, book text or other private data in it. "
+            + "Only the TextStack team reads it. Put no email, name or book text in it. "
             + "At most 10 a day. Returns the issue's number and url."),
     ];
 }

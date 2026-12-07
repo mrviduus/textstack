@@ -206,7 +206,7 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
-            // Feedback (POST /me/v2/feedback, #1790): 10 per day per user. Each one is a public GitHub issue.
+            // Feedback (POST /me/v2/feedback, #1790): 10 per day per user. Each one is a GitHub issue in a private repository.
             options.AddPolicy("feedback", httpContext =>
             {
                 var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
