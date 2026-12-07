@@ -48,6 +48,10 @@ public sealed partial class McpToolCatalog
             BuildDeleteTool("delete_checkpoint", "Delete a discussion checkpoint", "checkpoint", "list_checkpoints", api.DeleteCheckpointAsync),
             BuildGetSharedChapter(api),
             BuildSendFeedback(api),
+            BuildFindBook(api),
+            BuildAddToWantToRead(api),
+            BuildListWantToRead(api),
+            BuildRemoveFromWantToRead(api),
         };
         _byName = tools.ToDictionary(t => t.Name, StringComparer.Ordinal);
     }

@@ -11,7 +11,7 @@ and the [landing page](https://textstack.app/en/mcp) point here.
 
 ## The tools
 
-The server exposes 19 tools, every one on your own account: sign in first (see
+The server exposes 23 tools, every one on your own account: sign in first (see
 [Authentication](#authentication)). A book is addressed by its `bookId`.
 
 | Tool | What it does | Auth |
@@ -35,6 +35,10 @@ The server exposes 19 tools, every one on your own account: sign in first (see
 | `delete_checkpoint` | Delete one checkpoint by `id` (from `list_checkpoints`); an id with no checkpoint answers `deleted: false`, not an error. | User |
 | `get_shared_chapter` | Read a chapter the reader shared from the reader's Discuss, in parts when long. | User |
 | `send_feedback` | Send a bug or an idea to the maintainers. It becomes a GitHub issue in a private repository; 10 a day. | User |
+| `find_book` | Search Open Library (outside TextStack) by title or author. Returns up to 20 works, each with its `workKey`. | User |
+| `add_to_want_to_read` | Put a book on your "Want to read" list by `workKey` (from `find_book`) and title. The list keeps one item per work: a second add answers `already_on_list`. | User |
+| `list_want_to_read` | List your "Want to read" books, newest first. Each carries its `id`. | User |
+| `remove_from_want_to_read` | Remove one book from "Want to read" by `id` (from `list_want_to_read`); an id not on the list is an error. | User |
 
 Every enabled tool is always listed regardless of whether you're signed in — only a
 user-scoped *call* fails with a clean "authentication required" message when no
@@ -322,7 +326,7 @@ Before wiring up a client, confirm the tool speaks MCP. This sends
 ```
 
 Expect a response with `serverInfo` naming `textstack` and a `tools/list`
-result containing all 19 tools.
+result containing all 23 tools.
 
 ## Troubleshooting
 

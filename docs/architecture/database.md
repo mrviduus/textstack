@@ -491,8 +491,9 @@ The assistant then reads and writes some of the reader's data with the MCP tools
 | save, list and delete stages of the talk | `save_checkpoint`, `list_checkpoints`, `delete_checkpoint` | `discussion_checkpoints` |
 | save and read conclusions | `save_insight`, `get_my_insights` | `book_insight` |
 | send feedback: a GitHub issue in a private repository | `send_feedback` | none |
+| find a book in Open Library, and see, add or remove books of "Want to read" | `find_book`, `list_want_to_read`, `add_to_want_to_read`, `remove_from_want_to_read` | `users.wishlist` (`find_book`: none) |
 
-These are all 19 tools (`McpManifest.cs`).
+These are all 23 tools (`McpManifest.cs`).
 
 The server never sends the text of a book to the assistant. The assistant gets the text of a chapter only as a
 shared chapter: a copy that the reader chose to give.

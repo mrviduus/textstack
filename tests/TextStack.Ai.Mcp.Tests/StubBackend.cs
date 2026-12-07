@@ -259,7 +259,49 @@ public sealed class StubBackend : IAsyncDisposable
             if (id == CheckpointId) ctx.Response.StatusCode = StatusCodes.Status204NoContent;
             else if (!await DeleteFailureAsync(ctx, id)) await WriteJsonAsync(ctx, SyncError("not_found", "The server has no such item."), StatusCodes.Status404NotFound);
         });
+
+        // The catalog and "Want to read" (#1752): Open Library through the API, and the reader's list.
+        _app.MapGet("/me/v2/catalog/search", async ctx =>
+        {
+            await RecordAsync("v2_catalog_search", ctx);
+            if (ctx.Request.Query["q"] == CatalogDownQuery) { await WriteJsonAsync(ctx, SyncError("catalog_unavailable", "Open Library does not answer. Try again later."), StatusCodes.Status502BadGateway); return; }
+            await WriteJsonAsync(ctx, $$"""{ "items": [{{CatalogBook(DuneWorkKey, "Dune", "Frank Herbert")}}, {{CatalogBook("OL893416W", "Dune Messiah", "Frank Herbert")}}] }""");
+        });
+        _app.MapGet("/me/v2/wishlist", async ctx =>
+        {
+            await RecordAsync("v2_wishlist", ctx);
+            await WriteJsonAsync(ctx, $$"""{ "items": [{{WishlistItem(WishlistItemId, ListedWorkKey, "The Left Hand of Darkness")}}] }""");
+        });
+        // One item per work: the listed work answers its own item (200), any other is added under the client's id (201).
+        _app.MapPut("/me/v2/wishlist/{id}", async ctx =>
+        {
+            await RecordAsync("v2_put_wishlist", ctx);
+            var sent = System.Text.Json.JsonDocument.Parse(Last("v2_put_wishlist")!.Body).RootElement;
+            var workKey = sent.GetProperty("workKey").GetString()!;
+            await (workKey == ListedWorkKey
+                ? WriteJsonAsync(ctx, WishlistItem(WishlistItemId, workKey, "The Left Hand of Darkness"))
+                : WriteJsonAsync(ctx, WishlistItem((string)ctx.Request.RouteValues["id"]!, workKey, sent.GetProperty("title").GetString()!), StatusCodes.Status201Created));
+        });
+        _app.MapDelete("/me/v2/wishlist/{id}", async ctx =>
+        {
+            await RecordAsync("v2_delete_wishlist", ctx);
+            if ((string)ctx.Request.RouteValues["id"]! == WishlistItemId) ctx.Response.StatusCode = StatusCodes.Status204NoContent;
+            else await WriteJsonAsync(ctx, SyncError("not_found", "The server has no such item."), StatusCodes.Status404NotFound);
+        });
     }
+
+    // "Want to read" scenarios: a work Open Library finds, the one work already on the list (and its item), and a
+    // search Open Library does not answer.
+    public const string DuneWorkKey = "OL893415W";
+    public const string ListedWorkKey = "OL59863W";
+    public const string WishlistItemId = "a1500000-0000-4000-8000-000000000001";
+    public const string CatalogDownQuery = "open library is down";
+
+    private static string CatalogBook(string workKey, string title, string author) =>
+        $$"""{ "workKey": "{{workKey}}", "title": "{{title}}", "author": "{{author}}", "coverId": 12345, "firstPublishYear": 1965 }""";
+
+    private static string WishlistItem(string id, string workKey, string title) =>
+        $$"""{ "id": "{{id}}", "workKey": "{{workKey}}", "title": "{{title}}", "author": null, "coverId": null, "createdAt": "2026-12-01T10:00:00Z" }""";
 
     // What a delete route can answer besides its own outcomes: a bare 404 (a missing route, a wrong base URL) or a 500.
     private static async Task<bool> DeleteFailureAsync(HttpContext ctx, string id)

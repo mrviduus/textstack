@@ -86,6 +86,10 @@ export function McpLandingPage() {
     { name: 'list_checkpoints', desc: t('mcp.tools.listCheckpoints') },
     { name: 'delete_checkpoint', desc: t('mcp.tools.deleteCheckpoint') },
     { name: 'send_feedback', desc: t('mcp.tools.sendFeedback') },
+    { name: 'find_book', desc: t('mcp.tools.findBook') },
+    { name: 'add_to_want_to_read', desc: t('mcp.tools.addToWantToRead') },
+    { name: 'list_want_to_read', desc: t('mcp.tools.listWantToRead') },
+    { name: 'remove_from_want_to_read', desc: t('mcp.tools.removeFromWantToRead') },
   ]
 
   return (
