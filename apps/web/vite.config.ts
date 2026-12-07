@@ -113,7 +113,8 @@ export default defineConfig({
           Host: 'general.localhost',
         },
       },
-      '/me': {
+      // A regex: a plain '/me' key also caught '/media/…' (the demo videos).
+      '^/me(/|$)': {
         target: 'http://localhost:8080',
         changeOrigin: false,
         headers: {

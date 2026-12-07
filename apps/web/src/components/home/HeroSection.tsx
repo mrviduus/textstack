@@ -1,4 +1,5 @@
 import { useState, useRef } from 'react'
+import { useOnline } from '../../hooks/useOnline'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useLanguage } from '../../context/LanguageContext'
@@ -38,6 +39,34 @@ function PageSpecimen() {
         {t('home.page.chat')}
       </p>
     </figure>
+  )
+}
+
+/**
+ * The app video: it plays muted in a loop. The drawn page takes its place offline, with reduced motion,
+ * with Data Saver, or when the video fails to load.
+ */
+function HeroVideo() {
+  const { t } = useTranslation()
+  const online = useOnline()
+  const [failed, setFailed] = useState(false)
+  const [still] = useState(() => {
+    const saveData = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData
+    return Boolean(saveData || window.matchMedia?.('(prefers-reduced-motion: reduce)').matches)
+  })
+  if (!online || still || failed) return <PageSpecimen />
+  return (
+    <video
+      className="home-hero__video"
+      src="/media/app-demo.mp4"
+      poster="/media/app-demo-poster.jpg"
+      autoPlay
+      muted
+      loop
+      playsInline
+      aria-label={t('home.page.video')}
+      onError={() => setFailed(true)}
+    />
   )
 }
 
@@ -122,7 +151,7 @@ export function HeroSection() {
         {uploadError && <p className="home-hero__error" role="alert">{uploadError}</p>}
       </div>
 
-      <PageSpecimen />
+      <HeroVideo />
     </section>
   )
 }
