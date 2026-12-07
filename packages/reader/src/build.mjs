@@ -184,8 +184,9 @@ const FOLIATE_SHA = 'c18e1898a8a3b4201b48ecff0b2dc5c6055a958e'
 // +204 (#1350 review): the side of a spread a goTo landed on (`landedPage`); a CBZ page labelled by number alone.
 // +124 (#1350 review 2): a resize forgets `landedPage` (foliate re-renders the side it calls current).
 // +72 (#1677): the image view's close button keeps clear of the host's insets (`--reader-safe-top`, `-right`).
-// +100 (#1849): the page marks its flow on <html> (`data-flow`), so scrolled text runs to the screen's top and bottom.
-const BUDGET = 354837
+// +173 (#1849): the page marks its flow on <html> (`data-flow`, `markFlow`; a fixed layout is always paginated), so
+// scrolled text runs to the screen's top and bottom.
+const BUDGET = 354910
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
