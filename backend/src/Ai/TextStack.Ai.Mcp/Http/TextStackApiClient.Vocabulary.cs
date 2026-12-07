@@ -57,12 +57,24 @@ public sealed partial class TextStackApiClient
         var example = string.IsNullOrWhiteSpace(word.Sentence)
             ? null
             : new VocabularyExampleRequest(id, word.Sentence, null, word.UserBookId, null, null, word.BookTitle);
-        var result = await SendAsync(HttpMethod.Put, "/me/v2/vocabulary/words",
-            new SaveVocabularyWordRequest(id, word.Language, word.Word, word.Translation, word.Definition, example), ct);
+        var request = new SaveVocabularyWordRequest(id, word.Language, word.Word, word.Translation, word.Definition, example);
+        var result = await SendAsync(HttpMethod.Put, "/me/v2/vocabulary/words", request, ct);
+        var restored = false;
+        // The reader deleted this word before, and now asks for it again: bring the card back (its schedule and
+        // examples too), as the app's "Restore" does, then save once more for the example.
+        if (result.Code == "deleted" && result.Current is { } tombstone
+            && tombstone.TryGetProperty("id", out var tombId) && tombstone.TryGetProperty("revision", out var tombRevision))
+        {
+            var back = await SendAsync(HttpMethod.Post, $"/me/v2/vocabulary/words/{tombId.GetGuid()}/restore",
+                new RestoreVocabularyWordRequest(tombRevision.GetInt64()), ct);
+            if (back.Error is not null) return back;
+            restored = true;
+            result = await SendAsync(HttpMethod.Put, "/me/v2/vocabulary/words", request, ct);
+        }
         if (result.Error is not null) return result;
 
         var card = result.Value.Deserialize<VocabularyWordDto>(JsonOptions)!;
-        var outcome = card.Id == id ? "srs" : "already_saved";
+        var outcome = restored ? "restored" : card.Id == id ? "srs" : "already_saved";
         return result with { Value = JsonSerializer.SerializeToElement(new { outcome, word = new { id = card.Id, translation = card.Translation } }) };
     }
 

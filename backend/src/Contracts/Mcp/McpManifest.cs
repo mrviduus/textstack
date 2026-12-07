@@ -64,7 +64,8 @@ public static class McpManifestCatalog
             + "Include the sentence it appeared in, the book's title as bookTitle and its id as bookId. Pass operationId: a new UUID for "
             + "each save the user agreed to, and the same one when retrying that call, so a retry never saves twice. "
             + "Returns one line per word saying what happened to it; a word that "
-            + "is already saved is not changed — use update_vocabulary_word for that instead of adding it again."),
+            + "is already saved is not changed — use update_vocabulary_word for that instead of adding it again. "
+            + "A word the user deleted before comes back (restored), with its schedule and examples."),
         new("update_vocabulary_word",
             "Change the translation and/or definition of a word already in the user's vocabulary (WRITE on their own "
             + "account — requires authentication). Pass the word's id from list_my_vocabulary or add_vocabulary_words "

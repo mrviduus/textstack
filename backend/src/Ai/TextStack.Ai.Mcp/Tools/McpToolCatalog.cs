@@ -423,6 +423,7 @@ public sealed partial class McpToolCatalog
             "srs" => new(word, outcome, id, translation, "added; first review today"),
             "already_saved" => new(word, outcome, id, translation,
                 $"already in vocabulary (current translation {translation ?? "none"}); use update_vocabulary_word"),
+            "restored" => new(word, outcome, id, translation, "the reader deleted it before; restored, with its schedule and examples"),
             _ => new(word, outcome, Message: outcome),
         };
     }

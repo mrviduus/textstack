@@ -404,7 +404,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
     }
 
     [Fact]
-    public async Task Vocabulary_ExistingDeletedAndMissingWords_AreReportedNotHidden()
+    public async Task Vocabulary_ExistingDeletedAndMissingWords_ExistingIsReportedDeletedIsRestored()
     {
         await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
 
@@ -423,7 +423,10 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         AssertOk(added);
         var lines = Json(added).GetProperty("results");
         Assert.Equal(("already_saved", "55555555-5555-5555-5555-555555555555"), (lines[0].GetProperty("status").GetString(), lines[0].GetProperty("id").GetString()));
-        Assert.Equal(("refused", "This item was deleted."), (lines[1].GetProperty("status").GetString(), lines[1].GetProperty("message").GetString()));
+        // The reader deleted "gone" before and asks for it again: the card comes back on the tombstone's revision.
+        Assert.Equal(("restored", StubBackend.DeletedV2WordId), (lines[1].GetProperty("status").GetString(), lines[1].GetProperty("id").GetString()));
+        Assert.Equal(($"/me/v2/vocabulary/words/{StubBackend.DeletedV2WordId}/restore", 4L),
+            (_harness.Stub.Last("v2_restore_word")!.PathAndQuery, JsonDocument.Parse(_harness.Stub.Last("v2_restore_word")!.Body).RootElement.GetProperty("expectedRevision").GetInt64()));
 
         var update = await CallAsync(client, "update_vocabulary_word", Args(("id", StubBackend.MissingV2WordId), ("translation", "t")));
         Assert.True(update.IsError);
