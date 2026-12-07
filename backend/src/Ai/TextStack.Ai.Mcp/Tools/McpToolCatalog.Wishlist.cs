@@ -109,7 +109,7 @@ public sealed partial class McpToolCatalog
         },
     };
 
-    /// <summary>Unlike the other deletes, an id not on the list is an error: the model took a wrong id, and must say so.</summary>
+    /// <summary>As the other deletes: an id not on the list answers <c>removed: false</c>, so a retry after a lost response does not fail.</summary>
     private McpToolDescriptor BuildRemoveFromWantToRead(TextStackApiClient api) => new()
     {
         Name = "remove_from_want_to_read",
@@ -129,7 +129,7 @@ public sealed partial class McpToolCatalog
             {
                 var result = await api.RemoveFromWantToReadAsync(id, ct);
                 if (result.Code == "not_found")
-                    return Error($"remove_from_want_to_read: no book with id '{id}' is on the Want to read list. Take the id from list_want_to_read.");
+                    return Text(JsonSerializer.Serialize(new { id, removed = false, note = "No book with this id is on the Want to read list. list_want_to_read gives the ids." }));
                 return Refused("remove_from_want_to_read", result) ?? Text(JsonSerializer.Serialize(new { id, removed = true }));
             });
         },

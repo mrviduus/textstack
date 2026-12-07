@@ -493,8 +493,9 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         var unknown = Guid.NewGuid();
         var missing = await CallAsync(client, "remove_from_want_to_read", Args(("id", unknown.ToString())));
-        Assert.True(missing.IsError);
-        Assert.Contains($"no book with id '{unknown}' is on the Want to read list", TextOf(missing));
+        // A retry after a lost response: not an error, but never "removed".
+        AssertOk(missing);
+        Assert.False(Json(missing).GetProperty("removed").GetBoolean());
     }
 
     [Fact]

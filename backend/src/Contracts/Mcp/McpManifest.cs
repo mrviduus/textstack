@@ -179,6 +179,6 @@ public static class McpManifestCatalog
         new("remove_from_want_to_read",
             "Remove one book from the user's \"Want to read\" list (WRITE on their own account; requires "
             + "authentication). Pass the item's id from list_want_to_read. Only when the user asks for it. "
-            + "An id that is not on the list is an error."),
+            + "An id that is not on the list answers removed: false."),
     ];
 }

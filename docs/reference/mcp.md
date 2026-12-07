@@ -38,7 +38,7 @@ The server exposes 23 tools, every one on your own account: sign in first (see
 | `find_book` | Search Open Library (outside TextStack) by title or author. Returns up to 20 works, each with its `workKey`. | User |
 | `add_to_want_to_read` | Put a book on your "Want to read" list by `workKey` (from `find_book`) and title. The list keeps one item per work: a second add answers `already_on_list`. | User |
 | `list_want_to_read` | List your "Want to read" books, newest first. Each carries its `id`. | User |
-| `remove_from_want_to_read` | Remove one book from "Want to read" by `id` (from `list_want_to_read`); an id not on the list is an error. | User |
+| `remove_from_want_to_read` | Remove one book from "Want to read" by `id` (from `list_want_to_read`); an id not on the list answers `removed: false`. | User |
 
 Every enabled tool is always listed regardless of whether you're signed in — only a
 user-scoped *call* fails with a clean "authentication required" message when no
