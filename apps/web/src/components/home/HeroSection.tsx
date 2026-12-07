@@ -1,15 +1,23 @@
-import { useState, useEffect, useRef } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useLanguage } from '../../context/LanguageContext'
-import { useNativeLanguage } from '../../context/NativeLanguageContext'
 import { useAuth } from '../../context/AuthContext'
 import { platform } from '../../platform'
 import { uploadErrorMessage } from '../../api/sync'
 import { pdfFilePassesSanityCheck } from '../../lib/pdfUploadSanity'
 import { ACCEPT_ATTR, isUploadableFile } from '../../lib/uploadFileValidation'
-import { POPULAR_LANGUAGES, getLanguage } from '@textstack/shared'
-import { getFlagUrl } from '../../data/flags'
+import { LocalizedLink } from '../LocalizedLink'
+
+/** The app icon of favicon.svg: a cream square with a dark "T". */
+function AppIcon() {
+  return (
+    <svg className="home-hero__icon" viewBox="0 0 32 32" aria-hidden="true">
+      <rect width="32" height="32" rx="7" fill="#F3EEE7" />
+      <path d="M8 9h16v4H18v12h-4V13H8V9z" fill="#191919" />
+    </svg>
+  )
+}
 
 export function HeroSection() {
   const { t } = useTranslation()
@@ -19,25 +27,7 @@ export function HeroSection() {
   const [uploading, setUploading] = useState(false)
   const [uploadProgress, setUploadProgress] = useState(0)
   const [uploadError, setUploadError] = useState<string | null>(null)
-  const [langPickerOpen, setLangPickerOpen] = useState(false)
   const fileInputRef = useRef<HTMLInputElement>(null)
-  const langTriggerRef = useRef<HTMLDivElement>(null)
-  const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage } = useNativeLanguage()
-  const nativeLang = getLanguage(nativeLanguage)
-  const isCollision = nativeLanguage === language
-  const showPulse = !hasConfirmedLanguage || isCollision
-
-  // Close lang picker on outside click
-  useEffect(() => {
-    if (!langPickerOpen) return
-    const handler = (e: MouseEvent) => {
-      if (langTriggerRef.current && !langTriggerRef.current.contains(e.target as Node)) {
-        setLangPickerOpen(false)
-      }
-    }
-    document.addEventListener('mousedown', handler)
-    return () => document.removeEventListener('mousedown', handler)
-  }, [langPickerOpen])
 
   const handleUpload = async (file: File) => {
     if (uploading) return
@@ -71,101 +61,46 @@ export function HeroSection() {
     e.target.value = ''
   }
 
-  const showGuestCta = !isAuthenticated
-
   return (
-    <section className="home-hero">
-      <div className="home-hero__content">
-        <h1 className="home-hero__title">{t('home.hero.title')}</h1>
-        <p className="home-hero__subtitle">
-          {t('home.hero.subtitleBefore')}{' '}
-          <span className="home-hero__lang-trigger-wrap" ref={langTriggerRef}>
+    <section className="home-hero" aria-labelledby="home-hero-title">
+      <div className="home-hero__plate">
+        <AppIcon />
+        <h1 className="home-hero__title" id="home-hero-title">
+          {t('home.hero.title').split(' ').map((word, i) => (
+            <span key={i} className="home-hero__word">{word} </span>
+          ))}
+        </h1>
+        <p className="home-hero__subline">{t('home.hero.subline')}</p>
+        <p className="home-hero__domain">{t('home.hero.domain')}</p>
+      </div>
+
+      <div className="home-hero__actions">
+        {isAuthenticated ? (
+          <LocalizedLink to="/library" className="home-hero__primary">{t('home.hero.openLibrary')}</LocalizedLink>
+        ) : (
+          <>
             <button
               type="button"
-              className={`home-hero__lang-trigger${showPulse ? ' home-hero__lang-trigger--pulse' : ''}`}
-              onClick={() => setLangPickerOpen(o => !o)}
+              className="home-hero__primary"
+              disabled={uploading}
+              onClick={() => fileInputRef.current?.click()}
             >
-              {isCollision ? (
-                <>
-                  <svg className="home-hero__lang-globe" viewBox="0 0 20 15" fill="none" aria-hidden="true">
-                    <circle cx="10" cy="7.5" r="6" stroke="currentColor" strokeWidth="1.2" />
-                    <ellipse cx="10" cy="7.5" rx="2.5" ry="6" stroke="currentColor" strokeWidth="1.2" />
-                    <path d="M4 7.5h12" stroke="currentColor" strokeWidth="1.2" strokeLinecap="round" />
-                  </svg>
-                  {t('home.hero.yourLanguage')}
-                </>
-              ) : (
-                <>
-                  {nativeLang && (
-                    <img
-                      className="home-hero__lang-flag"
-                      src={getFlagUrl(nativeLang.code)}
-                      alt=""
-                      width="20"
-                      height="15"
-                    />
-                  )}
-                  {nativeLang?.nativeName ?? nativeLanguage}
-                </>
-              )}
+              {uploading
+                ? `${t('guest.uploading')}${uploadProgress > 0 ? ` ${Math.floor(uploadProgress)}%` : ''}`
+                : t('home.hero.addBook')}
             </button>
-            {langPickerOpen && (
-              <div className="home-hero__lang-popover">
-                <ul className="home-hero__lang-list" role="listbox">
-                  {POPULAR_LANGUAGES.filter(l => l.code !== language).map(l => (
-                    <li
-                      key={l.code}
-                      role="option"
-                      aria-selected={l.code === nativeLanguage}
-                      className={`home-hero__lang-option${l.code === nativeLanguage ? ' selected' : ''}`}
-                      onClick={() => { setNativeLanguage(l.code); setLangPickerOpen(false) }}
-                    >
-                      <img src={getFlagUrl(l.code)} alt="" width="20" height="15" />
-                      <span>{l.nativeName}</span>
-                      {l.englishName !== l.nativeName && (
-                        <span className="home-hero__lang-english">{l.englishName}</span>
-                      )}
-                    </li>
-                  ))}
-                </ul>
-              </div>
-            )}
-          </span>{' '}
-          {t('home.hero.subtitleAfter')}
-        </p>
-        <p className="home-hero__brand-line">{t('home.hero.brandLine')}</p>
-
-        {showGuestCta && (
-          <div className="home-hero__cta-group">
-            {uploading ? (
-              <span className="home-hero__cta-secondary" style={{ opacity: 0.7 }}>
-                <span className="material-icons-outlined" style={{ fontSize: 18, marginRight: 4 }}>hourglass_empty</span>
-                {t('guest.uploading')}{uploadProgress > 0 && ` ${Math.floor(uploadProgress)}%`}
-              </span>
-            ) : (
-              <button
-                type="button"
-                className="home-hero__cta-secondary"
-                onClick={() => fileInputRef.current?.click()}
-              >
-                <span className="material-icons-outlined" style={{ fontSize: 18, marginRight: 4 }}>upload_file</span>
-                {t('guest.uploadBook')}
-              </button>
-            )}
             <input
               ref={fileInputRef}
               type="file"
               accept={ACCEPT_ATTR}
-              style={{ display: 'none' }}
+              hidden
               onChange={handleFileChange}
             />
-            {uploadError && (
-              <p style={{ color: '#c62828', fontSize: 13, margin: '4px 0 0' }}>{uploadError}</p>
-            )}
-          </div>
+            <LocalizedLink to="/mcp" className="home-hero__link">{t('home.hero.connect')}</LocalizedLink>
+          </>
         )}
-
       </div>
+      {uploadError && <p className="home-hero__error" role="alert">{uploadError}</p>}
     </section>
   )
 }

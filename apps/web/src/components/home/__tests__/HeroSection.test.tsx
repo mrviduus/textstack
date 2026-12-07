@@ -11,9 +11,7 @@ vi.mock('../../../platform', () => ({ platform: { library: { uploadUserBook: (f:
 vi.mock('react-router-dom', () => ({ useNavigate: () => vi.fn() }))
 vi.mock('../../../hooks/useTranslation', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock('../../../context/LanguageContext', () => ({ useLanguage: () => ({ language: 'en' }) }))
-vi.mock('../../../context/NativeLanguageContext', () => ({
-  useNativeLanguage: () => ({ nativeLanguage: 'uk', setNativeLanguage: vi.fn(), hasConfirmedLanguage: true }),
-}))
+vi.mock('../../LocalizedLink', () => ({ LocalizedLink: ({ children }: { children: unknown }) => children }))
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: false, ensureSession: async () => {} }) }))
 
 import { HeroSection } from '../HeroSection'

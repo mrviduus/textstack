@@ -16,7 +16,7 @@ const FILE = {
 export async function expectFirstRun(page: Page) {
   const invitation = target(page) === 'android'
     ? page.getByRole('heading', { name: 'Your reader is ready' })
-    : page.getByRole('button', { name: 'Upload your book' })
+    : page.getByRole('button', { name: 'Add a book' })
   await expect(invitation).toBeVisible()
 }
 
