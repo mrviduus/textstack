@@ -78,7 +78,8 @@ public sealed partial class TextStackApiClient
                      && (err.Message ?? err.Detail ?? err.Error) is { Length: > 0 } message)
             {
                 var lines = (err.Errors ?? []).Select(e => $"{e.Path}: {e.Message}");
-                return new(default, string.Join("\n", lines.Prepend(message)), response.StatusCode, err.Code);
+                return new(default, string.Join("\n", lines.Prepend(message)), response.StatusCode, err.Code,
+                    err.Current is { ValueKind: JsonValueKind.Object } current ? current : null);
             }
         }
         catch (JsonException)
@@ -254,10 +255,11 @@ public sealed record BookInsightJson(
 
 /// <summary>A call that either produced a value or a message worth showing the model.</summary>
 /// <summary><see cref="Code"/> is a V2 refusal's machine code (<c>book_not_found</c>, …), null for every other upstream.</summary>
-public sealed record ApiResult<T>(T? Value, string? Error, HttpStatusCode? Status = null, string? Code = null);
+/// <summary><see cref="Current"/> is a V2 refusal's stored row (the 409 body's <c>current</c>), when it carries one.</summary>
+public sealed record ApiResult<T>(T? Value, string? Error, HttpStatusCode? Status = null, string? Code = null, JsonElement? Current = null);
 
 // Every structured refusal: a V2 error body ({ error, message, code, errors }) or ProblemDetails (detail).
-public sealed record ReviewErrorJson(string? Error, string? Message, List<ReviewFieldErrorJson>? Errors, string? Detail = null, string? Code = null);
+public sealed record ReviewErrorJson(string? Error, string? Message, List<ReviewFieldErrorJson>? Errors, string? Detail = null, string? Code = null, JsonElement? Current = null);
 
 public sealed record ReviewFieldErrorJson(string Path, string Code, string Message);
 

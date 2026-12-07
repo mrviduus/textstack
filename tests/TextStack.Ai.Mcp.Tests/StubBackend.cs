@@ -54,6 +54,8 @@ public sealed class StubBackend : IAsyncDisposable
     // tombstone, a card id the server never had, and the status the feed answers.
     public const string ExistingV2Word = "existing";
     public const string DeletedV2Word = "gone";
+    public const string DeletedV2WordId = "66666666-6666-6666-6666-666666666666";
+    private bool _deletedWordRestored;
     public const string MissingV2WordId = "00000000-0000-4000-8000-000000000404";
     public int FeedStatus { get; set; } = StatusCodes.Status200OK;
 
@@ -189,11 +191,21 @@ public sealed class StubBackend : IAsyncDisposable
             {
                 // A card already under the key: the stored one, with its own id.
                 ExistingV2Word => WriteJsonAsync(ctx, CardJson("55555555-5555-5555-5555-555555555555", revision: 2)),
-                DeletedV2Word => WriteJsonAsync(ctx, SyncError("deleted", "This item was deleted."), StatusCodes.Status409Conflict),
+                // The tombstone, until a restore brings the card back: then the stored card.
+                DeletedV2Word when !_deletedWordRestored => WriteJsonAsync(ctx,
+                    System.Text.Json.JsonSerializer.Serialize(new Contracts.Sync.SyncError("deleted", "This item was deleted.", 4,
+                        new { id = DeletedV2WordId, revision = 4 }), System.Text.Json.JsonSerializerOptions.Web), StatusCodes.Status409Conflict),
+                DeletedV2Word => WriteJsonAsync(ctx, CardJson(DeletedV2WordId, revision: 5)),
                 // A new card under the client's id, as the V2 API creates it.
                 _ => WriteJsonAsync(ctx, CardJson(sent.GetProperty("id").GetString()!, revision: 1), StatusCodes.Status201Created),
             };
             await task;
+        });
+        _app.MapPost("/me/v2/vocabulary/words/{id}/restore", async ctx =>
+        {
+            await RecordAsync("v2_restore_word", ctx);
+            _deletedWordRestored = true;
+            await WriteJsonAsync(ctx, CardJson((string)ctx.Request.RouteValues["id"]!, revision: 5));
         });
         _app.MapGet("/me/v2/vocabulary/words/{id}", async ctx =>
         {
