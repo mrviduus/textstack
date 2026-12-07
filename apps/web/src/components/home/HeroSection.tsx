@@ -9,13 +9,35 @@ import { pdfFilePassesSanityCheck } from '../../lib/pdfUploadSanity'
 import { ACCEPT_ATTR, isUploadableFile } from '../../lib/uploadFileValidation'
 import { LocalizedLink } from '../LocalizedLink'
 
-/** The app icon of favicon.svg: a cream square with a dark "T". */
-function AppIcon() {
+/** A page of the reading screen, drawn in HTML: a highlight, a tapped word and a note from the assistant. */
+function PageSpecimen() {
+  const { t } = useTranslation()
   return (
-    <svg className="home-hero__icon" viewBox="0 0 32 32" aria-hidden="true">
-      <rect width="32" height="32" rx="7" fill="#F3EEE7" />
-      <path d="M8 9h16v4H18v12h-4V13H8V9z" fill="#191919" />
-    </svg>
+    <figure className="home-spec" aria-label={t('home.page.label')}>
+      <div className="home-spec__page">
+        <p className="home-spec__chapter">{t('home.page.chapter')}</p>
+        <p className="home-spec__text">
+          <mark className="home-spec__mark">
+            {t('home.page.lead1')}{' '}
+            <span className="home-spec__word">
+              {t('home.page.word')}
+              <span className="home-spec__popup" role="note">
+                <strong>{t('home.page.word')}</strong>
+                {t('home.page.popup')}
+              </span>
+            </span>
+            {t('home.page.lead2')}
+          </mark>{' '}
+          {t('home.page.rest')}
+        </p>
+        <div className="home-spec__progress" aria-hidden="true"><span /></div>
+        <p className="home-spec__meta">{t('home.page.progress')}</p>
+      </div>
+      <p className="home-spec__chat">
+        <span className="home-spec__who">{t('home.page.assistant')}</span>
+        {t('home.page.chat')}
+      </p>
+    </figure>
   )
 }
 
@@ -63,44 +85,44 @@ export function HeroSection() {
 
   return (
     <section className="home-hero" aria-labelledby="home-hero-title">
-      <div className="home-hero__plate">
-        <AppIcon />
+      <div className="home-hero__copy">
         <h1 className="home-hero__title" id="home-hero-title">
           {t('home.hero.title').split(' ').map((word, i) => (
             <span key={i} className="home-hero__word">{word} </span>
           ))}
         </h1>
         <p className="home-hero__subline">{t('home.hero.subline')}</p>
-        <p className="home-hero__domain">{t('home.hero.domain')}</p>
+
+        <div className="home-hero__actions">
+          {isAuthenticated ? (
+            <LocalizedLink to="/library" className="home-hero__primary">{t('home.hero.openLibrary')}</LocalizedLink>
+          ) : (
+            <>
+              <button
+                type="button"
+                className="home-hero__primary"
+                disabled={uploading}
+                onClick={() => fileInputRef.current?.click()}
+              >
+                {uploading
+                  ? `${t('guest.uploading')}${uploadProgress > 0 ? ` ${Math.floor(uploadProgress)}%` : ''}`
+                  : t('home.hero.addBook')}
+              </button>
+              <input
+                ref={fileInputRef}
+                type="file"
+                accept={ACCEPT_ATTR}
+                hidden
+                onChange={handleFileChange}
+              />
+              <LocalizedLink to="/mcp" className="home-hero__link">{t('home.hero.connect')}</LocalizedLink>
+            </>
+          )}
+        </div>
+        {uploadError && <p className="home-hero__error" role="alert">{uploadError}</p>}
       </div>
 
-      <div className="home-hero__actions">
-        {isAuthenticated ? (
-          <LocalizedLink to="/library" className="home-hero__primary">{t('home.hero.openLibrary')}</LocalizedLink>
-        ) : (
-          <>
-            <button
-              type="button"
-              className="home-hero__primary"
-              disabled={uploading}
-              onClick={() => fileInputRef.current?.click()}
-            >
-              {uploading
-                ? `${t('guest.uploading')}${uploadProgress > 0 ? ` ${Math.floor(uploadProgress)}%` : ''}`
-                : t('home.hero.addBook')}
-            </button>
-            <input
-              ref={fileInputRef}
-              type="file"
-              accept={ACCEPT_ATTR}
-              hidden
-              onChange={handleFileChange}
-            />
-            <LocalizedLink to="/mcp" className="home-hero__link">{t('home.hero.connect')}</LocalizedLink>
-          </>
-        )}
-      </div>
-      {uploadError && <p className="home-hero__error" role="alert">{uploadError}</p>}
+      <PageSpecimen />
     </section>
   )
 }

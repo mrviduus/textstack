@@ -32,13 +32,24 @@
     "hero": {
       "title": "Read. Discuss. Remember.",
       "subline": "Your books. Your thoughts. Your AI reading companion.",
-      "domain": "textstack.app",
       "seoTitle": "TextStack: read your books with Claude or ChatGPT",
       "seoDescription": "Add your e-books, tap a word to understand it, and talk chapters through with Claude or ChatGPT. Web and Android. EPUB, MOBI, AZW3, FB2, CBZ, PDF.",
       "addBook": "Add a book",
       "connect": "Connect an assistant",
       "openLibrary": "Open my library",
       "yourLanguage": "your language"
+    },
+    "page": {
+      "label": "An example page on the reading screen: a highlighted sentence, a word explanation and a note from the assistant",
+      "chapter": "Chapter 1",
+      "lead1": "It is a truth universally",
+      "word": "acknowledged",
+      "lead2": ", that a single man in possession of a good fortune, must be in want of a wife.",
+      "rest": "However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered the rightful property of some one or other of their daughters.",
+      "popup": "Accepted by everyone as true. Austen says it with irony: the “truth” is what the neighbours want.",
+      "progress": "Pride and Prejudice, 3% read",
+      "assistant": "Your assistant",
+      "chat": "I saved a checkpoint for chapter 1: the first line is ironic. Next time we start from here."
     },
     "map": {
       "center": "TextStack",
