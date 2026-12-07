@@ -159,3 +159,11 @@ export async function chooseWholeLibrary(page: Page) {
   await library.click()
   if (target(page) === 'android') await expect(library).not.toBeInViewport()
 }
+
+/** The page of the book, from the library. After an add, the web app shows the reading screen: back to the library first. */
+export async function openBookPage(page: Page) {
+  const bookText = page.getByTitle('Book text')
+  await expect(bookInLibrary(page).or(bookText).first()).toBeVisible({ timeout: 30_000 })
+  if (await bookText.isVisible()) await backToLibrary(page)
+  await bookInLibrary(page).click()
+}

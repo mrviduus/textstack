@@ -3443,3 +3443,9 @@ html.dark .book-hero__read-btn--secondary {
     color: #fff;
   }
 }
+/* A checkpoint (#1405): the date and topic always show; the four sections open below. */
+.book-checkpoint__summary { display: flex; flex-direction: column; gap: 2px; cursor: pointer; list-style: none; }
+.book-checkpoint__summary::-webkit-details-marker { display: none; }
+.book-checkpoint__section { margin-top: 12px; }
+.book-checkpoint__section .book-insights__scope { margin: 0 0 4px; }
+.book-checkpoint__items { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.6; }

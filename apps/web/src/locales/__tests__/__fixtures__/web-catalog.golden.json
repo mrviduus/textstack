@@ -1,4 +1,10 @@
 {
+  "library.checkpoints.title": "Your conversations",
+  "library.checkpoints.lead": "What you and your assistant worked through, saved stage by stage. Newest first.",
+  "library.checkpoints.readerThoughts": "Your thoughts",
+  "library.checkpoints.assistantSuggestions": "The assistant suggested",
+  "library.checkpoints.conclusions": "Conclusions",
+  "library.checkpoints.openQuestions": "Open questions",
   "about.body1": "Tap any term — get a context-aware translation that knows the book's domain. Tap «attention» in an ML chapter and you get «увага (механізм у нейромережах)» in Ukrainian, not the everyday meaning. Words you save feed a capped weekly SRS queue.",
   "about.creator.bio1": "I built TextStack because I quit Designing Data-Intensive Applications three times before this. Not because the book was hard — I understood most of what was on the page — but because forty unfamiliar terms broke my flow. Summarizing it away defeated the point. So I built the thing I wanted: tap a term, get the context, keep reading.",
   "about.creator.bio2": "It's an open project I run because I needed it. AGPL-3.0, full codebase on GitHub. If you share the use case or want to contribute, I'd love to hear from you.",
