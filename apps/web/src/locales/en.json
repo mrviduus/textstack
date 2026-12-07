@@ -30,89 +30,72 @@
   },
   "home": {
     "hero": {
-      "title": "Finish the book you keep quitting.",
-      "subtitleBefore": "Tap any word for a contextual explanation in",
-      "subtitleAfter": "— stay in flow, finish the book.",
-      "brandLine": "TextStack — a reader for developers, students, and curious minds.",
-      "seoTitle": "TextStack — A reader that helps you finish dense books",
-      "seoDescription": "Finish the tech book, paper, or classic you keep quitting. Contextual word explanations tied to the book's domain. Capped weekly SRS, offline reading. EPUB, MOBI, AZW3, FB2, CBZ, PDF.",
+      "title": "Read. Discuss. Remember.",
+      "subline": "Your books. Your thoughts. Your AI reading companion.",
+      "domain": "textstack.app",
+      "seoTitle": "TextStack: read your books with Claude or ChatGPT",
+      "seoDescription": "Add your e-books, tap a word to understand it, and talk chapters through with Claude or ChatGPT. Web and Android. EPUB, MOBI, AZW3, FB2, CBZ, PDF.",
+      "addBook": "Add a book",
+      "connect": "Connect an assistant",
+      "openLibrary": "Open my library",
       "yourLanguage": "your language"
     },
-    "features": {
-      "heading": "Tools that keep you reading",
-      "subheading": "Contextual explanations. Capped SRS. Offline. Across devices.",
-      "explain": {
-        "title": "Explain in context",
-        "description": "Tap any word for a 2-sentence explanation tied to the book's domain — plus translation and pronunciation."
-      },
-      "srs": {
-        "title": "Capped weekly SRS",
-        "description": "Saved words become flashcards with a capped weekly queue — not infinite. 5 stages from Recognition to Mastered."
-      },
-      "upload": {
-        "title": "Your own books",
-        "description": "Upload EPUB, MOBI, AZW3, FB2, CBZ or PDF. Read your books with the full TextStack Reader toolkit."
-      },
-      "stats": {
-        "title": "Reading stats",
-        "description": "See your current and best reading streak, and how long you read each day."
-      },
-      "offline": {
-        "title": "Offline reading",
-        "description": "Download books for offline reading. Sync progress when you're back online."
-      },
-      "tts": {
-        "title": "Natural voices",
-        "description": "Built-in text-to-speech. Hear native pronunciation while you read."
-      }
+    "map": {
+      "center": "TextStack",
+      "centerSub": "+ your assistant",
+      "read": "Read",
+      "readSub": "Reading progress",
+      "discover": "Discover",
+      "discoverSub": "Want to read",
+      "learn": "Learn",
+      "learnSub": "Saved words",
+      "reflect": "Reflect",
+      "reflectSub": "Highlights",
+      "discuss": "Discuss",
+      "discussSub": "AI conversation",
+      "remember": "Remember",
+      "rememberSub": "Checkpoints",
+      "caption": "Your assistant reads only the chapters you share. It saves highlights, words and checkpoints for you, and picks up where you stopped.",
+      "worksWith": "Works with Claude and ChatGPT. TextStack is not affiliated with Anthropic or OpenAI."
     },
-    "faq": {
-      "heading": "Frequently asked questions",
-      "subheading": "Everything you need to know about TextStack.",
-      "whatIs": {
-        "q": "What is TextStack?",
-        "a": "TextStack is a reader for people who want to finish the book they keep quitting — dense tech books and papers, or classic literature. Every word you tap gets a contextual explanation tied to the book's domain. Save words to a capped weekly SRS queue. Works on web and mobile, online or offline."
-      },
-      "isFree": {
-        "q": "Is TextStack really free?",
-        "a": "Yes. The reader, contextual explanations, translation, SRS flashcards, text-to-speech and reading statistics are free. No credit card is required."
-      },
-      "languages": {
-        "q": "Which languages are supported?",
-        "a": "You can translate English text into 18+ languages, for example Spanish, French, German, Ukrainian, Japanese, Korean, Chinese and Portuguese. The interface is in English."
-      },
-      "tapTranslate": {
-        "q": "How does tap-to-translate work?",
-        "a": "While reading, simply tap or click any word. You will instantly see the translation in your native language and can hear the pronunciation. No switching apps or copying text."
-      },
-      "uploadBooks": {
-        "q": "Can I upload my own books?",
-        "a": "Absolutely. Upload EPUB, MOBI, AZW3, FB2, CBZ or PDF files and read them with the full TextStack toolkit — translation, flashcards, TTS, and progress tracking."
-      },
-      "srsCards": {
-        "q": "How do the SRS flashcards work?",
-        "a": "When you save a word, it becomes an SRS flashcard. The system uses 5 stages — from Recognition to Mastered — spacing reviews so you remember long-term. Smart distractors make each review meaningful."
-      },
-      "offline": {
-        "q": "Does TextStack work offline?",
-        "a": "Yes. Download books for offline reading. Your progress, bookmarks, and vocabulary sync automatically when you reconnect."
-      },
-      "mobileApp": {
-        "q": "Is there a mobile app?",
-        "a": "Yes. The Android app is on Google Play: same books and saved words, and it reads offline. There is no iOS app yet; on an iPhone, TextStack works in the browser."
-      },
-      "installAndroid": {
-        "q": "How do I install the Android app?",
-        "a": "On your Android phone, open Google Play, search for TextStack and tap Install. The \"Android app\" link at the bottom of this page opens the same listing. Sign in with your account to see your books and saved words."
-      },
-      "connectAssistant": {
-        "q": "How do I connect my AI assistant?",
-        "a": "Sign in, open Profile, then \"Connect an assistant\". Copy the address on that page and paste it into Claude or ChatGPT as a new connector. Sign in to TextStack and select Allow. The assistant can then read the chapters you share and save conclusions back to the book. To stop it, select Disconnect on the same page."
-      },
-      "deleteAccount": {
-        "q": "How do I delete my account?",
-        "a": "Sign in, open the user menu in the top-right corner and choose \"Edit profile\". In the \"Danger zone\" section select \"Delete account\" and type DELETE to confirm. In the Android app, open the Profile tab and choose \"Delete account\". Deletion is immediate and cannot be undone."
-      }
+    "demo": {
+      "caption": "ChatGPT resumes 1984 with your highlights, saves the discussion with the book, adds Brave New World to your Want to read list and saves three words to your vocabulary."
+    },
+    "steps": {
+      "heading": "How it works",
+      "s1Title": "Add a book",
+      "s1Text": "EPUB, MOBI, AZW3, FB2, CBZ or PDF. The file stays yours.",
+      "s2Title": "Read anywhere",
+      "s2Text": "On the web and in the Android app. The app reads with no network.",
+      "s3Title": "Connect an assistant",
+      "s3Text": "Claude or ChatGPT. It sees only the chapters you share.",
+      "link": "How to connect"
+    },
+    "tools": {
+      "heading": "On the reading screen",
+      "tap": "Tap a word",
+      "tapText": "A short explanation of the word in this book, and a translation.",
+      "yourLanguage": "Your language:",
+      "review": "Review",
+      "reviewText": "Saved words come back in a short weekly review.",
+      "listen": "Listen",
+      "listenText": "Hear a word or a passage read aloud.",
+      "highlight": "Highlight",
+      "highlightText": "Mark a passage and add a note.",
+      "stats": "Reading stats",
+      "statsText": "Your streak and the time you read."
+    },
+    "answers": {
+      "heading": "Short answers",
+      "freeQ": "Is it free?",
+      "freeA": "Yes. No card needed.",
+      "appQ": "Is there an app?",
+      "appA": "Yes, for Android, on Google Play. On an iPhone, use the browser.",
+      "assistantQ": "Do I need an assistant?",
+      "assistantA": "No. Reading, explanations and review work without one.",
+      "deleteQ": "Can I delete my account?",
+      "deleteA": "Yes, in your profile. Deletion is immediate.",
+      "more": "More answers in the help docs"
     }
   },
   "cookieBanner": {
@@ -638,7 +621,6 @@
     }
   },
   "guest": {
-    "uploadBook": "Upload your book",
     "uploading": "Uploading..."
   },
   "palette": {

@@ -1,323 +1,498 @@
+/* The landing page at /:lang (web only; the Android app opens the library).
+   One 640px column like the app look; only the diagram is wider (720px). */
 .home-page {
-  max-width: 1400px;
+  --home-ring: #2F855A;
+  max-width: 720px;
   margin: 0 auto;
-  padding: 0 24px;
-  overflow-x: hidden;
+  padding: 48px 24px 96px;
 }
 
-/* Hero Section - Stitch design */
+html.dark .home-page {
+  --home-ring: rgba(74, 222, 128, 0.85);
+}
+
+.home-page a:focus-visible,
+.home-page button:focus-visible,
+.home-page video:focus-visible {
+  outline: 2px solid var(--color-text);
+  outline-offset: 3px;
+}
+
+/* Hero: one dark plate in both themes. */
 .home-hero {
-  position: relative;
+  max-width: 640px;
+  margin: 0 auto;
   text-align: center;
-  padding: 96px 24px 128px;
 }
 
-.home-hero__content {
-  max-width: 800px;
-  margin: 0 auto;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
+.home-hero__plate {
+  background: var(--color-graphite);
+  color: #F3EEE7;
+  border-radius: 28px;
+  padding: 64px 40px;
+}
+
+html.dark .home-hero__plate {
+  outline: 1px solid rgba(255, 255, 255, 0.06);
+}
+
+.home-hero__icon {
+  display: block;
+  width: 64px;
+  height: 64px;
+  margin: 0 auto 28px;
 }
 
 .home-hero__title {
   font-family: var(--font-serif);
-  font-size: clamp(3rem, 10vw, 6rem);
-  font-weight: 300;
-  line-height: 1.05;
-  margin: 0;
-  color: var(--color-text);
+  font-weight: 700;
+  font-size: clamp(2.75rem, 8vw, 4.5rem);
+  line-height: 1.02;
   letter-spacing: -0.02em;
-}
-
-.home-hero__subtitle {
-  font-family: var(--font-serif);
-  font-size: clamp(1.125rem, 2vw, 1.5rem);
-  font-style: italic;
-  color: var(--color-text-secondary);
-  margin: 32px 0 0;
-  max-width: 600px;
-  line-height: 1.5;
-}
-
-/* Inline native language trigger inside subtitle */
-.home-hero__lang-trigger-wrap {
-  position: relative;
-  display: inline;
-}
-
-.home-hero__lang-trigger {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  /* Always read as a tappable chip — the previous "underline" styling was
-     too subtle for a hero-level CTA, visitors walked past it. A soft filled
-     background + border gives it affordance without hijacking the copy.
-     Sized down (0.82em) so it reads as an accent inside the subtitle
-     instead of competing with the hero headline. */
-  background: var(--color-warm-bg, rgba(255, 152, 0, 0.1));
-  border: 1px solid rgba(255, 152, 0, 0.32);
-  font: inherit;
-  font-size: 0.82em;
-  font-style: normal;
-  font-weight: 500;
-  color: var(--color-text);
-  cursor: pointer;
-  padding: 2px 8px;
-  border-radius: 999px;
-  text-decoration: none;
-  transition: background 0.15s, color 0.15s, transform 0.15s, box-shadow 0.15s;
-  vertical-align: baseline;
-  /* transform on an inline-flex element doesn't affect the surrounding
-     baseline flow, so the bounce below is safe. */
-  will-change: transform, box-shadow;
-}
-
-.home-hero__lang-trigger:hover {
-  background: var(--color-warm-bg, rgba(255, 152, 0, 0.18));
-  transform: translateY(-1px);
-  box-shadow: 0 4px 14px rgba(255, 152, 0, 0.28);
-}
-
-/* Attention mode: a clear bouncing-ball motion paired with a synced glow.
-   Physics feel comes from per-keyframe timing functions: ease-out on the way
-   up (pop), ease-in on the way down (gravity), plus a tiny rebound. The
-   cycle has a visible rest period at the bottom so each jump reads as a
-   discrete "hey, look here" rather than a continuous wobble. */
-.home-hero__lang-trigger--pulse {
-  animation:
-    hero-lang-bounce 1.9s infinite,
-    hero-lang-glow 1.9s ease-in-out infinite;
-  transform-origin: 50% 100%;
-}
-
-/* Classic "ball bouncing" motion — pre-squash (wind-up), big jump with
-   stretch, heavy squash on landing, one smaller rebound, then rest. Per-
-   keyframe `animation-timing-function` gives each phase the right feel:
-   ease-out on the way up (pop), ease-in on the way down (gravity). */
-@keyframes hero-lang-bounce {
-  /* Wind-up: tiny squash before the jump — the eye registers this as
-     "preparing to launch" and the actual jump feels more intentional. */
-  0% {
-    transform: translateY(0) scaleY(1) scaleX(1);
-    animation-timing-function: ease-out;
-  }
-  6% {
-    transform: translateY(0) scaleY(0.9) scaleX(1.08);
-    animation-timing-function: ease-out;
-  }
-  /* Main jump — much higher so the motion is unmistakable at hero scale. */
-  24% {
-    transform: translateY(-22px) scaleY(1.14) scaleX(0.92);
-    animation-timing-function: ease-in;
-  }
-  /* Brief hang at apex sells weightlessness. */
-  30% {
-    transform: translateY(-22px) scaleY(1.1) scaleX(0.94);
-    animation-timing-function: ease-in;
-  }
-  /* Impact squash — exaggerated horizontal stretch reads as "landing hard". */
-  42% {
-    transform: translateY(0) scaleY(0.82) scaleX(1.14);
-    animation-timing-function: ease-out;
-  }
-  /* Secondary rebound. */
-  56% {
-    transform: translateY(-8px) scaleY(1.04) scaleX(0.98);
-    animation-timing-function: ease-in;
-  }
-  66% {
-    transform: translateY(0) scaleY(0.95) scaleX(1.04);
-    animation-timing-function: ease-out;
-  }
-  /* Short rest before the next jump — long enough to feel like a pause,
-     short enough that visitors see the bounce repeatedly while on the page. */
-  74%, 100% {
-    transform: translateY(0) scaleY(1) scaleX(1);
-  }
-}
-
-@keyframes hero-lang-glow {
-  0%, 100% {
-    background: var(--color-warm-bg, rgba(255, 152, 0, 0.1));
-    box-shadow: 0 0 0 0 rgba(255, 152, 0, 0);
-    border-color: rgba(255, 152, 0, 0.32);
-  }
-  /* Peak of the jump — strongest glow so the element also "flashes" mid-air. */
-  24% {
-    background: var(--color-warm-bg, rgba(255, 152, 0, 0.28));
-    box-shadow: 0 14px 32px rgba(255, 152, 0, 0.55);
-    border-color: rgba(255, 152, 0, 0.85);
-  }
-  /* Landing — glow collapses downward, reinforcing the impact. */
-  42% {
-    background: var(--color-warm-bg, rgba(255, 152, 0, 0.2));
-    box-shadow: 0 2px 10px rgba(255, 152, 0, 0.35);
-    border-color: rgba(255, 152, 0, 0.6);
-  }
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-hero__lang-trigger--pulse {
-    animation: none;
-    /* Static emphasis substitute — still visibly different from the idle chip
-       so reduced-motion users aren't left with no visual cue. */
-    background: var(--color-warm-bg, rgba(255, 152, 0, 0.22));
-    border-color: rgba(255, 152, 0, 0.7);
-    box-shadow: 0 4px 14px rgba(255, 152, 0, 0.3);
-  }
-}
-
-.home-hero__lang-flag {
-  width: 16px;
-  height: 12px;
-  border-radius: 2px;
-  vertical-align: middle;
-}
-
-.home-hero__lang-globe {
-  width: 14px;
-  height: 14px;
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
-}
-
-.home-hero__lang-popover {
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 200;
-}
-
-@media (max-width: 480px) {
-  .home-hero__lang-popover {
-    left: auto;
-    right: -40px;
-    transform: none;
-  }
-}
-
-.home-hero__lang-list {
-  list-style: none;
+  color: inherit;
   margin: 0;
-  padding: 6px;
-  background: var(--color-surface, #fff);
-  border: 1px solid var(--color-border, #e0e0e0);
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-  min-width: 220px;
-  max-height: 400px;
-  overflow-y: auto;
 }
 
-.home-hero__lang-option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 8px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  font-style: normal;
-  font-size: 14px;
-  font-weight: 400;
-  color: var(--color-text);
-  transition: background 0.1s;
-}
-
-.home-hero__lang-option:hover {
-  background: var(--color-warm-bg, rgba(255, 152, 0, 0.06));
-}
-
-.home-hero__lang-option.selected {
-  font-weight: 600;
-}
-
-.home-hero__lang-option.selected::after {
-  content: '✓';
-  margin-left: auto;
-  color: var(--color-accent, #f57c00);
-}
-
-.home-hero__lang-option img {
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
-.home-hero__lang-english {
-  color: var(--color-text-secondary);
-  font-size: 12px;
-  margin-left: auto;
-}
-
-.home-hero__lang-option.selected .home-hero__lang-english {
-  margin-left: 0;
-}
-
-.home-hero__brand-line {
+.home-hero__subline {
   font-family: var(--font-serif);
+  font-style: italic;
+  font-size: clamp(1.125rem, 2.2vw, 1.3125rem);
+  line-height: 1.45;
+  color: #A8A29E;
+  max-width: 40ch;
+  margin: 20px auto 0;
+}
+
+.home-hero__domain {
   font-size: 14px;
-  color: var(--color-text-secondary);
-  opacity: 0.7;
-  margin: 12px 0 0;
-  letter-spacing: 0.01em;
+  color: #A8A29E;
+  margin: 24px 0 0;
 }
 
-/* CTA Buttons */
-.home-hero__cta-group {
+.home-hero__actions {
   display: flex;
-  flex-direction: column;
   align-items: center;
-  gap: 16px;
-  margin-top: 40px;
-  width: 100%;
-  max-width: 400px;
+  justify-content: center;
+  gap: 24px;
+  margin-top: 24px;
 }
 
-@media (min-width: 640px) {
-  .home-hero__cta-group {
-    flex-direction: row;
-    justify-content: center;
-    max-width: none;
-  }
-}
-
-.home-hero__cta-secondary {
+.home-hero__primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  padding: 16px 32px;
-  font-size: 15px;
-  font-weight: 500;
-  color: var(--color-text-secondary);
-  background: transparent;
-  border: 1px solid var(--color-border);
-  border-radius: 9999px;
+  min-height: 48px;
+  padding: 0 28px;
+  border: none;
+  border-radius: 999px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font: 600 16px/1 var(--font-sans);
   text-decoration: none;
   cursor: pointer;
-  transition: border-color 0.15s ease, color 0.15s ease;
+}
+
+.home-hero__primary:disabled {
+  opacity: 0.7;
+  cursor: progress;
+}
+
+.home-hero__link,
+.home-page .home-text a {
+  color: var(--color-text);
+  text-underline-offset: 4px;
+}
+
+.home-hero__error {
+  color: #c62828;
+  font-size: 14px;
+  margin: 12px 0 0;
+}
+
+/* The diagram: an SVG on desktop, the list on a phone (the list is also the screen-reader version). */
+.home-map {
+  margin-top: 96px;
+  text-align: center;
+}
+
+.home-map__svg {
+  display: block;
   width: 100%;
+  max-width: 720px;
+  margin: 0 auto;
 }
 
-@media (min-width: 640px) {
-  .home-hero__cta-secondary {
-    width: auto;
-  }
+.home-map__thread {
+  stroke: var(--color-text-secondary);
+  stroke-opacity: 0.55;
+  stroke-width: 1.25;
+  stroke-dasharray: 3 6;
+  stroke-linecap: round;
 }
 
-.home-hero__cta-secondary:hover {
-  border-color: var(--color-text);
+.home-map__ring {
+  fill: var(--color-bg-card);
+  stroke: var(--home-ring);
+  stroke-width: 1.5;
+}
+
+.home-map__box {
+  fill: var(--color-bg-card);
+  stroke: var(--color-border);
+  stroke-width: 1;
+}
+
+.home-map__center {
+  font: 700 20px var(--font-serif);
+  fill: var(--color-text);
+}
+
+.home-map__title {
+  font: 700 17px var(--font-serif);
+  fill: var(--color-text);
+}
+
+.home-map__center-sub,
+.home-map__sub {
+  font: 400 13px var(--font-sans);
+  fill: var(--color-text-secondary);
+}
+
+.home-map__center-sub {
+  font-size: 14px;
+}
+
+.home-map__pill,
+.home-map__list {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip: rect(0 0 0 0);
+  white-space: nowrap;
+}
+
+.home-map__caption,
+.home-map__works {
+  max-width: 52ch;
+  margin: 16px auto 0;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+}
+
+.home-map__works {
+  margin-top: 4px;
+}
+
+/* Demo video. */
+.home-demo {
+  max-width: 640px;
+  margin: 96px auto 0;
+}
+
+.home-demo__video {
+  display: block;
+  width: 100%;
+  aspect-ratio: 16 / 9;
+  border: 1px solid var(--color-border);
+  border-radius: 16px;
+  background: var(--color-graphite);
+}
+
+.home-demo__caption {
+  margin-top: 12px;
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-align: center;
+}
+
+/* Text sections: steps, reader tools, short answers. */
+.home-text {
+  max-width: 640px;
+  margin: 96px auto 0;
+}
+
+.home-text__heading {
+  font: 700 28px/1.2 var(--font-serif);
+  color: var(--color-text);
+  margin: 0 0 24px;
+}
+
+.home-steps {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: grid;
+  gap: 24px;
+}
+
+.home-steps__item {
+  display: grid;
+  grid-template-columns: 40px 1fr;
+}
+
+.home-steps__number {
+  font: 700 28px/1 var(--font-serif);
+  color: var(--color-text-secondary);
+}
+
+.home-steps__title {
+  font: 600 17px/1.4 var(--font-sans);
+  margin: 0;
   color: var(--color-text);
 }
 
-/* Responsive */
-@media (max-width: 640px) {
+.home-steps__text,
+.home-defs dd {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  margin: 4px 0 0;
+  max-width: 60ch;
+}
+
+.home-defs {
+  margin: 0;
+}
+
+.home-defs__row {
+  display: grid;
+  grid-template-columns: 200px 1fr;
+  gap: 16px;
+  padding: 16px 0;
+  border-top: 1px solid var(--color-border);
+}
+
+.home-defs dt {
+  font-weight: 600;
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--color-text);
+}
+
+.home-defs dd {
+  margin: 0;
+}
+
+.home-text__more {
+  margin: 16px 0 0;
+  font-size: 15px;
+}
+
+/* The native-language chip in "Tap a word". */
+.home-lang {
+  position: relative;
+  display: inline-block;
+}
+
+.home-lang__trigger {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 2px 10px;
+  border: 1px solid var(--color-border);
+  border-radius: 999px;
+  background: var(--color-bg-card);
+  color: var(--color-text);
+  font: 500 14px/1.6 var(--font-sans);
+  cursor: pointer;
+}
+
+.home-lang__flag {
+  border-radius: 2px;
+}
+
+.home-lang__list {
+  position: absolute;
+  top: calc(100% + 6px);
+  left: 0;
+  z-index: 200;
+  list-style: none;
+  margin: 0;
+  padding: 6px;
+  min-width: 220px;
+  max-width: calc(100vw - 32px);
+  max-height: 320px;
+  overflow-y: auto;
+  background: var(--color-surface, #fff);
+  border: 1px solid var(--color-border);
+  border-radius: 10px;
+  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
+}
+
+.home-lang__option {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  width: 100%;
+  padding: 8px 12px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  font: 400 14px var(--font-sans);
+  text-align: left;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.home-lang__option:hover,
+.home-lang__option.selected {
+  background: var(--color-bg-secondary);
+}
+
+.home-lang__option img {
+  border-radius: 2px;
+  flex-shrink: 0;
+}
+
+.home-lang__english {
+  margin-left: auto;
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+/* Phone. */
+@media (max-width: 719px) {
   .home-page {
-    padding: 0 16px;
+    padding: 16px 16px 64px;
   }
 
-  .home-hero {
-    padding: 48px 16px 64px;
+  html.has-tab-bar .home-page {
+    padding-bottom: 120px;
+  }
+
+  .home-hero__plate {
+    border-radius: 22px;
+    padding: 40px 24px;
+  }
+
+  .home-hero__icon {
+    width: 52px;
+    height: 52px;
+  }
+
+  .home-hero__word {
+    display: block;
+  }
+
+  .home-hero__actions {
+    flex-direction: column;
+    gap: 16px;
+  }
+
+  .home-hero__primary {
+    width: 100%;
+  }
+
+  .home-map,
+  .home-demo,
+  .home-text {
+    margin-top: 64px;
+  }
+
+  .home-map {
+    text-align: left;
+  }
+
+  .home-map__svg {
+    display: none;
+  }
+
+  .home-map__pill,
+  .home-map__list {
+    position: static;
+    width: auto;
+    height: auto;
+    overflow: visible;
+    clip: auto;
+    white-space: normal;
+  }
+
+  .home-map__pill {
+    display: table;
+    margin: 0 auto;
+    padding: 12px 20px;
+    border: 1.5px solid var(--home-ring);
+    border-radius: 999px;
+    background: var(--color-bg-card);
+    font: 700 17px var(--font-serif);
+    color: var(--color-text);
+  }
+
+  .home-map__list {
+    list-style: none;
+    margin: 0 0 0 20px;
+    padding: 16px 0 0;
+    display: grid;
+    gap: 12px;
+    border-left: 1.25px dashed color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+  }
+
+  .home-map__item {
+    position: relative;
+    margin-left: 16px;
+    padding: 14px 16px;
+    border: 1px solid var(--color-border);
+    border-radius: 14px;
+    background: var(--color-bg-card);
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+  }
+
+  .home-map__item::before {
+    content: '';
+    position: absolute;
+    left: -17px;
+    top: 50%;
+    width: 16px;
+    border-top: 1.25px dashed color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+  }
+
+  .home-map__item strong {
+    font: 700 17px/1.25 var(--font-serif);
+    color: var(--color-text);
+  }
+
+  .home-map__item span {
+    font-size: 14px;
+    color: var(--color-text-secondary);
+  }
+
+  .home-map__caption,
+  .home-map__works {
+    margin-left: 0;
+  }
+
+  .home-demo__video {
+    border-radius: 12px;
+  }
+
+  .home-text__heading {
+    font-size: 24px;
+  }
+
+  .home-defs__row {
+    grid-template-columns: 1fr;
+    gap: 4px;
+  }
+
+  /* On a phone the list spans the whole row, so it stays on the screen wherever the chip wraps. */
+  .home-defs__row {
+    position: relative;
+  }
+
+  .home-lang {
+    position: static;
+  }
+
+  .home-lang__list {
+    top: 100%;
+    right: 0;
+    min-width: 0;
+    max-width: none;
   }
 }
 
@@ -464,207 +639,4 @@
 /* Continue Reading */
 .continue-reading {
   padding: 0 0 2rem;
-}
-
-/* ==========================================================================
-   Landing redesign — features, final CTA, guest banner
-   ========================================================================== */
-
-/* Features section */
-.home-features {
-  padding: 80px 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.home-features__inner {
-  max-width: 1200px;
-  margin: 0 auto;
-}
-
-.home-features__heading {
-  font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  font-weight: 400;
-  line-height: 1.15;
-  margin: 0 0 12px;
-  text-align: center;
-  color: var(--color-text);
-  letter-spacing: -0.01em;
-}
-
-.home-features__subheading {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: clamp(1rem, 1.5vw, 1.125rem);
-  color: var(--color-text-secondary);
-  text-align: center;
-  margin: 0 0 56px;
-}
-
-.home-features__grid {
-  display: grid;
-  grid-template-columns: 1fr;
-  gap: 20px;
-}
-
-@media (min-width: 640px) {
-  .home-features__grid {
-    grid-template-columns: repeat(2, 1fr);
-  }
-}
-
-@media (min-width: 960px) {
-  .home-features__grid {
-    grid-template-columns: repeat(3, 1fr);
-  }
-}
-
-.home-feature-card {
-  padding: 28px 24px;
-  background: var(--color-bg-card);
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  transition: transform 0.15s ease, box-shadow 0.15s ease, border-color 0.15s ease;
-}
-
-.home-feature-card:hover {
-  transform: translateY(-2px);
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.06);
-  border-color: var(--color-text);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .home-feature-card:hover {
-    transform: none;
-  }
-}
-
-.home-feature-card__icon {
-  font-size: 32px;
-  margin-bottom: 16px;
-  line-height: 1;
-}
-
-.home-feature-card__title {
-  font-family: var(--font-serif);
-  font-size: 1.25rem;
-  font-weight: 500;
-  margin: 0 0 8px;
-  color: var(--color-text);
-}
-
-.home-feature-card__description {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  margin: 0;
-}
-
-/* ==========================================================================
-   FAQ Section
-   ========================================================================== */
-.home-faq {
-  padding: 80px 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.home-faq__inner {
-  max-width: 800px;
-  margin: 0 auto;
-}
-
-.home-faq__heading {
-  font-family: var(--font-serif);
-  font-size: clamp(1.75rem, 4vw, 2.5rem);
-  font-weight: 400;
-  line-height: 1.15;
-  margin: 0 0 12px;
-  text-align: center;
-  color: var(--color-text);
-  letter-spacing: -0.01em;
-}
-
-.home-faq__subheading {
-  font-family: var(--font-serif);
-  font-style: italic;
-  font-size: clamp(1rem, 1.5vw, 1.125rem);
-  color: var(--color-text-secondary);
-  text-align: center;
-  margin: 0 0 48px;
-}
-
-.home-faq__list {
-  display: flex;
-  flex-direction: column;
-  gap: 0;
-}
-
-.home-faq__item {
-  border-bottom: 1px solid var(--color-border);
-}
-
-.home-faq__item:first-child {
-  border-top: 1px solid var(--color-border);
-}
-
-.home-faq__question {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 16px;
-  width: 100%;
-  padding: 20px 0;
-  background: none;
-  border: none;
-  font-family: var(--font-serif);
-  font-size: clamp(1rem, 1.5vw, 1.125rem);
-  font-weight: 500;
-  color: var(--color-text);
-  cursor: pointer;
-  text-align: left;
-  transition: color 0.15s;
-}
-
-.home-faq__question:hover {
-  color: var(--color-text-secondary);
-}
-
-.home-faq__chevron {
-  font-size: 20px;
-  font-weight: 300;
-  flex-shrink: 0;
-  color: var(--color-text-secondary);
-  width: 24px;
-  text-align: center;
-}
-
-.home-faq__answer {
-  overflow: hidden;
-}
-
-.home-faq__answer[hidden] {
-  display: none;
-}
-
-.home-faq__answer p {
-  margin: 0 0 20px;
-  font-size: 15px;
-  line-height: 1.7;
-  color: var(--color-text-secondary);
-  padding-right: 40px;
-}
-
-@media (max-width: 640px) {
-  .home-faq {
-    padding: 48px 0;
-  }
-
-  .home-faq__question {
-    padding: 16px 0;
-    font-size: 15px;
-  }
-
-  .home-faq__answer p {
-    padding-right: 0;
-  }
 }
