@@ -1009,6 +1009,12 @@ public sealed partial class McpToolCatalog
     }
 
     /// <summary>
+    /// The book's fraction (0..1) as the percent its name says (0..100, one decimal). A bare 0.42 read as
+    /// "0.42%" in ChatGPT for a book read to 42%.
+    /// </summary>
+    private static double? Percent(double? fraction) => fraction is { } f ? Math.Round(f * 100, 1) : null;
+
+    /// <summary>
     /// Where the reader is once they have finished chapter <paramref name="at"/>: the START of the
     /// next one, because "I finished chapter 2" means the app should open chapter 3 — not drop them
     /// back into what they just finished. The next one is the next TOC entry no deeper than this one,
@@ -1018,12 +1024,6 @@ public sealed partial class McpToolCatalog
     /// <para>The percentage is that entry's TOC fraction (ADR-033): where it starts in the book, as the
     /// reader measures it, so the app and the assistant agree on how far in the reader is (#1515).</para>
     /// </summary>
-    /// <summary>
-    /// The book's fraction (0..1) as the percent its name says (0..100, one decimal). A bare 0.42 read as
-    /// "0.42%" in ChatGPT for a book read to 42%.
-    /// </summary>
-    private static double? Percent(double? fraction) => fraction is { } f ? Math.Round(f * 100, 1) : null;
-
     private static (int ResumeIndex, double Percent, bool Finished) AfterFinishing(IReadOnlyList<UserChapterSummaryJson> chapters, int at)
     {
         for (var next = at + 1; next < chapters.Count; next++)
