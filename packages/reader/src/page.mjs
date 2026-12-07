@@ -1548,6 +1548,7 @@ async function open(bytes, name, kind, mine) {
     }
   })
   view.renderer.setAttribute('flow', flow)
+  document.documentElement.dataset.flow = flow
   view.renderer.setAttribute('margin', '24px')
   applyLook()
   await view.init({ showTextStart: true })
@@ -2041,6 +2042,7 @@ window.__fol = {
     // WebView can fire it late, and a switch past 5:00 must not count (formats.check, late timer).
     if (session && f !== flow && !view.isFixedLayout && Date.now() - session.at < SESSION_MS) session.switched = true
     flow = f
+    document.documentElement.dataset.flow = f
     view?.renderer?.setAttribute('flow', f)
   },
   // #1269: the host is done with the selection (an action ran, its toolbar closed): gone from every shown section,
