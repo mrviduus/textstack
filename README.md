@@ -10,6 +10,14 @@ Free reader for real books. Look up and explain what you don't understand, discu
   <img src="docs/assets/demo.gif" alt="TextStack: select a phrase in the reader, get a short contextual explanation" width="800">
 </p>
 
+## Think with your books in ChatGPT
+
+Connect TextStack to ChatGPT or Claude. The assistant resumes your book with your highlights, discusses it with you, and saves your conclusions with the book. It also puts your next book on your "Want to read" list and saves new words to your vocabulary. [Watch the demo with sound off](https://textstack.app/media/chatgpt-demo.mp4), or [connect your assistant](https://textstack.app/en/mcp).
+
+<p align="center">
+  <img src="docs/assets/chatgpt-demo.gif" alt="ChatGPT with TextStack: it resumes 1984 with two highlights, saves the discussion, adds Brave New World to Want to read, and saves three words" width="800">
+</p>
+
 ## Get TextStack
 
 - **Web**: [textstack.app](https://textstack.app). No signup needed: you start as a guest.

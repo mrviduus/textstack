@@ -5,6 +5,13 @@ chapter that you share, and keep what you worked out together.
 
 You need an account for this.
 
+<video src="https://textstack.app/media/chatgpt-demo.mp4" poster="https://textstack.app/media/chatgpt-demo-poster.jpg" controls muted playsinline width="640">
+  <a href="https://textstack.app/media/chatgpt-demo.mp4">Watch the one-minute demo</a>
+</video>
+
+In the demo, ChatGPT resumes *1984* with your highlights, saves your discussion with the book, adds *Brave New World*
+to your "Want to read" list, and saves three words to your vocabulary. A new chat the next day finds the discussion.
+
 ## Connect your assistant, once
 
 <img src="../assets/help/assistant.png" width="240" alt="The page Connect TextStack to your AI assistant, with the address to copy">

@@ -103,6 +103,20 @@ export function McpLandingPage() {
           <p className="mcp-page__intro">{t('mcp.intro')}</p>
         </header>
 
+        {/* The ChatGPT demo (also the OpenAI directory review video). The Android bundle has no media/ folder:
+            the file comes from the site, and without it (offline) the player hides itself. */}
+        <video
+          className="mcp-page__demo"
+          src="https://textstack.app/media/chatgpt-demo.mp4"
+          poster="https://textstack.app/media/chatgpt-demo-poster.jpg"
+          controls
+          muted
+          playsInline
+          preload="none"
+          aria-label={t('mcp.demo')}
+          onError={(e) => { e.currentTarget.hidden = true }}
+        />
+
         {/* One step: paste the URL, sign in, allow (OAuth, ADR-017). */}
         <section className="mcp-section">
           <h2 className="mcp-section__heading">{t('connect.oneStep.heading')}</h2>

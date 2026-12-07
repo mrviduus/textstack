@@ -297,6 +297,7 @@
   "mcp.copied": "Copied",
   "mcp.copy": "Copy",
   "mcp.intro": "Ask your reading library questions, look up highlights, save passages, and get explanations — straight from Claude, Cursor, or ChatGPT via the Model Context Protocol.",
+  "mcp.demo": "A one-minute demo: ChatGPT resumes 1984 with your highlights, saves the discussion, and adds a book to Want to read.",
   "mcp.local.heading": "Claude Desktop (local)",
   "mcp.local.lead": "Add TextStack to your claude_desktop_config.json under mcpServers.",
   "mcp.local.nowHint": "Requires .NET 10 and the built TextStack.Ai.Mcp.dll. Point the args path at your local copy.",
