@@ -66,7 +66,7 @@
       "discuss": "Discuss",
       "discussSub": "AI conversation",
       "remember": "Remember",
-      "rememberSub": "Checkpoints",
+      "rememberSub": "Saved discussions",
       "caption": "Your assistant reads only the chapters you share. It saves highlights, words and checkpoints for you, and picks up where you stopped.",
       "worksWith": "Works with Claude and ChatGPT. TextStack is not affiliated with Anthropic or OpenAI."
     },
