@@ -1067,7 +1067,7 @@ public sealed partial class McpToolCatalog
         }
         """).RootElement;
 
-    /// <summary>The reader's feedback becomes a public GitHub issue, the same as from the app (#1790).</summary>
+    /// <summary>The reader's feedback becomes a GitHub issue in a private repository, the same as from the app (#1790).</summary>
     private McpToolDescriptor BuildSendFeedback(TextStackApiClient api) => new()
     {
         Name = "send_feedback",

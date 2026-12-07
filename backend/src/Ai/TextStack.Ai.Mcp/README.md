@@ -27,7 +27,7 @@ It exposes **19 tools**:
 | `list_checkpoints` | Read a book's discussion checkpoints (requires sign-in) |
 | `delete_checkpoint` | Delete one discussion checkpoint by id (requires sign-in) |
 | `get_shared_chapter` | Read a chapter shared from the reader's Discuss (requires sign-in) |
-| `send_feedback` | Send a bug or an idea to the maintainers: a public GitHub issue (requires an account) |
+| `send_feedback` | Send a bug or an idea to the maintainers: a GitHub issue in a private repository (requires an account) |
 
 ## Install
 

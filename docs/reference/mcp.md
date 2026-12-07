@@ -34,7 +34,7 @@ The server exposes 19 tools, every one on your own account: sign in first (see
 | `list_checkpoints` | Read a book's checkpoints, oldest first, paged. | User |
 | `delete_checkpoint` | Delete one checkpoint by `id` (from `list_checkpoints`); an id with no checkpoint answers `deleted: false`, not an error. | User |
 | `get_shared_chapter` | Read a chapter the reader shared from the reader's Discuss, in parts when long. | User |
-| `send_feedback` | Send a bug or an idea to the maintainers. It becomes a public GitHub issue with no private data; 10 a day. | User |
+| `send_feedback` | Send a bug or an idea to the maintainers. It becomes a GitHub issue in a private repository; 10 a day. | User |
 
 Every enabled tool is always listed regardless of whether you're signed in — only a
 user-scoped *call* fails with a clean "authentication required" message when no

@@ -52,6 +52,7 @@ export const PRIVACY_SECTIONS: LegalSection[] = [
       'privacy.friendsDiscoverable',
       'privacy.friendsShareProgress',
       'privacy.thirdPartiesConnectors',
+      'privacy.thirdPartiesGithub',
     ],
   },
   {

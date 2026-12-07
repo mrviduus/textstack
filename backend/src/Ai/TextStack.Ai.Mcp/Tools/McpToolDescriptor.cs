@@ -29,7 +29,7 @@ public sealed class McpToolDescriptor
     /// <summary><c>destructiveHint</c> for a write: true when it overwrites (replace-on-save), not just adds.</summary>
     public bool Destructive { get; init; }
 
-    /// <summary><c>openWorldHint</c>: true when the tool reaches outside TextStack (send_feedback: a public GitHub issue).</summary>
+    /// <summary><c>openWorldHint</c>: true when the tool reaches outside TextStack (send_feedback: a GitHub issue in a private repository).</summary>
     public bool OpenWorld { get; init; }
 
     /// <summary><c>idempotentHint</c> for a write: the same call twice leaves the same state.</summary>

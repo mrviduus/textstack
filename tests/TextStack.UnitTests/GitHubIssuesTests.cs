@@ -4,7 +4,7 @@ using Api.Services;
 
 namespace TextStack.UnitTests;
 
-/// <summary>A reader's feedback becomes a public GitHub issue (#1790): the text and the app, and nobody's identity.</summary>
+/// <summary>A reader's feedback becomes a GitHub issue in a private repository (#1790): the text and the app, and nobody's identity.</summary>
 public class GitHubIssuesTests
 {
     private sealed class GitHub(HttpStatusCode status) : HttpMessageHandler

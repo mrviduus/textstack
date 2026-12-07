@@ -17,7 +17,7 @@ async function appName(): Promise<string> {
 }
 
 /**
- * "Send feedback" (#1790, #1824), for an account. The text becomes a public GitHub issue. When the send fails, the
+ * "Send feedback" (#1790, #1824), for an account. The text becomes a GitHub issue in a private repository. When the send fails, the
  * text stays, also when the sheet closes, and the reader taps Send again. The sheet does not close during a send.
  * "Write it with an assistant" opens Claude or ChatGPT with the draft: the assistant asks questions and sends the
  * report itself. The same launcher as the book's Discuss (`useAssistantLauncher`): the connected one, the remembered
