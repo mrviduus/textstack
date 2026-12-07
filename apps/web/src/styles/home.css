@@ -87,7 +87,7 @@ html.dark .home-page {
 }
 
 .home-hero__error {
-  color: #c62828;
+  color: var(--color-error);
   font-size: 14px;
   margin: 12px 0 0;
 }
