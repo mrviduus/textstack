@@ -141,7 +141,7 @@ export function VocabularyPage() {
       setDeletingId(null)
     } else {
       setDeletingId(id)
-      setTimeout(() => setDeletingId(prev => prev === id ? null : prev), 3000)
+      // No timer: "Confirm?" stays until the second click. With a timer, a slow second click started over.
     }
   }
 
