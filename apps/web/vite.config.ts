@@ -1,5 +1,6 @@
 import { defineConfig, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
+import fs from 'fs'
 import path from 'path'
 import { fileURLToPath } from 'url'
 import { READER_DIR, READER_FRAME_PATH } from '../../packages/reader/src/framePath.mjs'
@@ -63,8 +64,19 @@ const androidHtml = (): Plugin => ({
   },
 })
 
+/** The demo video (public/media) is for the website: the Android app's bundle, sent as a live update, does not carry it. */
+const noMediaInApp = (): Plugin => {
+  let outDir = 'dist'
+  return {
+    name: 'no-media-in-app',
+    apply: 'build',
+    configResolved(c) { outDir = path.resolve(c.root, c.build.outDir) },
+    closeBundle() { fs.rmSync(path.join(outDir, 'media'), { recursive: true, force: true }) },
+  }
+}
+
 export default defineConfig({
-  plugins: [react(), readerFrame(), ...(target === 'android' ? [androidHtml()] : [])],
+  plugins: [react(), readerFrame(), ...(target === 'android' ? [androidHtml(), noMediaInApp()] : [])],
   // When this bundle was built: the Android app's Profile tab shows it (#1756). BUILD_TIME from the environment:
   // the publish step of the live updates (#1762) gives the same time to the bundle and its manifest.
   define: { __BUILD_TIME__: JSON.stringify(process.env.BUILD_TIME || new Date().toISOString()) },

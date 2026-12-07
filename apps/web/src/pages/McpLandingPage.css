@@ -313,3 +313,13 @@
 /* "For developers" — keys + local config, collapsed by default */
 .mcp-dev__summary { cursor: pointer; list-style: revert; }
 .mcp-dev[open] .mcp-dev__summary { margin-bottom: 16px; }
+
+/* The ChatGPT demo, under the intro: full width of the column, rounded like the code blocks. */
+.mcp-page__demo {
+  display: block;
+  width: 100%;
+  margin: 0 0 32px;
+  border-radius: 12px;
+  background: #0d0d0d;
+  aspect-ratio: 1512 / 788;
+}

@@ -2,6 +2,7 @@ import { useState } from 'react'
 import { MCP_ENDPOINT } from '@textstack/shared'
 import { SeoHead } from '../components/SeoHead'
 import { useTranslation } from '../hooks/useTranslation'
+import { useOnline } from '../hooks/useOnline'
 import { ConnectAssistant } from '../components/mcp/ConnectAssistant'
 import { ConnectedApps } from '../components/mcp/ConnectedApps'
 import './McpLandingPage.css'
@@ -65,6 +66,7 @@ function CodeBlock({ code, label }: { code: string; label?: string }) {
 
 export function McpLandingPage() {
   const { t } = useTranslation()
+  const online = useOnline()
 
   const tools: Array<{ name: string; desc: string }> = [
     { name: 'search_my_library', desc: t('mcp.tools.searchMyLibrary') },
@@ -102,6 +104,20 @@ export function McpLandingPage() {
           <div className="mcp-page__accent-bar" />
           <p className="mcp-page__intro">{t('mcp.intro')}</p>
         </header>
+
+        {/* The ChatGPT demo (also the OpenAI directory review video). The Android bundle has no media/ folder:
+            the file comes from the site: offline there is no player, and a failed load hides it. */}
+        {online && <video
+          className="mcp-page__demo"
+          src="https://textstack.app/media/chatgpt-demo.mp4"
+          poster="https://textstack.app/media/chatgpt-demo-poster.jpg"
+          controls
+          muted
+          playsInline
+          preload="none"
+          aria-label={t('mcp.demo')}
+          onError={(e) => { e.currentTarget.hidden = true }}
+        />}
 
         {/* One step: paste the URL, sign in, allow (OAuth, ADR-017). */}
         <section className="mcp-section">

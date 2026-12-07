@@ -316,6 +316,7 @@
     "seoDescription": "Connect TextStack as an MCP server. Ask your reading library questions, look up highlights, and get explanations from Claude, Cursor, or ChatGPT. Copy-paste install snippets for remote and local clients.",
     "title": "Connect TextStack to your AI assistant",
     "intro": "Ask your reading library questions, look up highlights, save passages, and get explanations — straight from Claude, Cursor, or ChatGPT via the Model Context Protocol.",
+    "demo": "A one-minute demo: ChatGPT resumes 1984 with your highlights, saves the discussion, and adds a book to Want to read.",
     "copy": "Copy",
     "copied": "Copied",
     "remote": {
