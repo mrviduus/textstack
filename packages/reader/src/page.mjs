@@ -1548,6 +1548,7 @@ async function open(bytes, name, kind, mine) {
     }
   })
   view.renderer.setAttribute('flow', flow)
+  markFlow()
   view.renderer.setAttribute('margin', '24px')
   applyLook()
   await view.init({ showTextStart: true })
@@ -1927,6 +1928,12 @@ async function describeBook(id, url) {
 document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'hidden') saves.flush() })
 addEventListener('pagehide', () => saves.flush())
 
+// #1849: the flow on <html> for carrier.mjs's CSS (scrolled text runs to the screen's edges). A fixed layout
+// (PDF, CBZ, a pre-paginated EPUB) always shows pages, whatever the setting.
+function markFlow() {
+  document.documentElement.dataset.flow = view?.isFixedLayout ? 'paginated' : flow
+}
+
 window.__fol = {
   // The host is leaving (backgrounded, unmounted, closed): a save still debounced is written at once. Returns the
   // latest `store` (#1286: the web host takes it synchronously; untrusted there, read as a `store` message).
@@ -2041,6 +2048,7 @@ window.__fol = {
     // WebView can fire it late, and a switch past 5:00 must not count (formats.check, late timer).
     if (session && f !== flow && !view.isFixedLayout && Date.now() - session.at < SESSION_MS) session.switched = true
     flow = f
+    markFlow()
     view?.renderer?.setAttribute('flow', f)
   },
   // #1269: the host is done with the selection (an action ran, its toolbar closed): gone from every shown section,

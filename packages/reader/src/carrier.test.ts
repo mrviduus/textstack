@@ -58,3 +58,11 @@ describe('the committed page, as an HTML parser reads it', () => {
     }
   })
 })
+
+describe('the text area and the system bars (#1849)', () => {
+  it('scrolledText_RunsToTheTopAndBottomEdges_PagesKeepClearOfTheBars', () => {
+    const page = html('')
+    expect(page).toContain('foliate-view{display:block;position:absolute;inset:var(--reader-safe-top,0px)')
+    expect(page).toContain(':root[data-flow="scrolled"] foliate-view{top:0;bottom:0}')
+  })
+})
