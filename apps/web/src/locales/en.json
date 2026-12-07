@@ -41,6 +41,7 @@
     },
     "page": {
       "label": "An example page on the reading screen: a highlighted sentence, a word explanation and a note from the assistant",
+      "video": "An example on the reading screen: a reader taps a word, highlights a sentence and asks for an explanation",
       "chapter": "Chapter 1",
       "lead1": "It is a truth universally",
       "word": "acknowledged",
