@@ -4,7 +4,6 @@ import { useTranslation } from '../../hooks/useTranslation'
 const FAQ_KEYS = [
   'whatIs',
   'isFree',
-  'techBooks',
   'languages',
   'tapTranslate',
   'uploadBooks',
@@ -14,7 +13,6 @@ const FAQ_KEYS = [
   'installAndroid',
   'connectAssistant',
   'deleteAccount',
-  'vsFriends',
 ] as const
 
 export function FaqSection() {

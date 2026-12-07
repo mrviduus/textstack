@@ -55,7 +55,7 @@
       },
       "stats": {
         "title": "Reading stats",
-        "description": "Track streaks, daily goals, and achievements. See your fluency grow."
+        "description": "See your current and best reading streak, and how long you read each day."
       },
       "offline": {
         "title": "Offline reading",
@@ -75,15 +75,11 @@
       },
       "isFree": {
         "q": "Is TextStack really free?",
-        "a": "Yes. The full catalog, reader, contextual explanations, translation, SRS flashcards, text-to-speech, and reading statistics are completely free. No credit card required, no hidden limits."
-      },
-      "techBooks": {
-        "q": "Do you have programming or tech books?",
-        "a": "The catalog ships with thousands of public-domain classics. MIT/Apache/CC-BY licensed programming books are being added — priority given to Rust, Go, and systems titles. You can also upload your own EPUB, MOBI, AZW3, FB2, CBZ or PDF at any time and read it with the full toolkit."
+        "a": "Yes. The reader, contextual explanations, translation, SRS flashcards, text-to-speech and reading statistics are free. No credit card is required."
       },
       "languages": {
         "q": "Which languages are supported?",
-        "a": "You can translate English text into 18+ languages including Spanish, French, German, Ukrainian, Japanese, Korean, Chinese, Portuguese, and more. The interface is available in English and Ukrainian."
+        "a": "You can translate English text into 18+ languages, for example Spanish, French, German, Ukrainian, Japanese, Korean, Chinese and Portuguese. The interface is in English."
       },
       "tapTranslate": {
         "q": "How does tap-to-translate work?",
@@ -111,36 +107,11 @@
       },
       "connectAssistant": {
         "q": "How do I connect my AI assistant?",
-        "a": "Open \"AI assistants\" at the bottom of this page and sign in. Create a key and paste it into your assistant once, following the steps on that page. The assistant can then read the books you upload and save conclusions back to them. You can revoke the key at any time."
+        "a": "Sign in, open Profile, then \"Connect an assistant\". Copy the address on that page and paste it into Claude or ChatGPT as a new connector. Sign in to TextStack and select Allow. The assistant can then read the chapters you share and save conclusions back to the book. To stop it, select Disconnect on the same page."
       },
       "deleteAccount": {
         "q": "How do I delete my account?",
         "a": "Sign in, open the user menu in the top-right corner and choose \"Edit profile\". In the \"Danger zone\" section select \"Delete account\" and type DELETE to confirm. In the Android app, open the Profile tab and choose \"Delete account\". Deletion is immediate and cannot be undone."
-      },
-      "vsFriends": {
-        "q": "How is TextStack different from Kindle or LingQ?",
-        "a": "TextStack combines the reading experience of Kindle with the language-learning tools of LingQ — and it is free. Tap-to-translate, SRS flashcards, built-in text-to-speech, offline reading, and detailed statistics, all in one clean reader."
-      }
-    },
-    "comparison": {
-      "heading": "How TextStack compares",
-      "subheading": "The features you need — without the price tag.",
-      "feature": "Feature",
-      "competitors": {
-        "textstack": "TextStack",
-        "lingq": "LingQ",
-        "kindle": "Kindle",
-        "speechify": "Speechify"
-      },
-      "features": {
-        "contextualExplain": "Contextual explanations",
-        "tapTranslate": "Tap-to-translate",
-        "srsCards": "SRS flashcards",
-        "uploadBooks": "Upload your books",
-        "tts": "Text-to-speech",
-        "offline": "Offline reading",
-        "stats": "Reading statistics",
-        "free": "Free to use"
       }
     }
   },
@@ -298,7 +269,7 @@
     "aboutTextStack": "About TextStack Reader"
   },
   "footer": {
-    "description": "TextStack Reader is a language learning platform built around reading. Read classic literature, build vocabulary with spaced repetition, track your progress, and grow your fluency — all in a calm, distraction-free environment.",
+    "description": "TextStack is a reader for your own books: explanations as you read, a vocabulary that you review, and your AI assistant to think with.",
     "dmca": "DMCA",
     "deleteAccount": "Delete Account",
     "changelog": "What's new",

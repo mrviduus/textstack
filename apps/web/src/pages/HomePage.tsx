@@ -1,7 +1,6 @@
 import { SeoHead } from '../components/SeoHead'
 import { HeroSection } from '../components/home/HeroSection'
 import { FeaturesSection } from '../components/home/FeaturesSection'
-import { ComparisonSection } from '../components/home/ComparisonSection'
 import { FaqSection } from '../components/home/FaqSection'
 import { useTranslation } from '../hooks/useTranslation'
 import '../styles/home.css'
@@ -18,7 +17,6 @@ export function HomePage() {
         />
         <HeroSection />
         <FeaturesSection />
-        <ComparisonSection />
         <FaqSection />
       </div>
     </>
