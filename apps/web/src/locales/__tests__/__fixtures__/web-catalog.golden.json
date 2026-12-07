@@ -195,7 +195,7 @@
   "home.map.discuss": "Discuss",
   "home.map.discussSub": "AI conversation",
   "home.map.remember": "Remember",
-  "home.map.rememberSub": "Checkpoints",
+  "home.map.rememberSub": "Saved discussions",
   "home.map.caption": "Your assistant reads only the chapters you share. It saves highlights, words and checkpoints for you, and picks up where you stopped.",
   "home.map.worksWith": "Works with Claude and ChatGPT. TextStack is not affiliated with Anthropic or OpenAI.",
   "home.demo.caption": "ChatGPT resumes 1984 with your highlights, saves the discussion with the book, adds Brave New World to your Want to read list and saves three words to your vocabulary.",
