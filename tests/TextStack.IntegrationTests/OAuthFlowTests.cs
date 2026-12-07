@@ -166,6 +166,18 @@ public class OAuthFlowTests : IClassFixture<LiveApiFixture>, IDisposable
     }
 
     [Fact]
+    public async Task Approve_LongStateAsChatGptSends_RedirectCarriesItBack()
+    {
+        var owner = await SignUpAsync();
+        Assert.SkipWhen(owner is null, "registration unavailable");
+        var state = new string('s', 800);
+
+        var redirect = await ApproveAsync(await AuthorizeAsync(await RegisterAsync(), NewVerifier(), state), owner!);
+
+        Assert.Equal(state, HttpUtility.ParseQueryString(new Uri(redirect).Query)["state"]);
+    }
+
+    [Fact]
     public async Task Approve_SameAppAgain_ReplacesThePreviousGrant()
     {
         var owner = await SignUpAsync();

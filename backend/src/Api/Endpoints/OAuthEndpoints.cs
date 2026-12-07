@@ -295,7 +295,8 @@ public static class OAuthEndpoints
 
     private const int MaxRedirectUris = 10;
     private const int MaxClientNameLength = 100;
-    private const int MaxStateLength = 512;
+    // ChatGPT sends a state of about 760 characters. MaxRequestLength still bounds the URLs.
+    private const int MaxStateLength = 2048;
 
     /// <summary>The signed request's length: its URLs and the code's callback stay well under 8 KB (nginx, Kestrel).</summary>
     private const int MaxRequestLength = 4096;
