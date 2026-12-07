@@ -1,14 +1,17 @@
 /* The landing page at /:lang (web only; the Android app opens the library).
-   One 640px column like the app look; only the diagram is wider (720px). */
+   The hero is wide (headline beside a page of a book); the rest is one 640px column.
+   One accent, from the reading screen: the highlighter. */
 .home-page {
-  --home-ring: #2F855A;
-  max-width: 720px;
+  --home-mark: rgba(242, 201, 76, 0.45);
+  --home-dot: #B8901A;
+  max-width: 1120px;
   margin: 0 auto;
-  padding: 48px 24px 96px;
+  padding: 72px 24px 96px;
 }
 
 html.dark .home-page {
-  --home-ring: rgba(74, 222, 128, 0.85);
+  --home-mark: rgba(242, 201, 76, 0.26);
+  --home-dot: #E8C547;
 }
 
 .home-page a:focus-visible,
@@ -18,63 +21,43 @@ html.dark .home-page {
   outline-offset: 3px;
 }
 
-/* Hero: one dark plate in both themes. */
+/* Hero: the promise on the left, the product on the right. */
 .home-hero {
-  max-width: 640px;
-  margin: 0 auto;
-  text-align: center;
-}
-
-.home-hero__plate {
-  background: var(--color-graphite);
-  color: #F3EEE7;
-  border-radius: 28px;
-  padding: 64px 40px;
-}
-
-html.dark .home-hero__plate {
-  outline: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.home-hero__icon {
-  display: block;
-  width: 64px;
-  height: 64px;
-  margin: 0 auto 28px;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr);
+  align-items: center;
+  gap: 72px;
 }
 
 .home-hero__title {
   font-family: var(--font-serif);
   font-weight: 700;
-  font-size: clamp(2.75rem, 8vw, 4.5rem);
-  line-height: 1.02;
-  letter-spacing: -0.02em;
-  color: inherit;
+  font-size: clamp(3rem, 6.4vw, 5.25rem);
+  line-height: 0.98;
+  letter-spacing: -0.025em;
+  color: var(--color-text);
   margin: 0;
+}
+
+.home-hero__word {
+  display: block;
 }
 
 .home-hero__subline {
   font-family: var(--font-serif);
   font-style: italic;
-  font-size: clamp(1.125rem, 2.2vw, 1.3125rem);
+  font-size: clamp(1.125rem, 1.8vw, 1.375rem);
   line-height: 1.45;
-  color: #A8A29E;
-  max-width: 40ch;
-  margin: 20px auto 0;
-}
-
-.home-hero__domain {
-  font-size: 14px;
-  color: #A8A29E;
-  margin: 24px 0 0;
+  color: var(--color-text-secondary);
+  max-width: 30ch;
+  margin: 28px 0 0;
 }
 
 .home-hero__actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 24px;
-  margin-top: 24px;
+  gap: 28px;
+  margin-top: 40px;
 }
 
 .home-hero__primary {
@@ -109,57 +92,167 @@ html.dark .home-hero__plate {
   margin: 12px 0 0;
 }
 
-/* The diagram: an SVG on desktop, the list on a phone (the list is also the screen-reader version). */
+/* The page specimen: what the reading screen looks like, in the reader's own theme. */
+.home-spec {
+  position: relative;
+  margin: 0;
+  padding-bottom: 56px;
+}
+
+.home-spec__page {
+  background: var(--color-bg-card);
+  border: 1px solid var(--color-border);
+  border-radius: 6px 6px 18px 18px;
+  padding: 44px 48px 32px;
+  box-shadow: 0 1px 0 var(--color-border), 0 24px 48px -32px rgba(0, 0, 0, 0.35);
+}
+
+.home-spec__chapter {
+  font: 400 14px var(--font-serif);
+  font-style: italic;
+  color: var(--color-text-secondary);
+  margin: 0 0 18px;
+}
+
+.home-spec__text {
+  font: 400 19px/1.7 var(--font-serif);
+  color: var(--color-text);
+  margin: 0;
+  hyphens: auto;
+}
+
+.home-spec__mark {
+  color: inherit;
+  background: linear-gradient(var(--home-mark), var(--home-mark)) no-repeat 0 0 / 100% 100%;
+  box-decoration-break: clone;
+  -webkit-box-decoration-break: clone;
+  padding: 1px 0;
+  animation: home-mark-draw 1.1s 0.4s cubic-bezier(0.6, 0, 0.2, 1) both;
+}
+
+/* The one moment of motion: the highlight is drawn once, as a reader would. */
+@keyframes home-mark-draw {
+  from { background-size: 0% 100%; }
+  to { background-size: 100% 100%; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .home-spec__mark { animation: none; }
+}
+
+.home-spec__word {
+  position: relative;
+  text-decoration: underline;
+  text-decoration-thickness: 1.5px;
+  text-underline-offset: 4px;
+}
+
+.home-spec__popup {
+  position: absolute;
+  top: calc(100% + 12px);
+  left: 30%;
+  z-index: 1;
+  width: 230px;
+  padding: 14px 16px;
+  border-radius: 12px;
+  background: var(--color-text);
+  color: var(--color-bg);
+  font: 400 14px/1.45 var(--font-sans);
+  text-align: left;
+  box-shadow: 0 12px 32px -12px rgba(0, 0, 0, 0.4);
+}
+
+.home-spec__popup strong {
+  display: block;
+  font: 700 16px var(--font-serif);
+  margin-bottom: 4px;
+}
+
+.home-spec__progress {
+  height: 2px;
+  margin-top: 32px;
+  background: var(--color-border);
+  border-radius: 2px;
+}
+
+.home-spec__progress span {
+  display: block;
+  width: 3%;
+  height: 100%;
+  background: var(--color-text-secondary);
+}
+
+.home-spec__meta {
+  margin: 10px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
+
+/* The assistant speaks from outside the page: it is the reader's own chat, not part of TextStack. */
+.home-spec__chat {
+  position: absolute;
+  right: -20px;
+  bottom: 0;
+  max-width: 300px;
+  margin: 0;
+  padding: 14px 18px;
+  border-radius: 18px 18px 4px 18px;
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-text);
+  box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.35);
+}
+
+.home-spec__who {
+  display: block;
+  margin-bottom: 2px;
+  font-size: 13px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+
+/* The diagram: one ring, six points. An SVG on desktop, the list on a phone
+   (the list is also the screen-reader version). */
 .home-map {
-  margin-top: 96px;
+  max-width: 720px;
+  margin: 128px auto 0;
   text-align: center;
 }
 
 .home-map__svg {
   display: block;
   width: 100%;
-  max-width: 720px;
   margin: 0 auto;
-}
-
-.home-map__thread {
-  stroke: var(--color-text-secondary);
-  stroke-opacity: 0.55;
-  stroke-width: 1.25;
-  stroke-dasharray: 3 6;
-  stroke-linecap: round;
+  overflow: visible;
 }
 
 .home-map__ring {
-  fill: var(--color-bg-card);
-  stroke: var(--home-ring);
+  fill: none;
+  stroke: var(--color-text-secondary);
+  stroke-opacity: 0.4;
   stroke-width: 1.5;
 }
 
-.home-map__box {
-  fill: var(--color-bg-card);
-  stroke: var(--color-border);
-  stroke-width: 1;
+.home-map__dot {
+  fill: var(--home-dot);
 }
 
 .home-map__center {
-  font: 700 20px var(--font-serif);
+  font: 700 24px var(--font-serif);
   fill: var(--color-text);
 }
 
 .home-map__title {
-  font: 700 17px var(--font-serif);
+  font: 700 19px var(--font-serif);
   fill: var(--color-text);
 }
 
 .home-map__center-sub,
 .home-map__sub {
-  font: 400 13px var(--font-sans);
+  font: 400 14px var(--font-sans);
   fill: var(--color-text-secondary);
-}
-
-.home-map__center-sub {
-  font-size: 14px;
 }
 
 .home-map__pill,
@@ -175,14 +268,15 @@ html.dark .home-hero__plate {
 .home-map__caption,
 .home-map__works {
   max-width: 52ch;
-  margin: 16px auto 0;
-  font-size: 13px;
-  line-height: 1.5;
+  margin: 24px auto 0;
+  font-size: 15px;
+  line-height: 1.55;
   color: var(--color-text-secondary);
 }
 
 .home-map__works {
-  margin-top: 4px;
+  margin-top: 6px;
+  font-size: 13px;
 }
 
 /* Demo video. */
@@ -353,43 +447,77 @@ html.dark .home-hero__plate {
   color: var(--color-text-secondary);
 }
 
+/* Narrow desktop and tablet: the page goes under the headline. */
+@media (max-width: 959px) {
+  .home-hero {
+    grid-template-columns: 1fr;
+    gap: 56px;
+  }
+
+  .home-spec {
+    max-width: 560px;
+  }
+
+  .home-spec__chat {
+    right: 0;
+  }
+}
+
 /* Phone. */
 @media (max-width: 719px) {
   .home-page {
-    padding: 16px 16px 64px;
+    padding: 32px 16px 64px;
   }
 
   html.has-tab-bar .home-page {
     padding-bottom: 120px;
   }
 
-  .home-hero__plate {
-    border-radius: 22px;
-    padding: 40px 24px;
-  }
-
-  .home-hero__icon {
-    width: 52px;
-    height: 52px;
-  }
-
-  .home-hero__word {
-    display: block;
-  }
-
   .home-hero__actions {
     flex-direction: column;
+    align-items: stretch;
     gap: 16px;
+    text-align: center;
   }
 
-  .home-hero__primary {
-    width: 100%;
+  .home-spec {
+    padding-bottom: 0;
+  }
+
+  .home-spec__page {
+    padding: 28px 22px 24px;
+  }
+
+  .home-spec__text {
+    font-size: 17px;
+  }
+
+  /* No room beside the word: the explanation spans the page, under the word's line. */
+  .home-spec__page {
+    position: relative;
+  }
+
+  .home-spec__word {
+    position: static;
+  }
+
+  .home-spec__popup {
+    top: auto;
+    left: 16px;
+    right: 16px;
+    width: auto;
+    margin-top: 1.9em;
+  }
+
+  .home-spec__chat {
+    position: static;
+    margin: 16px 0 0 auto;
   }
 
   .home-map,
   .home-demo,
   .home-text {
-    margin-top: 64px;
+    margin-top: 72px;
   }
 
   .home-map {
@@ -411,48 +539,40 @@ html.dark .home-hero__plate {
   }
 
   .home-map__pill {
-    display: table;
-    margin: 0 auto;
-    padding: 12px 20px;
-    border: 1.5px solid var(--home-ring);
-    border-radius: 999px;
-    background: var(--color-bg-card);
-    font: 700 17px var(--font-serif);
+    margin: 0;
+    font: 700 22px var(--font-serif);
     color: var(--color-text);
   }
 
   .home-map__list {
     list-style: none;
-    margin: 0 0 0 20px;
-    padding: 16px 0 0;
+    margin: 16px 0 0 6px;
+    padding: 4px 0;
     display: grid;
-    gap: 12px;
-    border-left: 1.25px dashed color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+    gap: 20px;
+    border-left: 1.5px solid var(--color-border);
   }
 
   .home-map__item {
     position: relative;
-    margin-left: 16px;
-    padding: 14px 16px;
-    border: 1px solid var(--color-border);
-    border-radius: 14px;
-    background: var(--color-bg-card);
+    padding-left: 22px;
     display: flex;
     flex-direction: column;
-    gap: 2px;
   }
 
   .home-map__item::before {
     content: '';
     position: absolute;
-    left: -17px;
-    top: 50%;
-    width: 16px;
-    border-top: 1.25px dashed color-mix(in srgb, var(--color-text-secondary) 55%, transparent);
+    left: -6.75px;
+    top: 7px;
+    width: 12px;
+    height: 12px;
+    border-radius: 50%;
+    background: var(--home-dot);
   }
 
   .home-map__item strong {
-    font: 700 17px/1.25 var(--font-serif);
+    font: 700 18px/1.3 var(--font-serif);
     color: var(--color-text);
   }
 
