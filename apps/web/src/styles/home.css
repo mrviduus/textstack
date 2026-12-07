@@ -281,7 +281,7 @@ html.dark .home-page {
 
 /* Demo video. */
 .home-demo {
-  max-width: 640px;
+  max-width: none;
   margin: 96px auto 0;
 }
 
@@ -289,9 +289,9 @@ html.dark .home-page {
   display: block;
   width: 100%;
   aspect-ratio: 16 / 9;
-  border: 1px solid var(--color-border);
-  border-radius: 16px;
+  border-radius: 20px;
   background: var(--color-graphite);
+  box-shadow: 0 24px 64px -32px rgba(0, 0, 0, 0.45);
 }
 
 .home-demo__caption {
