@@ -38,7 +38,7 @@ public static class CatalogEndpoints
         v2.MapGet("/wishlist", async (HttpContext h, IAuthService a, WishlistService s, CancellationToken ct) =>
             Write(await s.ListAsync(User(h, a), ct)));
         v2.MapPut("/wishlist/{id:guid}", async (HttpContext h, IAuthService a, WishlistService s, Guid id, WishlistItemRequest body, CancellationToken ct) =>
-            Write(await s.AddAsync(User(h, a), id, body, ct)));
+            Write(await s.AddAsync(User(h, a), id, body, ct))).RequireRateLimiting("assistant-write"); // an MCP add_to_want_to_read
         v2.MapDelete("/wishlist/{id:guid}", async (HttpContext h, IAuthService a, WishlistService s, Guid id, CancellationToken ct) =>
             Write(await s.RemoveAsync(User(h, a), id, ct)));
     }

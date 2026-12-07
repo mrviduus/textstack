@@ -161,5 +161,24 @@ public static class McpManifestCatalog
             + "Only when the user asks you to send it; write it in the user's words, in English if you can. "
             + "Only the TextStack team reads it. Put no email, name or book text in it. "
             + "At most 10 a day. Returns the issue's number and url."),
+        new("find_book",
+            "Search Open Library for a book by title, author or both (requires authentication). Open Library is a "
+            + "public catalog outside TextStack. Returns up to 20 works, each with its workKey, title, author, "
+            + "firstPublishYear and coverId. Call this first to get the workKey that add_to_want_to_read takes. "
+            + "It finds books in the catalog, not the user's uploaded books: for those, use search_my_library."),
+        new("add_to_want_to_read",
+            "Put a book on the user's \"Want to read\" list in TextStack (WRITE on their own account; requires "
+            + "authentication). Call find_book first: pass its workKey (an Open Library work key, as OL893415W), "
+            + "title, and author and coverId when it has them. Add only books the user asked for or agreed to. "
+            + "The list keeps one item per work, so a retry or a second add does not add it twice. "
+            + "Returns outcome \"added\" or \"already_on_list\", and the item with its id."),
+        new("list_want_to_read",
+            "List the books on the user's \"Want to read\" list, newest first (requires authentication). Takes no "
+            + "arguments. Each item has its id (what remove_from_want_to_read takes), workKey, title, author, "
+            + "coverId and when it was added."),
+        new("remove_from_want_to_read",
+            "Remove one book from the user's \"Want to read\" list (WRITE on their own account; requires "
+            + "authentication). Pass the item's id from list_want_to_read. Only when the user asks for it. "
+            + "An id that is not on the list answers removed: false."),
     ];
 }

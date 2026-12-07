@@ -140,7 +140,7 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
-            // The V2 writes an assistant makes (annotations, vocabulary): 120/min per account, only for a caller on
+            // The V2 writes an assistant makes (annotations, vocabulary, "Want to read"): 120/min per account, only for a caller on
             // an MCP connect key or OAuth token (McpKeyAuth). Per account, not IP: every MCP write arrives from the
             // bridge's one container address. A reader's device is never limited here: its
             // first sync pushes a whole outbox at once, and a 429 there parks the entries.

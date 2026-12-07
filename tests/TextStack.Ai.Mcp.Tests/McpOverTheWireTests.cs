@@ -57,7 +57,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
     // ── connecting: who the server is, what it offers, who may open a session ──────
 
     [Fact]
-    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheNineteenToolsWithHonestHints()
+    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheTwentyThreeToolsWithHonestHints()
     {
         await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
 
@@ -77,12 +77,12 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         // The tool count is asserted here and in three other tests (CLAUDE.md): change all together.
         Assert.Equal(
-            ["add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "update_vocabulary_word"],
+            ["add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "update_vocabulary_word"],
             listed.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.Equal(Contracts.Mcp.McpManifestCatalog.Tools.Count, listed.Count);
 
         // Directory review: every tool carries a title and honest hints.
-        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback"];
+        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback", "add_to_want_to_read", "remove_from_want_to_read"];
         var tools = listed.Select(t => t.ProtocolTool).ToList();
         foreach (var tool in tools)
         {
@@ -91,7 +91,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
             Assert.NotNull(a);
             Assert.Equal(tool.Title, a!.Title);
             Assert.Equal(!writes.Contains(tool.Name), a.ReadOnlyHint);
-            Assert.Equal(tool.Name == "send_feedback", a.OpenWorldHint); // only it reaches outside TextStack
+            Assert.Equal(tool.Name is "send_feedback" or "find_book", a.OpenWorldHint); // only they reach outside TextStack
             Assert.NotNull(a.DestructiveHint);
             if (a.ReadOnlyHint == true) Assert.False(a.DestructiveHint);
         }
@@ -99,6 +99,8 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         Assert.False(tools.Single(t => t.Name == "save_my_highlight").Annotations!.DestructiveHint); // only adds
         Assert.True(tools.Single(t => t.Name == "list_checkpoints").Annotations!.ReadOnlyHint);
         Assert.True(tools.Single(t => t.Name == "get_shared_chapter").Annotations!.ReadOnlyHint);
+        Assert.False(tools.Single(t => t.Name == "add_to_want_to_read").Annotations!.DestructiveHint); // only adds
+        Assert.True(tools.Single(t => t.Name == "remove_from_want_to_read").Annotations!.DestructiveHint);
 
         // The appending writes cannot be called without the id that makes a retry safe.
         foreach (var write in new[] { "add_vocabulary_words", "share_chapter", "save_checkpoint" })
@@ -443,6 +445,68 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         Assert.True(listed.IsError);
         Assert.Equal("list_my_vocabulary refused: Sync is paused.", TextOf(listed));
+    }
+
+    // ── "Want to read": Open Library search and the reader's list ─────────────────
+
+    [Fact]
+    public async Task WantToRead_AssistantFindsABook_AddsItTwice_ListsAndRemovesIt()
+    {
+        await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
+
+        var found = await CallAsync(client, "find_book", Args(("query", "dune herbert")));
+        AssertOk(found);
+        Assert.Equal("/me/v2/catalog/search?q=dune%20herbert", _harness.Stub.Last("v2_catalog_search")!.PathAndQuery);
+        var dune = Json(found).GetProperty("items")[0];
+        Assert.Equal((StubBackend.DuneWorkKey, "Dune", "Frank Herbert", 1965),
+            (dune.GetProperty("workKey").GetString(), dune.GetProperty("title").GetString(), dune.GetProperty("author").GetString(), dune.GetProperty("firstPublishYear").GetInt32()));
+
+        var addArgs = Args(("workKey", StubBackend.DuneWorkKey), ("title", "Dune"), ("author", "Frank Herbert"), ("coverId", 12345));
+        var added = await CallAsync(client, "add_to_want_to_read", addArgs);
+        AssertOk(added);
+        Assert.Equal("added", Json(added).GetProperty("outcome").GetString());
+        var put = _harness.Stub.Last("v2_put_wishlist")!;
+        Assert.Equal("PUT", put.Method);
+        var body = JsonDocument.Parse(put.Body).RootElement;
+        Assert.Equal((StubBackend.DuneWorkKey, "Dune", "Frank Herbert", 12345),
+            (body.GetProperty("workKey").GetString(), body.GetProperty("title").GetString(), body.GetProperty("author").GetString(), body.GetProperty("coverId").GetInt32()));
+
+        // A retry sends the same PUT: the id comes from the work, so the server cannot add it twice.
+        AssertOk(await CallAsync(client, "add_to_want_to_read", addArgs));
+        Assert.Equal(put.PathAndQuery, _harness.Stub.Last("v2_put_wishlist")!.PathAndQuery);
+
+        // A work already on the list is not added again, and the result says so.
+        var again = await CallAsync(client, "add_to_want_to_read", Args(("workKey", StubBackend.ListedWorkKey), ("title", "The Left Hand of Darkness")));
+        AssertOk(again);
+        Assert.Equal(("already_on_list", StubBackend.WishlistItemId),
+            (Json(again).GetProperty("outcome").GetString(), Json(again).GetProperty("item").GetProperty("id").GetString()));
+
+        var listed = await CallAsync(client, "list_want_to_read", Args());
+        AssertOk(listed);
+        Assert.Equal(StubBackend.WishlistItemId, Json(listed).GetProperty("items")[0].GetProperty("id").GetString());
+
+        var removed = await CallAsync(client, "remove_from_want_to_read", Args(("id", StubBackend.WishlistItemId)));
+        AssertOk(removed);
+        Assert.True(Json(removed).GetProperty("removed").GetBoolean());
+        Assert.Equal(("DELETE", $"/me/v2/wishlist/{StubBackend.WishlistItemId}"),
+            (_harness.Stub.Last("v2_delete_wishlist")!.Method, _harness.Stub.Last("v2_delete_wishlist")!.PathAndQuery));
+
+        var unknown = Guid.NewGuid();
+        var missing = await CallAsync(client, "remove_from_want_to_read", Args(("id", unknown.ToString())));
+        // A retry after a lost response: not an error, but never "removed".
+        AssertOk(missing);
+        Assert.False(Json(missing).GetProperty("removed").GetBoolean());
+    }
+
+    [Fact]
+    public async Task FindBook_OpenLibraryDoesNotAnswer_IsAToolErrorThatSaysWhy()
+    {
+        await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
+
+        var result = await CallAsync(client, "find_book", Args(("query", StubBackend.CatalogDownQuery)));
+
+        Assert.True(result.IsError);
+        Assert.Equal("find_book refused: Open Library does not answer. Try again later.", TextOf(result));
     }
 
     // ── the discussion tools ───────────────────────────────────────────────────
