@@ -143,6 +143,9 @@ The tests of this story: [the scenarios](scenarios.md#story-5).
    from today's talk. It does not rewrite what the reader thought before. (owner)
 8. The Assistant never marks a chapter as read, and never adds or deletes words, just because they
    talked. (owner)
+9. The Reader opens the page of the book and sees the checkpoints there, newest first: the date and
+   the topic of each. A checkpoint opens to show what the reader thought, what the Assistant
+   suggested, the conclusions and the open questions. (owner, #1405)
 
 **Words:** there are two things here, and they keep two names. (owner)
 

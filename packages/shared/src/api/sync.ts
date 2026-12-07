@@ -580,6 +580,30 @@ export interface Insight {
 }
 export const listInsights = (bookId: string) => authFetch<Insight[]>(`${book(bookId)}/insights`)
 
+/** A saved checkpoint (`CheckpointDto`): one stage of a talk with the assistant. Earlier ones never change. */
+export interface Checkpoint {
+  id: string
+  bookId: string
+  chapterKey: string | null
+  topic: string
+  readerThoughts: string[]
+  assistantSuggestions: string[]
+  conclusions: string[]
+  openQuestions: string[]
+  language: string
+  createdAt: string
+}
+/** Every checkpoint of a book, newest first. The server pages them oldest first. */
+export async function listCheckpoints(bookId: string): Promise<Checkpoint[]> {
+  const items: Checkpoint[] = []
+  for (let cursor: string | null = null; ;) {
+    const page: Feed<Checkpoint> = await authFetch<Feed<Checkpoint>>(`${book(bookId)}/checkpoints${buildQuery({ cursor })}`)
+    items.push(...page.items)
+    if (!page.hasMore || !page.cursor) return items.reverse()
+    cursor = page.cursor
+  }
+}
+
 /** The annotation's URL, for a keepalive write that outlives the page (the web V2 reader, #1226). */
 export const annotationUrl = (id: string) => `${getApiConfig().baseUrl}${V2}/annotations/${id}`
 export const putAnnotation = (id: string, body: AnnotationWrite) => authFetch<Annotation>(`${V2}/annotations/${id}`, jsonBody('PUT', body))

@@ -16,6 +16,7 @@ const DYNAMIC = [
   /^home\.tools\.(tap|review|listen|highlight|stats)(Text)?$/,
   /^home\.answers\.(free|app|assistant|delete)[QA]$/,
   /^library\.(sort|status|badge)\.\w+$/,
+  /^library\.checkpoints\.(readerThoughts|assistantSuggestions|conclusions|openQuestions)$/,
   /^vocabulary\.(review|stages|filters)\.\w+$/,
   /^changelog\.(area|kind|move\.state)\.\w+$/,
   // DeviceVerifyPage builds `${ns}.${suffix}` with ns chosen at runtime

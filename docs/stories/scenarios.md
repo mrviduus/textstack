@@ -180,6 +180,23 @@ pnpm e2e:android:debug specs/assistant/discuss-a-chapter
 pnpm e2e:web:debug specs/assistant/discuss-a-chapter
 ```
 
+### Reader sees the checkpoints of their assistant on the page of the book
+
+Area: assistant. Runs on: Android and web. Code: [specs/assistant/see-checkpoints.spec.ts](../../apps/web/e2e/specs/assistant/see-checkpoints.spec.ts).
+
+1. Given a reader with a book, and an assistant that saved two checkpoints into it
+2. When the reader opens the page of the book from the library
+3. Then the page shows the checkpoints, newest first
+4. When the reader opens the newest checkpoint
+5. Then it shows the thoughts, the suggestions, the conclusions and the open questions
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/assistant/see-checkpoints
+pnpm e2e:web:debug specs/assistant/see-checkpoints
+```
+
 ## Story 6
 
 [A guest gets an account, and later closes it](index.md#story-6-a-guest-gets-an-account-and-later-closes-it)

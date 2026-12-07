@@ -7,6 +7,7 @@ import { platform } from '../platform'
 import { SeoHead } from '../components/SeoHead'
 import { stringToColor } from '../utils/colors'
 import { BookInsightsSection } from '../components/library/BookInsightsSection'
+import { BookCheckpointsSection } from '../components/library/BookCheckpointsSection'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { currentReviewChapter, bookPages, plural } from '@textstack/shared'
 import { useBookReviews } from '../hooks/useBookReviews'
@@ -350,6 +351,7 @@ export function UserBookDetailPage() {
       {canRead && book && (
         <BookInsightsSection insights={insights} />
       )}
+      {isAuthenticated && book && <BookCheckpointsSection bookId={book.id} />}
 
     </div>
     </>

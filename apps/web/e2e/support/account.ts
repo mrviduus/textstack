@@ -150,3 +150,32 @@ export async function expectSignInRefused(page: Page) {
   const dialog = page.getByRole('dialog', { name: 'Sign in' })
   await expect(dialog.getByText(/invalid email or password/i)).toBeVisible()
 }
+
+/** A checkpoint as the assistant saves it over MCP (`save_checkpoint`): a topic and four sections of short texts. */
+export interface CheckpointText {
+  topic: string
+  readerThoughts?: string[]
+  assistantSuggestions?: string[]
+  conclusions?: string[]
+  openQuestions?: string[]
+}
+
+/**
+ * The reader's assistant saves a checkpoint into the book with this title, through the API, as the MCP server does
+ * for it. The book must be in the account already (see `expectBookInAccount`).
+ */
+export async function assistantSavesCheckpoint(reader: Reader, title: string, checkpoint: CheckpointText) {
+  const api = await asReader(reader)
+  const response = await api.get(`${API_URL}/me/v2/library/changes`)
+  expect(response.ok(), `GET /me/v2/library/changes: ${response.status()}`).toBeTruthy()
+  const { items } = (await response.json()) as { items: { id: string; title: string }[] }
+  const book = items.find((b) => b.title === title)
+  expect(book, `the account has no book "${title}"`).toBeTruthy()
+  await ok(api.post(`${API_URL}/me/v2/books/${book!.id}/checkpoints`, {
+    data: {
+      operationId: crypto.randomUUID(), language: 'en', readerThoughts: [], assistantSuggestions: [], conclusions: [],
+      openQuestions: [], ...checkpoint,
+    },
+  }), 'POST /me/v2/books/checkpoints')
+  await api.dispose()
+}
