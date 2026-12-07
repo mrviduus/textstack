@@ -861,7 +861,7 @@ public sealed partial class McpToolCatalog
                         author = b.Author ?? "",
                         status = b.Status,
                         chapterCount = b.ChapterCount,
-                        progressPercent = b.ProgressPercent,
+                        progressPercent = Percent(b.ProgressPercent),
                         chapterSlug = b.ProgressChapterSlug,
                         finishedAt = b.CompletedAt,
                     }),
@@ -877,7 +877,7 @@ public sealed partial class McpToolCatalog
         bookId = i.Id,
         title = i.Title,
         author = i.Author ?? "",
-        progressPercent = i.ProgressPercent,
+        progressPercent = Percent(i.ProgressPercent),
         chapterSlug = i.ChapterSlug,
         lastOpenedAt = i.LastOpenedAt,
     };
@@ -924,7 +924,7 @@ public sealed partial class McpToolCatalog
                         bookId = id,
                         opened = true,
                         chapterSlug = p.ChapterSlug,
-                        progressPercent = p.Percent,
+                        progressPercent = Percent(p.Percent),
                         lastReadAt = p.UpdatedAt,
                     }));
             });
@@ -988,7 +988,7 @@ public sealed partial class McpToolCatalog
                         bookId = id,
                         finishedChapterSlug = chapterSlug,
                         resumeChapterSlug = resumeSlug,
-                        progressPercent = percent,
+                        progressPercent = Percent(percent),
                         bookFinished = finished,
                         saved = true,
                     }))
@@ -1018,6 +1018,12 @@ public sealed partial class McpToolCatalog
     /// <para>The percentage is that entry's TOC fraction (ADR-033): where it starts in the book, as the
     /// reader measures it, so the app and the assistant agree on how far in the reader is (#1515).</para>
     /// </summary>
+    /// <summary>
+    /// The book's fraction (0..1) as the percent its name says (0..100, one decimal). A bare 0.42 read as
+    /// "0.42%" in ChatGPT for a book read to 42%.
+    /// </summary>
+    private static double? Percent(double? fraction) => fraction is { } f ? Math.Round(f * 100, 1) : null;
+
     private static (int ResumeIndex, double Percent, bool Finished) AfterFinishing(IReadOnlyList<UserChapterSummaryJson> chapters, int at)
     {
         for (var next = at + 1; next < chapters.Count; next++)
