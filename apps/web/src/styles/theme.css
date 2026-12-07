@@ -48,6 +48,7 @@
   /* Text */
   --color-text: #111827;
   --color-text-secondary: #64748b;
+  --color-error: #c62828;
 
   /* Borders & Surfaces - light mode */
   --color-border: #e2e8f0;
@@ -65,6 +66,7 @@ html.dark {
   --color-primary: #f1f5f9;
   --color-text: #f1f5f9;
   --color-text-secondary: #94a3b8;
+  --color-error: #ef5350;
   --color-border: #1e293b;
   --color-bg: #0A0A0A;
   --color-bg-secondary: #1e1e1e;
