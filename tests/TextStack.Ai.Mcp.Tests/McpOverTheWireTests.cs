@@ -237,7 +237,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         var progress = await CallAsync(client, "get_book_progress", Args(("bookId", StubBackend.UserBookId)));
         AssertOk(progress);
-        Assert.Equal((true, "replication", 0.35),
+        Assert.Equal((true, "replication", 35.0),
             (Json(progress).GetProperty("opened").GetBoolean(), Json(progress).GetProperty("chapterSlug").GetString(), Json(progress).GetProperty("progressPercent").GetDouble()));
 
         // 404 here means "this reader has not opened this book", which is an answer, not a broken library.

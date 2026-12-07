@@ -861,7 +861,7 @@ public sealed partial class McpToolCatalog
                         author = b.Author ?? "",
                         status = b.Status,
                         chapterCount = b.ChapterCount,
-                        progressPercent = b.ProgressPercent,
+                        progressPercent = Percent(b.ProgressPercent),
                         chapterSlug = b.ProgressChapterSlug,
                         finishedAt = b.CompletedAt,
                     }),
@@ -877,7 +877,7 @@ public sealed partial class McpToolCatalog
         bookId = i.Id,
         title = i.Title,
         author = i.Author ?? "",
-        progressPercent = i.ProgressPercent,
+        progressPercent = Percent(i.ProgressPercent),
         chapterSlug = i.ChapterSlug,
         lastOpenedAt = i.LastOpenedAt,
     };
@@ -924,7 +924,7 @@ public sealed partial class McpToolCatalog
                         bookId = id,
                         opened = true,
                         chapterSlug = p.ChapterSlug,
-                        progressPercent = p.Percent,
+                        progressPercent = Percent(p.Percent),
                         lastReadAt = p.UpdatedAt,
                     }));
             });
@@ -988,7 +988,7 @@ public sealed partial class McpToolCatalog
                         bookId = id,
                         finishedChapterSlug = chapterSlug,
                         resumeChapterSlug = resumeSlug,
-                        progressPercent = percent,
+                        progressPercent = Percent(percent),
                         bookFinished = finished,
                         saved = true,
                     }))
@@ -1007,6 +1007,12 @@ public sealed partial class McpToolCatalog
         }
         return -1;
     }
+
+    /// <summary>
+    /// The book's fraction (0..1) as the percent its name says (0..100, one decimal). A bare 0.42 read as
+    /// "0.42%" in ChatGPT for a book read to 42%.
+    /// </summary>
+    private static double? Percent(double? fraction) => fraction is { } f ? Math.Round(f * 100, 1) : null;
 
     /// <summary>
     /// Where the reader is once they have finished chapter <paramref name="at"/>: the START of the
