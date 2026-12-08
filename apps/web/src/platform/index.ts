@@ -106,6 +106,12 @@ export interface Platform {
    */
   systemTextMenu?(on: boolean): void
   /**
+   * Android: `handler` runs when the app goes to the background, before the push of the changes. This WebView never
+   * sends `visibilitychange`, so the reader saves its last page here. Returns the unsubscribe. Absent on the website:
+   * `visibilitychange` and `pagehide` work there.
+   */
+  onAppHidden?(handler: () => void): () => void
+  /**
    * Android: the sync status in the Library (#1861). The app syncs by itself. `last`: when a pass last ended with
    * everything sent and pulled, or null. `pending`: the changes that wait on this device. `refused`: this device's
    * library is another account's. Each pass that ends sends the 'sync' data event. Absent on the website: it reads

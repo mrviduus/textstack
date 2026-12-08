@@ -188,6 +188,23 @@ pnpm e2e:android:debug specs/highlights/highlight-with-note
 pnpm e2e:web:debug specs/highlights/highlight-with-note
 ```
 
+### Reader writes a note, leaves the app before saving it, and finds the note after Android stops the app
+
+Area: highlights. Runs on: Android. Code: [specs/highlights/note-kept-when-app-stops.spec.ts](../../apps/web/e2e/specs/highlights/note-kept-when-app-stops.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. And the reader marks a passage green
+3. When the reader types a note on the highlight and does not save it
+4. And the reader leaves the app, and Android stops it
+5. When the reader opens the Highlights page
+6. Then the Highlights page shows the note
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/note-kept-when-app-stops
+```
+
 ### Reader holds a finger on a word and sees only the TextStack selection bar
 
 Area: reading. Runs on: Android. Code: [specs/reading/select-text-no-system-menu.spec.ts](../../apps/web/e2e/specs/reading/select-text-no-system-menu.spec.ts).

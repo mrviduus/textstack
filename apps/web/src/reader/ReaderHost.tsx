@@ -975,7 +975,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     }
     document.addEventListener('visibilitychange', onVisibility)
     addEventListener('pagehide', onPageHide)
+    // Android: the app goes to the background with no `visibilitychange` and no `pagehide`. The page's last turn is
+    // taken as on `pagehide`, and the device keeps it before the push and before Android can stop the app.
+    const offAppHidden = platform.onAppHidden?.(onPageHide)
     return () => {
+      offAppHidden?.()
       removeEventListener('message', onMessage)
       document.removeEventListener('visibilitychange', onVisibility)
       removeEventListener('pagehide', onPageHide)
