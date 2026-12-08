@@ -190,7 +190,12 @@ export const swipe = (x1: number, y1: number, x2: number, y2: number) =>
 /** Opens the system shade and taps the app's notification that shows `text`. */
 export function tapNotification(text: string) {
   adb('shell', 'cmd', 'statusbar', 'expand-notifications')
-  const node = screenNodes().find((n) => n.text === text)
+  // The shade opens with an animation: a dump at once can miss the notification.
+  let node: ReturnType<typeof screenNodes>[number] | undefined
+  for (let tries = 5; !node && tries > 0; tries--) {
+    node = screenNodes().find((n) => n.text === text)
+    if (!node) execFileSync('sleep', ['0.5'])
+  }
   if (!node) throw new Error(`No notification "${text}" in the shade`)
   adb('shell', 'input', 'tap', String((node.box.x1 + node.box.x2) >> 1), String((node.box.y1 + node.box.y2) >> 1))
 }

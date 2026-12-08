@@ -28,6 +28,7 @@ vi.mock('../../api/sync', () => ({
   },
 }))
 vi.mock('./account', () => ({ storedUser: async () => null }))
+vi.mock('./imageSrc', () => ({ keptCoverUrl: () => null }))
 vi.mock('./deviceDownload', () => ({ deleteBook: vi.fn(async () => {}), retainBook: vi.fn(async () => true) }))
 vi.mock('./deviceLibrary', () => ({
   deviceLocalLibrary: () => lib,

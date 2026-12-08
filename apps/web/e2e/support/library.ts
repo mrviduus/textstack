@@ -6,11 +6,14 @@ import { expect, target } from './test'
 
 /** The book file of the scenarios: three chapters (The Pond, The Woods, The Village). */
 export const BOOK = { title: 'E2E V2 sync', firstPage: 'The Pond, paragraph 1.' }
-const FILE = {
-  name: 'v2-sync.epub',
+const epub = (name: string) => ({
+  name,
   mimeType: 'application/epub+zip',
-  buffer: readFileSync(fileURLToPath(new URL('../fixtures/v2-sync.epub', import.meta.url))),
-}
+  buffer: readFileSync(fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url))),
+})
+const FILE = epub('v2-sync.epub')
+/** A book with a cover picture. */
+export const BOOK_WITH_COVER = { title: 'Frankenstein; Or, The Modern Prometheus', file: epub('frankenstein.epub') }
 
 /** The first screen of a new reader: the home page on the web, the empty library in the Android app. */
 export async function expectFirstRun(page: Page) {
@@ -21,13 +24,20 @@ export async function expectFirstRun(page: Page) {
 }
 
 /** The file goes into the page's file field. The test cannot drive the file picker of the system. */
-export async function addBook(page: Page) {
+export async function addBook(page: Page, file = FILE) {
   const fileField = page.locator('input[type="file"]').first()
   const uploadButton = page.getByRole('button', { name: 'Upload book' })
   await expect(fileField.or(uploadButton).first()).toBeAttached()
   // A screen with no file field: the "Upload book" button opens the dialog that has one.
   if (!(await fileField.count())) await uploadButton.click()
-  await fileField.setInputFiles(FILE)
+  await fileField.setInputFiles(file)
+}
+
+/** The library shows the book's cover picture, not the cover made of its title. */
+export async function expectCover(page: Page, title: string) {
+  const cover = page.getByRole('img', { name: title, exact: true }).first()
+  await expect.poll(() => cover.evaluate((img: HTMLImageElement) => img.complete && img.naturalWidth > 0).catch(() => false),
+    { message: `the cover of "${title}"`, timeout: 30_000 }).toBe(true)
 }
 
 export const bookInLibrary = (page: Page) => page.getByRole('link', { name: BOOK.title, exact: true })

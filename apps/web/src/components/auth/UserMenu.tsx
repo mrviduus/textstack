@@ -13,6 +13,8 @@ export function UserMenu() {
   const { t } = useTranslation()
   const online = useOnline()
   const [open, setOpen] = useState(false)
+  // A photo that does not load shows the initials, not a broken image (#1857).
+  const [avatarFailed, setAvatarFailed] = useState<string | null>(null)
   const [showProfile, setShowProfile] = useState(false)
   const [showGuestDelete, setShowGuestDelete] = useState(false)
   const [showFeedback, setShowFeedback] = useState(false)
@@ -56,8 +58,8 @@ export function UserMenu() {
           title={tooltip}
           aria-label={tooltip}
         >
-          {avatarSrc ? (
-            <img src={avatarSrc} alt="" className="user-menu__avatar-img" referrerPolicy="no-referrer" />
+          {avatarSrc && avatarSrc !== avatarFailed ? (
+            <img src={avatarSrc} alt="" className="user-menu__avatar-img" referrerPolicy="no-referrer" onError={() => setAvatarFailed(avatarSrc)} />
           ) : (
             <span className="user-menu__avatar">{initials}</span>
           )}

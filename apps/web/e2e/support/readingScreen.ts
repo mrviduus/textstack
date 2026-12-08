@@ -39,6 +39,9 @@ export async function expectBookOpen(page: Page) {
   await expect(page.getByRole('alert')).toHaveCount(0)
 }
 
+/** The reading screen is open, with any book. */
+export const expectReadingScreen = (page: Page) => expect(page.getByTitle('Book text')).toBeVisible({ timeout: 30_000 })
+
 /** Turns one page and waits for the new page. */
 export async function turnPage(page: Page) {
   let before = ''

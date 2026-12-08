@@ -24,6 +24,8 @@ export function deviceLocalLibrary(): LocalLibrary {
 
 /** `<data>/v2/`: the host's files (hostStorage.ts). `Directory.Data` is the Expo app's `Paths.document` (`files/`). */
 export const FILES_ROOT = 'v2'
+/** The URL (with its version) of each image kept under `<root>/covers`, by file name (imageSrc.ts). */
+export const IMAGE_VERSIONS = 'v2:imageVersions'
 const at = (path: string) => ({ path, directory: Directory.Data })
 const isDir = (path: string) => Filesystem.stat(at(path)).then((s) => s.type === 'directory', () => false)
 const exists = (path: string) => Filesystem.stat(at(path)).then(() => true, () => false)
@@ -72,6 +74,8 @@ export async function clearDeviceFiles() {
   try {
     // Always asked: a failed rmdir is a failure only while the root is still there (a stat error is no "absent").
     await Filesystem.rmdir({ ...at(FILES_ROOT), recursive: true }).catch(async (e: unknown) => { if (await exists(FILES_ROOT)) throw e })
+    // The kept covers went with the files: their versions go too.
+    localStorage.removeItem(IMAGE_VERSIONS)
   } finally {
     await makeFileDirs()
   }
