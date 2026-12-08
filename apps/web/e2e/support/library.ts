@@ -48,7 +48,8 @@ export async function openBook(page: Page) {
   const read = page.getByRole('link', { name: /^(Start|Continue) Reading$/ })
   const bookText = page.getByTitle('Book text')
   await expect(inLibrary.or(read).or(bookText).first()).toBeVisible({ timeout: 30_000 })
-  if (await inLibrary.isVisible()) await inLibrary.click()
+  // After an add, the app goes to the reading screen by itself: the row can leave the screen under the tap.
+  if (await inLibrary.isVisible()) await inLibrary.click({ timeout: 5000 }).catch(() => {})
   await expect(read.or(bookText).first()).toBeVisible({ timeout: 30_000 })
   if (await read.isVisible()) await read.click()
 }
