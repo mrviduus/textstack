@@ -35,7 +35,7 @@ for (const page of Object.keys(PAGES)) {
   let html = shell
   for (const [from, to] of steps) {
     if (!html.match(from)) throw new Error(`${page}: index.html has no ${from}`)
-    html = html.replace(from, to)
+    html = html.replace(from, () => to) // a function: a "$" in the text is not a replacement pattern
   }
   mkdirSync(`${dist}/en/${page}`, { recursive: true })
   writeFileSync(`${dist}/en/${page}/index.html`, html)
