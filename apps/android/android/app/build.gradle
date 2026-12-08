@@ -10,7 +10,7 @@ android {
         // Above the Expo app's last Play code (44): the shell installs over it (ADR-035). The release workflow
         // gives each build its own code (.github/workflows/android-release.yml).
         versionCode((System.getenv("ANDROID_VERSION_CODE") ?: "100") as Integer)
-        versionName "1.2.0"
+        versionName "1.3.0"
         testInstrumentationRunner "androidx.test.runner.AndroidJUnitRunner"
         aaptOptions {
              // Files and dirs to omit from the packaged assets dir, modified to accommodate modern web apps.
