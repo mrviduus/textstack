@@ -25,6 +25,7 @@ import { EmptyState } from '../components/EmptyState'
 import type { UserBook } from '../api/userBooks'
 import { platform } from '../platform'
 import { Toast } from '../components/Toast'
+import { LibrarySync } from '../components/library/LibrarySync'
 import { LibraryToolbar } from '../components/library/LibraryToolbar'
 import { UploadBookListItem } from '../components/library/UploadBookListItem'
 import { emitDataChanges, useDataChange } from '../lib/dataEvents'
@@ -260,6 +261,7 @@ export function LibraryPage() {
                 onViewModeChange={setViewMode}
                 t={t}
               />
+              {isAuthenticated && <LibrarySync />}
 
               {(totalRaw > 0 || wishlist.length > 0 || status === 'wantToRead') && (
                 <LibraryStatusTabs

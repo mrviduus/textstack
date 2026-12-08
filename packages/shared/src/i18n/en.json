@@ -239,6 +239,13 @@
       "banner": "Signed out — these books are on this device. Sign in to keep them.",
       "signIn": "Sign in"
     },
+    "sync": {
+      "now": "Sync now",
+      "syncing": "Syncing…",
+      "synced": "Synced {{ago}}",
+      "offline": "No connection. Your changes are kept on this device.",
+      "failed": "Could not sync. Your changes are kept on this device: try again."
+    },
     "grants": {
       "whoCanRead": "Who can read",
       "noFriends": "Add friends from a book card first.",

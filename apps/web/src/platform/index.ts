@@ -105,6 +105,12 @@ export interface Platform {
    * text menu (Copy, Select all, …) over the reader's own selection bar (#1854). Never throws.
    */
   systemTextMenu?(on: boolean): void
+  /**
+   * Android: "Sync now" in the Library (#1861). `now` runs a sync pass: it sends what this device keeps and pulls
+   * what changed elsewhere. `last`: when a pass last ended with everything done, or null. Absent on the website:
+   * it reads the server directly.
+   */
+  sync?: { now(): Promise<'done' | 'offline' | 'failed'>; last(): number | null }
   /** Android: the status bar hides while a book is read with the reader's bars hidden. Never throws. */
   statusBarHidden?(hidden: boolean): void
   /** A short vibration as feedback for an action. Android only; a no-op on the website. Never throws. */

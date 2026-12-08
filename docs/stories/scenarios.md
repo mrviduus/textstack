@@ -89,6 +89,22 @@ pnpm e2e:android:debug specs/reading/scroll-back-shows-bars
 
 [A reader comes back on another device](index.md#story-2-a-reader-comes-back-on-another-device)
 
+### Reader finishes a book on a second device, taps Sync now on the phone, and the phone shows it
+
+Area: library. Runs on: Android. Code: [specs/library/sync-now.spec.ts](../../apps/web/e2e/specs/library/sync-now.spec.ts).
+
+1. Given a reader with an account and a book in the library of the phone
+2. And the reader marks the book as finished on a second device
+3. When the reader taps Sync now in the library of the phone
+4. Then the phone says that it synced just now
+5. And the Finished tab of the phone shows the book
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/sync-now
+```
+
 ### Reader signs in on a second device, continues from the saved reading position, and the first device offers the newer one
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/second-device.spec.ts](../../apps/web/e2e/specs/reading/second-device.spec.ts).
