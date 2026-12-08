@@ -1233,7 +1233,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           {/* #1859: a problem found while reading is reported from the book; the sheet opens over it. */}
           {capabilitiesFor(user ?? null).isAccount && (
             <button className="reader-top-bar__btn" onClick={() => setFeedbackOpen(true)} aria-label={t('profile.feedback.label')} title={t('profile.feedback.label')}>
-              <span className="material-icons-outlined" aria-hidden="true">feedback</span>
+              {/* An inline drawing, as the other bar buttons: the icon font does not load offline. */}
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
+                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
+                <path d="M12 7v4M12 14h.01" />
+              </svg>
             </button>
           )}
           <button className="reader-top-bar__btn" onClick={() => setSettingsOpen(true)} aria-label={t('v2Reader.settings')} title={t('v2Reader.settings')}>

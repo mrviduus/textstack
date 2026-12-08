@@ -85,7 +85,8 @@ export function FeedbackDialog({ onClose, from }: { onClose: () => void; from?: 
           />
           <button type="submit" className="profile-modal__btn" disabled={busy || !text.trim()}>{t('profile.feedback.send')}</button>
           {state === 'failed' && <p className="profile-modal__error" role="alert">{t('profile.feedback.failed')}</p>}
-          <p className="profile-modal__hint">{t('profile.feedback.assistantHint')}</p>
+          {/* Only when its button can be tapped: offline the grants do not load, and the button stays off. */}
+          {choice && <p className="profile-modal__hint">{t('profile.feedback.assistantHint')}</p>}
           <span className="feedback-sheet__assistant">
             <button type="button" className="feedback-sheet__with" onClick={withAssistant} disabled={!choice} aria-haspopup={choice?.kind === 'pick' ? 'menu' : undefined} aria-expanded={choice?.kind === 'pick' ? launcher.pending : undefined}>
               {choice?.kind === 'open' ? t('profile.feedback.withOne', { name: name(choice.assistant) }) : t('profile.feedback.withAssistant')}

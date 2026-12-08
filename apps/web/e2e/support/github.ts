@@ -1,4 +1,5 @@
 import { createServer, type Server } from 'node:http'
+import { test } from '@playwright/test'
 
 /**
  * A fake GitHub on the test machine, for the issues that the API makes from feedback (#1790). The e2e stack points
@@ -24,16 +25,22 @@ export async function fakeGitHub() {
         .end(JSON.stringify({ number, html_url: `https://github.com/e2e/issues/${number}` }))
     })
   })
-  // One port for the API: two feedback scenarios that run at the same time take turns on it.
-  for (const until = Date.now() + 120_000; ;) {
+  // One port for the API: two feedback scenarios that run at the same time take turns on it. The wait does not
+  // count against the scenario's own time: its timeout grows by the time it waited.
+  const start = Date.now()
+  for (;;) {
     try {
-      await new Promise<void>((resolve, reject) => server.once('error', reject).listen(PORT, '0.0.0.0', resolve))
+      await new Promise<void>((resolve, reject) => {
+        server.once('error', reject).listen(PORT, '0.0.0.0', () => { server.off('error', reject); resolve() })
+      })
       break
     } catch (e) {
-      if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE' || Date.now() > until) throw e
+      if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE' || Date.now() - start > 120_000) throw e
       await new Promise((r) => setTimeout(r, 500))
     }
   }
+  const waited = Date.now() - start
+  if (waited > 1000) test.info().setTimeout(test.info().timeout + waited)
   return {
     issues,
     /** GitHub does not answer (503) until `up()`. */
