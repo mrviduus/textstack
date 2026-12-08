@@ -12,7 +12,7 @@ import { cachedUserBookDetail, deviceUserBooks } from './cachedUserBookDetail'
 import { withDeadline } from './deadline'
 import { keptCoverUrl } from './imageSrc'
 import { deleteBook, retainBook } from './deviceDownload'
-import { deviceLocalLibrary, deviceRemovals, signedOutMayList } from './deviceLibrary'
+import { deviceLocalLibrary, deviceRemovals, LAST_SYNC, signedOutMayList } from './deviceLibrary'
 import { syncLibrary, type SyncResult } from './librarySync'
 import { startSyncProbe } from './syncClient'
 import { uuid } from './native'
@@ -30,7 +30,6 @@ export async function syncNow(retryFailed = false): Promise<SyncResult> {
 }
 
 /** When a sync pass last ended with everything sent and pulled (#1861), any trigger. */
-const LAST_SYNC = 'v2:lastSyncedAt'
 export const lastSynced = (): number | null => Number(localStorage.getItem(LAST_SYNC)) || null
 
 /**
@@ -38,11 +37,12 @@ export const lastSynced = (): number | null => Number(localStorage.getItem(LAST_
  * (`retryFailed`, as "Try again"). No network: no pass. Nothing local is lost either way: the changes stay in the
  * outbox for the next pass.
  */
-export async function syncFromButton(): Promise<'done' | 'offline' | 'failed'> {
+export async function syncFromButton(): Promise<'done' | 'offline' | 'failed' | 'refused' | 'dropped'> {
   const { Network } = await import('@capacitor/network')
   if (!(await Network.getStatus()).connected) return 'offline'
   const result = await syncNow(true)
-  return result === 'done' ? 'done' : result === 'off' ? 'offline' : 'failed'
+  // 'off' with a network: no session, or the server paused the sync. Not "no connection".
+  return result === 'off' ? 'failed' : result
 }
 
 /** A pass that only warns: the triggers (a session, the network back, the app shown again) wait for nothing. */

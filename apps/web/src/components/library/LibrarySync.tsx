@@ -4,7 +4,7 @@ import { platform } from '../../platform'
 import { emitDataChange } from '../../lib/dataEvents'
 import { useTranslation } from '../../hooks/useTranslation'
 
-type State = 'idle' | 'syncing' | 'offline' | 'failed'
+type State = 'idle' | 'syncing' | 'offline' | 'failed' | 'refused'
 
 /**
  * "Sync now" and when the last sync was (#1861), Android only (`platform.sync`). A tap runs a sync pass: this
@@ -28,14 +28,17 @@ export function LibrarySync() {
     setState('syncing')
     const result = await now().catch(() => 'failed' as const)
     setLast(lastDone())
-    setState(result === 'done' ? 'idle' : result)
-    if (result === 'done') emitDataChange('user-books')
+    // A session that changed during the pass: nothing to say about this one.
+    setState(result === 'done' || result === 'dropped' ? 'idle' : result)
+    // A failed pass may still have pulled: the list is read again too.
+    if (result === 'done' || result === 'failed') emitDataChange('user-books')
   }
 
   const status = state === 'syncing' ? t('library.sync.syncing')
     : state === 'offline' ? t('library.sync.offline')
       : state === 'failed' ? t('library.sync.failed')
-        : last ? t('library.sync.synced', { ago: formatTimeAgo(new Date(last).toISOString()) }) : ''
+        : state === 'refused' ? t('library.sync.refused')
+          : last ? t('library.sync.synced', { ago: formatTimeAgo(new Date(last).toISOString()) }) : ''
   return (
     <div className="library-sync">
       <button type="button" className="library-sync__btn" onClick={() => void sync()} disabled={state === 'syncing'} aria-label={t('library.sync.now')} title={t('library.sync.now')}>

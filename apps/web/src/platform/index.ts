@@ -107,10 +107,11 @@ export interface Platform {
   systemTextMenu?(on: boolean): void
   /**
    * Android: "Sync now" in the Library (#1861). `now` runs a sync pass: it sends what this device keeps and pulls
-   * what changed elsewhere. `last`: when a pass last ended with everything done, or null. Absent on the website:
+   * what changed elsewhere. `refused`: this device's library is another account's; `dropped`: the session changed
+   * during the pass. `last`: when a pass last ended with everything done, or null. Absent on the website:
    * it reads the server directly.
    */
-  sync?: { now(): Promise<'done' | 'offline' | 'failed'>; last(): number | null }
+  sync?: { now(): Promise<'done' | 'offline' | 'failed' | 'refused' | 'dropped'>; last(): number | null }
   /** Android: the status bar hides while a book is read with the reader's bars hidden. Never throws. */
   statusBarHidden?(hidden: boolean): void
   /** A short vibration as feedback for an action. Android only; a no-op on the website. Never throws. */
