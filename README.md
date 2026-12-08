@@ -76,7 +76,7 @@ docs/                  Documentation
 ```
 
 Start with the web reader's [page](apps/web/src/pages/ReaderPage.tsx) and
-[host](apps/web/src/components/reader/ReaderHost.tsx). Its shared renderer lives in
+[host](apps/web/src/reader/ReaderHost.tsx). Its shared renderer lives in
 [`packages/reader`](packages/reader/README.md). On Android, device storage and sync live in
 [`apps/web/src/platform/android/`](apps/web/src/platform/android/README.md). Tool commands: [`tools/README.md`](tools/README.md).
 

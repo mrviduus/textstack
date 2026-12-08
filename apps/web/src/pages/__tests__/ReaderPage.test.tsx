@@ -18,7 +18,7 @@ vi.mock('../../api/sync', () => ({
   fetchFileBytes: (...args: unknown[]) => fetchFileBytes(...args),
 }))
 const hostProps = vi.fn()
-vi.mock('../../components/reader/ReaderHost', () => ({
+vi.mock('../../reader/ReaderHost', () => ({
   ReaderHost: (p: { book: unknown; children?: React.ReactNode }) => { hostProps(p); return <div data-testid="host">{p.children}</div> },
 }))
 vi.mock('../../components/SeoHead', () => ({ SeoHead: () => null }))
