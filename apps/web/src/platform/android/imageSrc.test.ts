@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
 vi.mock('./api', () => ({ APP_HEADERS: {}, freshAccessToken: vi.fn(async () => 'tok') }))
-vi.mock('./deviceLibrary', () => ({ FILES_ROOT: 'v2' }))
+vi.mock('./deviceLibrary', () => ({ FILES_ROOT: 'v2', IMAGE_VERSIONS: 'v2:imageVersions' }))
 // The device's files: a map of path → base64.
 const files = new Map<string, string>()
 vi.mock('@capacitor/filesystem', () => ({
@@ -10,6 +10,7 @@ vi.mock('@capacitor/filesystem', () => ({
     stat: vi.fn(async ({ path }: { path: string }) => { if (!files.has(path)) throw new Error('does not exist') }),
     getUri: vi.fn(async ({ path }: { path: string }) => ({ uri: `file:///data/${path}` })),
     writeFile: vi.fn(async ({ path, data }: { path: string; data: string }) => { files.set(path, data) }),
+    deleteFile: vi.fn(async ({ path }: { path: string }) => { files.delete(path) }),
     rmdir: vi.fn(async () => { files.clear() }),
   },
 }))
@@ -41,7 +42,7 @@ describe('a cover on Android', () => {
     expect(await imageSrc('https://api/cover/1')).toBe('blob:cover-1')
     expect(await imageSrc('https://api/cover/1')).toBe('blob:cover-1')
     expect(fetchMock).toHaveBeenCalledTimes(1)
-    expect(fetchMock).toHaveBeenCalledWith('https://api/cover/1', { headers: { Authorization: 'Bearer tok' } })
+    expect(fetchMock).toHaveBeenCalledWith('https://api/cover/1', expect.objectContaining({ headers: { Authorization: 'Bearer tok' } }))
   })
 
   it('is asked for again after a failed fetch', async () => {
@@ -82,7 +83,7 @@ describe('a cover on Android', () => {
     expect(await imageSrc('https://api/cover/5')).not.toBe(first)
   })
 
-  describe('kept on the device, as Kindle does (#1857)', () => {
+  describe('kept on the device (#1857)', () => {
     const kept = (path: string) => `https://localhost/_capacitor_file_/data/v2/covers/${path}`
     /** The app starts again: memory is empty, the device keeps its files. */
     const restart = () => { const saved = new Map(files); const versions = localStorage.getItem('v2:imageVersions'); clearImages(); saved.forEach((v, k) => files.set(k, v)); localStorage.setItem('v2:imageVersions', versions!) }
@@ -117,13 +118,40 @@ describe('a cover on Android', () => {
       expect(await imageSrc('https://api/books/9/cover?v=2')).toBe(kept('api_books_9_cover'))
     })
 
-    it('a fetch with no answer is given up, so the queue does not stop', async () => {
+    it('a fetch with no answer stops, so the queue goes on', async () => {
       vi.useFakeTimers()
-      vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>(() => {})))
+      let signal: AbortSignal | undefined
+      vi.stubGlobal('fetch', vi.fn((_: string, init: RequestInit) => {
+        signal = init.signal!
+        return new Promise<Response>((_, fail) => signal!.addEventListener('abort', () => fail(new DOMException('aborted', 'AbortError'))))
+      }))
       const hung = imageSrc('https://api/books/11/cover?v=1')
       await vi.advanceTimersByTimeAsync(15_000)
       expect(await hung).toBeUndefined()
+      expect(signal?.aborted).toBe(true)
       vi.useRealTimers()
+    })
+
+    it('an image the server no longer has (404) leaves the device', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => png()))
+      await imageSrc('https://api/books/13/cover?v=1')
+      restart()
+      vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })))
+      await imageSrc('https://api/books/13/cover?v=2')
+      await vi.waitFor(() => expect(files.has('v2/covers/api_books_13_cover')).toBe(false))
+      expect(keptCoverUrl('13')).toBeNull()
+    })
+
+    it('a fetch of the previous account keeps nothing after the account changes', async () => {
+      let answer!: (r: Response) => void
+      vi.stubGlobal('fetch', vi.fn(() => new Promise<Response>((done) => { answer = done })))
+      const late = imageSrc('https://api/books/14/cover?v=1')
+      await vi.waitFor(() => expect(answer).toBeDefined())
+      clearImages()
+      answer(png())
+      await late
+      expect(files.size).toBe(0)
+      expect(keptCoverUrl('14')).toBeNull()
     })
 
     it('gives an offline Library row the URL of the cover the device keeps', async () => {

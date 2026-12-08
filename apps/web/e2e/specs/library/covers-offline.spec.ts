@@ -4,7 +4,7 @@ import { networkOff } from '../../support/device'
 import { addBook, backToLibrary, BOOK_WITH_COVER, expectCover } from '../../support/library'
 import { expectReadingScreen } from '../../support/readingScreen'
 
-// #1857: the app keeps the covers on the device, as Kindle does. Android only: a browser page cannot open again
+// #1857: the app keeps the covers on the device. Android only: a browser page cannot open again
 // with no network.
 test.describe('Covers', () => {
   test('Reader opens the app with no network and sees the covers of the library', { tag: ['@story-7', '@android'] }, async ({ page, step }) => {
