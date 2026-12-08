@@ -69,6 +69,7 @@
       "send": "Send",
       "sent": "Thank you! We got it.",
       "failed": "Could not send. Your text is kept: try again.",
+      "assistantHint": "Easier to say it? Tap below: your assistant asks a few questions and sends it for you.",
       "withAssistant": "Write it with an assistant",
       "withOne": "Write it with {{name}}",
       "opened": "Opened in {{name}}. When you agree, it sends the report. If it cannot, paste the final text here and tap Send.",

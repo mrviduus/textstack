@@ -10,10 +10,14 @@ import { emit } from '../lib/telemetry/navTelemetry'
 /** The text not sent yet: it stays when the sheet closes by mistake, until a send succeeds. */
 let draft = ''
 
-/** "android 1.2.0 (121)" in the Android app, "web" on the website. */
-async function appName(): Promise<string> {
+/**
+ * "android 1.2.0 (121)" in the Android app, "web" on the website; then the screen the reader came from, if any
+ * ("web, reading screen", #1859). No book title: the report must hold no private data.
+ */
+async function appName(from?: string): Promise<string> {
   const info = await platform.appBuild?.().catch(() => null)
-  return info ? `android ${info.version} (${info.build})` : 'web'
+  const app = info ? `android ${info.version} (${info.build})` : 'web'
+  return from ? `${app}, ${from}` : app
 }
 
 /**
@@ -24,7 +28,7 @@ async function appName(): Promise<string> {
  * one of two (or a pick), and with none connected the remembered one or ChatGPT. The button waits for the grants and
  * the app, so the click opens the chat at once and no popup blocker eats it.
  */
-export function FeedbackDialog({ onClose }: { onClose: () => void }) {
+export function FeedbackDialog({ onClose, from }: { onClose: () => void; from?: string }) {
   const { t } = useTranslation()
   const [text, setText] = useState(draft)
   const [busy, setBusy] = useState(false)
@@ -33,7 +37,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
   const [opened, setOpened] = useState<Assistant | null>(null)
   const launcher = useAssistantLauncher()
 
-  useEffect(() => { void appName().then(setApp) }, [])
+  useEffect(() => { void appName(from).then(setApp) }, [from])
 
   const choice = launcher.grants && app ? chooseChat(launcher.grants, launcher.remembered, { requireConnection: false }) : null
   // Nothing connected: the chat cannot send, so it gives the text back for Send here.
@@ -53,7 +57,7 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
     setBusy(true)
     setState(null)
     try {
-      await feedbackApi.send(text.trim(), await appName())
+      await feedbackApi.send(text.trim(), await appName(from))
       draft = ''
       setState('sent')
     } catch {
@@ -81,6 +85,8 @@ export function FeedbackDialog({ onClose }: { onClose: () => void }) {
           />
           <button type="submit" className="profile-modal__btn" disabled={busy || !text.trim()}>{t('profile.feedback.send')}</button>
           {state === 'failed' && <p className="profile-modal__error" role="alert">{t('profile.feedback.failed')}</p>}
+          {/* Only when its button can be tapped: offline the grants do not load, and the button stays off. */}
+          {choice && <p className="profile-modal__hint">{t('profile.feedback.assistantHint')}</p>}
           <span className="feedback-sheet__assistant">
             <button type="button" className="feedback-sheet__with" onClick={withAssistant} disabled={!choice} aria-haspopup={choice?.kind === 'pick' ? 'menu' : undefined} aria-expanded={choice?.kind === 'pick' ? launcher.pending : undefined}>
               {choice?.kind === 'open' ? t('profile.feedback.withOne', { name: name(choice.assistant) }) : t('profile.feedback.withAssistant')}
