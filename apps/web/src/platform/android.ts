@@ -32,13 +32,23 @@ NetInfo.addEventListener((s) => {
   online = s.isConnected
 })
 // The app shown again: a full pass, with every failed change tried again (the old "Sync now"). The app hidden: the
-// pushes at once, before Android stops the app (#1861).
-// `appStateChange`, not `visibilitychange`: this WebView never sends the latter.
+// reader's save of its last page, then the pushes at once, before Android stops the app (#1861).
+// Capacitor's `pause` and `resume`: this WebView never sends `visibilitychange`, and `appStateChange` comes only at the
+// activity's stop, a second or more later.
 let active = true
-void import('@capacitor/app').then(({ App }) => App.addListener('appStateChange', ({ isActive }) => {
-  active = isActive
-  syncSoon(isActive, !isActive)
-}))
+/** `platform.onAppHidden`: the reader's save of its last page, before the push. */
+const onHidden = new Set<() => void>()
+void import('@capacitor/app').then(({ App }) => {
+  void App.addListener('pause', () => {
+    active = false
+    for (const h of onHidden) h()
+    syncSoon(false, true)
+  })
+  void App.addListener('resume', () => {
+    active = true
+    syncSoon(true)
+  })
+})
 // The app stays on the screen: a pass now and then pulls what changed on the other devices (#1861).
 const PULL_EVERY_MS = 2 * 60_000
 setInterval(() => { if (active && online !== false) syncSoon() }, PULL_EVERY_MS)
@@ -93,6 +103,10 @@ export const platform: Platform = {
   underBars,
   statusBarHidden,
   systemTextMenu,
+  onAppHidden: (h) => {
+    onHidden.add(h)
+    return () => { onHidden.delete(h) }
+  },
   sync: { status: syncStatus },
   haptic,
   vocabReminder,
