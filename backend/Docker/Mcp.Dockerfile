@@ -4,7 +4,7 @@
 # dependency-free Contracts project (tool descriptions) and Observability (the
 # shared Sentry setup — Sentry and nothing else), never Application /
 # Infrastructure / Domain.
-FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine@sha256:52556c0fb9d0f609ae9aeab9efeeba96f4acc2f7038f7696f2235ccbdbb8e290 AS build
+FROM mcr.microsoft.com/dotnet/sdk:11.0-alpine@sha256:92a0af16d2c12d44bcbac29e985153764654e7242a42f3627cb5e03aa0a71a73 AS build
 WORKDIR /src
 
 COPY Directory.Build.props Directory.Packages.props ./
@@ -18,7 +18,7 @@ COPY backend/src/Contracts/ backend/src/Contracts/
 COPY backend/src/Observability/TextStack.Observability/ backend/src/Observability/TextStack.Observability/
 RUN dotnet publish backend/src/Ai/TextStack.Ai.Mcp/TextStack.Ai.Mcp.csproj -c Release -o /app/publish
 
-FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine@sha256:d39b72ad1534fa0faf52b488bffb0762df7ba269d120f0338713d4dda2a41bf5 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine@sha256:2ed709f1f77e0d3fd033bbf28d8b183ad636e0fe7aae11eb6a58c78b5d5ea11c AS runtime
 RUN deluser app 2>/dev/null; delgroup app 2>/dev/null; \
     addgroup -g 1000 app && adduser -D -u 1000 -G app app
 WORKDIR /app
