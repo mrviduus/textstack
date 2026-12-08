@@ -67,6 +67,16 @@ public class ShellPlugin extends Plugin {
         });
     }
 
+    /**
+     * `on`: false while the reader is on the screen. Then a selection of book text gets no system text menu
+     * (`ShellWebView`, #1854).
+     */
+    @PluginMethod
+    public void setSystemTextMenu(PluginCall call) {
+        ShellWebView.readerOpen = !Boolean.TRUE.equals(call.getBoolean("on"));
+        call.resolve();
+    }
+
     @PluginMethod
     public void setBarsBackground(PluginCall call) {
         Integer r = call.getInt("r"), g = call.getInt("g"), b = call.getInt("b");

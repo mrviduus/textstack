@@ -219,6 +219,29 @@ describe('ReaderHost bars and tap zones', () => {
     }
   })
 
+  it('scrollBackUp_ScrolledFlow_ShowsTheBars_AJumpBackOrPaginatedDoesNot', () => {
+    // #1855: a scroll back up shows the bars, as in a web page; a scroll down hides them again.
+    const scroll = (fraction: number) => ({ ...relocate(fraction, true), cause: 'turn' })
+    localStorage.setItem('v2reader:flow', 'scrolled')
+    opened()
+    fromPage(scroll(0.3))
+    expect(bars()).toBe('hidden')
+    fromPage(scroll(0.25))
+    expect(bars()).toBe('shown')
+    fromPage(scroll(0.28))
+    expect(bars()).toBe('hidden')
+    // A jump to an earlier place (a search result, the contents) is not a scroll.
+    fromPage({ ...relocate(0.1, true), cause: 'nav' })
+    expect(bars()).toBe('hidden')
+    cleanup()
+    // Paginated: a page turned back hides the bars, as any turn does.
+    localStorage.setItem('v2reader:flow', 'paginated')
+    opened()
+    fromPage(scroll(0.3))
+    fromPage(scroll(0.25))
+    expect(bars()).toBe('hidden')
+  })
+
   it('aBarButtonOrTheTakenOfferMoved_ItsRelocatesKeepTheBars', () => {
     opened()
     act(() => { screen.getByRole('button', { name: 'Next ›' }).click() })

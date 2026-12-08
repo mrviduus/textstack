@@ -135,16 +135,62 @@ export function notificationTexts(): string[] {
   return texts
 }
 
+/**
+ * The screen as `uiautomator` XML. `windows`: every window, also the system's popups (`--windows`, not on old
+ * Android images); else the active window only. A dump fails now and then while the screen moves: try again.
+ */
+function screenDump(windows = false): string {
+  for (let tries = 3; ; tries--) {
+    try {
+      adb('shell', 'uiautomator', 'dump', ...(windows ? ['--windows'] : []), '/sdcard/e2e-ui.xml')
+      return adb('shell', 'cat', '/sdcard/e2e-ui.xml')
+    } catch (e) {
+      if (tries <= 1) throw e
+      execFileSync('sleep', ['0.5'])
+    }
+  }
+}
+
+/**
+ * The nodes of the active window now, as `uiautomator` sees them. `text` and `className` are the node's own;
+ * `box` is in device pixels.
+ */
+export function screenNodes(): { text: string; className: string; box: { x1: number; y1: number; x2: number; y2: number } }[] {
+  const ui = screenDump()
+  // The dump is XML: its attributes escape these characters.
+  const unescape = (v: string) => v.replace(/&quot;/g, '"').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&')
+  return [...ui.matchAll(/<node [^>]*>/g)].flatMap(([node]) => {
+    const b = node.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
+    if (!b) return []
+    const [x1, y1, x2, y2] = b.slice(1).map(Number)
+    return [{ text: unescape(node.match(/ text="([^"]*)"/)?.[1] ?? ''), className: node.match(/ class="([^"]*)"/)?.[1] ?? '', box: { x1, y1, x2, y2 } }]
+  })
+}
+
+/**
+ * The system's floating text menu (Copy, Select all, …) is on the screen. It is a popup window of the app with a
+ * row of items (a LinearLayout). The selection handles are popup windows too, but with no row. Android 15 and later
+ * draw the items on a surface, so the dump has no item texts.
+ */
+export function systemTextMenuShown(): boolean {
+  const windows = [...screenDump(true).matchAll(/<window ([^>]*)>([\s\S]*?)<\/window>/g)]
+  // No windows at all: this dump has another form, and a "no menu" would prove nothing.
+  if (!windows.some(([, attrs]) => attrs.includes('type="TYPE_APPLICATION"'))) throw new Error('The screen dump has no app window')
+  return windows.some(([, attrs, nodes]) => attrs.includes('title="Popup Window"') && nodes.includes('class="android.widget.LinearLayout"'))
+}
+
+/** A long press, as a finger holds the screen, at a point in device pixels. */
+export const longPress = (x: number, y: number) =>
+  adb('shell', 'input', 'swipe', String(Math.round(x)), String(Math.round(y)), String(Math.round(x)), String(Math.round(y)), '1000')
+
+/** A finger drag from one point to another, in device pixels. */
+export const swipe = (x1: number, y1: number, x2: number, y2: number) =>
+  adb('shell', 'input', 'swipe', ...[x1, y1, x2, y2].map((v) => String(Math.round(v))), '300')
+
 /** Opens the system shade and taps the app's notification that shows `text`. */
 export function tapNotification(text: string) {
   adb('shell', 'cmd', 'statusbar', 'expand-notifications')
-  adb('shell', 'uiautomator', 'dump', '/sdcard/e2e-ui.xml')
-  const ui = adb('shell', 'cat', '/sdcard/e2e-ui.xml')
-  // The dump is XML: its attributes escape these characters.
-  const attr = text.replace(/&/g, '&amp;').replace(/"/g, '&quot;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
-  const node = [...ui.matchAll(/<node [^>]*>/g)].map((m) => m[0]).find((n) => n.includes(`text="${attr}"`))
-  const bounds = node?.match(/bounds="\[(\d+),(\d+)\]\[(\d+),(\d+)\]"/)
-  if (!bounds) throw new Error(`No notification "${text}" in the shade`)
-  const [x1, y1, x2, y2] = bounds.slice(1).map(Number)
-  adb('shell', 'input', 'tap', String((x1 + x2) >> 1), String((y1 + y2) >> 1))
+  const node = screenNodes().find((n) => n.text === text)
+  if (!node) throw new Error(`No notification "${text}" in the shade`)
+  adb('shell', 'input', 'tap', String((node.box.x1 + node.box.x2) >> 1), String((node.box.y1 + node.box.y2) >> 1))
 }

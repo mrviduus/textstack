@@ -100,6 +100,11 @@ export interface Platform {
    * sizes in CSS pixels. Absent on the website: a browser's page has no such bars.
    */
   underBars?(under: boolean): Promise<{ under: boolean; top: number; right: number; bottom: number; left: number }>
+  /**
+   * Android, the reader: `false` while the reader is on the screen. Then a selection of book text gets no system
+   * text menu (Copy, Select all, …) over the reader's own selection bar (#1854). Never throws.
+   */
+  systemTextMenu?(on: boolean): void
   /** Android: the status bar hides while a book is read with the reader's bars hidden. Never throws. */
   statusBarHidden?(hidden: boolean): void
   /** A short vibration as feedback for an action. Android only; a no-op on the website. Never throws. */

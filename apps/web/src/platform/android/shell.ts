@@ -3,6 +3,8 @@ import { registerPlugin } from '@capacitor/core'
 
 export const Shell = registerPlugin<{
   setBarsBackground(rgb: { r: number; g: number; b: number }): Promise<void>
+  /** `on`: false while the reader is on the screen; then book text gets no system text menu (#1854). */
+  setSystemTextMenu(options: { on: boolean }): Promise<void>
   /** `under`: the WebView takes the whole screen. The answer: `under` as it is now (false on an Android that cannot), the bars' sizes in CSS pixels. */
   setUnderBars(options: { under: boolean }): Promise<{ under: boolean; top: number; right: number; bottom: number; left: number }>
   /**

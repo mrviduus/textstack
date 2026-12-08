@@ -14,7 +14,7 @@ import { NetInfo } from './android/native'
 import { withDeadline } from './android/deadline'
 import { highlights, vocabulary } from './android/vocabulary'
 import { startSyncProbe } from './android/syncClient'
-import { startSystemBars, statusBarHidden, underBars } from './android/systemBars'
+import { startSystemBars, statusBarHidden, systemTextMenu, underBars } from './android/systemBars'
 import { vocabReminder } from './android/vocabReminder'
 import { startPush } from './android/push'
 import { appBuild } from './android/appBuild'
@@ -78,6 +78,7 @@ export const platform: Platform = {
   keepAwake,
   underBars,
   statusBarHidden,
+  systemTextMenu,
   haptic,
   vocabReminder,
   push: { ask: () => void startPush(true) },
