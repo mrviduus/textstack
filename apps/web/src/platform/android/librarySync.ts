@@ -43,6 +43,8 @@ export interface SyncHost {
   retryFailed?: boolean
   /** Whether the session's user is a guest (`capabilitiesFor(user).isGuest`): a guest's library carries over (#1070). */
   guest: boolean
+  /** The outbox only, no pulls: the app goes to the background, and the pushes must go first (#1861). */
+  pushOnly?: boolean
 }
 
 /**
@@ -149,14 +151,15 @@ let next: { lib: LocalLibrary; host: SyncHost; reset: Reset } | null = null
  */
 export function syncLibrary(lib: LocalLibrary, host: SyncHost): Promise<SyncResult> {
   // A session's first pass asked while another waits is not lost to a later plain trigger.
-  next = { lib, host: { ...host, retryFailed: host.retryFailed || next?.host.retryFailed }, reset: resetSince() }
+  // A full pass asked while another waits stays full: a push-only ask never takes its pulls away.
+  next = { lib, host: { ...host, retryFailed: host.retryFailed || next?.host.retryFailed, pushOnly: !!host.pushOnly && (!next || !!next.host.pushOnly) }, reset: resetSince() }
   return (running ??= (async () => {
     let result: SyncResult = 'done'
     try {
       while (next) {
         const asked = next
         next = null
-        result = await pass(asked.lib, withMountedReader(asked.host), asked.reset)
+        result = await pass(asked.lib, withMountedReader(asked.host), asked.reset, asked.host.pushOnly)
         // A pass no reader asked for may have pulled what the open one shows.
         if (!asked.host.onPosition) mountedReader()?.passed?.()
       }

@@ -29,6 +29,7 @@ export type DataEntity =
   | 'tags'
   | 'wishlist'          // the "Want to read" list (#1752)
   | 'friends'           // friends and the friend requests that wait (#1771)
+  | 'sync'              // Android: a sync pass ended (#1861)
 
 const PREFIX = 'textstack:data:'
 

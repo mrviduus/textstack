@@ -1,59 +1,60 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent } from '@testing-library/react'
+import { render, screen, cleanup, act } from '@testing-library/react'
 
-const { sync, emitDataChange } = vi.hoisted(() => ({
-  sync: { now: vi.fn(), last: vi.fn((): number | null => null) },
-  emitDataChange: vi.fn(),
+const { sync, online } = vi.hoisted(() => ({
+  sync: { status: vi.fn() },
+  online: { value: true },
 }))
 vi.mock('../../../platform', () => ({ platform: { sync } }))
-vi.mock('../../../lib/dataEvents', () => ({ emitDataChange: (e: string) => emitDataChange(e) }))
+vi.mock('../../../hooks/useOnline', () => ({ useOnline: () => online.value }))
 
 import { LibrarySync } from '../LibrarySync'
+import { emitDataChange } from '../../../lib/dataEvents'
 
-describe('Sync now in the Library (#1861)', () => {
-  afterEach(() => { cleanup(); vi.resetAllMocks(); sync.last.mockReturnValue(null) })
+const status = (s: Partial<{ last: number | null; pending: number; refused: boolean }>) =>
+  sync.status.mockResolvedValue({ last: null, pending: 0, refused: false, ...s })
 
-  it('a done sync says when, and the Library reads its list again', async () => {
-    sync.now.mockResolvedValueOnce('done')
+describe('The sync status in the Library (#1861)', () => {
+  afterEach(() => { cleanup(); vi.resetAllMocks(); online.value = true })
+
+  it('all sent and pulled: says when', async () => {
+    status({ last: Date.now() })
     render(<LibrarySync />)
-    sync.last.mockReturnValue(Date.now())
-    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
     expect(await screen.findByText('Synced just now')).toBeTruthy()
-    expect(emitDataChange).toHaveBeenCalledWith('user-books')
   })
 
-  it('with no network, it says the changes are kept on the device', async () => {
-    sync.now.mockResolvedValueOnce('offline')
+  it('changes wait on the device: says how many', async () => {
+    status({ last: Date.now(), pending: 2 })
     render(<LibrarySync />)
-    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
+    expect(await screen.findByText('Changes that wait to sync: 2')).toBeTruthy()
+  })
+
+  it('no network: says the changes are kept on the device', async () => {
+    online.value = false
+    status({ last: Date.now(), pending: 2 })
+    render(<LibrarySync />)
     expect(await screen.findByText('No connection. Your changes are kept on this device.')).toBeTruthy()
-    expect(emitDataChange).not.toHaveBeenCalled()
   })
 
-  it('a failed sync asks to try again, and the list is read again: the pulls may have landed', async () => {
-    sync.now.mockResolvedValueOnce('failed')
+  it("another account's library: says so before anything else", async () => {
+    online.value = false
+    status({ refused: true, pending: 2 })
     render(<LibrarySync />)
-    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
-    expect(await screen.findByText('Could not sync. Your changes are kept on this device: try again.')).toBeTruthy()
-    expect(emitDataChange).toHaveBeenCalledWith('user-books')
-  })
-
-  it('a sync that throws counts as failed', async () => {
-    sync.now.mockRejectedValueOnce(new Error('boom'))
-    render(<LibrarySync />)
-    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
-    expect(await screen.findByText('Could not sync. Your changes are kept on this device: try again.')).toBeTruthy()
-  })
-
-  it("another account's library: says so, not try again", async () => {
-    sync.now.mockResolvedValueOnce('refused')
-    render(<LibrarySync />)
-    fireEvent.click(screen.getByRole('button', { name: 'Sync now' }))
     expect(await screen.findByText("This phone's library belongs to another account. Sign in with that account to sync it.")).toBeTruthy()
   })
 
-  it('never synced: no status text', () => {
+  it('a pass that ends: the line is read again', async () => {
+    status({ pending: 1 })
     render(<LibrarySync />)
-    expect(screen.getByRole('status').textContent).toBe('')
+    expect(await screen.findByText('Changes that wait to sync: 1')).toBeTruthy()
+    status({ last: Date.now() })
+    act(() => emitDataChange('sync'))
+    expect(await screen.findByText('Synced just now')).toBeTruthy()
+  })
+
+  it('never synced and nothing waits: no text', async () => {
+    status({})
+    render(<LibrarySync />)
+    expect((await screen.findByRole('status')).textContent).toBe('')
   })
 })

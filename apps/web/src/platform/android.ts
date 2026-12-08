@@ -9,7 +9,7 @@ import { google } from './android/google'
 import { haptic } from './android/haptics'
 import { clearImages, imageSrc } from './android/imageSrc'
 import { installMove } from './android/installMove'
-import { lastSynced, library, syncFromButton, syncSoon } from './android/library'
+import { library, syncSoon, syncStatus } from './android/library'
 import { NetInfo } from './android/native'
 import { withDeadline } from './android/deadline'
 import { highlights, vocabulary } from './android/vocabulary'
@@ -25,9 +25,22 @@ import { keepAwake } from './keepAwake'
 setupApi()
 // The token cache filled at once, so the first synchronous `fetchInit` of a stored session carries it.
 void getAccessToken().catch(() => {})
-// A library pass when the network comes back and when the app is shown again (Expo DownloadContext, #1598).
-NetInfo.addEventListener((s) => { if (s.isConnected) syncSoon() })
-document.addEventListener('visibilitychange', () => { if (document.visibilityState === 'visible') syncSoon() })
+// A library pass when the network comes back (#1598): once, not at each of the repeated "connected" events (#1861).
+let online: boolean | null = null
+NetInfo.addEventListener((s) => {
+  if (s.isConnected && online !== true) syncSoon()
+  online = s.isConnected
+})
+// The app shown again: a full pass. The app hidden: the pushes at once, before Android stops the app (#1861).
+// `appStateChange`, not `visibilitychange`: this WebView never sends the latter.
+let active = true
+void import('@capacitor/app').then(({ App }) => App.addListener('appStateChange', ({ isActive }) => {
+  active = isActive
+  syncSoon(false, !isActive)
+}))
+// The app stays on the screen: a pass now and then pulls what changed on the other devices (#1861).
+const PULL_EVERY_MS = 2 * 60_000
+setInterval(() => { if (active) syncSoon() }, PULL_EVERY_MS)
 
 // Back goes one step back (or leaves the app) from the start, before any sheet opens.
 startBackButton()
@@ -79,7 +92,7 @@ export const platform: Platform = {
   underBars,
   statusBarHidden,
   systemTextMenu,
-  sync: { now: syncFromButton, last: lastSynced },
+  sync: { status: syncStatus },
   haptic,
   vocabReminder,
   push: { ask: () => void startPush(true) },

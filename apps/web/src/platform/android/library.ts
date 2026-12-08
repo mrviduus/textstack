@@ -16,37 +16,44 @@ import { deviceLocalLibrary, deviceRemovals, LAST_SYNC, signedOutMayList } from 
 import { syncLibrary, type SyncResult } from './librarySync'
 import { startSyncProbe } from './syncClient'
 import { uuid } from './native'
+import { emitDataChange } from '../../lib/dataEvents'
+
+/** Each pass is reported once, though every trigger that joined it holds the same promise. */
+const reported = new WeakSet<Promise<SyncResult>>()
+/** The last pass refused this device's library: it is another account's. */
+let refused = false
 
 /**
  * One library sync pass for the stored session ('off' with none). Opportunistic: nothing on the reading path waits
- * for it. A mounted reader joins with its host (`holdReaderHost`).
+ * for it. A mounted reader joins with its host (`holdReaderHost`). `pushOnly`: the outbox only (the app goes to the
+ * background). A full pass that ends sends 'sync' (#1861): the Library reads its list again and says when it synced.
  */
-export async function syncNow(retryFailed = false): Promise<SyncResult> {
+export async function syncNow(retryFailed = false, pushOnly = false): Promise<SyncResult> {
   const user = await storedUser()
   if (!user) return 'off'
-  const result = await syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed })
-  if (result === 'done') localStorage.setItem(LAST_SYNC, String(Date.now()))
-  return result
+  const pass = syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed, pushOnly })
+  if (!reported.has(pass)) {
+    reported.add(pass)
+    void pass.then((result) => {
+      if (result === 'dropped' || result === 'off') return
+      refused = result === 'refused'
+      if (result === 'done' && !pushOnly) localStorage.setItem(LAST_SYNC, String(Date.now()))
+      emitDataChange('sync')
+    }, () => {})
+  }
+  return pass
 }
-
-/** When a sync pass last ended with everything sent and pulled (#1861), any trigger. */
-export const lastSynced = (): number | null => Number(localStorage.getItem(LAST_SYNC)) || null
 
 /**
- * "Sync now" in the Library (#1861): the same pass as the triggers, with every failed change tried again
- * (`retryFailed`, as "Try again"). No network: no pass. Nothing local is lost either way: the changes stay in the
- * outbox for the next pass.
+ * What the Library says about the sync (#1861): when a full pass last ended with everything sent and pulled, how many
+ * changes still wait in the outbox, and if the library is another account's.
  */
-export async function syncFromButton(): Promise<'done' | 'offline' | 'failed' | 'refused' | 'dropped'> {
-  const { Network } = await import('@capacitor/network')
-  if (!(await Network.getStatus()).connected) return 'offline'
-  const result = await syncNow(true)
-  // 'off' with a network: no session, or the server paused the sync. Not "no connection".
-  return result === 'off' ? 'failed' : result
+export async function syncStatus(): Promise<{ last: number | null; pending: number; refused: boolean }> {
+  return { last: Number(localStorage.getItem(LAST_SYNC)) || null, pending: (await deviceLocalLibrary().outbox()).length, refused }
 }
 
-/** A pass that only warns: the triggers (a session, the network back, the app shown again) wait for nothing. */
-export const syncSoon = (retryFailed = false) => void syncNow(retryFailed).catch((e: unknown) => console.warn('[v2] sync failed:', e))
+/** A pass that only warns: the triggers (a session, the network back, the app shown or hidden) wait for nothing. */
+export const syncSoon = (retryFailed = false, pushOnly = false) => void syncNow(retryFailed, pushOnly).catch((e: unknown) => console.warn('[v2] sync failed:', e))
 
 /**
  * One upload part (web `sendPart`'s contract) with the bearer: the web XHR sends cookies, which this app has not.
