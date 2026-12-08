@@ -240,11 +240,9 @@
       "signIn": "Sign in"
     },
     "sync": {
-      "now": "Sync now",
-      "syncing": "Syncing…",
       "synced": "Synced {{ago}}",
       "offline": "No connection. Your changes are kept on this device.",
-      "failed": "Could not sync. Your changes are kept on this device: try again.",
+      "pending": "Changes that wait to sync: {{count}}",
       "refused": "This phone's library belongs to another account. Sign in with that account to sync it."
     },
     "grants": {

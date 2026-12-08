@@ -88,7 +88,8 @@ export function LibraryPage() {
   // Cross-component refresh: any add/delete/update in user-books anywhere in
   // the app (upload modal, action menu, bulk bar, detail page, etc) refetches
   // here. See lib/dataEvents.ts for the bus.
-  useDataChange('user-books', fetchUserBooks)
+  // Android: a sync pass may have pulled changes from the other devices (#1861).
+  useDataChange(['user-books', 'sync'], fetchUserBooks)
 
   // "Want to read" (#1752): on the server, so only with a session (a guest has one).
   const [wishlist, setWishlist] = useState<WishlistItem[]>([])

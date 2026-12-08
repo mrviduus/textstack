@@ -99,6 +99,31 @@ describe('V2 local library sync (R6)', () => {
     expect(await lib.outbox()).toHaveLength(3)
   })
 
+  it('sync_PushOnly_TheAppGoesToTheBackground_PushesWithNoPulls', async () => {
+    const s = await seeded()
+    const calls = fakeApi({
+      [`GET /books/by-sha256/${SHA}`]: [{ status: 404 }],
+      [`PUT /books/${s.bookId}`]: [ok(serverBook(s.bookId, s.fileId), 201)],
+      [`PUT /books/${s.bookId}/reading-state`]: [ok(serverState(s.bookId, s.fileId, 1))],
+      [`PUT /annotations/${HL}`]: [ok(serverAnnotation(s.bookId, s.fileId, 1), 201)],
+    })
+    expect(await syncLibrary(s.lib, host({ pushOnly: true }))).toBe('done')
+    expect(calls.some((c) => c.path.endsWith('/changes'))).toBe(false)
+    expect(await s.lib.outbox()).toHaveLength(0)
+  })
+
+  it('sync_PushOnlyAskedWhileAFullPassWaits_TheWaitingPassStaysFull', async () => {
+    const { lib } = await synced()
+    const calls = fakeApi({})
+    const first = syncLibrary(lib, host())
+    void syncLibrary(lib, host())
+    const last = syncLibrary(lib, host({ pushOnly: true }))
+    expect(await first).toBe('done')
+    expect(await last).toBe('done')
+    // Two passes, each with its pulls: the push-only ask joined the waiting full pass.
+    expect(calls.filter((c) => c.path === '/library/changes')).toHaveLength(2)
+  })
+
   it('sync_NewLocalBook_ShaFirstThenImportStateAnnotationInOrderWithClientIds', async () => {
     const { lib, bookId, fileId } = await seeded()
     const calls = fakeApi({
