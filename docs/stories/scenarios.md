@@ -271,6 +271,20 @@ pnpm e2e:web:debug specs/account/create-an-account
 
 [A reader reads with no network](index.md#story-7-a-reader-reads-with-no-network)
 
+### Reader opens the app with no network and sees the covers of the library
+
+Area: library. Runs on: Android. Code: [specs/library/covers-offline.spec.ts](../../apps/web/e2e/specs/library/covers-offline.spec.ts).
+
+1. Given a reader with an account and a book with a cover in the library
+2. When the network goes away and the reader opens TextStack again
+3. Then the library shows the cover
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/covers-offline
+```
+
 ### Reader reads a book offline, and the reading position reaches the account when the network returns
 
 Area: reading. Runs on: Android. Code: [specs/reading/offline.spec.ts](../../apps/web/e2e/specs/reading/offline.spec.ts).

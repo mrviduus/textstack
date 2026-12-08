@@ -10,6 +10,7 @@ import { storedUser } from './account'
 import { APP_HEADERS, freshAccessToken, getAccessToken, onUnauthorized } from './api'
 import { cachedUserBookDetail, deviceUserBooks } from './cachedUserBookDetail'
 import { withDeadline } from './deadline'
+import { keptCoverUrl } from './imageSrc'
 import { deleteBook, retainBook } from './deviceDownload'
 import { deviceLocalLibrary, deviceRemovals, signedOutMayList } from './deviceLibrary'
 import { syncLibrary, type SyncResult } from './librarySync'
@@ -70,7 +71,9 @@ const hasSession = async () => !!(await getAccessToken().catch(() => null))
 /** The Library rows of the books on this device (the Expo `cachedUserBook`, with the web row's extra fields). */
 async function deviceShelf(): Promise<UserBook[]> {
   const [books, removed] = await Promise.all([deviceUserBooks(deviceLocalLibrary()), deviceRemovals()])
-  return books.filter((b) => !removed.has(b.id)).map((b): UserBook => ({ ...b, title: b.title ?? '', status: 'Ready', slug: '', description: null }))
+  // The cover the device keeps (#1857): the local library keeps no cover of its own.
+  return books.filter((b) => !removed.has(b.id))
+    .map((b): UserBook => ({ ...b, coverPath: keptCoverUrl(b.id), title: b.title ?? '', status: 'Ready', slug: '', description: null }))
 }
 
 /**
@@ -106,7 +109,7 @@ export const library: Platform['library'] = {
     return orDevice(() => web.getUserBook(id), async () => {
       const b = (await deviceMayAnswer()) ? (await deviceLocalLibrary().books()).find((x) => x.id === id && x.local) : undefined
       if (!b) throw Object.assign(new Error('Book not found'), { status: 404 })
-      return { ...cachedUserBookDetail(b), toc: null, status: 'Ready' } as UserBookDetail
+      return { ...cachedUserBookDetail(b), coverPath: keptCoverUrl(b.id), toc: null, status: 'Ready' } as UserBookDetail
     }, true)
   },
   async getUserBookProgress(id) {

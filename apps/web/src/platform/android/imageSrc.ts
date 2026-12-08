@@ -1,14 +1,23 @@
+import { Capacitor } from '@capacitor/core'
+import { Directory, Filesystem } from '@capacitor/filesystem'
 import { APP_HEADERS, freshAccessToken } from './api'
+import { FILES_ROOT } from './deviceLibrary'
 
 /**
- * An API image for an `<img>`: fetched with the bearer, answered as a blob: URL. One fetch per URL, at most
- * MAX_FETCHES at a time (a library renders every cover at once). A failed one is forgotten, so the next ask
- * tries again. `clearImages` drops them all when the account changes.
- * ponytail: memory only, so a cover does not show offline (the Expo app's image cache kept it). Keep the
- * bytes on the device (`files/v2/covers`) if the owner misses offline covers. An older version of a cover
- * (`?v=`) stays until the account changes or the app restarts.
+ * An API image for an `<img>`, kept on the device as Kindle does (#1857). A cover URL carries its version
+ * (`…/cover?v=…`): the device keeps one file per image (the URL without `?v=`) and the URL it came from.
+ * - A version is on the device: it shows at once, with no network. If the URL has a newer version, it comes in the
+ *   background and replaces the file: the next start of the app shows it.
+ * - No version on the device: it comes with the bearer, and the device keeps it.
+ * One answer per URL, at most MAX_FETCHES at a time (a library renders every cover at once). A URL with no answer
+ * is forgotten, so the next ask tries again. The files are under `<data>/v2/`: a sign-out wipes them with the
+ * books (`clearDeviceFiles`). `clearImages` drops them when the account changes.
+ * ponytail: no size limit; a cover of a deleted book stays until a sign-out. Add a sweep if the space matters.
  */
 const MAX_FETCHES = 6
+const DIR = `${FILES_ROOT}/covers`
+/** The URL (with its version) of each kept image, by file name. */
+const VERSIONS = 'v2:imageVersions'
 const loaded = new Map<string, Promise<string | undefined>>()
 let running = 0
 const waiting: (() => void)[] = []
@@ -23,10 +32,12 @@ export function imageSrc(url: string): Promise<string | undefined> {
   return src
 }
 
-/** The account changed: the previous account's covers leave memory. */
+/** The account changed: the previous account's images leave memory and the device. */
 export function clearImages(): void {
-  for (const src of loaded.values()) void src.then((s) => { if (s) URL.revokeObjectURL(s) })
+  for (const src of loaded.values()) void src.then((s) => { if (s?.startsWith('blob:')) URL.revokeObjectURL(s) })
   loaded.clear()
+  localStorage.removeItem(VERSIONS)
+  void Filesystem.rmdir({ path: DIR, directory: Directory.Data, recursive: true }).catch(() => {})
 }
 
 async function queued<T>(run: () => Promise<T>): Promise<T> {
@@ -36,9 +47,71 @@ async function queued<T>(run: () => Promise<T>): Promise<T> {
 }
 
 async function load(url: string): Promise<string | undefined> {
+  const name = fileName(url)
+  const version = readVersions()[name]
+  const kept = version ? await keptSrc(name) : undefined
+  if (kept) {
+    if (version !== url) void queued(() => fetchAndKeep(name, url)).catch(() => {})
+    return kept
+  }
+  const fresh = await fetchAndKeep(name, url)
+  return fresh && URL.createObjectURL(fresh)
+}
+
+async function fetchAndKeep(name: string, url: string): Promise<Blob | undefined> {
+  const fresh = await within(FETCH_MS, fetchImage(url))
+  if (fresh) await keep(name, url, fresh).catch((e: unknown) => console.warn('[images] not kept on the device:', e))
+  return fresh
+}
+
+/** A fetch that has no answer in this time is given up: offline, the token refresh can wait for a long time. */
+const FETCH_MS = 15_000
+const within = <T>(ms: number, work: Promise<T>): Promise<T | undefined> =>
+  Promise.race([work.catch(() => undefined), new Promise<undefined>((done) => setTimeout(() => done(undefined), ms))])
+
+async function fetchImage(url: string): Promise<Blob | undefined> {
   const token = await freshAccessToken()
   const res = await fetch(url, { headers: { ...APP_HEADERS, ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
   // Only an image: a captive portal answers 200 with a page.
   if (!res.ok || !res.headers.get('content-type')?.startsWith('image/')) return undefined
-  return URL.createObjectURL(await res.blob())
+  return res.blob()
 }
+
+/** The URL of the last cover of a book the device keeps, or null: an offline Library row shows it (#1857). */
+export function keptCoverUrl(bookId: string): string | null {
+  return Object.values(readVersions()).find((url) => url.split('?')[0].endsWith(`/books/${bookId}/cover`)) ?? null
+}
+
+/** The file of an image: its URL without the version, as a safe name. */
+const fileName = (url: string) => url.split('?')[0].replace(/^https?:\/\//, '').replace(/[^\w.-]/g, '_')
+const file = (name: string) => ({ path: `${DIR}/${name}`, directory: Directory.Data })
+
+function readVersions(): Record<string, string> {
+  try {
+    return JSON.parse(localStorage.getItem(VERSIONS) ?? '{}') as Record<string, string>
+  } catch {
+    return {}
+  }
+}
+
+/** The kept file as an `<img>` src, through the WebView (no copy of the bytes); undefined when it is not there. */
+async function keptSrc(name: string): Promise<string | undefined> {
+  try {
+    await Filesystem.stat(file(name))
+    return Capacitor.convertFileSrc((await Filesystem.getUri(file(name))).uri)
+  } catch {
+    return undefined
+  }
+}
+
+async function keep(name: string, url: string, image: Blob) {
+  await Filesystem.writeFile({ ...file(name), data: await base64(image), recursive: true })
+  localStorage.setItem(VERSIONS, JSON.stringify({ ...readVersions(), [name]: url }))
+}
+
+const base64 = (blob: Blob) => new Promise<string>((done, fail) => {
+  const reader = new FileReader()
+  reader.onload = () => done(String(reader.result).split(',')[1] ?? '')
+  reader.onerror = () => fail(reader.error)
+  reader.readAsDataURL(blob)
+})
