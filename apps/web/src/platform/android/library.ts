@@ -12,7 +12,7 @@ import { cachedUserBookDetail, deviceUserBooks } from './cachedUserBookDetail'
 import { withDeadline } from './deadline'
 import { keptCoverUrl } from './imageSrc'
 import { deleteBook, retainBook } from './deviceDownload'
-import { deviceLocalLibrary, deviceRemovals, signedOutMayList } from './deviceLibrary'
+import { deviceLocalLibrary, deviceRemovals, LAST_SYNC, signedOutMayList } from './deviceLibrary'
 import { syncLibrary, type SyncResult } from './librarySync'
 import { startSyncProbe } from './syncClient'
 import { uuid } from './native'
@@ -24,7 +24,25 @@ import { uuid } from './native'
 export async function syncNow(retryFailed = false): Promise<SyncResult> {
   const user = await storedUser()
   if (!user) return 'off'
-  return syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed })
+  const result = await syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed })
+  if (result === 'done') localStorage.setItem(LAST_SYNC, String(Date.now()))
+  return result
+}
+
+/** When a sync pass last ended with everything sent and pulled (#1861), any trigger. */
+export const lastSynced = (): number | null => Number(localStorage.getItem(LAST_SYNC)) || null
+
+/**
+ * "Sync now" in the Library (#1861): the same pass as the triggers, with every failed change tried again
+ * (`retryFailed`, as "Try again"). No network: no pass. Nothing local is lost either way: the changes stay in the
+ * outbox for the next pass.
+ */
+export async function syncFromButton(): Promise<'done' | 'offline' | 'failed' | 'refused' | 'dropped'> {
+  const { Network } = await import('@capacitor/network')
+  if (!(await Network.getStatus()).connected) return 'offline'
+  const result = await syncNow(true)
+  // 'off' with a network: no session, or the server paused the sync. Not "no connection".
+  return result === 'off' ? 'failed' : result
 }
 
 /** A pass that only warns: the triggers (a session, the network back, the app shown again) wait for nothing. */

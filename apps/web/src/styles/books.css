@@ -3449,3 +3449,29 @@ html.dark .book-hero__read-btn--secondary {
 .book-checkpoint__section { margin-top: 12px; }
 .book-checkpoint__section .book-insights__scope { margin: 0 0 4px; }
 .book-checkpoint__items { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.6; }
+
+/* "Sync now" under the Library toolbar (#1861, Android only). */
+.library-sync {
+  display: flex;
+  align-items: center;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+  font-size: 0.85rem;
+  color: var(--color-text-secondary, #64748b);
+}
+.library-sync__btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.35rem;
+  padding: 0.35rem 0.75rem;
+  border: 1px solid var(--color-border, #e2e8f0);
+  border-radius: 999px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+.library-sync__btn:disabled { opacity: 0.6; cursor: default; }
+.library-sync__spin { animation: library-sync-spin 1s linear infinite; }
+@keyframes library-sync-spin { to { transform: rotate(360deg); } }
+@media (prefers-reduced-motion: reduce) { .library-sync__spin { animation: none; } }
