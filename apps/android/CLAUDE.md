@@ -23,7 +23,7 @@ both checks on every web or shell change.
 - Native code: `android/app/src/main/java/app/textstack/mobile/` (`MainActivity.java`, `ReaderFrameClient.java`,
   `ShellPlugin.java`, `InstallMove.java`).
 - `ShellWebView.java` replaces Capacitor's WebView through `res/layout/capacitor_bridge_layout_main.xml`, a copy of
-  Capacitor's layout with the same name. In the reader, book text gets no system text menu (#1854). At each
+  Capacitor's layout with the same name. While the reader is on the screen, its text gets no system text menu (#1854); text fields keep it. At each
   Capacitor update, compare the copy with Capacitor's file. The e2e scenario
   `specs/reading/select-text-no-system-menu.spec.ts` does a real long press and fails if the menu comes back.
 - The platform seam: `apps/web/src/platform/` (`android.ts`, `android.reader.ts`). The Android half is

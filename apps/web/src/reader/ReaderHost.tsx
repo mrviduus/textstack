@@ -750,6 +750,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         case 'opened': {
           const take = tracker.opened(m)
           if (!take) return
+          lastFraction.current = null
           deadlines.answered()
           takeOpened(take)
           return
@@ -861,8 +862,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           // The reader moved the place: a word popup's word left it (the toolbar follows the page's selection messages).
           if (r.moved) onPopupEvent({ type: 'moved' })
           const msSinceHostMove = hostMoves.onRelocate(Date.now())
-          // A scroll back up: the place moved toward the book's start (#1855).
-          const back = r.fraction !== null && lastFraction.current !== null && r.fraction < lastFraction.current
+          // A scroll back up (#1855): the reader's own move toward the book's start, not a jump to a chosen place.
+          // Touch only: with a mouse, a move of the pointer shows the bars.
+          const back = !mouse && r.cause === 'turn' && r.fraction !== null && lastFraction.current !== null && r.fraction < lastFraction.current
           if (r.fraction !== null) lastFraction.current = r.fraction
           const bars = barsOnRelocate({ moved: r.moved, msSinceHostMove, scrolled: effectiveFlow() === 'scrolled', back })
           if (readingRef.current && bars === 'hide') hideBars()

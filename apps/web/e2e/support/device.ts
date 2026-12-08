@@ -135,11 +135,14 @@ export function notificationTexts(): string[] {
   return texts
 }
 
-/** Every window on the screen, as `uiautomator` XML. A dump fails now and then while the screen moves: try again. */
-function screenDump(): string {
+/**
+ * The screen as `uiautomator` XML. `windows`: every window, also the system's popups (`--windows`, not on old
+ * Android images); else the active window only. A dump fails now and then while the screen moves: try again.
+ */
+function screenDump(windows = false): string {
   for (let tries = 3; ; tries--) {
     try {
-      adb('shell', 'uiautomator', 'dump', '--windows', '/sdcard/e2e-ui.xml')
+      adb('shell', 'uiautomator', 'dump', ...(windows ? ['--windows'] : []), '/sdcard/e2e-ui.xml')
       return adb('shell', 'cat', '/sdcard/e2e-ui.xml')
     } catch (e) {
       if (tries <= 1) throw e
@@ -149,8 +152,8 @@ function screenDump(): string {
 }
 
 /**
- * The nodes on the device's screen now, as `uiautomator` sees them: every window, also the system's text menu
- * that floats over the app. `text` and `className` are the node's own; `box` is in device pixels.
+ * The nodes of the active window now, as `uiautomator` sees them. `text` and `className` are the node's own;
+ * `box` is in device pixels.
  */
 export function screenNodes(): { text: string; className: string; box: { x1: number; y1: number; x2: number; y2: number } }[] {
   const ui = screenDump()
@@ -170,8 +173,10 @@ export function screenNodes(): { text: string; className: string; box: { x1: num
  * draw the items on a surface, so the dump has no item texts.
  */
 export function systemTextMenuShown(): boolean {
-  return [...screenDump().matchAll(/<window ([^>]*)>([\s\S]*?)<\/window>/g)]
-    .some(([, attrs, nodes]) => attrs.includes('title="Popup Window"') && nodes.includes('class="android.widget.LinearLayout"'))
+  const windows = [...screenDump(true).matchAll(/<window ([^>]*)>([\s\S]*?)<\/window>/g)]
+  // No windows at all: this dump has another form, and a "no menu" would prove nothing.
+  if (!windows.some(([, attrs]) => attrs.includes('type="TYPE_APPLICATION"'))) throw new Error('The screen dump has no app window')
+  return windows.some(([, attrs, nodes]) => attrs.includes('title="Popup Window"') && nodes.includes('class="android.widget.LinearLayout"'))
 }
 
 /** A long press, as a finger holds the screen, at a point in device pixels. */

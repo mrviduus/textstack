@@ -11,13 +11,14 @@ import android.view.View;
 import com.getcapacitor.CapacitorWebView;
 
 /**
- * Capacitor's WebView, with one change: in the reader, a selection of book text gets no system text menu
- * (Copy, Select all, Share, …). The reader shows its own selection bar there, and the system menu covered it
- * (#1854; the Expo app had the same fix, #1411). A text field keeps the menu: it has Paste.
+ * Capacitor's WebView, with one change: while the reader is on the screen, a text selection gets no system text
+ * menu (Copy, Select all, Share, …). The reader shows its own selection bar for book text, and the system menu
+ * covered it (#1854; the Expo app had the same fix, #1411). This holds for all text of the reading screen, also
+ * a popup's text: the WebView does not know which frame a selection is in. A text field keeps the menu.
  * `res/layout/capacitor_bridge_layout_main.xml` puts this view in place of Capacitor's.
  */
 public class ShellWebView extends CapacitorWebView {
-    /** The reader is on the screen (`ShellPlugin.setSystemTextMenu`). */
+    /** The reader is on the screen (`ShellPlugin.setSystemTextMenu`). A new page load sets it back (ReaderFrameClient). */
     static volatile boolean readerOpen;
 
     public ShellWebView(Context context, AttributeSet attrs) {
@@ -29,8 +30,8 @@ public class ShellWebView extends CapacitorWebView {
         return super.startActionMode(new NoBookTextMenu(callback), type);
     }
 
-    /** The WebView's own callback, except that the menu of a book text selection in the reader stays empty. */
-    private static class NoBookTextMenu extends ActionMode.Callback2 {
+    /** The WebView's own callback, except that the menu of a selection on the reading screen stays empty. */
+    private class NoBookTextMenu extends ActionMode.Callback2 {
         private final ActionMode.Callback inner;
 
         NoBookTextMenu(ActionMode.Callback inner) {
@@ -52,8 +53,10 @@ public class ShellWebView extends CapacitorWebView {
         }
 
         // The WebView fills the menu again at each change of the selection (onPrepareActionMode): empty it each time.
-        private static void emptyForBookText(Menu menu) {
-            boolean textField = menu.findItem(android.R.id.paste) != null || menu.findItem(android.R.id.cut) != null;
+        private void emptyForBookText(Menu menu) {
+            // An empty field with an empty clipboard has no Paste and no Cut: the last touch says it is a field.
+            boolean textField = menu.findItem(android.R.id.paste) != null || menu.findItem(android.R.id.cut) != null
+                || getHitTestResult().getType() == HitTestResult.EDIT_TEXT_TYPE;
             if (readerOpen && !textField) menu.clear();
         }
 

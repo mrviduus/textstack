@@ -58,6 +58,13 @@ public class ReaderFrameClient extends BridgeWebViewClient {
         return hex.toString();
     }
 
+    /** A new page (a reload, a new renderer) has no reader yet: text gets the system menu again (#1854). */
+    @Override
+    public void onPageStarted(WebView view, String url, android.graphics.Bitmap favicon) {
+        ShellWebView.readerOpen = false;
+        super.onPageStarted(view, url, favicon);
+    }
+
     @Override
     public WebResourceResponse shouldInterceptRequest(WebView view, WebResourceRequest request) {
         if (!FRAME_PATH.equals(request.getUrl().getPath()) || !bridge.getHost().equals(request.getUrl().getHost())) {
