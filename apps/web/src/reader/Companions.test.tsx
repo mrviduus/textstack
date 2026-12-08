@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 const api = vi.hoisted(() => ({ listCompanions: vi.fn() }))
 vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), grantsApi: api }))
-vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'anya', isGuest: false } }) }))
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'anya', isGuest: false } }) }))
 
 import { Companions } from './Companions'
 

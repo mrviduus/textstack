@@ -1,7 +1,7 @@
 import { useEffect, useState } from 'react'
 import { capabilitiesFor, grantsApi, type Companion } from '@textstack/shared'
-import { useAuth } from '../../context/AuthContext'
-import { useTranslation } from '../../hooks/useTranslation'
+import { useAuth } from '../context/AuthContext'
+import { useTranslation } from '../hooks/useTranslation'
 
 /**
  * The top line of a shared book (#1763): where the other readers are, "Vasyl · 40%". Percent only. One call per
