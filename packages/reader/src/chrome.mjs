@@ -99,11 +99,15 @@ export function readRelocate(m) {
 export const HOST_MOVE_GRACE_MS = 1000
 
 /**
- * The reader moving the place (the page's `moved`: a swipe, a scroll, a turn) hides the bars, in either flow,
- * unless a bar button (or the taken offer) just moved it: the bars stay under the finger.
+ * What the reader's move of the place does to the bars: 'hide', 'show' or null (no change).
+ * A move (the page's `moved`: a swipe, a scroll, a turn) hides the bars, in either flow, unless a bar button (or
+ * the taken offer) just moved it: the bars stay under the finger. One exception: in scrolled flow, a scroll back
+ * up (`back`) shows them, as in a web page (#1855).
  */
-export function hidesBarsOnRelocate({ moved, msSinceHostMove }) {
-  return moved && !(msSinceHostMove < HOST_MOVE_GRACE_MS)
+export function barsOnRelocate({ moved, msSinceHostMove, scrolled, back }) {
+  if (!moved) return null
+  if (scrolled && back) return 'show'
+  return msSinceHostMove < HOST_MOVE_GRACE_MS ? null : 'hide'
 }
 
 /**

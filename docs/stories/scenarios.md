@@ -69,6 +69,22 @@ pnpm e2e:android:debug specs/reading/reading-position
 pnpm e2e:web:debug specs/reading/reading-position
 ```
 
+### Reader scrolls on, the bars hide; scrolls back up, the bars come back
+
+Area: reading. Runs on: Android. Code: [specs/reading/scroll-back-shows-bars.spec.ts](../../apps/web/e2e/specs/reading/scroll-back-shows-bars.spec.ts).
+
+1. Given a reader with a book open on the reading screen in scrolled mode
+2. When the reader scrolls on
+3. Then the bars hide
+4. When the reader scrolls back up
+5. Then the bars show again
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/scroll-back-shows-bars
+```
+
 ## Story 2
 
 [A reader comes back on another device](index.md#story-2-a-reader-comes-back-on-another-device)
@@ -154,6 +170,21 @@ Step by step:
 ```bash
 pnpm e2e:android:debug specs/highlights/highlight-with-note
 pnpm e2e:web:debug specs/highlights/highlight-with-note
+```
+
+### Reader holds a finger on a word and sees only the TextStack selection bar
+
+Area: reading. Runs on: Android. Code: [specs/reading/select-text-no-system-menu.spec.ts](../../apps/web/e2e/specs/reading/select-text-no-system-menu.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader holds a finger on a word of the book
+3. Then the TextStack selection bar shows
+4. And the system text menu does not show
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/select-text-no-system-menu
 ```
 
 ## Story 5

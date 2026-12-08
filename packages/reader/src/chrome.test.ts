@@ -1,7 +1,7 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
 import {
-  HOST_MOVE_GRACE_MS, NAV_KEYS, readLightbox, createHostMoves, hidesBarsOnRelocate, keyAction, navKey,
+  HOST_MOVE_GRACE_MS, NAV_KEYS, readLightbox, createHostMoves, barsOnRelocate, keyAction, navKey,
   readDir, readKey, readRelocate, readTap, takenWithoutBook,
 } from './chrome.mjs'
 import { MAX_SELECTION_PX } from './selection.mjs'
@@ -152,16 +152,27 @@ describe('v2 reader chrome readers (hostile payloads)', () => {
 })
 
 describe('v2 reader bars on relocate (host)', () => {
+  const forward = { msSinceHostMove: Infinity, scrolled: false, back: false }
+
   it('readerMoved_Hides_EitherFlow', () => {
-    // One rule: a swipe in paginated flow and a scroll in scrolled flow are both `moved`.
-    expect(hidesBarsOnRelocate({ moved: true, msSinceHostMove: Infinity })).toBe(true)
+    // One rule: a swipe in paginated flow and a scroll down in scrolled flow are both `moved`.
+    expect(barsOnRelocate({ ...forward, moved: true })).toBe('hide')
+    expect(barsOnRelocate({ ...forward, moved: true, scrolled: true })).toBe('hide')
   })
 
   it('notMoved_OrABarButtonJustMovedIt_Keeps', () => {
     // A re-layout, an open/restore, a sync goTo: the page says moved false.
-    expect(hidesBarsOnRelocate({ moved: false, msSinceHostMove: Infinity })).toBe(false)
-    expect(hidesBarsOnRelocate({ moved: true, msSinceHostMove: HOST_MOVE_GRACE_MS - 1 })).toBe(false)
-    expect(hidesBarsOnRelocate({ moved: true, msSinceHostMove: HOST_MOVE_GRACE_MS })).toBe(true)
+    expect(barsOnRelocate({ ...forward, moved: false })).toBeNull()
+    expect(barsOnRelocate({ ...forward, moved: true, msSinceHostMove: HOST_MOVE_GRACE_MS - 1 })).toBeNull()
+    expect(barsOnRelocate({ ...forward, moved: true, msSinceHostMove: HOST_MOVE_GRACE_MS })).toBe('hide')
+  })
+
+  it('scrollBackUp_ScrolledFlow_Shows', () => {
+    // #1855: the reader scrolls back up to find the bars, as in a web page.
+    expect(barsOnRelocate({ ...forward, moved: true, scrolled: true, back: true })).toBe('show')
+    // A page turned back in paginated flow is not a scroll: the bars hide as before.
+    expect(barsOnRelocate({ ...forward, moved: true, back: true })).toBe('hide')
+    expect(barsOnRelocate({ ...forward, moved: false, scrolled: true, back: true })).toBeNull()
   })
 
   it('hostMoves_FirstRelocateAfterStartIsTheHosts_HoweverLate', () => {

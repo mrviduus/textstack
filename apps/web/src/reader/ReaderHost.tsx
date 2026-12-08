@@ -8,7 +8,7 @@ import { createDeadlines, openedDeadlineMs, READY_DEADLINE_MS, type Overdue } fr
 import { readSelection } from '../../../../packages/reader/src/selection.mjs'
 import { readDescribed } from '../../../../packages/reader/src/describe.mjs'
 import { DESCRIBE_MS } from '../lib/describeBook'
-import { createHostMoves, hidesBarsOnRelocate, keyAction, NAV_KEYS, readDir, readKey, readLightbox, readRelocate, readTap, takenWithoutBook, type NavKey } from '../../../../packages/reader/src/chrome.mjs'
+import { barsOnRelocate, createHostMoves, keyAction, NAV_KEYS, readDir, readKey, readLightbox, readRelocate, readTap, takenWithoutBook, type NavKey } from '../../../../packages/reader/src/chrome.mjs'
 import { popupStep, readLang, readWord, type Popup, type PopupEvent } from '../../../../packages/reader/src/wordPopup.mjs'
 import { savesWords } from '../../../../packages/reader/src/vocabSave.mjs'
 import { ttsLang } from '../../../../packages/reader/src/listen.mjs'
@@ -385,7 +385,14 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const barInsetsRef = useRef(barInsets)
   barInsetsRef.current = barInsets
   useEffect(() => { if (barInsets && ready.current) call('insets', [barInsets]) }, [barInsets])
+  // The Android app: a selection of book text shows only our selection bar, not the system text menu (#1854).
+  useEffect(() => {
+    platform.systemTextMenu?.(false)
+    return () => platform.systemTextMenu?.(true)
+  }, [])
   const reflowableRef = useRef(reflowable)
+  /** The book fraction of the last relocate: a smaller one is a move back (#1855). */
+  const lastFraction = useRef<number | null>(null)
   reflowableRef.current = reflowable
   /** The flow in effect: a fixed-layout book pages whatever the setting. */
   const effectiveFlow = (): Flow => (reflowableRef.current ? flowRef.current : 'paginated')
@@ -854,7 +861,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           // The reader moved the place: a word popup's word left it (the toolbar follows the page's selection messages).
           if (r.moved) onPopupEvent({ type: 'moved' })
           const msSinceHostMove = hostMoves.onRelocate(Date.now())
-          if (readingRef.current && hidesBarsOnRelocate({ moved: r.moved, msSinceHostMove })) hideBars()
+          // A scroll back up: the place moved toward the book's start (#1855).
+          const back = r.fraction !== null && lastFraction.current !== null && r.fraction < lastFraction.current
+          if (r.fraction !== null) lastFraction.current = r.fraction
+          const bars = barsOnRelocate({ moved: r.moved, msSinceHostMove, scrolled: effectiveFlow() === 'scrolled', back })
+          if (readingRef.current && bars === 'hide') hideBars()
+          if (readingRef.current && bars === 'show') showBars()
           // Not after a failed open, until the next open (openTracker.mjs showsPosition: the rule and its cost).
           if (!tracker.showsPosition()) return
           sessions.relocate(r, Date.now())

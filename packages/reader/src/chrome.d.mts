@@ -15,7 +15,7 @@ export function keyAction(k: { key: NavKey; shift: boolean; dir: 'ltr' | 'rtl' }
 export type Cause = 'turn' | 'nav' | 'layout'
 export function readRelocate(m: unknown): { fraction: number | null; index: number | null; sections: number | null; toc: string; tocIndex: number | null; dir: 'ltr' | 'rtl' | null; moved: boolean; cause: Cause; atEnd: boolean; sectionEnd: number | null; words: number | null } | null
 export const HOST_MOVE_GRACE_MS: number
-export function hidesBarsOnRelocate(input: { moved: boolean; msSinceHostMove: number }): boolean
+export function barsOnRelocate(input: { moved: boolean; msSinceHostMove: number; scrolled: boolean; back: boolean }): 'hide' | 'show' | null
 export function createHostMoves(): { start(): void; onRelocate(now: number): number }
 export function takenWithoutBook(type: unknown): boolean
 export function readLightbox(m: unknown): boolean | null

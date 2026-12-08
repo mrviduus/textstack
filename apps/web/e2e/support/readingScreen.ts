@@ -1,5 +1,5 @@
 import type { Frame, Locator, Page } from '@playwright/test'
-import { showAppAgain } from './device'
+import { longPress, screenNodes, showAppAgain, swipe } from './device'
 import { expect, target } from './test'
 import { BOOK } from './library'
 
@@ -129,6 +129,47 @@ export async function selectPassage(page: Page): Promise<WordOnScreen> {
   }, { text: BOOK.firstPage, start: word.start, end: word.end }).catch(() => false)))
   expect(done.some(Boolean), 'the passage to select').toBe(true)
   return word
+}
+
+/**
+ * Android: the reader holds a finger on a word of the book, as a person does. Not `selectPassage`: a selection
+ * made from a script opens no system text menu, so it cannot show #1854.
+ */
+export async function longPressWord(page: Page): Promise<WordOnScreen> {
+  const word = await wordOnScreen(page)
+  const scale = await page.evaluate(() => devicePixelRatio)
+  const view = screenNodes().find((n) => n.className === 'android.webkit.WebView')
+  if (!view) throw new Error('No WebView on the screen')
+  longPress(view.box.x1 + word.x * scale, view.box.y1 + word.y * scale)
+  return word
+}
+
+/** The reading screen's top bar, with the reading settings. Hidden bars move out of the screen. */
+export const topBar = (page: Page) => page.getByRole('button', { name: 'Reading settings' })
+
+/**
+ * The reader switches the reading screen to scrolled mode: on a phone in the reading settings, on a wide screen
+ * with the switch in the top bar.
+ */
+export async function chooseScrolledMode(page: Page) {
+  // A tap where the hidden top bar was shows the bars (#1385).
+  const shown = await expect(topBar(page)).toBeInViewport({ timeout: 500 }).then(() => true, () => false)
+  if (!shown) await page.mouse.click(await page.evaluate(() => innerWidth / 2), 20)
+  const inTheBar = page.getByRole('button', { name: 'Scrolled', exact: true })
+  if (!(await inTheBar.isVisible())) await topBar(page).click()
+  await page.getByRole('button', { name: 'Scrolled', exact: true }).click()
+  const close = page.getByRole('dialog', { name: 'Reading settings' }).getByRole('button', { name: 'Close' })
+  if (await close.isVisible()) await close.click()
+}
+
+/** Android: the reader drags a finger on the book: `down` reads on, `up` goes back. */
+export function scrollBook(direction: 'down' | 'up') {
+  const view = screenNodes().find((n) => n.className === 'android.webkit.WebView')
+  if (!view) throw new Error('No WebView on the screen')
+  const x = (view.box.x1 + view.box.x2) / 2
+  const h = view.box.y2 - view.box.y1
+  const [from, to] = direction === 'down' ? [0.7, 0.4] : [0.4, 0.7]
+  swipe(x, view.box.y1 + h * from, x, view.box.y1 + h * to)
 }
 
 /** The reader turns pages until the screen shows what the end of the chapter offers. */

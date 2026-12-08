@@ -38,6 +38,11 @@ async function apply() {
 /** The page is drawn under the bars (the reader) or inside them again. The answer: the bars' sizes. */
 export const underBars = (under: boolean) => Shell.setUnderBars({ under })
 
+/** The system text menu over book text: off while the reader is on the screen (#1854). Never throws. */
+export function systemTextMenu(on: boolean) {
+  void Shell.setSystemTextMenu({ on }).catch((e: unknown) => console.warn('[shell] system text menu not set:', e))
+}
+
 /** The status bar hides while a book is read. Never throws. */
 export function statusBarHidden(hidden: boolean) {
   void import('@capacitor/core')
