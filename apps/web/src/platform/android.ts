@@ -31,16 +31,17 @@ NetInfo.addEventListener((s) => {
   if (s.isConnected && online !== true) syncSoon()
   online = s.isConnected
 })
-// The app shown again: a full pass. The app hidden: the pushes at once, before Android stops the app (#1861).
+// The app shown again: a full pass, with every failed change tried again (the old "Sync now"). The app hidden: the
+// pushes at once, before Android stops the app (#1861).
 // `appStateChange`, not `visibilitychange`: this WebView never sends the latter.
 let active = true
 void import('@capacitor/app').then(({ App }) => App.addListener('appStateChange', ({ isActive }) => {
   active = isActive
-  syncSoon(false, !isActive)
+  syncSoon(isActive, !isActive)
 }))
 // The app stays on the screen: a pass now and then pulls what changed on the other devices (#1861).
 const PULL_EVERY_MS = 2 * 60_000
-setInterval(() => { if (active) syncSoon() }, PULL_EVERY_MS)
+setInterval(() => { if (active && online !== false) syncSoon() }, PULL_EVERY_MS)
 
 // Back goes one step back (or leaves the app) from the start, before any sheet opens.
 startBackButton()

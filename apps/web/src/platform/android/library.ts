@@ -18,30 +18,26 @@ import { startSyncProbe } from './syncClient'
 import { uuid } from './native'
 import { emitDataChange } from '../../lib/dataEvents'
 
-/** Each pass is reported once, though every trigger that joined it holds the same promise. */
-const reported = new WeakSet<Promise<SyncResult>>()
 /** The last pass refused this device's library: it is another account's. */
 let refused = false
+
+/** What the Library shows (#1861): a full pass with all done is the "Synced" time; any pass may change the rest. */
+function ended(result: SyncResult, pushOnly: boolean) {
+  if (result === 'dropped') return
+  refused = result === 'refused'
+  if (result === 'done' && !pushOnly) localStorage.setItem(LAST_SYNC, String(Date.now()))
+  emitDataChange('sync')
+}
 
 /**
  * One library sync pass for the stored session ('off' with none). Opportunistic: nothing on the reading path waits
  * for it. A mounted reader joins with its host (`holdReaderHost`). `pushOnly`: the outbox only (the app goes to the
- * background). A full pass that ends sends 'sync' (#1861): the Library reads its list again and says when it synced.
+ * background). Each pass that ends sends 'sync' (#1861): the Library reads its list again and its status line.
  */
 export async function syncNow(retryFailed = false, pushOnly = false): Promise<SyncResult> {
   const user = await storedUser()
   if (!user) return 'off'
-  const pass = syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed, pushOnly })
-  if (!reported.has(pass)) {
-    reported.add(pass)
-    void pass.then((result) => {
-      if (result === 'dropped' || result === 'off') return
-      refused = result === 'refused'
-      if (result === 'done' && !pushOnly) localStorage.setItem(LAST_SYNC, String(Date.now()))
-      emitDataChange('sync')
-    }, () => {})
-  }
-  return pass
+  return syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed, pushOnly, ended })
 }
 
 /**

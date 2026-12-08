@@ -45,6 +45,8 @@ export interface SyncHost {
   guest: boolean
   /** The outbox only, no pulls: the app goes to the background, and the pushes must go first (#1861). */
   pushOnly?: boolean
+  /** Each pass that ran for this host, with its own kind: one ask can join a pass that another ask started. */
+  ended?(result: SyncResult, pushOnly: boolean): void
 }
 
 /**
@@ -162,6 +164,7 @@ export function syncLibrary(lib: LocalLibrary, host: SyncHost): Promise<SyncResu
         result = await pass(asked.lib, withMountedReader(asked.host), asked.reset, asked.host.pushOnly)
         // A pass no reader asked for may have pulled what the open one shows.
         if (!asked.host.onPosition) mountedReader()?.passed?.()
+        asked.host.ended?.(result, !!asked.host.pushOnly)
       }
       return result
     } finally {
