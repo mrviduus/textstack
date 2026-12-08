@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, syncTocIfMissing, syncApi, type PagePosition, type FileDetails } from '@textstack/shared'
+import { capabilitiesFor, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, syncTocIfMissing, syncApi, type PagePosition, type FileDetails } from '@textstack/shared'
 // Deep imports of packages/reader source: the page and its helpers live there (ADR-032).
 import { createOpenTracker, isBookKey, type Take } from '../../../../packages/reader/src/openTracker.mjs'
 import { READER_FRAME_PATH } from '../../../../packages/reader/src/framePath.mjs'
@@ -25,6 +25,7 @@ import { listOAuthGrants } from '../api/oauth'
 import { readToc, readTocMessage, tocAround, type TocEntry } from '../../../../packages/reader/src/toc.mjs'
 import { createSessionTracker, SESSION_HEARTBEAT_MS, type EndedSession } from '../../../../packages/reader/src/sessionTracker.mjs'
 import { useAuth } from '../context/AuthContext'
+import { FeedbackDialog } from '../components/FeedbackDialog'
 import { trackReadingSessionEnd } from '../lib/analytics'
 import { SectionNav, TocDrawer } from './ReaderToc'
 import { SearchDrawer } from './ReaderSearch'
@@ -265,6 +266,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const settingsRef = useRef(settings)
   settingsRef.current = settings
   const [settingsOpen, setSettingsOpen] = useState(false)
+  const [feedbackOpen, setFeedbackOpen] = useState(false)
   /**
    * #1271: the saved words the page marks (ReaderPopups' vocabulary, in memory) and whether their translations show
    * (the legacy reader's setting). Sent whenever either changes and to every new frame (`ready`): the page keeps them
@@ -1228,6 +1230,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             </button>
           )}
           {!phone && <button className="reader-top-bar__btn" onClick={toggleFlow} disabled={!reflowable}>{flow === 'paginated' ? t('v2Reader.scrolled') : t('v2Reader.paginated')}</button>}
+          {/* #1859: a problem found while reading is reported from the book; the sheet opens over it. */}
+          {capabilitiesFor(user ?? null).isAccount && (
+            <button className="reader-top-bar__btn" onClick={() => setFeedbackOpen(true)} aria-label={t('profile.feedback.label')} title={t('profile.feedback.label')}>
+              <span className="material-icons-outlined" aria-hidden="true">feedback</span>
+            </button>
+          )}
           <button className="reader-top-bar__btn" onClick={() => setSettingsOpen(true)} aria-label={t('v2Reader.settings')} title={t('v2Reader.settings')}>
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
               <path d="M4 6h16M4 12h16M4 18h16" />
@@ -1348,6 +1356,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           onSpoken={(r) => call('speaking', r ? [r.cfi, r.index] : [null])}
         />
       )}
+      {feedbackOpen && <FeedbackDialog from="reading screen" onClose={() => setFeedbackOpen(false)} />}
       <ReaderSettingsDrawer open={settingsOpen} settings={settings} onUpdate={updateSettings} onClose={() => setSettingsOpen(false)} typography={reflowable} ttsSpeed={ttsSpeed} onTtsSpeed={updateTtsSpeed}
         glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined} flow={phone ? { value: flow, onChange: chooseFlow } : undefined} />
       <TocDrawer

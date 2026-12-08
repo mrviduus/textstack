@@ -460,6 +460,7 @@
   "profile.telegram.disconnect": "Disconnect Telegram",
   "profile.telegram.failed": "Telegram did not answer. Try again.",
   "profile.feedback.label": "Send feedback",
+  "profile.feedback.assistantHint": "Easier to say it? Tap below: your assistant asks a few questions and sends it for you.",
   "profile.feedback.withAssistant": "Write it with an assistant",
   "profile.feedback.withOne": "Write it with {{name}}",
   "profile.feedback.opened": "Opened in {{name}}. When you agree, it sends the report. If it cannot, paste the final text here and tap Send.",

@@ -150,14 +150,19 @@ export async function longPressWord(page: Page): Promise<WordOnScreen> {
 /** The reading screen's top bar, with the reading settings. Hidden bars move out of the screen. */
 export const topBar = (page: Page) => page.getByRole('button', { name: 'Reading settings' })
 
+/** The reader shows the bars of the reading screen: a tap where the hidden top bar was (#1385). */
+export async function showReadingBars(page: Page) {
+  const shown = await expect(topBar(page)).toBeInViewport({ timeout: 500 }).then(() => true, () => false)
+  if (!shown) await page.mouse.click(await page.evaluate(() => innerWidth / 2), 20)
+  await expect(topBar(page)).toBeInViewport()
+}
+
 /**
  * The reader switches the reading screen to scrolled mode: on a phone in the reading settings, on a wide screen
  * with the switch in the top bar.
  */
 export async function chooseScrolledMode(page: Page) {
-  // A tap where the hidden top bar was shows the bars (#1385).
-  const shown = await expect(topBar(page)).toBeInViewport({ timeout: 500 }).then(() => true, () => false)
-  if (!shown) await page.mouse.click(await page.evaluate(() => innerWidth / 2), 20)
+  await showReadingBars(page)
   const inTheBar = page.getByRole('button', { name: 'Scrolled', exact: true })
   if (!(await inTheBar.isVisible())) await topBar(page).click()
   await page.getByRole('button', { name: 'Scrolled', exact: true }).click()
