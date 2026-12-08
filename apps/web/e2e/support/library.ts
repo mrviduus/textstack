@@ -31,6 +31,9 @@ export async function addBook(page: Page, file = FILE) {
   // A screen with no file field: the "Upload book" button opens the dialog that has one.
   if (!(await fileField.count())) await uploadButton.click()
   await fileField.setInputFiles(file)
+  // In the app the add ends on the reading screen: the upload dialog opens the book by itself, after a sync pass that can
+  // show the book in the library first. A step after the add starts from the reading screen.
+  if (target(page) === 'android') await expect(page.getByTitle('Book text')).toBeVisible({ timeout: 60_000 })
 }
 
 /** The library shows the book's cover picture, not the cover made of its title. */
@@ -48,8 +51,7 @@ export async function openBook(page: Page) {
   const read = page.getByRole('link', { name: /^(Start|Continue) Reading$/ })
   const bookText = page.getByTitle('Book text')
   await expect(inLibrary.or(read).or(bookText).first()).toBeVisible({ timeout: 30_000 })
-  // After an add, the app goes to the reading screen by itself: the row can leave the screen under the tap.
-  if (await inLibrary.isVisible()) await inLibrary.click({ timeout: 5000 }).catch(() => {})
+  if (await inLibrary.isVisible()) await inLibrary.click()
   await expect(read.or(bookText).first()).toBeVisible({ timeout: 30_000 })
   if (await read.isVisible()) await read.click()
 }
