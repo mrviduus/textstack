@@ -18,7 +18,7 @@ A personal book library with an e-book reading screen. The reader adds an EPUB, 
 
 **The reading screen** ([ADR-029](docs/architecture/adr/ADR-029-foliate-for-v2-epub.md) sandbox, [ADR-032](docs/architecture/adr/ADR-032-one-engine-foliate-fork.md) one engine):
 - The engine is our foliate-js fork (`mrviduus/foliate-js`, pinned by SHA). `packages/reader/src/build.mjs` builds it into a generated page. The page is committed and runs under a nonce CSP.
-- The host: `apps/web/src/components/reader/ReaderHost.tsx`, route `/:lang/library/my/:id/read`. Dev route: `/dev/reader`, only on the dev server (`main.tsx`).
+- The host: `apps/web/src/reader/ReaderHost.tsx`, route `/:lang/library/my/:id/read`. Dev route: `/dev/reader`, only on the dev server (`main.tsx`).
 - The Android shell (`apps/android`, ADR-035) runs the same host. Its reader frame comes from the bundle in use (`ReaderFrameClient.java`), not from nginx: the APK's bundle, or a live update bundle (#1762).
 - The web build ships `dist/reader/`: a no-store frame shell and the content-hashed page script. nginx `sub_filter` fills the nonce in the shell. The nginx locations are in `infra/nginx/textstack.conf`, and `prodCsp.check.mjs` checks them.
 - `packages/reader/` has its own README. iOS has no app.
@@ -254,7 +254,7 @@ When you work in an area, its guide loads by itself: `backend/CLAUDE.md` (key fi
 
 | Area | Path |
 |------|------|
-| Reading screen host, web | `apps/web/src/pages/ReaderPage.tsx`, `apps/web/src/components/reader/ReaderHost.tsx`, `apps/web/src/lib/readerSync.ts` |
+| Reading screen host, web | `apps/web/src/pages/ReaderPage.tsx`, `apps/web/src/reader/ReaderHost.tsx`, `apps/web/src/lib/readerSync.ts` |
 | Shared client + locators | `packages/shared/src/api/sync.ts`, `packages/shared/src/reader/pageEntry.ts` |
 | Guest policy | `packages/shared/src/lib/capabilities.ts` |
 | Web contexts, pages | `apps/web/src/context/`, `apps/web/src/pages/` |

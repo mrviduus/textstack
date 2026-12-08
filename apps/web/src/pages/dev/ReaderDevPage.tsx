@@ -1,7 +1,7 @@
 import { useState, type ChangeEvent } from 'react'
 // A deep import of packages/reader source, as ReaderHost's (ADR-032).
 import { addOpened, emptyLibrary, parseLibrary, type LibraryEntry } from '../../../../../packages/reader/src/library.mjs'
-import { ReaderHost, type HostBook } from '../../components/reader/ReaderHost'
+import { ReaderHost, type HostBook } from '../../reader/ReaderHost'
 import { readItem, writeItem } from '../../lib/safeLocalStorage'
 import { useTranslation } from '../../hooks/useTranslation'
 

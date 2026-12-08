@@ -80,11 +80,11 @@ describe('i18n keys used in web source', () => {
  * string goes through `t()` (the detector is `i18nHardcoded.ts`, beside this file).
  * An unnamed control is axe's (`reader.spec.ts`, `@reader`).
  */
-const READER = join(SRC, 'components/reader')
+const READER = join(SRC, 'reader')
 const HOST_FILES = [
   join(SRC, 'pages/ReaderPage.tsx'),
   // Every component there: the host's own and the popups it reuses.
-  ...readdirSync(READER).filter(f => /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f)).map(f => join(READER, f)),
+  ...readdirSync(READER, { recursive: true, encoding: 'utf8' }).filter(f => /\.tsx$/.test(f) && !/\.test\.tsx$/.test(f)).map(f => join(READER, f)),
 ]
 
 describe('V2 reader host: no hard-coded strings (#1267)', () => {

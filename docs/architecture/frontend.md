@@ -62,7 +62,7 @@ a 401 refreshes the cookie and retries once). Modules in `apps/web/src/api/`.
 
 ## Reader (web)
 
-`pages/ReaderPage.tsx` → `components/reader/ReaderHost.tsx`, which hosts the reader page in a
+`pages/ReaderPage.tsx` → `reader/ReaderHost.tsx`, which hosts the reader page in a
 sandboxed frame (`/:lang/library/my/:id/read`):
 - Settings: theme, font, size, line height, alignment, speech speed, inline translations.
 - Contents, search in the book, bookmarks, highlights and notes, time left.

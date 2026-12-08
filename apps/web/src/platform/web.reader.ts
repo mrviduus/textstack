@@ -2,7 +2,7 @@ import type { ReaderPlatform } from './reader'
 import { syncAnswer, syncStore, syncSwitch } from '../api/sync'
 import { openBook } from '../lib/openBook'
 import { createReaderSync } from '../lib/readerSync'
-import { flushPendingSessions, queueReadingSession } from '../hooks/useReadingSession'
+import { flushPendingSessions, queueReadingSession } from '../reader/hooks/useReadingSession'
 
 /** The web reader: the book's bytes and its sync come from the server. */
 export const reader: ReaderPlatform = {

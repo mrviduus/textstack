@@ -3,7 +3,7 @@
  * behind them: it is painted in the page's background colour, and the bars' icons are light on a dark colour.
  * The colour is read from the page itself (`body`), so the app's theme (`html.dark`) and the reader's own themes
  * (`html[data-theme]`) need no call from a screen: a change of either attribute sends the new colour.
- * The reader is the one page under the bars (`underBars`, hooks/useUnderBars.ts): its page shading reaches the
+ * The reader is the one page under the bars (`underBars`, reader/hooks/useUnderBars.ts): its page shading reaches the
  * screen's edges.
  */
 import { Shell } from './shell'

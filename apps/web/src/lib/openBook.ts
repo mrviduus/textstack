@@ -1,6 +1,6 @@
 import { ApiError } from '@textstack/shared'
 import { fetchFileBytes, liveBook, pullBooks } from '../api/sync'
-import type { HostBook } from '../components/reader/ReaderHost'
+import type { HostBook } from '../reader/ReaderHost'
 
 /**
  * The reader's book (#1225, moved from `ReaderPage`): the current file's bytes, fetched per open, and what the

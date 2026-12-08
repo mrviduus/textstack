@@ -3,9 +3,9 @@
  * chunk imports it, so the sync code stays out of the library route's bundle. `vite.config.ts` resolves
  * `@platform-target/reader` to `<target>.reader.ts`.
  */
-import type { HostBook } from '../components/reader/ReaderHost'
+import type { HostBook } from '../reader/ReaderHost'
 import type { createReaderSync } from '../lib/readerSync'
-import type { flushPendingSessions, queueReadingSession } from '../hooks/useReadingSession'
+import type { flushPendingSessions, queueReadingSession } from '../reader/hooks/useReadingSession'
 
 export interface ReaderPlatform {
   /** Settles when a book can be opened. Web: the session is settled and the server probe answered. */

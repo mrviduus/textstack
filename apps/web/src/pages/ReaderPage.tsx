@@ -4,7 +4,7 @@ import { ApiError, isOfflineError, OPENED_AT_KEY, serverNow, syncApi, withOpened
 import { readItem, writeItem } from '../lib/safeLocalStorage'
 import { reader } from '../platform/reader'
 import { SeoHead } from '../components/SeoHead'
-import { ReaderHost, type HostBook } from '../components/reader/ReaderHost'
+import { ReaderHost, type HostBook } from '../reader/ReaderHost'
 import { DOWNLOAD_STALL_MS, READY_DEADLINE_NETWORK_MS } from '../../../../packages/reader/src/deadlines.mjs'
 import { useLanguage } from '../context/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'

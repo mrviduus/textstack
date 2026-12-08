@@ -4,7 +4,7 @@ Shared book renderer, host protocol and browser checks for the web app and the A
 Source and tests live in `src/`. Build with `pnpm --filter @textstack/reader build`;
 check the committed bundle with `pnpm --filter @textstack/reader check`.
 
-One host runs the page: the web host in `apps/web/src/components/reader/`. The Android shell (`apps/android`,
+One host runs the page: the web host in `apps/web/src/reader/`. The Android shell (`apps/android`,
 ADR-035) runs the same web host. There, `ReaderFrameClient.java` serves the frame from the APK, and the device
 storage and sync live in `apps/web/src/platform/android/` (its own README). Below, "the host" is this one web host,
 in the browser and in the shell; "the Android shell" names what differs there.
@@ -647,7 +647,7 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
   rule). No book id is sent with the translation.
 - *The UI*: the legacy reader's `WordPopup` (the native-language picker inside), `SelectionToolbar` (the four highlight
   colours, #1312), `TranslationPopup`, `ExplanationPopup` (explain streamed, `useExplain`), positioned by
-  the page's rects plus the frame's offset (`ReaderPopups.tsx`). A failed word translation says so in the popup.
+  the page's rects plus the frame's offset (`popups/ReaderPopups.tsx`). A failed word translation says so in the popup.
   Highlight is offered where the top bar's is (`annotatable`, and on the production route once the server's
   highlights are in).
 - *Listen* (#1272): the popup's speaker and the toolbar's Listen; see "Listen" below.
@@ -920,7 +920,7 @@ script (`location ~ ^/reader/page\.[0-9a-f]{16}\.js$`, server-level headers, `$c
 `apps/web/scripts/assert-no-dev-reader.mjs` fails the build unless `dist/reader/` is exactly those two files
 (the name is the hash, the shell pins it) and no other file carries the page code or the dev route.
 
-One host component, `apps/web/src/components/reader/ReaderHost.tsx`, serves the dev route (`/dev/reader`, a
+One host component, `apps/web/src/reader/ReaderHost.tsx`, serves the dev route (`/dev/reader`, a
 picked file, dev server only) and the production route (`/:lang/library/my/:id/read`, `/read-v2` an alias:
 the current file's bytes from `/me/v2/books/{id}/files/{fileId}/content`, transferred). It embeds the shell with
 `<iframe sandbox="allow-scripts allow-same-origin" src>`, checks every message's source and origin, tracks opens

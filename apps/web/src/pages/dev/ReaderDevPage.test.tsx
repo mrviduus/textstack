@@ -5,7 +5,7 @@ import ReaderDevPage from './ReaderDevPage'
 
 // #1081: the dev page's library in localStorage. The host is faked: only its `onOpened` matters here.
 let onOpened: (m: object, originalName: string) => void
-vi.mock('../../components/reader/ReaderHost', () => ({
+vi.mock('../../reader/ReaderHost', () => ({
   ReaderHost: (p: { onOpened: typeof onOpened; children: ReactNode }) => {
     onOpened = p.onOpened
     return <>{p.children}</>
