@@ -41,7 +41,10 @@ const onHidden = new Set<() => void>()
 void import('@capacitor/app').then(({ App }) => {
   void App.addListener('pause', () => {
     active = false
-    for (const h of onHidden) h()
+    // A handler that throws never holds back the push.
+    for (const h of onHidden) {
+      try { h() } catch (e) { console.warn('[app] a save on hide failed:', e) }
+    }
     syncSoon(false, true)
   })
   void App.addListener('resume', () => {

@@ -1,8 +1,7 @@
-import { test, expect } from '../../support/test'
+import { test, expect, openTextStackAgain } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { openHighlights, openNewBook } from '../../support/library'
 import { expectBookOpen, highlightSelection, selectPassage } from '../../support/readingScreen'
-import { openTextStackAgain } from '../../support/test'
 
 const NOTE = 'a note the reader did not save'
 
