@@ -5,6 +5,7 @@
 //
 // Native code here: tracked files under apps/android/android/ (not the synced web build), capacitor.config.ts,
 // the dependencies (the plugins) in apps/android/package.json, and their versions in the pnpm catalog.
+// Not native: a change of the app's versionName only, before a Play release.
 //
 //   node tools/checks/check-native-level.mjs [base]
 //
@@ -16,6 +17,7 @@ import { pathToFileURL } from 'node:url'
 const CONFIG = 'apps/android/capacitor.config.ts'
 const PACKAGE = 'apps/android/package.json'
 const CATALOG = 'pnpm-workspace.yaml'
+const GRADLE = 'apps/android/android/app/build.gradle'
 
 /** The native level in a capacitor.config.ts, 0 when there is none. */
 export function levelOf(config) {
@@ -33,8 +35,10 @@ function catalogOf(yaml) {
  * absent); `files` are the changed paths.
  */
 export function nativeChanges(files, read) {
+  const noVersion = (side) => read(side, GRADLE)?.replace(/^\s*versionName .*$/m, '')
   const why = files.filter((f) =>
-    (f.startsWith('apps/android/android/') && !f.startsWith('apps/android/android/app/src/main/assets/public/')) || f === CONFIG)
+    ((f.startsWith('apps/android/android/') && !f.startsWith('apps/android/android/app/src/main/assets/public/')) || f === CONFIG)
+    && !(f === GRADLE && noVersion('base') === noVersion('head')))
   const deps = (side) => JSON.parse(read(side, PACKAGE) ?? '{}').dependencies ?? {}
   const [before, after] = [deps('base'), deps('head')]
   const [catBefore, catAfter] = [catalogOf(read('base', CATALOG)), catalogOf(read('head', CATALOG))]

@@ -32,6 +32,14 @@ describe('check-native-level', () => {
     expect(nativeChanges(['pnpm-workspace.yaml'], files(same, head))).toEqual([])
   })
 
+  it('nativeChanges_VersionNameOnly_IsNotNative_AnyOtherGradleChange_IsNative', () => {
+    const gradle = (version, sdk = 24) => `android {\n    defaultConfig {\n        minSdkVersion ${sdk}\n        versionName "${version}"\n    }\n}\n`
+    const path = 'apps/android/android/app/build.gradle'
+    const base = { ...same, [path]: gradle('1.2.0') }
+    expect(nativeChanges([path], files(base, { ...same, [path]: gradle('1.3.0') }))).toEqual([])
+    expect(nativeChanges([path], files(base, { ...same, [path]: gradle('1.3.0', 26) }))).toEqual([path])
+  })
+
   it('levelOf_NoLevelOrNoFile_IsZero', () => {
     expect(levelOf("Shell: { nativeLevel: 3 },")).toBe(3)
     expect(levelOf('{}')).toBe(0)
