@@ -537,6 +537,24 @@ pnpm e2e:web:debug specs/library/ask-to-read
 
 [A reader reports a problem](index.md#story-15-a-reader-reports-a-problem)
 
+### Reader sends feedback from the reading screen and stays in the book
+
+Area: account. Runs on: Android and web. Code: [specs/account/send-feedback-from-the-book.spec.ts](../../apps/web/e2e/specs/account/send-feedback-from-the-book.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader taps Send feedback in the bar of the reading screen
+3. Then the sheet says the assistant can write it too
+4. When the reader writes what is wrong and taps Send
+5. Then the app thanks the reader, and the book is still open behind the sheet
+6. And GitHub has the report, and it says it came from the reading screen
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/send-feedback-from-the-book
+pnpm e2e:web:debug specs/account/send-feedback-from-the-book
+```
+
 ### Reader sends feedback, and it becomes a GitHub issue with no private data
 
 Area: account. Runs on: Android and web. Code: [specs/account/send-feedback.spec.ts](../../apps/web/e2e/specs/account/send-feedback.spec.ts).

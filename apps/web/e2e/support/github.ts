@@ -24,7 +24,16 @@ export async function fakeGitHub() {
         .end(JSON.stringify({ number, html_url: `https://github.com/e2e/issues/${number}` }))
     })
   })
-  await new Promise<void>((resolve, reject) => server.once('error', reject).listen(PORT, '0.0.0.0', resolve))
+  // One port for the API: two feedback scenarios that run at the same time take turns on it.
+  for (const until = Date.now() + 120_000; ;) {
+    try {
+      await new Promise<void>((resolve, reject) => server.once('error', reject).listen(PORT, '0.0.0.0', resolve))
+      break
+    } catch (e) {
+      if ((e as NodeJS.ErrnoException).code !== 'EADDRINUSE' || Date.now() > until) throw e
+      await new Promise((r) => setTimeout(r, 500))
+    }
+  }
   return {
     issues,
     /** GitHub does not answer (503) until `up()`. */
