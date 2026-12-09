@@ -66,11 +66,12 @@ const SEL_CFI = 'epubcfi(/6/4!/4/2,/1:0,/1:8)'
 const selection = (text = 'am Teich') => ({ type: 'selection', text, sentence: 'Am Teich.', cfi: SEL_CFI, index: 2, rect: { x: 400, y: 100, w: 200, h: 10 } })
 const spoken = () => posted.filter((m) => m.call === 'speaking').map((m) => m.args)
 const settle = () => act(async () => { for (let i = 0; i < 5; i++) await new Promise((r) => setTimeout(r, 0)) })
-const popupButton = () => within(document.querySelector('.word-popup') as HTMLElement).getAllByRole('button').find((b) => b.classList.contains('speak-btn')) ?? null
+/** The card's Listen: one button for a word and a selection. */
 const toolbarButton = () => {
-  const bar = document.querySelector('.selection-toolbar') as HTMLElement
-  return within(bar).queryByRole('button', { name: /Listen to pronunciation|Loading speech|Stop speech/ })
+  const card = document.querySelector('.reader-card') as HTMLElement
+  return within(card).queryByRole('button', { name: /Listen to pronunciation|Loading speech|Stop speech/ })
 }
+const popupButton = toolbarButton
 /** The audio fetch held until the test answers it. */
 const holdAudio = () => fetchTtsAudio.mockImplementationOnce(() => new Promise<ArrayBuffer>((r) => { audioAnswer = r }))
 
@@ -89,13 +90,10 @@ describe('ReaderHost Listen', () => {
     await act(async () => { audioAnswer(new ArrayBuffer(4)) })
     await settle()
     expect(popupButton()).toHaveAccessibleName('Stop speech')
-    expect(popupButton()).toHaveClass('speak-btn--playing')
     act(() => { playing!.onended?.(new Event('ended')) })
     await settle()
     expect(spoken()).toEqual([[WORD_CFI, 2], [null]])
     expect(popupButton()).toHaveAccessibleName('Listen to pronunciation')
-    // The speaker's own strings (speakButton.*), its title as before; the toolbar keeps its keys.
-    expect(popupButton()).toHaveAttribute('title', 'Listen')
   })
 
   it('noWordTimestamps_NoTrackingRequest', async () => {

@@ -99,12 +99,12 @@ describe('ReaderHost highlights', () => {
     opened()
     list([item(ID1, 'by the pond')])
     tap()
-    expect(document.querySelector('.pdf-hl-popup')).toHaveTextContent('by the pond')
+    expect(document.querySelector('.reader-card')).toHaveTextContent('by the pond')
     fireEvent.click(screen.getByRole('button', { name: 'green' }))
     expect(calls('recolorHighlight')).toEqual([[ID1, 'green']])
     fireEvent.click(screen.getByRole('button', { name: 'Delete highlight' }))
     expect(calls('removeHighlight')).toEqual([[ID1]])
-    expect(document.querySelector('.pdf-hl-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
   it('note_SavedTrimmed_ShownInTheListAndTheNextEditor_RemovedWithItsHighlight', () => {
@@ -113,7 +113,7 @@ describe('ReaderHost highlights', () => {
     tap()
     fireEvent.change(screen.getByPlaceholderText('Add a note...'), { target: { value: '  a thought  ' } })
     fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-    expect(document.querySelector('.pdf-hl-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
     tap()
     expect(screen.getByPlaceholderText('Add a note...')).toHaveValue('a thought')
     fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
@@ -130,7 +130,7 @@ describe('ReaderHost highlights', () => {
     list([item(ID1, 'by the pond')])
     tap(ID1, WIDTH - 10)
     expect(calls('next')).toHaveLength(1)
-    expect(document.querySelector('.pdf-hl-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
   it('deepLink_JumpsOnceTheHighlightIsListed_Once_TheRouteToldToDropTheParameter', () => {
@@ -155,7 +155,7 @@ describe('ReaderHost highlights', () => {
     expect(screen.getByPlaceholderText('Add a note...')).not.toHaveAttribute('maxLength')
     fireEvent.change(screen.getByPlaceholderText('Add a note...'), { target: { value: 'typed, never saved by hand' } })
     fromPage({ type: 'tap', x: WIDTH / 2, y: 10 })
-    expect(document.querySelector('.pdf-hl-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
     tap()
     expect(screen.getByPlaceholderText('Add a note...')).toHaveValue('typed, never saved by hand')
   })

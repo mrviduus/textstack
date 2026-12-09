@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeTranslation, TRANSLATION } from '../../support/fakes'
 import { openNewBook, openVocabulary } from '../../support/library'
-import { expectBookOpen, tapWord } from '../../support/readingScreen'
+import { expectBookOpen, saveFromCard, tapWord } from '../../support/readingScreen'
 
 test.describe('Review', () => {
   test('Reader reviews a saved word and the review ends', { tag: ['@story-3'] }, async ({ page, step }) => {
@@ -12,6 +12,7 @@ test.describe('Review', () => {
       await openNewBook(page)
       await expectBookOpen(page)
       const word = await tapWord(page)
+      await saveFromCard(page)
       await expect(page.getByText(TRANSLATION).first()).toBeVisible()
       await openVocabulary(page)
       await expect(page.getByText(word, { exact: true }).first()).toBeVisible()

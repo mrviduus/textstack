@@ -106,15 +106,22 @@ export async function wordOnScreen(page: Page, nth = 0): Promise<WordOnScreen> {
  */
 export async function tapWord(page: Page, nth = 0): Promise<string> {
   const word = await wordOnScreen(page, nth)
-  // The translation goes with the save itself when it came first, or in a second write after the save.
-  const translated = page.waitForResponse((r) => {
+  await page.mouse.click(word.x, word.y)
+  await expect(page.getByRole('dialog', { name: word.word })).toBeVisible()
+  return word.word
+}
+
+/** The reader keeps the word or passage on the card: Save. TextStack keeps it with the translation that the card shows. */
+export async function saveFromCard(page: Page) {
+  const saved = page.waitForResponse((r) => {
     const request = r.request()
-    if (request.method() === 'PATCH') return /\/me\/v2\/vocabulary\/words\/[0-9a-f-]{36}$/.test(r.url())
     return request.method() === 'PUT' && r.url().endsWith('/me/v2/vocabulary/words') && /"translation":"[^"]/.test(request.postData() ?? '')
   }, { timeout: 30_000 })
-  await page.mouse.click(word.x, word.y)
-  expect((await translated).ok(), 'the word is saved with its translation').toBeTruthy()
-  return word.word
+  // Save waits for the translation on the card, so that the word is kept with it.
+  await expect(page.locator('.reader-card__translation')).not.toHaveText(/Translating/)
+  await page.getByRole('button', { name: 'Save to vocabulary' }).click()
+  expect((await saved).ok(), 'the word is saved with its translation').toBeTruthy()
+  await expect(page.getByText('Saved to vocabulary')).toBeVisible()
 }
 
 /** The reader selects a word of the book, as a long press or a drag does. */
@@ -235,8 +242,7 @@ export async function comeBackToTheBook(page: Page) {
   else await turnPage(page)
 }
 
-/** The reader closes the popup of a word. The popup also closes by itself after some seconds. */
+/** The reader closes the card of a word. */
 export async function closeWordPopup(page: Page) {
-  const close = page.getByRole('button', { name: 'Close', exact: true }).first()
-  if (await close.isVisible()) await close.click().catch(() => { /* it closed by itself */ })
+  await page.getByRole('button', { name: 'Close', exact: true }).first().click()
 }

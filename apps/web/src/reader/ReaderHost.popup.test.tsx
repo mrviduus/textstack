@@ -3,8 +3,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReaderHost, type HostBook } from './ReaderHost'
 
-// #1269: the word popup, the selection toolbar, translation and explain of the V2 reader on the web, fetched by the
-// host (the page has no network), driven through a fake frame as ReaderHost.chrome.test.tsx.
+// The reading screen's one card (#1269, #1485): a word or a selection, its translation at once and Explain inside it,
+// fetched by the host (the page has no network), driven through a fake frame as ReaderHost.chrome.test.tsx.
 
 const translate = vi.fn()
 vi.mock('../api/translation', () => ({ translate: (...a: unknown[]) => translate(...a) }))
@@ -47,7 +47,7 @@ describe('ReaderHost word popup and selection toolbar', () => {
     opened({ lang: 'en-GB' })
     fromPage(word())
     await settle()
-    const popup = document.querySelector('.word-popup')!
+    const popup = document.querySelector('.reader-card')!
     expect(popup).toHaveTextContent('pond')
     // From the book's language (readLang: en-GB → en) into the reader's (the context's default here, en):
     // definition mode is the same language; the default-context reader is unconfirmed, so the picker is open.
@@ -60,7 +60,7 @@ describe('ReaderHost word popup and selection toolbar', () => {
     fromPage(word('Teich'))
     await settle()
     expect(translate).toHaveBeenCalledWith('Teich', 'de', 'en', expect.anything(), expect.objectContaining({ sentence: 'By the Teich.' }))
-    expect(document.querySelector('.word-popup__translation')).toHaveTextContent('Teich')
+    expect(document.querySelector('.reader-card__translation')).toHaveTextContent('Teich')
   })
 
   it('noLanguageInTheBook_En', async () => {
@@ -76,7 +76,7 @@ describe('ReaderHost word popup and selection toolbar', () => {
     translate.mockRejectedValue(new Error('503'))
     fromPage(word())
     await settle()
-    expect(document.querySelector('.word-popup__translation')).toHaveTextContent('Could not translate this word.')
+    expect(document.querySelector('.reader-card__translation')).toHaveTextContent('Could not translate.')
     fromPage({ type: 'tap', x: WIDTH - 5, y: 10 })
     expect(calls('next')).toHaveLength(1)
   })
@@ -86,7 +86,7 @@ describe('ReaderHost word popup and selection toolbar', () => {
     fromPage(word('pond', WIDTH - 40))
     await settle()
     expect(calls('next')).toHaveLength(1)
-    expect(document.querySelector('.word-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
     expect(translate).not.toHaveBeenCalled()
   })
 
@@ -96,7 +96,7 @@ describe('ReaderHost word popup and selection toolbar', () => {
     await settle()
     const bars = document.querySelector('main')!.getAttribute('data-bars')
     fromPage({ type: 'tap', x: WIDTH / 2, y: 10 })
-    expect(document.querySelector('.word-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
     expect(document.querySelector('main')!.getAttribute('data-bars')).toBe(bars)
   })
 
@@ -104,8 +104,8 @@ describe('ReaderHost word popup and selection toolbar', () => {
     opened()
     fromPage({ ...word('<img src=x onerror=alert(1)>'), sentence: '<img src=x>' })
     await settle()
-    expect(document.querySelector('.word-popup')).toHaveTextContent('<img src=x onerror=alert(1)>')
-    expect(document.querySelector('.word-popup img[src="x"]')).toBeNull()
+    expect(document.querySelector('.reader-card')).toHaveTextContent('<img src=x onerror=alert(1)>')
+    expect(document.querySelector('.reader-card img[src="x"]')).toBeNull()
   })
 
   it('aMalformedWord_Dropped', async () => {
@@ -113,20 +113,21 @@ describe('ReaderHost word popup and selection toolbar', () => {
     fromPage({ ...word(), rect: { x: 'a' } })
     fromPage({ ...word(), sentence: 3 })
     await settle()
-    expect(document.querySelector('.word-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
-  it('selection_TheToolbar_HighlightTranslateExplainCopyListen_ASelectionSupersedesTheWord', async () => {
+  it('selection_TheSameCard_HighlightExplainCopyListen_ASelectionSupersedesTheWord', async () => {
     opened()
     fromPage(word())
     await settle()
     fromPage(selection())
-    expect(document.querySelector('.word-popup')).toBeNull()
-    for (const name of ['Highlight yellow', 'Translate selected text', 'Explain in context', 'Copy selected text']) expect(screen.getByRole('button', { name })).toBeEnabled()
+    expect(document.querySelectorAll('.reader-card')).toHaveLength(1)
+    expect(document.querySelector('.reader-card__text')).toHaveTextContent('by the pond')
+    for (const name of ['Highlight yellow', 'Explain in context', 'Copy selected text']) expect(screen.getByRole('button', { name })).toBeEnabled()
     // The legacy four colours (#1312): the page draws each.
     for (const name of ['Highlight green', 'Highlight pink', 'Highlight blue']) expect(screen.getByRole('button', { name })).toBeEnabled()
     // #1272 (ReaderHost.listen.test.tsx).
-    expect(within(document.querySelector('.selection-toolbar') as HTMLElement).getByRole('button', { name: 'Listen to pronunciation' })).toBeInTheDocument()
+    expect(within(document.querySelector('.reader-card') as HTMLElement).getByRole('button', { name: 'Listen to pronunciation' })).toBeInTheDocument()
   })
 
   it('selection_Highlight_TheOneDescribedHighlightedInTheColourChosen_ToolbarClosed', () => {
@@ -134,7 +135,7 @@ describe('ReaderHost word popup and selection toolbar', () => {
     fromPage(selection())
     fireEvent.click(screen.getByRole('button', { name: 'Highlight pink' }))
     expect(calls('highlightSelection').map((c) => c.args)).toEqual([['pink']])
-    expect(document.querySelector('.selection-toolbar')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
   it('selection_NotAnnotatable_NoHighlight', () => {
@@ -151,36 +152,34 @@ describe('ReaderHost word popup and selection toolbar', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Copy selected text' }))
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('by the pond')
     expect(calls('clearSelection')).toHaveLength(1)
-    expect(document.querySelector('.selection-toolbar')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
   it('selectionCleared_ClosesTheToolbar', () => {
     opened()
     fromPage(selection())
     fromPage({ type: 'selection-cleared' })
-    expect(document.querySelector('.selection-toolbar')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
-  it('tooLong_TranslateAndExplainOff_TheNoticeSaysWhy', () => {
+  it('tooLong_NoTranslationExplainOff_TheNoticeSaysWhy', () => {
     opened()
     fromPage(selection('word '.repeat(120).trim()))
-    expect(screen.getByRole('button', { name: 'Translate selected text' })).toBeDisabled()
+    expect(translate).not.toHaveBeenCalled()
     expect(screen.getByRole('button', { name: 'Explain in context' })).toBeDisabled()
     expect(screen.getByText('Too long to listen, translate or explain')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Copy selected text' })).toBeEnabled()
   })
 
-  it('translate_ThePopupWithTheTranslation_ItsCloseClearsTheSelection', async () => {
+  it('selection_TranslatedAtOnceInTheCard_ItsCloseClearsTheSelection', async () => {
     opened()
     fromPage(selection())
-    fireEvent.click(screen.getByRole('button', { name: 'Translate selected text' }))
     await settle()
-    expect(translate).toHaveBeenCalledWith('by the pond', 'de', 'en', undefined, expect.objectContaining({ sentence: 'By the pond.' }))
-    expect(document.querySelector('.selection-toolbar')).toBeNull()
-    expect(document.querySelector('.translation-popup')).toHaveTextContent('Teich')
-    fireEvent.keyDown(document, { key: 'Escape' })
-    await act(async () => { await new Promise((r) => setTimeout(r, 300)) })
-    expect(calls('clearSelection').length).toBeGreaterThan(0)
+    expect(translate).toHaveBeenCalledWith('by the pond', 'de', 'en', expect.anything(), expect.objectContaining({ sentence: 'By the pond.' }))
+    expect(document.querySelector('.reader-card__translation')).toHaveTextContent('Teich')
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(calls('clearSelection')).toHaveLength(1)
+    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
   it('explain_Streamed_TheTextGrowsAsItComes', async () => {
@@ -193,21 +192,19 @@ describe('ReaderHost word popup and selection toolbar', () => {
     await settle()
     expect(postSse.mock.calls[0][1]).toMatchObject({ word: 'by the pond', sentence: 'By the pond.' })
     act(() => emit({ event: 'delta', data: 'A small ' }))
-    expect(document.querySelector('.translation-popup')).toHaveTextContent('A small')
+    expect(document.querySelector('.reader-card')).toHaveTextContent('A small')
     act(() => emit({ event: 'delta', data: 'lake.' }))
     await act(async () => { end() })
-    expect(document.querySelector('.translation-popup')).toHaveTextContent('A small lake.')
+    expect(document.querySelector('.reader-card')).toHaveTextContent('A small lake.')
   })
 
-  it('aTapInTheBookWhileTheTranslationIsOpen_ClosesIt', async () => {
+  it('theSelectionDismissedInTheBook_ClosesTheCard', async () => {
     opened()
     fromPage(selection())
-    fireEvent.click(screen.getByRole('button', { name: 'Translate selected text' }))
     await settle()
-    // The press dismissed the page's selection.
     fromPage({ type: 'selection-cleared' })
     await settle()
-    expect(document.querySelector('.translation-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
   it('aMove_ClosesTheWordPopup_NotTheToolbar', async () => {
@@ -215,10 +212,10 @@ describe('ReaderHost word popup and selection toolbar', () => {
     fromPage(word())
     await settle()
     fromPage({ type: 'relocate', fraction: 0.2, index: 0, sections: 3, toc: null, moved: true })
-    expect(document.querySelector('.word-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
     fromPage(selection())
     fromPage({ type: 'relocate', fraction: 0.3, index: 0, sections: 3, toc: null, moved: true })
-    expect(document.querySelector('.selection-toolbar')).not.toBeNull()
+    expect(document.querySelector('.reader-card')).not.toBeNull()
   })
 
   it('escapeInTheBook_APopupOpen_ClosesIt_AndDoesNothingElse', async () => {
@@ -228,12 +225,12 @@ describe('ReaderHost word popup and selection toolbar', () => {
     const bars = document.querySelector('main')!.getAttribute('data-bars')
     fromPage({ type: 'key', key: 'Escape', shift: false, repeat: false })
     await act(async () => { await new Promise((r) => setTimeout(r, 300)) })
-    expect(document.querySelector('.word-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
     expect(document.querySelector('main')!.getAttribute('data-bars')).toBe(bars)
     // The toolbar: Escape ends the page's selection too.
     fromPage(selection())
     fromPage({ type: 'key', key: 'Escape', shift: false, repeat: false })
-    expect(document.querySelector('.selection-toolbar')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
     expect(calls('clearSelection')).toHaveLength(1)
   })
 
@@ -241,7 +238,7 @@ describe('ReaderHost word popup and selection toolbar', () => {
     opened()
     fromPage(selection())
     fireEvent.keyDown(document.body, { key: 'Escape' })
-    expect(document.querySelector('.selection-toolbar')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
     expect(calls('clearSelection')).toHaveLength(1)
   })
 

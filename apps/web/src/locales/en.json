@@ -126,12 +126,16 @@
     "badgeAction": "Google Play"
   },
   "reader": {
+    "card": {
+      "save": "Save",
+      "saveToVocabulary": "Save to vocabulary",
+      "saveFailed": "Could not save. Try again.",
+      "translateFailed": "Could not translate.",
+      "explainFailed": "Could not explain. Try again."
+    },
     "wordPopup": {
       "ignore": "Ignore",
       "savedStatus": "Saved to vocabulary",
-      "savedAs": "Saved as: {{saved}}",
-      "useThisTranslation": "Use this translation",
-      "loading": "...",
       "translatingTo": "Translating to",
       "change": "Change",
       "definitionModeHint": "Definition only — pick a different native language to see translations",
@@ -152,7 +156,6 @@
       "highlightGreen": "Highlight green",
       "highlightPink": "Highlight pink",
       "highlightBlue": "Highlight blue",
-      "translate": "Translate selected text",
       "explain": "Explain in context",
       "listen": "Listen to pronunciation",
       "listenLoading": "Loading speech, tap to cancel",
@@ -161,13 +164,9 @@
       "tooLong": "Too long to listen, translate or explain"
     },
     "explanationPopup": {
-      "loading": "Thinking…",
-      "title": "Explanation",
-      "close": "Close",
-      "copy": "Copy explanation"
+      "loading": "Thinking…"
     },
     "noteEditor": {
-      "close": "Close",
       "placeholder": "Add a note...",
       "deleteHighlight": "Delete highlight",
       "cancel": "Cancel",
@@ -442,7 +441,6 @@
     "closeContents": "Close contents",
     "prevSection": "Previous section: {{title}}",
     "nextSection": "Next section: {{title}}",
-    "translationFailed": "Could not translate this word.",
     "speechSpeed": "Speech speed",
     "title": "Reading",
     "frameTitle": "Book text",

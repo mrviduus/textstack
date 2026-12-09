@@ -645,32 +645,33 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
   `readLang`; else `en`, the legacy reader's default)
   into the reader's native language, with the word's sentence; the same language is definition mode (the legacy
   rule). No book id is sent with the translation.
-- *The UI*: the legacy reader's `WordPopup` (the native-language picker inside), `SelectionToolbar` (the four highlight
-  colours, #1312), `TranslationPopup`, `ExplanationPopup` (explain streamed, `useExplain`), positioned by
-  the page's rects plus the frame's offset (`popups/ReaderPopups.tsx`). A failed word translation says so in the popup.
-  Highlight is offered where the top bar's is (`annotatable`, and on the production route once the server's
-  highlights are in).
-- *Listen* (#1272): the popup's speaker and the toolbar's Listen; see "Listen" below.
-- *Over 500 characters* (`readSelection`'s `tooLong`): translate and explain are disabled with the legacy notice.
-- *Closing*: Copy, a translation's or explanation's close, Escape with the toolbar open, and the Android shell's Back
+- *The UI*: one card at the bottom of the screen for a word, a selection and a highlight (`popups/ReaderCard.tsx`,
+  run by `popups/ReaderPopups.tsx`). It sits above the bottom bar, no wider than 640 px, and it is not modal. It shows
+  the translation at once, Explain streamed inside it (`useExplain`), the four highlight colours (#1312, a selection
+  only), Listen, Copy and Save, and the native-language picker. A failed translation says so in the card. In the
+  reader's own language (definition mode) a tapped word is explained at once; that explain fails silently. Highlight
+  is offered where the top bar's is (`annotatable`, and on the production route once the server's highlights are in).
+- *Listen* (#1272): the card's Listen; see "Listen" below.
+- *Over 500 characters* (`readSelection`'s `tooLong`): no translation, Explain is disabled, a notice says why.
+- *Closing*: Copy, the card's ×, Escape with a selection's card open, and the Android shell's Back
   key call `clearSelection()`; Highlight is
   `highlightSelection()`, which clears the selection itself. Escape with a popup open (a `key` from the book or the
   host's own keydown) closes it and does nothing else; with nothing open it shows the bars.
-- *The footer* "Pick your native language to save words" (legacy `WordPopup`, a reader who never confirmed a
-  language) is true on the production route: picking a language saves the word on screen (below).
+- *The footer* "Pick your native language to save words" (a reader who never confirmed a language): the picker is
+  open, and Save is off until the reader picks one.
 - *Saving a word* (#1270, `vocabSave.mjs` `saveOutcome`: what each answer shows). No page
   message is added: `word` carries the sentence, the host knows the book. The save is the legacy reader's, through
   the app's vocabulary API, which speaks V2 (`PUT /me/v2/vocabulary/words`, the shared `createVocabulary`) with
   the flag on: the word, the book's language, its sentence, the book (id and the `opened` title) and the translation.
-  - As the legacy reader, automatic on a tap, once the reader confirmed a native language, and only for the
-    production route's server book (the bytes are its file's; the dev route saves nothing), and only once the
-    reader's saved words have loaded (`loaded`): a tap while they load saves when they land, so a word already saved
-    never gets another example; after a failed load a tap retries the load, it never saves blind. `useReaderVocabulary`:
+  - Only on Save, never on a tap. A word, a phrase or a sentence, up to 200 characters. Save needs a confirmed
+    native language and the production route's server book (the bytes are its file's; the dev route saves nothing).
+    Save is off until the reader's saved words have loaded (`loaded`), so a word already saved never gets another
+    example; after a failed load, Save retries the load, it never saves blind. A saved text shows "Saved" and Remove. `useReaderVocabulary`:
     guests' words kept in IndexedDB until the third mints the session, nudges at 3 and 10. The translation follows
     the save when it arrives (TR-2: fills an untranslated card; one switched to mid-popup is display-only, a language
     picked in the footer is not a switch).
   - *A language that does not read* (`opened.lang` present, `readLang` null: `deu`, `fre`; `savesWords`): nothing is
-    saved (no auto-save), as the fallback would file the words under another
+    saved, as the fallback would file the words under another
     language's cards. Translate and explain still use the fallback for display.
   - *Outcomes*: `deleted` offers Restore (the tombstone's id; never shown as saved); `pending` says "queued for tomorrow"; `lookup`/`lookup_pending` show the rare-word notice with
     "Add to SRS anyway". V2 answers only `srs` and `deleted`; the other two are legacy answers, kept as legacy shows
@@ -815,7 +816,7 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
   colour is the page's form, re-applied once (the PDD's rule, unchanged).
 - *The list* is the page's `highlight-list`: drawn ones only, in book order, the text and the note as text. A tap
   jumps there, `goTo(cfi, true)` (the reader's choice: the place is saved).
-- *The UI*: the editor is the legacy `PdfHighlightPopup`; the list is a Highlights tab beside Contents in the contents
+- *The UI*: the editor is the reader card (colours, note, Delete); the list is a Highlights tab beside Contents in the contents
   drawer (the Contents button shows for a book with no contents too, then on that tab). The production route offers
   highlights once the server's are in (as before); `?highlight=<id>` jumps to it once the page lists it (once per
   open; never if it is not drawn). Notes and removals go through the session (`readerSync.ts`: `setNote`, `remove`,
@@ -826,7 +827,7 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
   - One rule for every save, every close path (`noteChange(draft, from)`): nothing is written when the trimmed draft is
     the note it was typed over (`from`: the note when the popup opened). A note is never cut (the server has no cap; one written elsewhere
     may be long).
-  - A recolour in the open editor keeps the draft. Web: the draft is the host's (`PdfHighlightPopup` `onDraft`), written
+  - A recolour in the open editor keeps the draft. Web: the draft is the host's (the card's `onDraft`), written
     whatever ends the editor: another popup, a tap or a word in the book, Escape, ×, Save, a new open, leaving the route
     (before the session's close), the tab hidden or closed (before the keepalive writes; what it wrote becomes the
     baseline, so Cancel, back to the note at opening, writes that back); Delete discards it. One the server holds as

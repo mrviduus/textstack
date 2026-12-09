@@ -4,7 +4,7 @@
 import { isCfi, readRect } from './selection.mjs'
 import { readTap } from './chrome.mjs'
 
-/** The legacy readers' four colours (web SelectionToolbar, mobile HighlightNoteModal), in their order. */
+/** The legacy readers' four colours (the web reader card, mobile HighlightNoteModal), in their order. */
 export const HIGHLIGHT_COLORS = ['yellow', 'green', 'pink', 'blue']
 /** What the page draws for each (foliate's overlayer at its .3 opacity: the legacy 200-tone swatches would vanish). */
 export const HIGHLIGHT_FILL = { yellow: '#facc15', green: '#4ade80', pink: '#f472b6', blue: '#60a5fa' }
