@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { createAccountOnScreen } from '../../support/account'
 import { fakeTranslation, TRANSLATION } from '../../support/fakes'
 import { backToLibrary, bookInLibrary, openBook, openHighlights, openLibrary, openNewBook, openVocabularyFromAnyScreen } from '../../support/library'
-import { closeWordPopup, expectBookOpen, highlightSelection, pageText, selectPassage, tapWord, turnPageAndKeepThePosition } from '../../support/readingScreen'
+import { closeWordPopup, expectBookOpen, highlightSelection, pageText, saveFromCard, selectPassage, tapWord, turnPageAndKeepThePosition } from '../../support/readingScreen'
 
 test.describe('Create an account', () => {
   test('Guest creates an account and keeps the book, the reading position, the word and the highlight', { tag: ['@story-6'] }, async ({ page, step }) => {
@@ -13,6 +13,7 @@ test.describe('Create an account', () => {
       const passage = await selectPassage(page)
       await highlightSelection(page, 'green')
       const word = await tapWord(page, 1)
+      await saveFromCard(page)
       await closeWordPopup(page)
       await turnPageAndKeepThePosition(page)
       return { passage: passage.word, word, position: await pageText(page) }

@@ -134,7 +134,8 @@ html.under-bars .v2-reader__notices { margin-top: calc(56px + var(--bars-top)); 
 html.under-bars .v2-reader__reveal--top { height: calc(56px + var(--bars-top)); }
 html.under-bars .v2-reader__reveal--bottom { height: calc(56px + var(--bars-bottom)); }
 /* With the bars shown, the footer's measured height already holds the navigation bar. */
-html.under-bars .immersive-mode .v2-reader__finish { margin-bottom: var(--bars-bottom); }
+html.under-bars .immersive-mode .v2-reader__finish,
+html.under-bars .immersive-mode .reader-card { margin-bottom: var(--bars-bottom); }
 html.under-bars .reader-toc-drawer,
 html.under-bars .reader-search-drawer,
 html.under-bars .reader-settings-drawer { padding-top: var(--bars-top); padding-bottom: var(--bars-bottom); }

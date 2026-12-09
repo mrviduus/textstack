@@ -150,15 +150,16 @@ pnpm e2e:android:debug specs/vocabulary/review
 pnpm e2e:web:debug specs/vocabulary/review
 ```
 
-### Reader taps a word, sees its translation and finds the word in the vocabulary
+### Reader taps a word, sees its translation, saves it and finds the word in the vocabulary
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/save-a-word.spec.ts](../../apps/web/e2e/specs/vocabulary/save-a-word.spec.ts).
 
 1. Given a reader with an account and a book open on the reading screen
 2. When the reader taps a word
-3. Then the reading screen shows the word with its translation
-4. When the reader opens the vocabulary
-5. Then the vocabulary shows the word with its translation
+3. Then a card at the bottom of the screen shows the word with its translation
+4. When the reader taps Save on the card
+5. When the reader opens the vocabulary
+6. Then the vocabulary shows the word with its translation
 
 Step by step:
 

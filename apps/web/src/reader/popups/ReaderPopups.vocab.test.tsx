@@ -1,10 +1,8 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
-import { createRef } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Popup } from '../../../../../packages/reader/src/wordPopup.mjs'
 
-// #1270: a word tapped in the V2 reader is saved to the vocabulary as the legacy reader saved it (useReaderVocabulary),
-// and each answer is shown as the legacy reader shows it.
+// A word or a phrase is saved to the vocabulary on Save only (useReaderVocabulary), and each answer is shown.
 
 const auth: { isAuthenticated: boolean; isGuest: boolean; user?: { id: string }; ensureSession: () => Promise<void>; openAuthModal: () => void } =
   { isAuthenticated: true, isGuest: false, user: { id: 'u1' }, ensureSession: vi.fn(async () => {}), openAuthModal: vi.fn() }
@@ -54,8 +52,7 @@ const popup = (w: string): Popup => ({ kind: 'word', index: 0, word: w, sentence
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 
 function show(w: string, props: { bookId?: string } = { bookId: 'book-1' }) {
-  const frame = createRef<HTMLIFrameElement>()
-  const el = (p: Popup) => <ReaderPopups frame={frame} bookLanguage="en" bookTitle="Walden" onClose={() => {}} {...props} popup={p} />
+  const el = (p: Popup) => <ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" onClose={() => {}} {...props} popup={p} />
   const first = popup(w)
   const view = render(el(first))
   return { ...view, popup: first, next: (x: string) => view.rerender(el(popup(x))) }
@@ -73,47 +70,66 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
+const saveButton = () => screen.queryByRole('button', { name: 'Save to vocabulary' })
+async function tapSave() {
+  fireEvent.click(saveButton()!)
+  await settle()
+  await settle()
+}
+
 describe('ReaderPopups vocabulary save', () => {
-  it('aWordTapped_SavedWithItsSentenceBookAndLanguage_ThenItsTranslation', async () => {
+  it('aWordTapped_NothingSaved_SaveKeepsItWithItsSentenceBookLanguageAndTranslation', async () => {
     api.saveWord.mockResolvedValue(saved('pond'))
     show('pond')
-    await settle()
-    expect(api.saveWord).toHaveBeenCalledTimes(1)
-    expect(api.saveWord.mock.calls[0][0]).toMatchObject({
-      word: 'pond', language: 'en', userBookId: 'book-1', sentence: 'By the pond.', bookTitle: 'Walden', nativeLanguage: 'uk',
-    })
     await act(async () => { translation({ translatedText: 'ставок' }) })
     await settle()
-    // TR-2: the translation fills the untranslated card, never replaces one.
-    expect(api.updateWord).toHaveBeenCalledWith('id-pond', { translation: 'ставок', onlyIfEmpty: true })
+    expect(api.saveWord).not.toHaveBeenCalled()
+    await tapSave()
+    expect(api.saveWord).toHaveBeenCalledTimes(1)
+    expect(api.saveWord.mock.calls[0][0]).toMatchObject({
+      word: 'pond', language: 'en', userBookId: 'book-1', sentence: 'By the pond.', bookTitle: 'Walden', nativeLanguage: 'uk', translation: 'ставок',
+    })
+    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
+    expect(saveButton()).toBeNull()
   })
 
-  it('theSameWordAgain_NotSavedTwice', async () => {
+  it('aPhraseSelected_SavedWhole', async () => {
+    api.saveWord.mockResolvedValue(saved('by the pond'))
+    const frame = { kind: 'selection', text: 'by the pond', sentence: 'By the pond.', cfi: null, index: 0, rect: { x: 0, y: 0, w: 1, h: 1 } } as unknown as Popup
+    render(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={frame} />)
+    await settle()
+    await tapSave()
+    expect(api.saveWord.mock.calls[0][0]).toMatchObject({ word: 'by the pond', sentence: 'By the pond.' })
+  })
+
+  it('aSavedWordTappedAgain_SavedShown_NoSecondSave', async () => {
     api.saveWord.mockResolvedValue(saved('pond'))
     const v = show('pond')
     await settle()
+    await tapSave()
     v.next('Pond')
     await settle()
+    expect(saveButton()).toBeNull()
+    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
     expect(api.saveWord).toHaveBeenCalledTimes(1)
   })
 
-  it('aWordAlreadyInTheVocabulary_NotSavedAgain', async () => {
+  it('aWordAlreadyInTheVocabulary_SavedShown', async () => {
     api.getReaderVocab.mockResolvedValue([card('pond')])
-    api.saveWord.mockImplementation(async (r: { word: string }) => saved(r.word))
-    const v = show('woods')
+    show('Pond')
     await settle()
-    v.next('Pond')
-    await settle()
-    expect(api.saveWord.mock.calls.map((c) => c[0].word)).toEqual(['woods'])
+    expect(saveButton()).toBeNull()
+    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
   })
 
-  it('aLanguageSwitchedMidPopup_ItsTranslationIsDisplayOnly', async () => {
+  it('aLanguageSwitchedMidCard_ItsTranslationIsDisplayOnly', async () => {
     api.saveWord.mockResolvedValue(saved('pond'))
     const v = show('pond')
     await settle()
+    await tapSave()
     native.nativeLanguage = 'de'
     try {
-      v.rerender(<ReaderPopups frame={createRef()} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={v.popup} />)
+      v.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={v.popup} />)
       await act(async () => { translation({ translatedText: 'Teich' }) })
       await settle()
       expect(api.updateWord).not.toHaveBeenCalled()
@@ -122,83 +138,66 @@ describe('ReaderPopups vocabulary save', () => {
     }
   })
 
-  it('aTapWhileTheReadersWordsLoad_SavedOnceTheyLand_NotWhenTheWordIsAmongThem', async () => {
+  it('saveBeforeTheTranslation_TheTranslationFillsTheCardAfter', async () => {
+    api.saveWord.mockResolvedValue(saved('pond'))
+    show('pond')
+    await settle()
+    await tapSave()
+    await act(async () => { translation({ translatedText: 'ставок' }) })
+    await settle()
+    // TR-2: the translation fills the untranslated card, never replaces one.
+    expect(api.updateWord).toHaveBeenCalledWith('id-pond', { translation: 'ставок', onlyIfEmpty: true })
+  })
+
+  it('theReadersWordsLoading_SaveOff_ThenOn', async () => {
     let land: (w: unknown[]) => void = () => {}
     api.getReaderVocab.mockReturnValue(new Promise((r) => { land = r }))
+    show('pond')
+    await settle()
+    expect(saveButton()).toBeDisabled()
+    await act(async () => { land([]) })
+    await settle()
+    expect(saveButton()).toBeEnabled()
+  })
+
+  it('aFailedLoad_SaveRetriesTheLoad_ThenSaves', async () => {
+    api.getReaderVocab.mockRejectedValueOnce(new Error('503')).mockResolvedValue([])
     api.saveWord.mockImplementation(async (r: { word: string }) => saved(r.word))
     show('pond')
     await settle()
-    expect(api.saveWord).not.toHaveBeenCalled()
-    await act(async () => { land([card('pond')]) })
-    await settle()
-    expect(api.saveWord).not.toHaveBeenCalled()
-    cleanup()
-    api.getReaderVocab.mockReturnValue(new Promise((r) => { land = r }))
-    show('woods')
-    await settle()
-    await act(async () => { land([]) })
-    await settle()
-    expect(api.saveWord.mock.calls.map((c) => c[0].word)).toEqual(['woods'])
-  })
-
-  it('aFailedLoad_NothingSaved_TheNextTapRetriesTheLoad_ThenSaves', async () => {
-    api.getReaderVocab.mockRejectedValueOnce(new Error('503')).mockResolvedValue([])
-    api.saveWord.mockImplementation(async (r: { word: string }) => saved(r.word))
-    const v = show('pond')
-    await settle()
-    expect(api.saveWord).not.toHaveBeenCalled()
-    expect(api.getReaderVocab).toHaveBeenCalledTimes(1)
-    v.next('woods')
-    await settle()
+    await tapSave()
     expect(api.getReaderVocab).toHaveBeenCalledTimes(2)
-    expect(api.saveWord.mock.calls.map((c) => c[0].word)).toEqual(['woods'])
-  })
-
-  it('aLanguagePickedInTheFooter_ItsTranslationFillsTheCard', async () => {
-    Object.assign(native, { nativeLanguage: 'uk', hasConfirmedLanguage: false })
-    api.saveWord.mockResolvedValue(saved('pond'))
-    const v = show('pond')
-    await settle()
     expect(api.saveWord).not.toHaveBeenCalled()
-    Object.assign(native, { nativeLanguage: 'de', hasConfirmedLanguage: true })
-    try {
-      v.rerender(<ReaderPopups frame={createRef()} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={v.popup} />)
-      await settle()
-      expect(api.saveWord).toHaveBeenCalledTimes(1)
-      await act(async () => { translation({ translatedText: 'Teich' }) })
-      await settle()
-      expect(api.updateWord).toHaveBeenCalledWith('id-pond', { translation: 'Teich', onlyIfEmpty: true })
-    } finally {
-      native.nativeLanguage = 'uk'
-    }
+    await tapSave()
+    expect(api.saveWord.mock.calls.map((c) => c[0].word)).toEqual(['pond'])
   })
 
-  it('aFailedSave_ARetapRetries', async () => {
+  it('aFailedSave_Said_ASecondSaveRetries', async () => {
     api.saveWord.mockRejectedValueOnce(new Error('503')).mockImplementation(async (r: { word: string }) => saved(r.word))
-    const v = show('pond')
+    show('pond')
     await settle()
-    v.next('woods')
-    await settle()
-    v.next('pond')
-    await settle()
-    expect(api.saveWord.mock.calls.map((c) => c[0].word)).toEqual(['pond', 'woods', 'pond'])
+    await tapSave()
+    expect(screen.getByText('Could not save. Try again.')).toBeInTheDocument()
+    await tapSave()
+    expect(api.saveWord.mock.calls.map((c) => c[0].word)).toEqual(['pond', 'pond'])
   })
 
-  it('noServerBook_NothingSaved', async () => {
+  it('noServerBook_NoSave', async () => {
     show('pond', {})
     await settle()
-    expect(api.saveWord).not.toHaveBeenCalled()
+    expect(saveButton()).toBeNull()
   })
 
-  it('noConfirmedLanguage_NotSaved_UntilTheReaderPicksOne', async () => {
+  it('noConfirmedLanguage_SaveOff_UntilTheReaderPicksOne', async () => {
     native.hasConfirmedLanguage = false
     api.saveWord.mockResolvedValue(saved('pond'))
     const v = show('pond')
     await settle()
-    expect(api.saveWord).not.toHaveBeenCalled()
+    expect(saveButton()).toBeDisabled()
     native.hasConfirmedLanguage = true
     v.next('pond')
     await settle()
+    await tapSave()
     expect(api.saveWord).toHaveBeenCalledTimes(1)
   })
 
@@ -207,6 +206,7 @@ describe('ReaderPopups vocabulary save', () => {
     api.restoreWord.mockResolvedValue(card('pond'))
     show('pond')
     await settle()
+    await tapSave()
     expect(screen.getByText('You deleted “pond” earlier.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: 'Restore' }))
     await settle()
@@ -219,6 +219,7 @@ describe('ReaderPopups vocabulary save', () => {
     api.saveWord.mockResolvedValue(saved('pond'))
     show('pond')
     await settle()
+    await tapSave()
     expect(screen.getByText('3 words saved. Keep them — create a free account.')).toBeInTheDocument()
   })
 
@@ -226,20 +227,45 @@ describe('ReaderPopups vocabulary save', () => {
     Object.assign(auth, { isAuthenticated: false })
     const v = show('one')
     await settle()
+    await tapSave()
     v.next('two')
     await settle()
+    await tapSave()
     expect(auth.ensureSession).not.toHaveBeenCalled()
     v.next('three')
     await settle()
+    await tapSave()
     expect(auth.ensureSession).toHaveBeenCalledTimes(1)
     expect(api.saveWord).not.toHaveBeenCalled()
   })
 })
 
+describe('ReaderPopups card keys', () => {
+  it('escapeWithThePickerOpen_ClosesThePickerOnly_ThenTheCard', async () => {
+    const onClose = vi.fn()
+    render(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={onClose} popup={popup('pond')} />)
+    await settle()
+    expect(screen.queryByPlaceholderText('Search language...')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Change' }))
+    const host = vi.fn()
+    window.addEventListener('keydown', host)
+    try {
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(screen.queryByPlaceholderText('Search language...')).toBeNull()
+      expect(onClose).not.toHaveBeenCalled()
+      fireEvent.keyDown(document, { key: 'Escape' })
+      expect(onClose).toHaveBeenCalledTimes(1)
+      // The card owns Escape: the host's keydown never sees it.
+      expect(host).not.toHaveBeenCalled()
+    } finally {
+      window.removeEventListener('keydown', host)
+    }
+  })
+})
+
 describe('ReaderPopups saved-word marks (#1271)', () => {
-  const frame = createRef<HTMLIFrameElement>()
   const mount = (onMarks: (w: unknown) => void) =>
-    render(<ReaderPopups frame={frame} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={null} onMarks={onMarks} />)
+    render(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={null} onMarks={onMarks} />)
 
   it('theReadersWords_ReadOnce_SentWithStageAndTranslation_ThenASavedWord', async () => {
     api.getReaderVocab.mockResolvedValue([card('pond', { stage: 3, translation: 'ставок' }), card('reed', { stage: 1 })])
@@ -250,8 +276,9 @@ describe('ReaderPopups saved-word marks (#1271)', () => {
     expect(onMarks).toHaveBeenLastCalledWith([{ word: 'pond', stage: 3, gloss: 'ставок' }, { word: 'reed', stage: 1, gloss: null }])
     // A word saved: kept in memory and marked, no second read.
     api.saveWord.mockResolvedValue(saved('heron'))
-    view.rerender(<ReaderPopups frame={frame} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('heron')} onMarks={onMarks} />)
+    view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('heron')} onMarks={onMarks} />)
     await settle()
+    await tapSave()
     expect(onMarks.mock.lastCall![0]).toContainEqual({ word: 'heron', stage: 0, gloss: null })
     expect(api.getReaderVocab).toHaveBeenCalledTimes(1)
   })
@@ -287,7 +314,7 @@ describe('ReaderPopups saved-word marks (#1271)', () => {
     api.getReaderVocab.mockResolvedValue([card('reed', { language: 'en' })])
     const asked = vi.fn((a: unknown[]) => ({ translatedText: `uk:${a[0]}` }))
     backfill = asked
-    const el = () => <ReaderPopups frame={frame} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={null} onMarks={vi.fn()} />
+    const el = () => <ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={null} onMarks={vi.fn()} />
     const view = render(el())
     await settle()
     Object.assign(auth, { isAuthenticated: true })
@@ -319,9 +346,9 @@ describe('ReaderPopups saved-word marks (#1271)', () => {
     api.saveWord.mockResolvedValue(saved('heron'))
     const view = mount(vi.fn())
     await settle()
-    view.rerender(<ReaderPopups frame={frame} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('heron')} onMarks={vi.fn()} />)
+    view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('heron')} onMarks={vi.fn()} />)
     await settle()
-    await settle()
+    await tapSave()
     expect(api.saveWord).toHaveBeenCalledTimes(1)
     expect(asked).not.toHaveBeenCalled()
   })
@@ -335,15 +362,15 @@ describe('ReaderPopups: a save that sent nothing (#1271 review)', () => {
     api.saveWord.mockReturnValueOnce(new Promise((r) => { flushed = r })).mockResolvedValue(saved('pond'))
     const view = show('pond')
     await settle()
-    // The tap's save waits on the flush; another identity signs in meanwhile.
+    // The save waits on the flush; another identity signs in meanwhile.
+    fireEvent.click(saveButton()!)
+    await settle()
     Object.assign(auth, { user: { id: 'u2' } })
     view.next('pond')
     flushed(saved('heron'))
     await settle()
     await settle()
-    view.next('pond')
-    await settle()
-    await settle()
+    await tapSave()
     // The tap under the old identity sent nothing, and did not spend the word: it is saved once, for the new one.
     expect(api.saveWord.mock.calls.map((c) => (c[0] as { word: string }).word)).toEqual(['heron', 'pond'])
   })

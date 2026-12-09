@@ -328,7 +328,7 @@ export function useReaderVocabulary(marksLanguage: string | null, targetLang?: s
       setIdbUnavailable(true)
       return null
     }
-    // I8: synthetic map entry so WordPopup can show "saved" state immediately.
+    // I8: synthetic map entry so the reader card can show "saved" state immediately.
     // `isPending` flag prevents backfill from hitting backend with a local UUID.
     remember(req.word, req.language)
     updateMap(m => m.set(normalizeVocabKey(req.word), {

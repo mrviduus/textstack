@@ -32,7 +32,7 @@ The bytes land under `data/library` (`LibraryFileStore.cs`). The browser extensi
 - The cache is a SHA256-keyed file cache at `data/explain-cache`.
 - The route is rate limited per IP.
 - Impl: `backend/src/Api/Endpoints/ExplainEndpoints.cs`, mapped by `CompatEndpoints.cs`.
-- In **definition mode** (native = book language), the web word popup fetches Explain (`apps/web/src/lib/wordBubbleFetch.ts`).
+- The reading screen has one card for a word, a selection and a highlight (`apps/web/src/reader/popups/ReaderCard.tsx`). It translates at once and streams Explain inside it. In **definition mode** (native = book language), a tapped word is explained at once. A word or a phrase goes to the vocabulary only on Save.
 
 **TTS**: Edge TTS through a direct WebSocket. `backend/src/Tts/TextStack.Tts/` (`EdgeTtsClient`, `EdgeTtsService`: a disk cache, swept at start and on a timer).
 - Routes: `GET /tts?text=&lang=&voice=&speed=` → `audio/mpeg`, `GET /tts/voices`, `GET /tts/timestamps`. No auth.

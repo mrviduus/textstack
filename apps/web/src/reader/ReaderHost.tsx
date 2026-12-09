@@ -1009,7 +1009,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
-      if (onNavKey(hostNavKey(e), e.target instanceof Element && !!e.target.closest('.word-popup'))) e.preventDefault()
+      if (onNavKey(hostNavKey(e), e.target instanceof Element && !!e.target.closest('.reader-card'))) e.preventDefault()
     }
     addEventListener('keydown', onKey)
     return () => removeEventListener('keydown', onKey)
@@ -1341,11 +1341,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         </div>
       )}
       {reading && (
-        // Keyed: the legacy translation hooks take their languages once, at mount.
+        // Keyed: a new book language starts the card's state again.
         <ReaderPopups
           key={bookLanguage}
           popup={popup}
-          frame={frame}
+          above={barsHidden ? 0 : footerHeight}
           bookLanguage={bookLanguage}
           marksLanguage={marksLanguage}
           bookId={vocabBook?.id}

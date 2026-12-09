@@ -847,23 +847,114 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   grid-row: 2;
 }
 
-/* ===========================================
-   Text Selection & Highlights
-   =========================================== */
-
-/* Selection toolbar */
-.selection-toolbar {
+/* The reading screen's one card (ReaderCard.tsx): a tapped word, a selection, a tapped highlight. At the bottom of the
+   screen, above the bottom bar, no wider than the text. Non-modal: the book above it stays readable. */
+.reader-card {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--cookie-banner-height, 0px) + var(--reader-card-above, 0px) + 8px);
+  transform: translateX(-50%);
+  width: min(640px, calc(100vw - 16px));
+  max-height: 50vh;
+  overflow-y: auto;
+  box-sizing: border-box;
+  padding: 12px 16px;
+  background: var(--reader-bg, #fff);
+  color: var(--reader-text);
+  border: 1px solid var(--reader-border, rgba(0, 0, 0, 0.08));
+  border-radius: 12px;
+  box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.12);
+  z-index: 1100;
+  transition: bottom 0.3s ease;
+  animation: reader-card-in 0.2s ease-out;
+}
+@keyframes reader-card-in {
+  from { opacity: 0; transform: translate(-50%, 8px); }
+  to { opacity: 1; transform: translate(-50%, 0); }
+}
+.reader-card__header {
   display: flex;
+  align-items: flex-start;
+  gap: 8px;
+}
+.reader-card__text {
+  flex: 1;
+  font-style: italic;
+  color: var(--reader-secondary);
+  overflow: hidden;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+}
+.reader-card__close {
+  background: none;
+  border: none;
+  color: var(--reader-secondary);
+  font-size: 20px;
+  line-height: 1;
+  min-width: 32px;
+  min-height: 32px;
+  cursor: pointer;
+}
+.reader-card__translation {
+  margin-top: 6px;
+  font-size: 18px;
+  font-weight: 500;
+}
+.reader-card__explain {
+  margin-top: 8px;
+  font-size: 15px;
+  line-height: 1.5;
+  white-space: pre-wrap;
+}
+.reader-card__notice {
+  margin-top: 6px;
+  font-size: 12px;
+  color: var(--reader-secondary);
+}
+.reader-card__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 8px;
+  margin-top: 10px;
+}
+.reader-card__action {
+  display: inline-flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 8px;
-  background: var(--reader-bg);
-  border: 1px solid var(--reader-border);
+  min-width: 40px;
+  min-height: 40px;
+  justify-content: center;
+  padding: 0 8px;
+  background: none;
+  border: none;
   border-radius: 8px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.15);
-  z-index: 150;
-  touch-action: none;
+  color: var(--reader-text);
+  cursor: pointer;
 }
+.reader-card__action:hover:not(:disabled) { background: var(--reader-border); }
+.reader-card__action:disabled { opacity: 0.35; cursor: default; }
+.reader-card__action-text { font-size: 13px; }
+.reader-card__saved {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  font-size: 13px;
+  color: var(--color-success, #16a34a);
+}
+/* Inside the card the language list is in the flow: the card scrolls, nothing hangs over its edge. */
+.reader-card .word-popup__lang-dropdown {
+  position: static;
+  flex-basis: 100%;
+  min-width: 0;
+  margin: 8px 0 0;
+  max-height: 240px;
+  box-shadow: none;
+}
+.reader-card .word-popup__lang-footer { flex-wrap: wrap; }
+.reader-card .pdf-hl-popup__swatches { padding: 8px 0 0; }
+.reader-card .note-editor__textarea { margin-top: 8px; box-sizing: border-box; }
 
 .selection-toolbar__colors {
   display: flex;
@@ -885,305 +976,8 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   border-color: var(--reader-text);
 }
 
-.selection-toolbar__divider {
-  width: 1px;
-  height: 20px;
-  background: var(--reader-border);
-  margin: 0 4px;
-}
-
-.selection-toolbar__action {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 28px;
-  height: 28px;
-  border-radius: 4px;
-  background: none;
-  border: none;
-  color: var(--reader-text);
-  cursor: pointer;
-  transition: background 0.15s;
-  touch-action: manipulation;
-}
-
-.selection-toolbar__action:hover {
-  background: var(--reader-border);
-}
-
-.selection-toolbar__action:disabled {
-  opacity: 0.4;
-  cursor: default;
-  background: none;
-}
-
-/* A too-long engine selection: why Translate / Explain are off (mobile's notice). */
-.selection-toolbar--too-long {
-  flex-wrap: wrap;
-}
-
-.selection-toolbar__notice {
-  flex-basis: 100%;
-  font-size: 12px;
-  color: var(--reader-secondary);
-}
-
-/* Translation popup */
-.translation-popup {
-  width: 320px;
-  max-width: 90vw;
-  background: var(--reader-bg);
-  border: 1px solid var(--reader-border);
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  z-index: 160;
-  overflow: hidden;
-}
-
-.translation-popup__header {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding: 8px 12px;
-  background: var(--reader-border);
-  border-bottom: 1px solid var(--reader-border);
-}
-
-.translation-popup__lang-select {
-  flex: 1;
-  padding: 4px 8px;
-  border: 1px solid var(--reader-border);
-  border-radius: 4px;
-  background: var(--reader-bg);
-  color: var(--reader-text);
-  font-size: 12px;
-  cursor: pointer;
-}
-
-.translation-popup__arrow {
-  color: var(--reader-secondary);
-  font-size: 14px;
-}
-
-.translation-popup__close {
-  background: none;
-  border: none;
-  color: var(--reader-secondary);
-  font-size: 18px;
-  cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
-}
-
-.translation-popup__close:hover {
-  color: var(--reader-text);
-}
-
-.translation-popup__source {
-  padding: 12px;
-  font-size: 13px;
-  color: var(--reader-secondary);
-  line-height: 1.5;
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-.translation-popup__divider {
-  height: 1px;
-  background: var(--reader-border);
-  margin: 0 12px;
-}
-
-.translation-popup__result {
-  padding: 12px;
-  min-height: 40px;
-}
-
-.translation-popup__loading {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--reader-secondary);
-  font-size: 13px;
-}
-
-.translation-popup__spinner {
-  width: 14px;
-  height: 14px;
-  border: 2px solid var(--reader-border);
-  border-top-color: var(--reader-text);
-  border-radius: 50%;
-  animation: translation-spin 0.8s linear infinite;
-}
-
 @keyframes translation-spin {
   to { transform: rotate(360deg); }
-}
-
-.translation-popup__error {
-  color: #e53935;
-  font-size: 13px;
-}
-
-.translation-popup__translated {
-  font-size: 14px;
-  line-height: 1.5;
-  color: var(--reader-text);
-  display: flex;
-  align-items: flex-start;
-  gap: 6px;
-}
-
-/* Streaming caret while an explanation is still arriving (AI-032) */
-.translation-popup__stream-cursor {
-  display: inline-block;
-  margin-left: 2px;
-  color: var(--reader-accent, #2563eb);
-  animation: stream-cursor-blink 1s steps(2, start) infinite;
-}
-
-@keyframes stream-cursor-blink {
-  to {
-    visibility: hidden;
-  }
-}
-
-/* Word popup (tap-to-translate) */
-@keyframes word-popup-in {
-  from { opacity: 0; transform: translateY(6px); }
-  to { opacity: 1; transform: translateY(0); }
-}
-@keyframes word-popup-out {
-  from { opacity: 1; transform: translateY(0); }
-  to { opacity: 0; transform: translateY(6px); }
-}
-
-.word-popup {
-  width: 280px;
-  max-width: calc(100vw - 24px);
-  background: var(--reader-bg, #fff);
-  border: 1px solid var(--reader-border, rgba(0, 0, 0, 0.08));
-  border-radius: 12px;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.08);
-  z-index: 1100;
-  padding: 16px;
-  animation: word-popup-in 0.2s ease-out;
-}
-.word-popup--closing {
-  animation: word-popup-out 150ms ease-in forwards;
-}
-
-.word-popup__header {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-bottom: 10px;
-}
-
-.word-popup__close {
-  margin-left: auto;
-  background: none;
-  border: none;
-  cursor: pointer;
-  font-size: 18px;
-  line-height: 1;
-  padding: 0 2px;
-  opacity: 0.5;
-  color: inherit;
-  align-self: center;
-}
-.word-popup__close:hover {
-  opacity: 1;
-}
-
-.word-popup__word {
-  font-weight: 600;
-  font-size: 18px;
-  color: var(--reader-text);
-}
-
-.word-popup__translation {
-  font-size: 16px;
-  font-weight: 500;
-  color: var(--color-brand, #2563eb);
-  margin-bottom: 6px;
-  min-height: 22px;
-}
-
-.word-popup__saved-as {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  font-size: 13px;
-  color: var(--reader-secondary);
-  margin-bottom: 12px;
-}
-
-.word-popup__definition {
-  font-size: 13px;
-  color: var(--reader-secondary);
-  margin-bottom: 12px;
-  line-height: 1.4;
-  display: -webkit-box;
-  -webkit-line-clamp: 3;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.word-popup__loading {
-  color: var(--reader-secondary);
-  font-size: 13px;
-}
-
-.word-popup__actions {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-}
-
-.word-popup__saved-status {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  flex: 1;
-  font-size: 12px;
-  color: var(--reader-secondary);
-}
-
-.word-popup__saved-status .material-icons-outlined {
-  font-size: 16px;
-}
-
-.word-popup__btn {
-  display: inline-flex;
-  align-items: center;
-  font-size: 13px;
-  padding: 6px 12px;
-  border-radius: 6px;
-  cursor: pointer;
-  border: none;
-  font-weight: 500;
-  white-space: nowrap;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.word-popup__btn-icon {
-  font-size: 16px !important;
-  margin-right: 4px;
-}
-
-.word-popup__btn--remove {
-  background: transparent;
-  color: var(--reader-secondary);
-  border: 1px solid var(--reader-border, rgba(0, 0, 0, 0.12));
-}
-.word-popup__btn--remove:hover {
-  color: #dc2626;
-  border-color: rgba(220, 38, 38, 0.35);
-  background: rgba(220, 38, 38, 0.05);
 }
 
 /* Language footer */
@@ -1349,51 +1143,6 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   transform: translateX(20px);
 }
 
-/* Note editor */
-.note-editor {
-  width: 320px;
-  max-width: 90vw;
-  background: var(--reader-bg);
-  border: 1px solid var(--reader-border);
-  border-radius: 8px;
-  box-shadow: 0 4px 20px rgba(0, 0, 0, 0.15);
-  z-index: 170;
-  overflow: hidden;
-}
-
-.note-editor__header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 10px 12px;
-  background: var(--reader-border);
-  border-left: 4px solid #fef08a;
-}
-
-.note-editor__text-preview {
-  font-size: 13px;
-  color: var(--reader-text);
-  font-style: italic;
-  flex: 1;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.note-editor__close {
-  background: none;
-  border: none;
-  color: var(--reader-secondary);
-  font-size: 16px;
-  cursor: pointer;
-  padding: 0 4px;
-  line-height: 1;
-}
-
-.note-editor__close:hover {
-  color: var(--reader-text);
-}
-
 /* The colours of the highlight in the note editor (PdfHighlightPopup): a tap changes the colour. */
 .pdf-hl-popup__swatches {
   display: flex;
@@ -1491,12 +1240,6 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 
 .note-editor__save:hover {
   opacity: 0.9;
-}
-
-/* TTS speak buttons in popups */
-.translation-popup__speak {
-  flex-shrink: 0;
-  margin-right: 2px;
 }
 
 /* --- TTS word-highlight overlay (Phase 2.1) --- */

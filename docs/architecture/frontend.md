@@ -90,7 +90,7 @@ api/         API modules (client, auth, translation, tts, vocabulary, …)
 components/  UI (reader/, vocabulary/, library/, …)
 context/     React Context providers
 hooks/       ~40 hooks
-lib/         helpers (e.g. wordBubbleFetch)
+lib/         helpers (e.g. readerSync)
 locales/     en.json
 pages/       route components
 styles/      global CSS

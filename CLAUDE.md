@@ -195,7 +195,7 @@ Context files: `apps/web/src/context/{Auth,GuestLimits,NativeLanguage,Language}C
 
 **API client layer**: `apps/web/src/api/` — `client.ts` (runs `@textstack/shared`'s api client in cookie mode via `initApi({ credentials: 'include' })`), `sync.ts` (sync), `auth.ts`, `oauth.ts`, `translation.ts`, `tts.ts`, `userBooks.ts`, `vocabulary.ts`.
 
-**Hooks**: the reading screen keeps its own in `apps/web/src/reader/hooks/` (`useReadingSession`, `useReaderSettings`, `useReaderVocabulary`, `useImmersiveMode`, `useTextTranslation`, …). The shared ones are in `apps/web/src/hooks/`, for example, `useTts`, `useDarkMode`; library: `useLibrarySource`, `useLibraryStatus`, `useLibrarySort`, `useLibrarySearch`, `useBookActions`; vocabulary: `useVocabulary`, `useVocabularyReview`; UI: `useFocusTrap`, `useIsMobile`, `useScrolled`, `useDebounce`, `useOnline`.
+**Hooks**: the reading screen keeps its own in `apps/web/src/reader/hooks/` (`useReadingSession`, `useReaderSettings`, `useReaderVocabulary`, `useImmersiveMode`, `useExplain`, …). The shared ones are in `apps/web/src/hooks/`, for example, `useTts`, `useDarkMode`; library: `useLibrarySource`, `useLibraryStatus`, `useLibrarySort`, `useLibrarySearch`, `useBookActions`; vocabulary: `useVocabulary`, `useVocabularyReview`; UI: `useFocusTrap`, `useIsMobile`, `useScrolled`, `useDebounce`, `useOnline`.
 
 **Admin panel**: `apps/admin/`, a shell (M6 D2): login and an empty home. Backend: `/admin/auth/*` + `AdminAuthMiddleware`. `create-admin` makes the admins.
 

@@ -331,9 +331,9 @@ describe('ReaderHost image lightbox (#1265)', () => {
   it('lightboxOpen_ClosesAWordPopup', () => {
     opened()
     fromPage({ type: 'word', index: 0, word: 'pond', sentence: 'The pond.', cfi: 'epubcfi(/6/2!/4/2,/1:0,/1:4)', rect: { x: 480, y: 300, w: 40, h: 20 } })
-    expect(document.querySelector('.word-popup')).not.toBeNull()
+    expect(document.querySelector('.reader-card')).not.toBeNull()
     fromPage({ type: 'lightbox', open: true })
-    expect(document.querySelector('.word-popup')).toBeNull()
+    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
   it('lightboxOpen_ThenAnOverdueOpenRetried_AFreshFrame_EscapeIsNoLongerTheLightboxs', () => {
