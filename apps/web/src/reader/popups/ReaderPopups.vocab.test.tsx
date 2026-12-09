@@ -240,6 +240,21 @@ describe('ReaderPopups vocabulary save', () => {
   })
 })
 
+describe('ReaderPopups card place', () => {
+  it('aWideScreenWithAMouse_TheCardNextToTheWord_ElseAtTheBottom', async () => {
+    const frame = { current: { getBoundingClientRect: () => ({ left: 100, top: 50 }) } } as never
+    const view = render(<ReaderPopups above={0} anchored={{ frame }} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('pond')} />)
+    await settle()
+    expect(screen.getByRole('dialog')).toHaveClass('reader-card--anchored')
+    // A highlight's editor stays at the bottom: it stays open while the book scrolls, with no new rect.
+    const editor = { item: { id: 'h1', text: 'pond', color: 'yellow' }, note: null, onRecolor: vi.fn(), onDraft: vi.fn(), onDelete: vi.fn() } as never
+    view.rerender(<ReaderPopups above={0} anchored={{ frame }} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} highlight={editor} popup={{ kind: 'highlight', id: 'h1', x: 0, rect: { x: 0, y: 0, w: 1, h: 1 } } as never} />)
+    expect(screen.getByRole('dialog')).not.toHaveClass('reader-card--anchored')
+    view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('pond')} />)
+    expect(screen.getByRole('dialog')).not.toHaveClass('reader-card--anchored')
+  })
+})
+
 describe('ReaderPopups card keys', () => {
   it('escapeWithThePickerOpen_ClosesThePickerOnly_ThenTheCard', async () => {
     const onClose = vi.fn()

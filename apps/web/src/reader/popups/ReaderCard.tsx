@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
 import { LANGUAGES, POPULAR_LANGUAGES, OTHER_LANGUAGES, getLanguage, type LanguageEntry } from '@textstack/shared'
 import type { HighlightColor } from '../../../../../packages/reader/src/highlights.mjs'
 import { SpeakStateIcon } from '../../components/vocabulary/SpeakButton'
@@ -47,17 +47,79 @@ interface Props {
   text: string
   /** Distance from the bottom of the screen: the bottom bar's height when it shows. */
   above: number
+  /** A wide screen with a mouse: the card opens next to this rect (the word, in this document's coordinates). None: at the bottom. */
+  anchor?: Rect | null
   onClose: () => void
   card: { kind: 'text'; text: TextCard } | { kind: 'highlight'; highlight: HighlightCard }
 }
 
+type Rect = { x: number; y: number; w: number; h: number }
+type Side = 'below' | 'above' | 'over'
+const GAP = 8
+const MARGIN = 8
+/** Less room than this on both sides (a selection of most of the page): the card goes over the text, at the bottom. */
+const MIN_ROOM = 160
+
 /**
- * One card at the bottom of the reading screen for a tapped word, a selection and a tapped highlight: the translation
- * at once, Explain inside it, and every action in one row. Non-modal: the book stays readable and a new tap replaces
- * what the card shows. Closes on ×, Escape and a tap in the book (the host's `popupStep`).
+ * Where a card of `size` goes next to `anchor` in a `view`: below the word when it fits, else above, else on the side
+ * with more room, its height capped to that room (the card scrolls). With too little room on both sides it goes over
+ * the text at the bottom of the view. `side`: keep the side chosen before, so a card that grows (Explain streams) never
+ * jumps over the word; it scrolls instead.
  */
-export function ReaderCard({ text, above, onClose, card }: Props) {
+export function placeCard(anchor: Rect, size: { w: number; h: number }, view: { w: number; h: number }, side?: Side) {
+  // A rect that runs past the view (a long highlight) counts only its visible part.
+  const top = Math.max(0, anchor.y)
+  const bottom = Math.min(view.h, anchor.y + anchor.h)
+  const below = view.h - bottom - GAP - MARGIN
+  const above = top - GAP - MARGIN
+  const chosen: Side = side ?? (size.h <= below ? 'below'
+    : size.h <= above ? 'above'
+    : Math.max(below, above) < MIN_ROOM ? 'over'
+    : below >= above ? 'below' : 'above')
+  const left = Math.max(MARGIN, Math.min(anchor.x + anchor.w / 2 - size.w / 2, view.w - size.w - MARGIN))
+  if (chosen === 'over') {
+    const maxHeight = Math.round(view.h / 2)
+    return { top: view.h - MARGIN - Math.min(size.h, maxHeight), left, maxHeight, side: chosen }
+  }
+  const room = chosen === 'below' ? below : above
+  const h = Math.min(size.h, room)
+  return { top: chosen === 'below' ? bottom + GAP : top - GAP - h, left, maxHeight: room, side: chosen }
+}
+
+/** The anchored card's place: measured before paint, again whenever its content changes size. */
+function usePlace(anchor: Rect | null | undefined, bottomBar: number, card: React.RefObject<HTMLDivElement | null>, body: React.RefObject<HTMLDivElement | null>) {
+  const [place, setPlace] = useState<ReturnType<typeof placeCard> | null>(null)
+  useLayoutEffect(() => {
+    const el = card.current
+    const inner = body.current
+    if (!anchor || !el || !inner) return setPlace(null)
+    let side: Side | undefined
+    const measure = () => {
+      const cs = getComputedStyle(el)
+      const frame = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth)
+      const next = placeCard(anchor, { w: el.offsetWidth, h: inner.offsetHeight + frame }, { w: innerWidth, h: innerHeight - bottomBar }, side)
+      side = next.side
+      setPlace(next)
+    }
+    measure()
+    const observer = typeof ResizeObserver === 'function' ? new ResizeObserver(measure) : null
+    observer?.observe(inner)
+    return () => observer?.disconnect()
+  }, [anchor, bottomBar])
+  return place
+}
+
+/**
+ * One card for the reading screen for a tapped word, a selection and a tapped highlight: the translation
+ * at once, Explain inside it, and every action in one row. At the bottom of the screen, or next to the word on a wide
+ * screen with a mouse (`anchor`). Non-modal: the book stays readable and a new tap replaces what the card shows.
+ * Closes on ×, Escape and a tap in the book (the host's `popupStep`).
+ */
+export function ReaderCard({ text, above, anchor, onClose, card }: Props) {
   const { t } = useTranslation()
+  const root = useRef<HTMLDivElement>(null)
+  const body = useRef<HTMLDivElement>(null)
+  const place = usePlace(anchor, above, root, body)
   const [picker, setPicker] = useState(false)
   const pickerRef = useRef(picker)
   pickerRef.current = picker
@@ -82,12 +144,17 @@ export function ReaderCard({ text, above, onClose, card }: Props) {
 
   return (
     <div
-      className="reader-card"
+      ref={root}
+      className={anchor ? 'reader-card reader-card--anchored' : 'reader-card'}
       role="dialog"
       aria-label={text}
-      style={{ '--reader-card-above': `${above}px` } as CSSProperties}
+      style={anchor
+        // Hidden for the one frame before it is measured: it never shows at the wrong place.
+        ? { top: place?.top ?? 0, left: place?.left ?? 0, maxHeight: place?.maxHeight, visibility: place ? undefined : 'hidden' }
+        : { '--reader-card-above': `${above}px` } as CSSProperties}
       onMouseDown={keepSelection}
     >
+      <div ref={body}>
       <div className="reader-card__header">
         <span className="reader-card__text">{text}</span>
         <button className="reader-card__close" onClick={onClose} aria-label={t('reader.wordPopup.close')}>×</button>
@@ -95,6 +162,7 @@ export function ReaderCard({ text, above, onClose, card }: Props) {
       {card.kind === 'text'
         ? <TextBody card={card.text} text={text} picker={picker} setPicker={setPicker} />
         : <HighlightBody card={card.highlight} onClose={onClose} />}
+      </div>
     </div>
   )
 }
