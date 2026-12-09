@@ -645,8 +645,12 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
   `readLang`; else `en`, the legacy reader's default)
   into the reader's native language, with the word's sentence; the same language is definition mode (the legacy
   rule). No book id is sent with the translation.
-- *The UI*: one card at the bottom of the screen for a word, a selection and a highlight (`popups/ReaderCard.tsx`,
-  run by `popups/ReaderPopups.tsx`). It sits above the bottom bar, no wider than 640 px, and it is not modal. It shows
+- *The UI*: one card for a word, a selection and a highlight (`popups/ReaderCard.tsx`, run by
+  `popups/ReaderPopups.tsx`). It is not modal. On a phone or a touch screen it sits at the bottom, above the bottom
+  bar, no wider than 640 px. On a wide screen with a mouse (`mouse && !phone`) a word's or a selection's card opens
+  next to it (`placeCard`): below it when it fits, else above. It keeps its side while it grows and scrolls instead.
+  With little room on both sides it goes over the text at the bottom. A highlight's card stays at the bottom: its
+  editor stays open while the book scrolls, and the page sends no new rect for it. It shows
   the translation at once, Explain streamed inside it (`useExplain`), the four highlight colours (#1312, a selection
   only), Listen, Copy and Save, and the native-language picker. A failed translation says so in the card. In the
   reader's own language (definition mode) a tapped word is explained at once; that explain fails silently. Highlight

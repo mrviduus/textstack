@@ -872,6 +872,19 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   from { opacity: 0; transform: translate(-50%, 8px); }
   to { opacity: 1; transform: translate(-50%, 0); }
 }
+/* A wide screen with a mouse: next to the word (ReaderCard `anchor`). top, left and max-height come from placeCard. */
+.reader-card--anchored {
+  bottom: auto;
+  transform: none;
+  width: min(360px, calc(100vw - 16px));
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
+  transition: none;
+  animation: reader-card-pop 0.15s ease-out;
+}
+@keyframes reader-card-pop {
+  from { opacity: 0; }
+  to { opacity: 1; }
+}
 .reader-card__header {
   display: flex;
   align-items: flex-start;

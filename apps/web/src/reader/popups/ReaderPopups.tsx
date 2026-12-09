@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useReducer, useRef, useState } from 'react'
+import { useEffect, useMemo, useReducer, useRef, useState, type RefObject } from 'react'
 import type { Popup } from '../../../../../packages/reader/src/wordPopup.mjs'
 import { saveOutcome } from '../../../../../packages/reader/src/vocabSave.mjs'
 import { useNativeLanguage } from '../../context/NativeLanguageContext'
@@ -35,6 +35,8 @@ interface Props {
   popup: Popup | null
   /** The card's distance from the bottom of the screen: the bottom bar's height when it shows. */
   above: number
+  /** A wide screen with a mouse: the card opens next to the word, by the page's rect plus the frame's offset. */
+  anchored?: { frame: RefObject<HTMLIFrameElement | null> }
   /** `opened.lang` through readLang, else `en` (the legacy reader's default). */
   bookLanguage: string
   /** #1271: the language whose saved words are marked and filled (savesWords' rule); null: none (a language that does not read). */
@@ -68,12 +70,30 @@ interface Props {
  * to the vocabulary only on Save. Listen (#1272): the legacy `useTts`, the page marking the range spoken. The vocabulary
  * is `useReaderVocabulary` (guests' words, the session minted on the third, nudges at 3 and 10).
  */
-export function ReaderPopups({ popup, above, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, onHighlight, highlight, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
+export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, onHighlight, highlight, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
   const { t } = useTranslation()
   const { openAuthModal } = useAuth()
   const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage } = useNativeLanguage()
   // As ReaderHighlights' resolveTargetLang: null (definition mode) when the reader's language is the book's.
   const targetLang = nativeLanguage !== bookLanguage ? nativeLanguage : null
+  // The word's rect in this document (the page's rects are in the frame's viewport), again when the window resizes (the
+  // frame moves). Kept while the rect is the same: a selection sent again in place keeps the card's side.
+  const [resized, setResized] = useState(0)
+  useEffect(() => {
+    if (!anchored) return
+    const onResize = () => setResized((n) => n + 1)
+    addEventListener('resize', onResize)
+    return () => removeEventListener('resize', onResize)
+  }, [!!anchored])
+  // A highlight's card stays at the bottom: its editor stays open while the book scrolls (a note is never lost to a
+  // move), and the page sends no new rect for it.
+  const at = anchored && (popup?.kind === 'word' || popup?.kind === 'selection') ? popup.rect : null
+  const anchor = useMemo(() => {
+    if (!at) return null
+    const f = anchored!.frame.current?.getBoundingClientRect()
+    return { x: at.x + (f?.left ?? 0), y: at.y + (f?.top ?? 0), w: at.w, h: at.h }
+  }, [at?.x, at?.y, at?.w, at?.h, resized])
+
   // What the card is about: a tapped word or a selection (a highlight has its own body).
   const subject = popup?.kind === 'word' || popup?.kind === 'selection' ? popup : null
   const text = popup?.kind === 'word' ? popup.word : popup?.kind === 'selection' ? popup.text : ''
@@ -190,6 +210,7 @@ export function ReaderPopups({ popup, above, bookLanguage, marksLanguage = bookL
         <ReaderCard
           text={text}
           above={above}
+          anchor={anchor}
           onClose={close}
           card={{ kind: 'text', text: {
             translation: targetLang && !tooLong ? { text: shown?.text ?? null, loading: !shown, failed: !!shown?.failed } : null,

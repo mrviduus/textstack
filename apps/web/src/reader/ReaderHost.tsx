@@ -1346,6 +1346,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           key={bookLanguage}
           popup={popup}
           above={barsHidden ? 0 : footerHeight}
+          // A wide screen with a mouse: next to the word. A phone or a touch screen: at the bottom.
+          anchored={mouse && !phone ? { frame } : undefined}
           bookLanguage={bookLanguage}
           marksLanguage={marksLanguage}
           bookId={vocabBook?.id}
