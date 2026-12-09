@@ -952,6 +952,7 @@
   "library.sync.running": "Syncing…",
   "library.sync.failed": "Could not sync. Tap to try again.",
   "library.sync.never": "Not synced yet. Tap to sync.",
+  "library.sync.off": "Sync is off on the server for now.",
   "library.grants.whoCanRead": "Who can read",
   "library.grants.noFriends": "Add friends from a book card first.",
   "library.grants.limit": "A book can have 5 readers at most.",

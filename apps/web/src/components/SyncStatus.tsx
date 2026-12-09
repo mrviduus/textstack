@@ -5,7 +5,7 @@ import { useDataChange } from '../lib/dataEvents'
 import { useOnline } from '../hooks/useOnline'
 import { useTranslation } from '../hooks/useTranslation'
 
-type State = 'refused' | 'offline' | 'running' | 'failed' | 'pending' | 'synced' | 'never'
+type State = 'off' | 'refused' | 'offline' | 'running' | 'failed' | 'pending' | 'synced' | 'never'
 
 /** The mark in the cloud for each state. An inline drawing, as the other bar buttons: the icon font does not load offline. */
 const MARK: Record<State, string | null> = {
@@ -16,9 +16,11 @@ const MARK: Record<State, string | null> = {
   failed: 'M12 11v3M12 17h.01',
   refused: 'M12 11v3M12 17h.01',
   offline: 'M3 3l18 18',
+  off: 'M3 3l18 18',
 }
 
 function stateOf(s: Status, online: boolean): State {
+  if (s.off) return 'off'
   if (s.refused) return 'refused'
   if (!online) return 'offline'
   if (s.running) return 'running'
@@ -44,11 +46,12 @@ export function SyncStatus({ variant }: { variant: 'line' | 'icon' }) {
     const id = setInterval(read, 30_000)
     return () => clearInterval(id)
   }, [read])
-  useDataChange('sync', read)
+  useDataChange(['sync', 'sync-status'], read)
   if (!platform.sync || !status) return null
 
   const state = stateOf(status, online)
   const text = {
+    off: t('library.sync.off'),
     refused: t('library.sync.refused'),
     offline: t('library.sync.offline'),
     running: t('library.sync.running'),
@@ -57,8 +60,9 @@ export function SyncStatus({ variant }: { variant: 'line' | 'icon' }) {
     synced: t('library.sync.synced', { ago: status.last ? formatTimeAgo(new Date(status.last).toISOString()) : '' }),
     never: t('library.sync.never'),
   }[state]
-  // A pass can do nothing for another account's library or with no network; one that runs takes no second tap.
-  const idle = state !== 'refused' && state !== 'offline' && state !== 'running'
+  // A pass can do nothing with the sync off, for another account's library or with no network; one that runs takes
+  // no second tap.
+  const idle = state !== 'off' && state !== 'refused' && state !== 'offline' && state !== 'running'
   const mark = MARK[state]
   const icon = (
     <svg className={`sync-status__icon sync-status__icon--${state}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">

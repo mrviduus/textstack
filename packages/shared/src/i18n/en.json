@@ -246,7 +246,8 @@
       "refused": "This phone's library belongs to another account. Sign in with that account to sync it.",
       "running": "Syncing…",
       "failed": "Could not sync. Tap to try again.",
-      "never": "Not synced yet. Tap to sync."
+      "never": "Not synced yet. Tap to sync.",
+      "off": "Sync is off on the server for now."
     },
     "grants": {
       "whoCanRead": "Who can read",

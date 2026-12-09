@@ -13,7 +13,7 @@ import { SyncStatus } from '../SyncStatus'
 import { emitDataChange } from '../../lib/dataEvents'
 
 const status = (s: Partial<Status>) =>
-  sync.status.mockResolvedValue({ last: null, pending: 0, refused: false, running: false, failed: false, ...s })
+  sync.status.mockResolvedValue({ last: null, pending: 0, refused: false, running: false, failed: false, off: false, ...s })
 
 describe('The sync status (#1861, #1872)', () => {
   afterEach(() => { cleanup(); vi.resetAllMocks(); online.value = true })
@@ -60,7 +60,23 @@ describe('The sync status (#1861, #1872)', () => {
     expect(await screen.findByText("This phone's library belongs to another account. Sign in with that account to sync it.")).toBeTruthy()
   })
 
-  it('a pass that starts or ends: the status is read again', async () => {
+  it('the server has the sync off: says so, and a tap does nothing', async () => {
+    status({ off: true })
+    render(<SyncStatus variant="line" />)
+    fireEvent.click(await screen.findByText('Sync is off on the server for now.'))
+    expect(sync.run).not.toHaveBeenCalled()
+  })
+
+  it('a pass that starts: the status is read again', async () => {
+    status({ pending: 1 })
+    render(<SyncStatus variant="line" />)
+    expect(await screen.findByText('Changes that wait to sync: 1')).toBeTruthy()
+    status({ pending: 1, running: true })
+    act(() => emitDataChange('sync-status'))
+    expect(await screen.findByText('Syncing…')).toBeTruthy()
+  })
+
+  it('a pass that ends: the status is read again', async () => {
     status({ pending: 1 })
     render(<SyncStatus variant="line" />)
     expect(await screen.findByText('Changes that wait to sync: 1')).toBeTruthy()

@@ -21,7 +21,7 @@ const { syncNow, syncStatus } = await import('./library')
 describe('the sync status of a pass (#1872)', () => {
   it('says "running" while a pass runs, then "failed" after a failed pass, and a good pass clears it', async () => {
     const events: string[] = []
-    window.addEventListener('textstack:data:sync', () => events.push('sync'))
+    window.addEventListener('textstack:data:sync-status', () => events.push('sync-status'))
 
     const first = syncNow(true)
     await vi.waitFor(() => expect(events.length).toBe(1))
@@ -31,10 +31,18 @@ describe('the sync status of a pass (#1872)', () => {
     expect(await syncStatus()).toMatchObject({ running: false, failed: true, last: null })
 
     const second = syncNow(true)
-    await vi.waitFor(() => expect(events.length).toBe(4))
+    await vi.waitFor(() => expect(events.length).toBe(3))
     finish('done')
     await second
     expect(await syncStatus()).toMatchObject({ running: false, failed: false })
     expect((await syncStatus()).last).toBeGreaterThan(0)
+  })
+
+  it('the server has the sync off: says so', async () => {
+    const pass = syncNow()
+    await new Promise((r) => setTimeout(r))
+    finish('off')
+    await pass
+    expect(await syncStatus()).toMatchObject({ off: true, failed: false })
   })
 })
