@@ -33,6 +33,11 @@ export interface VocabReminder {
  * An implementation imports app modules, and some of them import this file back. So never read
  * `platform` at module load outside this folder: read it inside a function.
  */
+/** Android: what the sync status shows (#1861, #1872). `last`: when a full pass last ended with everything sent and
+ * pulled, or null. `pending`: the changes that wait on this device. `refused`: this device's library is another
+ * account's. `running`: a pass runs now. `failed`: the last pass ended with an error. */
+export interface SyncStatus { last: number | null; pending: number; refused: boolean; running: boolean; failed: boolean }
+
 export interface Platform {
   /** How calls to the API identify the reader. Web: the session cookie. Android: a bearer token. */
   transport: {
@@ -112,12 +117,11 @@ export interface Platform {
    */
   onAppHidden?(handler: () => void): () => void
   /**
-   * Android: the sync status in the Library (#1861). The app syncs by itself. `last`: when a pass last ended with
-   * everything sent and pulled, or null. `pending`: the changes that wait on this device. `refused`: this device's
-   * library is another account's. Each pass that ends sends the 'sync' data event. Absent on the website: it reads
-   * the server directly.
+   * Android: the sync status (#1861, #1872). The app syncs by itself; `run` starts a pass at once and retries the
+   * failed changes. Each pass sends the 'sync' data event when it starts and when it ends. Absent on the website: it
+   * writes to the server at once.
    */
-  sync?: { status(): Promise<{ last: number | null; pending: number; refused: boolean }> }
+  sync?: { status(): Promise<SyncStatus>; run(): Promise<void> }
   /** Android: the status bar hides while a book is read with the reader's bars hidden. Never throws. */
   statusBarHidden?(hidden: boolean): void
   /** A short vibration as feedback for an action. Android only; a no-op on the website. Never throws. */

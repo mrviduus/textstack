@@ -5,7 +5,7 @@ import { ApiError, capabilitiesFor, FileUploadError, isOfflineError } from '@tex
 import { uploadBook } from '../../api/sync'
 import * as web from '../../api/userBooks'
 import type { UserBook, UserBookDetail, UserBookProgress } from '../../api/userBooks'
-import type { Platform } from '../index'
+import type { Platform, SyncStatus } from '../index'
 import { storedUser } from './account'
 import { APP_HEADERS, freshAccessToken, getAccessToken, onUnauthorized } from './api'
 import { cachedUserBookDetail, deviceUserBooks } from './cachedUserBookDetail'
@@ -20,11 +20,16 @@ import { emitDataChange } from '../../lib/dataEvents'
 
 /** The last pass refused this device's library: it is another account's. */
 let refused = false
+/** The last pass ended with an error: a change not sent, or the server not reached (#1872). */
+let failed = false
+/** The passes that run now (#1872): the status shows "Syncing". */
+let busy = 0
 
 /** What the Library shows (#1861): a full pass with all done is the "Synced" time; any pass may change the rest. */
 function ended(result: SyncResult, pushOnly: boolean) {
   if (result === 'dropped') return
   refused = result === 'refused'
+  failed = result === 'failed'
   if (result === 'done' && !pushOnly) localStorage.setItem(LAST_SYNC, String(Date.now()))
   emitDataChange('sync')
 }
@@ -37,15 +42,23 @@ function ended(result: SyncResult, pushOnly: boolean) {
 export async function syncNow(retryFailed = false, pushOnly = false): Promise<SyncResult> {
   const user = await storedUser()
   if (!user) return 'off'
-  return syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed, pushOnly, ended })
+  // #1872: the start sends 'sync' too, so the status shows "Syncing"; the end sends it again (`ended`, then here).
+  busy++
+  emitDataChange('sync')
+  try {
+    return await syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed, pushOnly, ended })
+  } finally {
+    busy--
+    emitDataChange('sync')
+  }
 }
 
 /**
- * What the Library says about the sync (#1861): when a full pass last ended with everything sent and pulled, how many
- * changes still wait in the outbox, and if the library is another account's.
+ * What the sync status says (#1861, #1872): when a full pass last ended with everything sent and pulled, how many
+ * changes still wait in the outbox, if the library is another account's, if a pass runs now, and if the last one failed.
  */
-export async function syncStatus(): Promise<{ last: number | null; pending: number; refused: boolean }> {
-  return { last: Number(localStorage.getItem(LAST_SYNC)) || null, pending: (await deviceLocalLibrary().outbox()).length, refused }
+export async function syncStatus(): Promise<SyncStatus> {
+  return { last: Number(localStorage.getItem(LAST_SYNC)) || null, pending: (await deviceLocalLibrary().outbox()).length, refused, running: busy > 0, failed }
 }
 
 /** A pass that only warns: the triggers (a session, the network back, the app shown or hidden) wait for nothing. */

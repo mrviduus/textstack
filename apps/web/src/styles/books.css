@@ -3450,10 +3450,25 @@ html.dark .book-hero__read-btn--secondary {
 .book-checkpoint__section .book-insights__scope { margin: 0 0 4px; }
 .book-checkpoint__items { margin: 0; padding-left: 18px; font-size: 15px; line-height: 1.6; }
 
-/* The sync status under the Library toolbar (#1861, Android only). */
+/* The sync status under the Library toolbar (#1861, #1872, Android only): a cloud and the text; a tap syncs. */
 .library-sync {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
   margin: 0 0 0.75rem;
-  font-size: 0.85rem;
+  padding: 0.25rem 0;
+  border: 0;
+  background: none;
+  font: inherit;
+  font-size: 0.9rem;
+  text-align: left;
   color: var(--color-text-secondary, #64748b);
+  cursor: pointer;
 }
-.library-sync:empty { display: none; }
+.library-sync[aria-disabled="true"] { cursor: default; }
+.sync-status__icon { flex: none; }
+.sync-status--synced .sync-status__icon { color: var(--color-success, #16a34a); }
+.sync-status--failed, .sync-status--refused { color: var(--color-error, #dc2626); }
+.sync-status__icon--running { animation: sync-status-pulse 1.2s ease-in-out infinite; }
+@keyframes sync-status-pulse { 50% { opacity: 0.35; } }
+@media (prefers-reduced-motion: reduce) { .sync-status__icon--running { animation: none; } }

@@ -243,7 +243,10 @@
       "synced": "Synced {{ago}}",
       "offline": "No connection. Your changes are kept on this device.",
       "pending": "Changes that wait to sync: {{count}}",
-      "refused": "This phone's library belongs to another account. Sign in with that account to sync it."
+      "refused": "This phone's library belongs to another account. Sign in with that account to sync it.",
+      "running": "Syncing…",
+      "failed": "Could not sync. Tap to try again.",
+      "never": "Not synced yet. Tap to sync."
     },
     "grants": {
       "whoCanRead": "Who can read",
