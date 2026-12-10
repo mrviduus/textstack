@@ -2,6 +2,7 @@ using Application.Catalog;
 using Application.Sync;
 using Contracts.Friends;
 using Microsoft.Extensions.Logging;
+using TextStack.Search.Domain;
 using static Application.Sync.SyncValidation;
 
 namespace Application.Friends;
@@ -36,7 +37,7 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
 
     public async Task<SyncResult> ReadersAsync(Guid userId, string workKey, string? title, CancellationToken ct)
     {
-        if (!WishlistService.WorkKeyPattern.IsMatch(workKey)) return SyncResult.Invalid("workKey", "workKey is an Open Library work key, as OL893415W.");
+        if (!WorkKey.IsValid(workKey)) return SyncResult.Invalid("workKey", WorkKey.Rule);
         if (RequiredText(title, "title", WishlistService.MaxTitle) is { } invalid) return invalid;
         var readers = await friends.ReadersAsync(userId, title!.Trim(), ct);
         return SyncResult.Ok(new BookReadersDto(readers.Select(r => new BookReaderDto(r.UserId, r.Name, r.AvatarUrl, r.IsFriend, r.Requested, r.Fraction, r.CanAsk)).ToList()));
@@ -53,7 +54,7 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
         for (var i = 0; i < works.Count; i++)
         {
             if (works[i] is null) return SyncResult.Invalid($"works[{i}]", "A work is required.");
-            if (works[i].WorkKey is not { } key || !WishlistService.WorkKeyPattern.IsMatch(key))
+            if (works[i].WorkKey is not { } key || !WorkKey.IsValid(key))
                 return SyncResult.Invalid($"works[{i}].workKey", "workKey is an Open Library work key, as OL893415W.");
         }
 
@@ -73,7 +74,7 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
     public async Task<SyncResult> RequestAsync(Guid userId, Guid id, FriendRequestRequest r, CancellationToken ct)
     {
         if (r.ToUserId is not { } to) return SyncResult.Invalid("toUserId", "toUserId is required.");
-        if (r.WorkKey is not null && !WishlistService.WorkKeyPattern.IsMatch(r.WorkKey)) return SyncResult.Invalid("workKey", "workKey is an Open Library work key, as OL893415W.");
+        if (r.WorkKey is not null && !WorkKey.IsValid(r.WorkKey)) return SyncResult.Invalid("workKey", WorkKey.Rule);
         if (Text(r.BookTitle, "bookTitle", WishlistService.MaxTitle) is { } invalid) return invalid;
 
         var (outcome, request) = await friends.RequestAsync(new FriendRequest

@@ -12,7 +12,8 @@ Claude loads this guide when it works under `backend/`. The guide was rewritten 
 | Schema ledger | `database/migrations/`, `database/migrate.sh`, `database/run.sh`, `database/README.md`; image `backend/Docker/Migrator.Dockerfile` |
 | API entry, middleware | `backend/src/Api/Program.cs`, `backend/src/Api/Middleware/` |
 | Sync API (`/me/v2`) | `backend/src/Api/Endpoints/SyncEndpoints.cs`, gate `backend/src/Api/Sync/SyncGate.cs` |
-| Catalog + "Want to read" (`/me/v2`) | `backend/src/Api/Endpoints/CatalogEndpoints.cs`, `backend/src/Api/Services/OpenLibraryCatalog.cs` |
+| Catalog search + book card (`/me/v2`), the search module | `backend/src/Search/TextStack.Search/` (domain, ports, Open Library adapter), `backend/src/Api/Endpoints/SearchEndpoints.cs` |
+| "Want to read" (`/me/v2`) | `backend/src/Api/Endpoints/CatalogEndpoints.cs` |
 | Telegram (link an account's chat) | `backend/src/Api/Endpoints/TelegramEndpoints.cs`, `backend/src/Application/Telegram/TelegramLinks.cs`, `backend/src/Api/Services/TelegramBot.cs` (sends) |
 | Friends (readers on the book card, requests, "Who can read") | `backend/src/Api/Endpoints/FriendsEndpoints.cs`, `backend/src/Application/Friends/`, `backend/src/Infrastructure/Persistence/Repositories/FriendRepository.cs`, `BookGrantRepository.cs` |
 | Old paths on V2 (clip, highlights/all, explain, translate) | `backend/src/Api/Endpoints/CompatEndpoints.cs` |

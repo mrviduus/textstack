@@ -1,6 +1,6 @@
-import { BackLink } from '../components/catalog/BackLink'
-import { CatalogWorkCard } from '../components/catalog/CatalogWorkCard'
-import { NeedsSession } from '../components/catalog/NeedsSession'
+import { BackLink } from '../search/catalog/BackLink'
+import { CatalogWorkCard } from '../search/catalog/CatalogWorkCard'
+import { NeedsSession } from '../search/catalog/NeedsSession'
 
 /** The book card of an Open Library work. */
 export function CatalogWorkPage() {

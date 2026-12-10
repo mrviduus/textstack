@@ -29,5 +29,6 @@
     <ProjectReference Include="..\Domain\Domain.csproj" />
     <ProjectReference Include="..\Tts\TextStack.Tts\TextStack.Tts.csproj" />
     <ProjectReference Include="..\Vocabulary\TextStack.Vocabulary\TextStack.Vocabulary.csproj" />
+    <ProjectReference Include="..\Search\TextStack.Search\TextStack.Search.csproj" />
   </ItemGroup>
 </Project>

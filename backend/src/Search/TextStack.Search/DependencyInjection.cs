@@ -1,0 +1,21 @@
+using Microsoft.Extensions.DependencyInjection;
+using TextStack.Search.Adapters.OpenLibrary;
+using TextStack.Search.Ports;
+
+namespace TextStack.Search;
+
+public static class DependencyInjection
+{
+    /// <summary>The search module (#1874): the catalog is Open Library, with no key, a product User-Agent and 5 s.</summary>
+    public static IServiceCollection AddTextStackSearch(this IServiceCollection services)
+    {
+        services.AddMemoryCache();
+        services.AddHttpClient<ICatalogSource, OpenLibraryCatalog>(http =>
+        {
+            http.BaseAddress = OpenLibraryCatalog.BaseAddress;
+            http.Timeout = TimeSpan.FromSeconds(5);
+            http.DefaultRequestHeaders.UserAgent.ParseAdd(OpenLibraryCatalog.UserAgent);
+        });
+        return services;
+    }
+}

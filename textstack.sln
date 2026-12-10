@@ -93,6 +93,10 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TextStack.Observability", "
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TextStack.Persistence.Tests", "tests\TextStack.Persistence.Tests\TextStack.Persistence.Tests.csproj", "{3A6D7BB2-C356-48DB-BF29-6BFC2D08B7B7}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Search", "Search", "{36DC9AA4-00C0-245B-9AD9-D200FD869759}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "TextStack.Search", "backend\src\Search\TextStack.Search\TextStack.Search.csproj", "{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -331,6 +335,18 @@ Global
 		{3A6D7BB2-C356-48DB-BF29-6BFC2D08B7B7}.Release|x64.Build.0 = Release|Any CPU
 		{3A6D7BB2-C356-48DB-BF29-6BFC2D08B7B7}.Release|x86.ActiveCfg = Release|Any CPU
 		{3A6D7BB2-C356-48DB-BF29-6BFC2D08B7B7}.Release|x86.Build.0 = Release|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Debug|x64.Build.0 = Debug|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Debug|x86.Build.0 = Debug|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Release|x64.ActiveCfg = Release|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Release|x64.Build.0 = Release|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Release|x86.ActiveCfg = Release|Any CPU
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -360,5 +376,6 @@ Global
 		{36D49AAA-2691-BAD6-7431-D8E228B3EA4B} = {0F9113EE-888A-26D2-68B0-4A7D0A2A8745}
 		{2A3384D3-812F-42C8-9AC2-F62F0E585244} = {36D49AAA-2691-BAD6-7431-D8E228B3EA4B}
 		{3A6D7BB2-C356-48DB-BF29-6BFC2D08B7B7} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
+		{F2B5A22B-17BF-42EC-810E-CA2C65C94A2F} = {36DC9AA4-00C0-245B-9AD9-D200FD869759}
 	EndGlobalSection
 EndGlobal

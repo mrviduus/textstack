@@ -1,6 +1,6 @@
 import { catalogApi, type CatalogBook, type CatalogWork, type WishlistItem } from '@textstack/shared'
 import type { UserBook } from '../api/userBooks'
-import { emitDataChange } from './dataEvents'
+import { emitDataChange } from '../lib/dataEvents'
 
 /** The address of a book card. */
 export const workPath = (workKey: string) => `/catalog/works/${workKey}`

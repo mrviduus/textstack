@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react'
-import { LocalizedLink } from '../LocalizedLink'
-import { workPath } from '../../lib/catalog'
+import { LocalizedLink } from '../../components/LocalizedLink'
+import { workPath } from '../works'
 import { CatalogCover } from './CatalogCover'
 
 /** A book row's link to its book card: the cover, the title and the author, then the row's own lines. */

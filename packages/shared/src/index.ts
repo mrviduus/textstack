@@ -1,4 +1,5 @@
 export * from './api/index'
+export * from './search/index'
 export * from './types/api'
 export * from './i18n/index'
 export * from './vocabularyConstants'

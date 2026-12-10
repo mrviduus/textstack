@@ -18,7 +18,8 @@ vi.mock('../../platform', () => ({
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => state.auth }))
 vi.mock('@textstack/shared', async (original) => ({
   ...(await original<object>()),
-  catalogApi: { search: state.search, listWishlist: state.listWishlist },
+  catalogApi: { listWishlist: state.listWishlist },
+  searchApi: { search: state.search },
 }))
 vi.mock('../../components/SeoHead', () => ({ SeoHead: () => null }))
 vi.mock('../../components/library/LibrarySidebar', () => ({ LibrarySidebar: () => null }))

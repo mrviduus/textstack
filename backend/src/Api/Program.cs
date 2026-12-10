@@ -1,3 +1,4 @@
+using TextStack.Search;
 using Api.Endpoints;
 using Api.Extensions;
 using Api.Middleware;
@@ -34,13 +35,8 @@ builder.Services
     .AddTextStackRateLimiting(builder.Configuration)
     .AddTextStackSyncApi();
 
-// The catalog is Open Library (#1752): no key, a product User-Agent, 5 s.
-builder.Services.AddHttpClient<Api.Services.OpenLibraryCatalog>(http =>
-{
-    http.BaseAddress = Api.Services.OpenLibraryCatalog.BaseAddress;
-    http.Timeout = TimeSpan.FromSeconds(5);
-    http.DefaultRequestHeaders.UserAgent.ParseAdd(Api.Services.OpenLibraryCatalog.UserAgent);
-});
+// The search module (#1874): the catalog is Open Library (#1752).
+builder.Services.AddTextStackSearch();
 
 // The Telegram bot (#1754): no bot name or secret, no Telegram. No token, no friend request messages (#1758).
 builder.Services.AddSingleton(new Application.Telegram.TelegramSettings(
@@ -387,6 +383,7 @@ app.MapOAuthEndpoints();
 app.MapTtsEndpoints();
 app.MapSyncEndpoints();
 app.MapCatalogEndpoints();
+app.MapSearchEndpoints();
 app.MapTelegramEndpoints();
 app.MapFriendsEndpoints();
 app.MapFeedbackEndpoints();

@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { useSearchParams } from 'react-router-dom'
-import { capabilitiesFor, catalogApi, friendsApi, type CatalogBook, type ReaderCount } from '@textstack/shared'
+import { capabilitiesFor, friendsApi, type CatalogBook, type ReaderCount, searchApi } from '@textstack/shared'
 import { useAuth } from '../../context/AuthContext'
 import { useTranslation } from '../../hooks/useTranslation'
 import { CatalogBookLink } from './CatalogBookLink'
@@ -41,7 +41,7 @@ export function CatalogSearch() {
     if (!query) { setResult(null); return }
     let live = true
     setResult({ query })
-    catalogApi.search(query).then(
+    searchApi.search(query).then(
       (books) => { if (live) setResult({ query, books }) },
       () => { if (live) setResult({ query, failed: true }) },
     )

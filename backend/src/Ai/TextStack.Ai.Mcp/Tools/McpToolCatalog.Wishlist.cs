@@ -6,7 +6,7 @@ namespace TextStack.Ai.Mcp.Tools;
 
 /// <summary>
 /// The Open Library search and the reader's "Want to read" list (#1752). The schemas repeat the server's caps
-/// (<c>OpenLibraryCatalog.MaxQuery</c>, <c>WishlistService.MaxTitle</c>, <c>WorkKeyPattern</c>); the server re-checks.
+/// (<c>SearchQuery.MaxLength</c>, <c>WishlistService.MaxTitle</c>, <c>WorkKey</c>); the server re-checks.
 /// </summary>
 public sealed partial class McpToolCatalog
 {

@@ -10,11 +10,11 @@ import { UploadDropZone } from '../components/library/UploadDropZone'
 import { LibrarySidebar } from '../components/library/LibrarySidebar'
 import { useLibrarySource } from '../hooks/useLibrarySource'
 import { LibraryStatusTabs } from '../components/library/LibraryStatusTabs'
-import { LibrarySearch, LibrarySearchResults } from '../components/library/search'
+import { LibrarySearch, LibrarySearchResults } from '../search/library'
 import { useLibrarySort } from '../hooks/useLibrarySort'
 import { useLibraryStatus } from '../hooks/useLibraryStatus'
 import { useLibrarySearch } from '../hooks/useLibrarySearch'
-import { NO_PROGRESS, NO_SAVED, useLibraryFind } from '../hooks/useLibraryFind'
+import { NO_PROGRESS, NO_SAVED, useLibraryFind } from '../search/useLibraryFind'
 import {
   matchesQuery, parseQuery, buildLibraryEntries, countEntries, filterEntries, sortEntries, type LibraryEntry,
 } from '@textstack/shared'

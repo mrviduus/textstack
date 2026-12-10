@@ -1,5 +1,5 @@
 import type { WishlistItem } from '@textstack/shared'
-import { CatalogBookLink } from '../catalog/CatalogBookLink'
+import { CatalogBookLink } from '../../search/catalog/CatalogBookLink'
 
 /** The "Want to read" tab of the library (#1752): books found in Open Library, not in the library yet. */
 export function WantToReadList({ items, onRemove, t }: {

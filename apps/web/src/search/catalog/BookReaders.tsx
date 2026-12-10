@@ -3,8 +3,8 @@ import { platform } from '../../platform'
 import { ApiError, friendsApi, type BookReader, type CatalogWork } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
 import { emitDataChange } from '../../lib/dataEvents'
-import { DiscoverableSwitch } from '../friends/DiscoverableSwitch'
-import { ReaderAvatar } from '../friends/ReaderAvatar'
+import { DiscoverableSwitch } from '../../components/friends/DiscoverableSwitch'
+import { ReaderAvatar } from '../../components/friends/ReaderAvatar'
 
 /**
  * "Who reads this book" (#1758, #1771): the readers who show themselves on book cards and have this book (same

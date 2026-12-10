@@ -1,7 +1,7 @@
 import type { ReactNode } from 'react'
 import { useAuth } from '../../context/AuthContext'
 import { useTranslation } from '../../hooks/useTranslation'
-import { EmptyState } from '../EmptyState'
+import { EmptyState } from '../../components/EmptyState'
 
 /** The catalog asks the API, so it needs a session: a guest session is enough. */
 export function NeedsSession({ children }: { children: ReactNode }) {

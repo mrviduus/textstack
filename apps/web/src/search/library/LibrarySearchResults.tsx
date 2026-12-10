@@ -1,9 +1,9 @@
 import type { WishlistItem } from '@textstack/shared'
-import { useTranslation } from '../../../hooks/useTranslation'
-import { workPath } from '../../../lib/catalog'
-import type { UserBook } from '../../../api/userBooks'
-import { LocalizedLink } from '../../LocalizedLink'
-import { UploadBookListItem } from '../UploadBookListItem'
+import { useTranslation } from '../../hooks/useTranslation'
+import { workPath } from '../works'
+import type { UserBook } from '../../api/userBooks'
+import { LocalizedLink } from '../../components/LocalizedLink'
+import { UploadBookListItem } from '../../components/library/UploadBookListItem'
 import { bookChip } from './bookChip'
 
 /**
