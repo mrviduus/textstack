@@ -15,21 +15,29 @@ interface Props {
   book: HandoffBook
   /** From `currentReviewChapter`; null → discuss the whole book instead. */
   current: { slug: string; title: string; reviewed: boolean } | null
+  /** #1885: an icon button in the reader's bar, with this accessible name, and the menu opening to the left. */
+  iconLabel?: string
+  /** The menu opened or closed (the reader keeps its bars shown while it is open). */
+  onOpenChange?: (open: boolean) => void
 }
 
-export function AssistantMenu({ book, current }: Props) {
+export function AssistantMenu({ book, current, iconLabel, onOpenChange }: Props) {
   const { t } = useTranslation()
   const launcher = useAssistantLauncher({ eager: false })
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
+  const setOpen = (next: boolean) => { setOpenState(next); onOpenChange?.(next) }
   const root = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) close() }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    // A tap in the reader's book frame never reaches this document: the window loses focus instead.
+    const onBlur = () => close()
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+    window.addEventListener('blur', onBlur)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('blur', onBlur) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 
@@ -58,17 +66,26 @@ export function AssistantMenu({ book, current }: Props) {
 
   return (
     <span className="assistant-menu" ref={root}>
-      <button
-        type="button"
-        className="assistant-menu__btn"
-        onClick={toggle}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        <span aria-hidden="true">✦ </span>{t('library.assistant.button')}<span aria-hidden="true"> ▾</span>
-      </button>
+      {iconLabel ? (
+        <button type="button" className="reader-top-bar__btn" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={iconLabel} title={iconLabel}>
+          {/* The ✦ of the book page's button, drawn inline as the other bar icons: the icon font does not load offline. */}
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" />
+          </svg>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="assistant-menu__btn"
+          onClick={toggle}
+          aria-haspopup="menu"
+          aria-expanded={open}
+        >
+          <span aria-hidden="true">✦ </span>{t('library.assistant.button')}<span aria-hidden="true"> ▾</span>
+        </button>
+      )}
       {open && (
-        <div className="assistant-menu__list" role="menu" aria-label={t('library.assistant.button')}>
+        <div className={`assistant-menu__list${iconLabel ? ' assistant-menu__list--end' : ''}`} role="menu" aria-label={t('library.assistant.button')}>
           {launcher.pending ? (
             <>
               <span className="assistant-menu__title">{t('library.assistant.pickTitle')}</span>
