@@ -35,6 +35,7 @@ import { NO_SEARCH, createSearchRenders, readSearchResults, searchOpened, search
 import { useImmersiveMode } from './hooks/useImmersiveMode'
 import { useUnderBars } from './hooks/useUnderBars'
 import { TimeLeft, percentText, type TimePlace } from './TimeLeft'
+import { SyncStatus } from '../components/SyncStatus'
 import { useTranslation } from '../hooks/useTranslation'
 import { readItem, writeItem } from '../lib/safeLocalStorage'
 import { useGlosses, usePageSettings, ReaderSettingsDrawer } from './ReaderSettings'
@@ -1234,6 +1235,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             </button>
           )}
           {!phone && <button className="reader-top-bar__btn" onClick={toggleFlow} disabled={!reflowable}>{flow === 'paginated' ? t('v2Reader.scrolled') : t('v2Reader.paginated')}</button>}
+          {/* #1872: the sync status, Android only (SyncStatus renders nothing without `platform.sync`). */}
+          {isAuthenticated && <SyncStatus variant="icon" />}
           {/* #1859: a problem found while reading is reported from the book; the sheet opens over it. */}
           {capabilitiesFor(user ?? null).isAccount && (
             <button className="reader-top-bar__btn" onClick={() => setFeedbackOpen(true)} aria-label={t('profile.feedback.label')} title={t('profile.feedback.label')}>

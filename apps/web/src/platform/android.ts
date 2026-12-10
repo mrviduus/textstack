@@ -9,7 +9,7 @@ import { google } from './android/google'
 import { haptic } from './android/haptics'
 import { clearImages, imageSrc } from './android/imageSrc'
 import { installMove } from './android/installMove'
-import { library, syncSoon, syncStatus } from './android/library'
+import { library, syncNow, syncSoon, syncStatus } from './android/library'
 import { NetInfo } from './android/native'
 import { withDeadline } from './android/deadline'
 import { highlights, vocabulary } from './android/vocabulary'
@@ -110,7 +110,7 @@ export const platform: Platform = {
     onHidden.add(h)
     return () => { onHidden.delete(h) }
   },
-  sync: { status: syncStatus },
+  sync: { status: syncStatus, run: async () => { await syncNow(true) } },
   haptic,
   vocabReminder,
   push: { ask: () => void startPush(true) },

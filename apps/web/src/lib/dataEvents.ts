@@ -30,6 +30,7 @@ export type DataEntity =
   | 'wishlist'          // the "Want to read" list (#1752)
   | 'friends'           // friends and the friend requests that wait (#1771)
   | 'sync'              // Android: a sync pass ended (#1861)
+  | 'sync-status'       // Android: a sync pass started or ended, for the sync status only (#1872)
 
 const PREFIX = 'textstack:data:'
 

@@ -15,6 +15,11 @@ import type { MergeMap } from '../lib/mergeMap'
 import type * as vocabulary from '../api/vocabulary'
 
 /** The daily vocabulary reminder's choice: on or off, and the time of day (24 h clock). */
+/** Android: what the sync status shows (#1861, #1872). `last`: when a full pass last ended with everything sent and
+ * pulled, or null. `pending`: the changes that wait on this device. `refused`: this device's library is another
+ * account's. `running`: a pass runs now. `failed`: the last pass ended with an error. `off`: the server has the sync off. */
+export interface SyncStatus { last: number | null; pending: number; refused: boolean; running: boolean; failed: boolean; off: boolean }
+
 export interface VocabReminderSettings { enabled: boolean; hour: number; minute: number }
 export interface VocabReminder {
   /** The stored choice (off until the reader turns it on). */
@@ -112,12 +117,11 @@ export interface Platform {
    */
   onAppHidden?(handler: () => void): () => void
   /**
-   * Android: the sync status in the Library (#1861). The app syncs by itself. `last`: when a pass last ended with
-   * everything sent and pulled, or null. `pending`: the changes that wait on this device. `refused`: this device's
-   * library is another account's. Each pass that ends sends the 'sync' data event. Absent on the website: it reads
-   * the server directly.
+   * Android: the sync status (#1861, #1872). The app syncs by itself; `run` starts a pass at once and retries the
+   * failed changes. Each pass sends 'sync-status' when it starts and ends, and 'sync' when it ends. Absent on the website: it
+   * writes to the server at once.
    */
-  sync?: { status(): Promise<{ last: number | null; pending: number; refused: boolean }> }
+  sync?: { status(): Promise<SyncStatus>; run(): Promise<void> }
   /** Android: the status bar hides while a book is read with the reader's bars hidden. Never throws. */
   statusBarHidden?(hidden: boolean): void
   /** A short vibration as feedback for an action. Android only; a no-op on the website. Never throws. */

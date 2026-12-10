@@ -105,6 +105,21 @@ Step by step:
 pnpm e2e:android:debug specs/library/sync-on-return
 ```
 
+### Reader highlights a passage on the phone, taps the sync status on the reading screen, and sees that it synced
+
+Area: library. Runs on: Android. Code: [specs/library/sync-status.spec.ts](../../apps/web/e2e/specs/library/sync-status.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen of the phone
+2. And the reader highlights a passage
+3. When the reader shows the reading bars and taps the sync status
+4. Then the sync status says that the phone synced just now
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/sync-status
+```
+
 ### Reader signs in on a second device, continues from the saved reading position, and the first device offers the newer one
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/second-device.spec.ts](../../apps/web/e2e/specs/reading/second-device.spec.ts).
