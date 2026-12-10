@@ -297,12 +297,13 @@
       "toolInstallLabel": "terminal"
     },
     "tools": {
-      "heading": "The 23 tools",
+      "heading": "The 26 tools",
       "lead": "What your AI assistant can do once connected:",
       "searchMyLibrary": "Search the books you uploaded — your own library, not the public catalog (requires sign-in).",
       "getMyBook": "Fetch one of your uploaded books: metadata and chapter list; to discuss a chapter, share it from the reader (requires sign-in).",
       "saveMyHighlight": "Highlight a passage in a book you uploaded (requires sign-in).",
       "listMyBookHighlights": "List the highlights already in a book you uploaded (requires sign-in).",
+      "updateMyHighlight": "Change the note or color of one of your highlights, for example to keep what you discussed (requires sign-in).",
       "listMyVocabulary": "List your saved vocabulary words (requires sign-in).",
       "addVocabularyWords": "Save up to 20 words with their translations to your vocabulary (requires sign-in).",
       "updateVocabularyWord": "Fix the translation or definition of a saved word (requires sign-in).",
@@ -321,7 +322,9 @@
       "findBook": "Search Open Library for a book by title or author (requires sign-in).",
       "addToWantToRead": "Put a book on your \"Want to read\" list (requires sign-in).",
       "listWantToRead": "List the books on your \"Want to read\" list (requires sign-in).",
-      "removeFromWantToRead": "Remove a book from your \"Want to read\" list (requires sign-in)."
+      "removeFromWantToRead": "Remove a book from your \"Want to read\" list (requires sign-in).",
+      "getMyBookFile": "Give your assistant the whole file of a book you uploaded, so it can read any chapter (requires sign-in).",
+      "tagMyBooks": "Add and remove tags on your books, many books at once (requires sign-in)."
     },
     "steps": {
       "heading": "Local tool: sign in in 3 steps",

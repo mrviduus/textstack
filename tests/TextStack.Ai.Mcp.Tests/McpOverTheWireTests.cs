@@ -57,14 +57,14 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
     // ── connecting: who the server is, what it offers, who may open a session ──────
 
     [Fact]
-    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheTwentyThreeToolsWithHonestHints()
+    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheTwentySixToolsWithHonestHints()
     {
         await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
 
         Assert.Equal("textstack", client.ServerInfo.Name);
         var instructions = client.ServerInstructions;
         Assert.False(string.IsNullOrWhiteSpace(instructions));
-        foreach (var name in new[] { "search_my_library", "get_my_insights", "save_insight", "get_shared_chapter", "save_checkpoint", "add_vocabulary_words" })
+        foreach (var name in new[] { "search_my_library", "get_my_insights", "save_insight", "get_shared_chapter", "save_checkpoint", "add_vocabulary_words", "get_my_book_file", "update_my_highlight" })
             Assert.Contains(name, instructions);
         Assert.Contains("(TextStack: book <bookId>, share <shareId>)", instructions);
         // #1749: a shared chapter is read before anything else, and the reader can answer by number on a phone.
@@ -77,12 +77,12 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         // The tool count is asserted here and in three other tests (CLAUDE.md): change all together.
         Assert.Equal(
-            ["add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "update_vocabulary_word"],
+            ["add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_book_file", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_my_highlight", "update_vocabulary_word"],
             listed.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.Equal(Contracts.Mcp.McpManifestCatalog.Tools.Count, listed.Count);
 
         // Directory review: every tool carries a title and honest hints.
-        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback", "add_to_want_to_read", "remove_from_want_to_read"];
+        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback", "add_to_want_to_read", "remove_from_want_to_read", "tag_my_books", "update_my_highlight"];
         var tools = listed.Select(t => t.ProtocolTool).ToList();
         foreach (var tool in tools)
         {
@@ -323,6 +323,51 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         var items = Json(back).GetProperty("insights").EnumerateArray().ToArray();
         Assert.Equal(2, items.Length);
         Assert.Contains(items, i => i.GetProperty("chapterTitle").GetString() == "Replication");
+    }
+
+    [Fact]
+    public async Task WholeBook_AssistantReadsTheFile_TagsTheLibrary_AndPutsTheDiscussionIntoAHighlight()
+    {
+        // Internal feedback #7 and #8: the assistant reads any chapter from the file itself, sorts the library by
+        // subject, and keeps what was discussed in the reader's highlight.
+        await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
+
+        var file = await CallAsync(client, "get_my_book_file", Args(("bookId", StubBackend.UserBookId)));
+        AssertOk(file);
+        Assert.Equal(("book.epub", "epub"), (Json(file).GetProperty("fileName").GetString(), Json(file).GetProperty("format").GetString()));
+        var blob = (BlobResourceContents)((EmbeddedResourceBlock)file.Content[1]).Resource;
+        Assert.Equal("application/epub+zip", blob.MimeType);
+        Assert.Equal(StubBackend.BookFileBytes, blob.DecodedData.ToArray());
+
+        // "startups" takes the library's spelling; "systems" goes; a book that is not the reader's is reported, not patched.
+        var unknown = Guid.NewGuid().ToString();
+        var tagged = await CallAsync(client, "tag_my_books", ArgsJson($$"""
+            { "changes": [
+              { "bookId": "{{StubBackend.UserBookId}}", "add": ["startups", "Distributed systems"], "remove": ["SYSTEMS"] },
+              { "bookId": "{{StubBackend.UnopenedBookId}}", "add": ["Startups"] },
+              { "bookId": "{{unknown}}", "add": ["X"] } ] }
+            """));
+        AssertOk(tagged);
+        var results = Json(tagged).GetProperty("results").EnumerateArray().Select(r => r.GetProperty("outcome").GetString()).ToArray();
+        Assert.Equal(["updated", "unchanged", "not_found"], results);
+        var patch = JsonDocument.Parse(_harness.Stub.Last($"v2_patch_book:{StubBackend.UserBookId}")!.Body).RootElement;
+        Assert.Equal(["Startups", "Distributed systems"], patch.GetProperty("tags").EnumerateArray().Select(t => t.GetString()).ToArray());
+        Assert.Equal(1, patch.GetProperty("expectedRevision").GetInt64());
+        Assert.Null(_harness.Stub.Last($"v2_patch_book:{StubBackend.UnopenedBookId}"));
+
+        // The note changes; the quote, its place and the revision read come along unchanged.
+        var updated = await CallAsync(client, "update_my_highlight", Args(
+            ("bookId", StubBackend.UserBookId), ("highlightId", "bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb"), ("noteText", "We agreed: overlap, not majority.")));
+        AssertOk(updated);
+        var put = JsonDocument.Parse(_harness.Stub.Last("v2_save_annotation")!.Body).RootElement;
+        Assert.Equal(("a quorum of replicas", "We agreed: overlap, not majority.", "blue", 1L, "replication"),
+            (put.GetProperty("selectedText").GetString(), put.GetProperty("noteText").GetString(), put.GetProperty("color").GetString(),
+             put.GetProperty("expectedRevision").GetInt64(), put.GetProperty("locator").GetProperty("value").GetProperty("chapterKey").GetString()));
+
+        var missing = await CallAsync(client, "update_my_highlight", Args(
+            ("bookId", StubBackend.UserBookId), ("highlightId", Guid.NewGuid().ToString()), ("color", "green")));
+        Assert.True(missing.IsError);
+        Assert.Contains("ids come from list_my_book_highlights", TextOf(missing));
     }
 
     /// <summary>Arguments the library tools refuse before anything goes upstream: a missing id, or one no longer taken.</summary>

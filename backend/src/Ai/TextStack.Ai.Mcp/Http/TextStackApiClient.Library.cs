@@ -81,6 +81,70 @@ public sealed partial class TextStackApiClient
     }
 
     /// <summary>
+    /// The current file of a book, as the reader uploaded it (<c>GET …/files/{id}/content</c>): its bytes and media
+    /// type. Null when the book, its file or the file's bytes are not there; no bytes (Bytes null) when the file is over
+    /// <paramref name="maxBytes"/>, so a big file never leaves the API.
+    /// </summary>
+    public async Task<BookFileJson?> GetBookFileAsync(Guid bookId, long maxBytes, CancellationToken ct)
+    {
+        if ((await BookAsync(bookId, ct))?.CurrentFile is not { HasContent: true } file) return null;
+        if (file.ByteSize > maxBytes) return new(file.OriginalName, file.Format, file.ByteSize, null, null);
+        using var request = await AuthorizedRequestAsync(HttpMethod.Get, $"/me/v2/books/{bookId}/files/{file.Id}/content", ct);
+        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
+        ThrowIfRefused(response);
+        if (response.StatusCode is HttpStatusCode.NotFound) return null;
+        if (!response.IsSuccessStatusCode) throw new HttpRequestException($"upstream answered {(int)response.StatusCode}", null, response.StatusCode);
+        var bytes = await response.Content.ReadAsByteArrayAsync(ct);
+        return new(file.OriginalName, file.Format, file.ByteSize, bytes,
+            response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+    }
+
+    /// <summary>
+    /// Adds and removes tags on the caller's books (<c>PATCH /me/v2/books/{id}</c>, on the revision just read). A tag
+    /// the library already has keeps its spelling ("philosophy" becomes "Philosophy"); every other tag stays.
+    /// </summary>
+    public async Task<IReadOnlyList<TagChangeJson>> ChangeTagsAsync(
+        IReadOnlyList<(Guid BookId, string[] Add, string[] Remove)> changes, CancellationToken ct)
+    {
+        var books = (await BooksAsync(ct)).ToDictionary(b => b.Id);
+        var known = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
+        foreach (var t in books.Values.SelectMany(b => b.Tags)) known.TryAdd(t, t);
+
+        var results = new List<TagChangeJson>(changes.Count);
+        foreach (var (bookId, add, remove) in changes)
+        {
+            if (!books.TryGetValue(bookId, out var book))
+            {
+                results.Add(new(bookId, "not_found", null, "no uploaded book with this id"));
+                continue;
+            }
+            var tags = book.Tags.Where(t => !remove.Contains(t, StringComparer.OrdinalIgnoreCase)).ToList();
+            foreach (var a in add)
+            {
+                var spelled = known.TryGetValue(a, out var k) ? k : a;
+                known.TryAdd(spelled, spelled);
+                if (!tags.Contains(spelled, StringComparer.OrdinalIgnoreCase)) tags.Add(spelled);
+            }
+            if (tags.SequenceEqual(book.Tags))
+            {
+                results.Add(new(bookId, "unchanged", tags, null));
+                continue;
+            }
+            var patched = await SendAsync(HttpMethod.Patch, $"/me/v2/books/{bookId}", new { expectedRevision = book.Revision, tags }, ct);
+            if (patched.Error is { } e)
+            {
+                ThrowIfServerFault(patched);
+                results.Add(new(bookId, "rejected", book.Tags, e));
+                continue;
+            }
+            // The same book twice in one call: the next change starts from this one's tags and revision.
+            books[bookId] = patched.Value.Deserialize<BookDto>(JsonOptions) ?? book with { Tags = [.. tags], Revision = book.Revision + 1 };
+            results.Add(new(bookId, "updated", tags, null));
+        }
+        return results;
+    }
+
+    /// <summary>
     /// V2 has no full-text search: the query matches the title or the author; <paramref name="tags"/> (comma-separated)
     /// must all be on the book, case-insensitive.
     /// </summary>
@@ -91,7 +155,7 @@ public sealed partial class TextStackApiClient
         return (await BooksAsync(ct))
             .Where(b => b.Title.Contains(q, StringComparison.OrdinalIgnoreCase) || b.Author?.Contains(q, StringComparison.OrdinalIgnoreCase) == true)
             .Where(b => wanted.All(t => b.Tags.Contains(t, StringComparer.OrdinalIgnoreCase)))
-            .Select(b => new UserBookSearchHitJson(b.Id, b.Title, b.Author, null, b.Language ?? "", 1, null, null))
+            .Select(b => new UserBookSearchHitJson(b.Id, b.Title, b.Author, null, b.Language ?? "", 1, null, null, b.Tags))
             .ToList();
     }
 
@@ -145,6 +209,31 @@ public sealed partial class TextStackApiClient
         if (saved.Error is not null) { ThrowIfServerFault(saved); return null; }
         var a = saved.Value.Deserialize<AnnotationDto>(JsonOptions)!;
         return new HighlightJson(a.Id, null, chapterId, a.Color, a.SelectedText, a.NoteText, a.CreatedAt);
+    }
+
+    /// <summary>
+    /// <c>PUT /me/v2/annotations/{id}</c> on the revision just read: a new note (empty clears it) or color; the quote and
+    /// its place stay. Null when the book has no live highlight with this id; a 4xx refusal is the message.
+    /// </summary>
+    public async Task<ApiResult<HighlightJson>?> UpdateHighlightAsync(
+        Guid bookId, Guid id, string? noteText, string? color, CancellationToken ct)
+    {
+        if (await BookAsync(bookId, ct) is null) return null;
+        var feed = await PullAllAsync<AnnotationDto>("/me/v2/annotations/changes", ct);
+        if (feed.Error is { } e) throw new HttpRequestException(e, null, feed.Status);
+        if (feed.Value!.FirstOrDefault(a => a.Id == id && a.BookId == bookId && a.DeletedAt is null) is not { } a) return null;
+        using var locator = a.Locator is null ? null : JsonDocument.Parse(a.Locator);
+        var note = noteText is null ? a.NoteText : noteText.Length == 0 ? null : noteText;
+        var saved = await SendAsync(HttpMethod.Put, $"/me/v2/annotations/{id}",
+            new AnnotationRequest(a.Revision, a.BookId, a.FileId, a.SelectedText, note, locator?.RootElement, color ?? a.Color), ct);
+        if (saved.Error is { } refused)
+        {
+            ThrowIfServerFault(saved);
+            return new(null, refused, saved.Status, saved.Code);
+        }
+        var s = saved.Value.Deserialize<AnnotationDto>(JsonOptions)!;
+        return new(new HighlightJson(s.Id, null, ChapterKeyOf(s.Locator) is { } key && s.FileId is { } f ? ChapterId(f, key) : null,
+            s.Color, s.SelectedText, s.NoteText, s.CreatedAt), null);
     }
 
     public async Task<IReadOnlyList<BookInsightJson>?> GetInsightsAsync(Guid bookId, CancellationToken ct)
@@ -249,7 +338,7 @@ public sealed partial class TextStackApiClient
         {
             var s = states.GetValueOrDefault(b.Id);
             return new MyBookJson(b.Id, b.Title, b.Id.ToString(), b.Author, "Ready", b.CurrentFile?.ChapterCount ?? 0,
-                s is null ? null : (double)s.BookFraction, s is null ? null : chapterOf[b.Id], s?.CompletedAt);
+                s is null ? null : (double)s.BookFraction, s is null ? null : chapterOf[b.Id], s?.CompletedAt, b.Tags);
         }).ToList();
         return (shelves, all);
     }
