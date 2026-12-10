@@ -16,7 +16,10 @@ const MIN_CATALOG = 3
  */
 export function useSuggest(words: string): { readers: ReaderBook[] | null; catalog: CatalogBook[] | null } {
   const { user } = useAuth()
-  const query = useDebounce(words.trim(), SUGGEST_DELAY_MS)
+  const typed = words.trim()
+  const debounced = useDebounce(typed, SUGGEST_DELAY_MS)
+  // Fewer letters than a group needs (a cleared field) clear it at once: an old answer never shows under new words.
+  const query = typed.length < MIN_READERS ? '' : debounced
   const [readers, setReaders] = useState<ReaderBook[] | null>(null)
   const [catalog, setCatalog] = useState<CatalogBook[] | null>(null)
   // Only an account has friends and shows on cards; a guest gets the Open Library group only.

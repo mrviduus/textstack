@@ -191,8 +191,9 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
-            // Suggestions while the reader types (GET /me/v2/catalog/suggest/{readers,catalog}, #1876): one call per
-            // pause of 250 ms. 120/min per user is fast typing; the Open Library group is cached, and asks from 3 letters.
+            // Suggestions of the readers' books while the reader types (GET /me/v2/catalog/suggest/readers, #1876): one
+            // call per pause of 250 ms, the database only. 120/min per user is fast typing. The Open Library group
+            // (suggest/catalog) stays under "catalog".
             options.AddPolicy("suggest", httpContext =>
             {
                 var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();

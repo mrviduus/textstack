@@ -37,7 +37,6 @@ public class ReaderBookIndexTests(PostgresFixture db)
         await db.NewBookAsync(shown, $"saga {id} - the guide");
         await db.NewBookAsync(hidden, $"Saga {id} - The Guide");
         await db.NewBookAsync(guest, $"Saga {id} - The Guide");
-        await db.NewBookAsync(anya, $"Saga {id} - The Guide");
 
         var book = Assert.Single(await _index.FindAsync(anya, $"saga {id} - the", 5, Ct));
 
@@ -49,11 +48,40 @@ public class ReaderBookIndexTests(PostgresFixture db)
     {
         var id = Guid.NewGuid().ToString("N")[..8];
         var (anya, vasyl) = (await ReaderAsync(), await ReaderAsync());
+        await MakeFriendsAsync(vasyl, anya);
         await db.NewBookAsync(vasyl, $"Another book: {id} inside");
         await db.NewBookAsync(vasyl, $"{id} at the start");
 
         var books = await _index.FindAsync(anya, id, 5, Ct);
 
         Assert.Equal([$"{id} at the start", $"Another book: {id} inside"], books.Select(b => b.Title));
+    }
+
+    [Fact]
+    public async Task FindAsync_StrangersBook_OnlyByTheStartFromThreeLetters()
+    {
+        // Privacy (#1876): short or inner words never list the library of a stranger who shows on cards.
+        var id = Guid.NewGuid().ToString("N")[..8];
+        var (anya, stranger) = (await ReaderAsync(), await ReaderAsync());
+        await db.NewBookAsync(stranger, $"Zq{id} diary: {id} private");
+
+        Assert.Empty(await _index.FindAsync(anya, $"{id} private", 5, Ct));
+        Assert.Empty(await _index.FindAsync(anya, "zq", 5, Ct));
+        Assert.Equal($"Zq{id} diary: {id} private", Assert.Single(await _index.FindAsync(anya, $"zq{id}", 5, Ct)).Title);
+    }
+
+    [Fact]
+    public async Task FindAsync_TitleTheReaderHasOrHerBookGrantedToAFriend_LeftOut()
+    {
+        var id = Guid.NewGuid().ToString("N")[..8];
+        var (anya, friend) = (await ReaderAsync(), await ReaderAsync());
+        await MakeFriendsAsync(friend, anya);
+        await db.NewBookAsync(anya, $"Mine {id}");
+        await db.NewBookAsync(friend, $"Mine {id}: another edition");
+        var granted = await db.NewBookAsync(friend, $"Lent {id}");
+        await db.ExecAsync("UPDATE books SET origin = jsonb_build_object('kind', 'grant', 'ownerUserId', @anya::text) WHERE id = @id", new { anya, id = granted.Id });
+
+        Assert.Empty(await _index.FindAsync(anya, $"mine {id}", 5, Ct));
+        Assert.Empty(await _index.FindAsync(anya, $"lent {id}", 5, Ct));
     }
 }

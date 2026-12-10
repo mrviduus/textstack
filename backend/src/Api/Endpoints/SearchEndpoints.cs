@@ -52,7 +52,8 @@ public static class SearchEndpoints
             SearchQuery.From(q) is { } query
                 ? Ask(async () => Results.Ok(new CatalogSearchDto([.. (await s.CatalogAsync(query, ct)).Select(ToDto)])))
                 : Task.FromResult(Invalid("q", SearchQuery.Rule)))
-            .RequireRateLimiting("suggest");
+            // Open Library's own guard, as the full search: a loop stops here, not at Open Library.
+            .RequireRateLimiting("catalog");
     }
 
     private static CatalogBookDto ToDto(CatalogBook b) => new(b.WorkKey, b.Title, b.Author, b.CoverId, b.FirstPublishYear);

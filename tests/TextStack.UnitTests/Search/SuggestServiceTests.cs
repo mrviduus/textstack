@@ -53,6 +53,15 @@ public class SuggestServiceTests
     }
 
     [Fact]
+    public async Task ReaderBooksAsync_OneLetter_NothingAndNoQuery()
+    {
+        var readers = new FakeReaders();
+
+        Assert.Empty(await new SuggestService(readers, new FakeCatalog(() => [])).ReaderBooksAsync(Guid.NewGuid(), isGuest: false, SearchQuery.From("d")!, Ct));
+        Assert.Empty(readers.Asked);
+    }
+
+    [Fact]
     public async Task CatalogAsync_TwoLetters_NoOpenLibraryCall()
     {
         var catalog = new FakeCatalog(() => Books(3));

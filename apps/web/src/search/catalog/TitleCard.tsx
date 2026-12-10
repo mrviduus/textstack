@@ -16,7 +16,7 @@ export function TitleCard() {
   const [params] = useSearchParams()
   const title = params.get('title')?.trim()
   const author = params.get('author')?.trim() || null
-  if (!title) return <p className="catalog-page__status" role="alert">{t('catalog.unavailable')}</p>
+  if (!title) return <p className="catalog-page__status" role="alert">{t('catalog.notFound')}</p>
 
   return (
     <article className="catalog-work">

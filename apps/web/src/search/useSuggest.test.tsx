@@ -59,6 +59,13 @@ describe('Suggestions while the reader types (#1876)', () => {
     expect(result.current).toEqual({ readers: null, catalog: null })
   })
 
+  it('the field is cleared: the groups go at once, with no pause', async () => {
+    const hook = await typed('dune')
+    expect(hook.result.current.readers).toEqual([dune])
+    hook.rerender({ w: '' })
+    expect(hook.result.current).toEqual({ readers: null, catalog: null })
+  })
+
   it('a new word before the answer: the old requests are cancelled', async () => {
     const hook = await typed('dun')
     const first = state.suggestReaders.mock.calls[0][1] as AbortSignal
