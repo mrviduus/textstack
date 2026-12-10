@@ -17,21 +17,27 @@ interface Props {
   current: { slug: string; title: string; reviewed: boolean } | null
   /** #1885: an icon button in the reader's bar, with this accessible name, and the menu opening to the left. */
   iconLabel?: string
+  /** The menu opened or closed (the reader keeps its bars shown while it is open). */
+  onOpenChange?: (open: boolean) => void
 }
 
-export function AssistantMenu({ book, current, iconLabel }: Props) {
+export function AssistantMenu({ book, current, iconLabel, onOpenChange }: Props) {
   const { t } = useTranslation()
   const launcher = useAssistantLauncher({ eager: false })
-  const [open, setOpen] = useState(false)
+  const [open, setOpenState] = useState(false)
+  const setOpen = (next: boolean) => { setOpenState(next); onOpenChange?.(next) }
   const root = useRef<HTMLSpanElement>(null)
 
   useEffect(() => {
     if (!open) return
     const onDown = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) close() }
     const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    // A tap in the reader's book frame never reaches this document: the window loses focus instead.
+    const onBlur = () => close()
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey) }
+    window.addEventListener('blur', onBlur)
+    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('blur', onBlur) }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open])
 

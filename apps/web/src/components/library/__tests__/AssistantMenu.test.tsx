@@ -142,4 +142,17 @@ describe('AssistantMenu', () => {
     fireEvent.click(item(/Discuss/))
     expect((open.mock.calls[0][0] as string).startsWith('https://chatgpt.com/')).toBe(true)
   })
+
+  it('in the reader bar: an icon button with its own name opens the same chapter item, and a tap in the book closes it', async () => {
+    listOAuthGrants.mockResolvedValue([])
+    const changed = vi.fn()
+    renderMenu({ iconLabel: 'Discuss with your assistant', onOpenChange: changed })
+    fireEvent.click(screen.getByRole('button', { name: 'Discuss with your assistant' }))
+    expect(changed).toHaveBeenLastCalledWith(true)
+    expect(item(/Discuss current chapter/)).toHaveTextContent('5. Prompt Engineering')
+    expect(screen.getByRole('menu')).toHaveClass('assistant-menu__list--end')
+    fireEvent.blur(window)
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(changed).toHaveBeenLastCalledWith(false)
+  })
 })

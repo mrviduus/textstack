@@ -267,7 +267,7 @@ Area: assistant. Runs on: Android and web. Code: [specs/assistant/discuss-from-t
 1. Given a reader with a connected assistant and a book open on the reading screen
 2. When the reader opens Discuss with your assistant in the bar of the reading screen
 3. Then the reading screen offers to discuss the chapter the reader is in
-4. And the chat of the assistant opens with the book and the chapter, and no chapter text is shared
+4. And the chat of the assistant opens with the book and the chapter, and no chapter text is shared (on Android the check stops at the menu item)
 
 Step by step:
 

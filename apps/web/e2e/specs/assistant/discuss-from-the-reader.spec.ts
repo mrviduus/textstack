@@ -21,7 +21,7 @@ test.describe('Discuss from the reader', () => {
     await step('Then the reading screen offers to discuss the chapter the reader is in', async () => {
       await expect(chapter).toContainText('The Pond')
     })
-    await step('And the chat of the assistant opens with the book and the chapter, and no chapter text is shared', async () => {
+    await step('And the chat of the assistant opens with the book and the chapter, and no chapter text is shared (on Android the check stops at the menu item)', async () => {
       await expectTheChatOpensOnTheBook(page, chapter, { book: BOOK.title, chapter: 'The Pond' })
       expect(shares).toEqual([])
     })

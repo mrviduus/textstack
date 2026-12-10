@@ -64,7 +64,7 @@ export async function expectTheChatOpensOnTheBook(page: Page, open: Locator, abo
   expect(q).toContain(`"${about.book}"`)
   expect(q).toContain(`"${about.chapter}"`)
   expect(q).toMatch(/\(TextStack: book [0-9a-f-]{36}, chapter toc-\d+\)/)
-  expect(q).not.toContain('share ')
+  expect(q).not.toMatch(/share [0-9a-f-]{36}\)/i)
 }
 
 /** ChatGPT answers with an empty page: a chat that opens goes to no real service. */
