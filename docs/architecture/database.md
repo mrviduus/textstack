@@ -265,10 +265,12 @@ and send it later with the same id.
 When the file of a book has no description, the Worker (`DescriptionFillWorker`) looks the book up in Open
 Library, a few books a minute, the newest first (#1877). It takes only uploads with an author (never a clip of a
 web page, never a friend's copy). It takes a description only when the full title (the subtitle too: Volume 1 is
-not Volume 2) and one of the authors match. Then it writes `books.description`, on the same `revision`: the first
-open of the book may still fill what its upload left out (`fillBookMeta` needs revision 1), and the book card
-reads the description from the server. `books.description_checked_at` marks the one look: a book with no match is
-never asked again.
+not Volume 2) and one of the authors match.
+
+`books.description_lookup_at` is a lease. A claim sets it one hour ahead, so a run that stops or fails gives the
+book back by itself. A description or "no match" sets it to `infinity`: the book is never asked again. The
+description is written with a new `updated_at` (the library feed sends it), on the same `revision` (the first
+open's `fillBookMeta` needs revision 1).
 
 ## 6. What happens when the reader reads
 

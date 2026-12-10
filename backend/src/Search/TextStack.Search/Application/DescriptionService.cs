@@ -1,3 +1,5 @@
+using System.Text;
+using System.Text.RegularExpressions;
 using TextStack.Search.Domain;
 using TextStack.Search.Ports;
 
@@ -14,31 +16,23 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
     public const int MaxDescription = 4000;
 
     /// <summary>
-    /// Looks up the next books. Returns how many got a description. A book whose look fails keeps its one look (so a
-    /// book that always fails never blocks the queue); the books after it wait for the next run, also on a stop.
-    /// ponytail: during an outage of Open Library one book a run loses its look; reset description_checked_at to ask again.
+    /// Looks up the next books. Returns how many got a description. A book with no answer (Open Library down, an
+    /// error) keeps its lease and comes back later by itself; the run stops at the first outage. A stop cancels.
     /// </summary>
     public async Task<int> FillNextAsync(int limit, CancellationToken ct)
     {
-        var books = await store.ClaimAsync(limit, ct);
         var filled = 0;
-        var next = 0;
-        try
+        foreach (var book in await store.ClaimAsync(limit, ct))
         {
-            for (; next < books.Count; next++)
+            string? description;
+            try { description = await FindAsync(book, ct); }
+            catch (CatalogUnavailableException) { break; }
+            if (description is null) await store.NoMatchAsync(book, ct);
+            else
             {
-                string? description;
-                try { description = await FindAsync(books[next], ct); }
-                catch (CatalogUnavailableException) { next++; break; }
-                if (description is null) continue;
-                await store.SaveAsync(books[next], description, ct);
+                await store.SaveAsync(book, description, ct);
                 filled++;
             }
-        }
-        finally
-        {
-            // Not looked at (Open Library down, a stop, an error): back in the queue. Not the caller's token: it may be cancelled.
-            foreach (var book in books.Skip(next)) await store.ReleaseAsync(book, CancellationToken.None);
         }
         return filled;
     }
@@ -53,7 +47,7 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
             TitleKey.Full(b.Title) == title || (b.Subtitle is { Length: > 0 } sub && TitleKey.Full($"{b.Title}: {sub}") == title);
         var match = (await catalog.SearchAsync(query, ct)).FirstOrDefault(b => SameTitle(b) && SameAuthor(book.Author, b.Author));
         if (match is null) return null;
-        var text = (await catalog.GetWorkAsync(match.WorkKey, ct))?.Description?.Trim();
+        var text = Clean((await catalog.GetWorkAsync(match.WorkKey, ct))?.Description);
         if (string.IsNullOrEmpty(text)) return null;
         if (text.Length <= MaxDescription) return text;
         // Never half of a surrogate pair (an emoji at the cut).
@@ -71,8 +65,35 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
         var wanted = Name(catalogAuthor);
         var parts = bookAuthors.Replace(" and ", ",", StringComparison.OrdinalIgnoreCase).Split([',', ';', '&']);
         // "Last, First": one comma between two one-word parts is one name, written the other way.
-        var reversed = parts.Length == 2 ? Name($"{parts[1]} {parts[0]}") : null;
+        var oneWord = (string p) => p.Trim().Length > 0 && !p.Trim().Contains(' ');
+        var reversed = parts.Length == 2 && oneWord(parts[0]) && oneWord(parts[1]) ? Name($"{parts[1]} {parts[0]}") : null;
         return reversed == wanted || parts.Any(a => Name(a) == wanted);
+    }
+
+    // Open Library's descriptions are Markdown: "([source][1])", "[1]: https://…" lines, and notes after a line of
+    // dashes. The book card shows plain text. Also no NUL and no half of a surrogate pair (PostgreSQL refuses them).
+    private static readonly Regex Divider = new(@"^\s*-{3,}\s*$", RegexOptions.Compiled | RegexOptions.Multiline);
+    private static readonly Regex RefLine = new(@"^\s*\[\d+\]:\s*\S+.*$", RegexOptions.Compiled | RegexOptions.Multiline);
+    private static readonly Regex RefUse = new(@"\s*\(\[source\]\[\d+\]\)|\[([^\]]+)\]\[\d+\]", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>The description as plain text: no Markdown links, no notes after a divider, no NUL, no lone surrogate.</summary>
+    public static string? Clean(string? markdown)
+    {
+        if (markdown is null) return null;
+        var text = markdown.Replace("\r\n", "\n");
+        if (Divider.Match(text) is { Success: true } divider) text = text[..divider.Index];
+        text = RefLine.Replace(text, "");
+        text = RefUse.Replace(text, m => m.Groups[1].Success ? m.Groups[1].Value : "");
+        var plain = new StringBuilder(text.Length);
+        for (var i = 0; i < text.Length; i++)
+        {
+            var c = text[i];
+            if (c == '\0') continue;
+            if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1])) { plain.Append(c).Append(text[++i]); continue; }
+            if (char.IsSurrogate(c)) continue;
+            plain.Append(c);
+        }
+        return plain.ToString().Trim();
     }
 
     private static string Name(string name) => string.Join(' ', name.ToLowerInvariant().Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));

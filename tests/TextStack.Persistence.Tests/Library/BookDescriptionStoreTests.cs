@@ -3,44 +3,77 @@ using Infrastructure.Persistence.Repositories;
 namespace TextStack.Persistence.Tests.Library;
 
 /// <summary>
-/// The Worker takes the books with no description for one look in Open Library (#1877): each book once, the newest
-/// first, uploads with an author only; a description lands only on a book that still has none, on the same revision.
+/// The Worker takes the books with no description for a look in Open Library (#1877): uploads with an author only,
+/// the newest first. A claim is a lease of one hour; a description or "no match" ends it for good. A description
+/// lands only on a book that still has none, on the same revision, with a new updated_at for the library feed.
 /// </summary>
 public class BookDescriptionStoreTests(PostgresFixture db)
 {
     private readonly BookDescriptionStore _store = new(db.DataSource);
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    [Fact]
-    public async Task ClaimSaveRelease_BooksOfOneReader_OnceEachAndOnlyWithNoDescription()
+    // The database is shared, and a claim reads every book: only this reader's books are checked.
+    private async Task<List<Guid>> ClaimedAsync(Guid reader) =>
+        [.. (await _store.ClaimAsync(1000, Ct)).Where(b => b.UserId == reader).Select(b => b.BookId)];
+
+    private async Task<Guid> ReaderAsync() => await db.NewReaderAsync();
+
+    private async Task<Guid> UploadAsync(Guid reader, string title, string? author = "Ann Writer")
     {
-        // The database is shared, and the claim reads every book: only this reader's books are checked.
-        var reader = await db.NewReaderAsync();
-        var plain = await db.NewBookAsync(reader, "Plain");
-        var described = await db.NewBookAsync(reader, "Described");
-        var noAuthor = await db.NewBookAsync(reader, "No author");
-        var clip = await db.NewBookAsync(reader, "A clipped page");
-        await db.ExecAsync("UPDATE books SET author = 'Ann Writer', origin = '{\"kind\":\"upload\"}' WHERE user_id = @reader AND id <> @noAuthor", new { reader, noAuthor = noAuthor.Id });
-        await db.ExecAsync("UPDATE books SET description = 'From the file' WHERE id = @id", new { id = described.Id });
+        var book = await db.NewBookAsync(reader, title);
+        await db.ExecAsync("UPDATE books SET author = @author, origin = '{\"kind\":\"upload\"}' WHERE id = @id", new { author, id = book.Id });
+        return book.Id;
+    }
+
+    [Fact]
+    public async Task ClaimAsync_UploadsClipsAndBooksWithoutAuthorOrWithADescription_OnlyTheUploadWithAnAuthorOnce()
+    {
+        var reader = await ReaderAsync();
+        var plain = await UploadAsync(reader, "Plain");
+        var described = await UploadAsync(reader, "Described");
+        await UploadAsync(reader, "No author", author: null);
+        var clip = await UploadAsync(reader, "A clipped page");
+        await db.ExecAsync("UPDATE books SET description = 'From the file' WHERE id = @id", new { id = described });
         // Never sent to Open Library: a clip of a web page (the privacy policy says uploads only).
-        await db.ExecAsync("UPDATE books SET origin = '{\"kind\":\"clip\"}' WHERE id = @id", new { id = clip.Id });
+        await db.ExecAsync("UPDATE books SET origin = '{\"kind\":\"clip\"}' WHERE id = @id", new { id = clip });
 
+        Assert.Equal([plain], await ClaimedAsync(reader));
+        // Leased: not claimed again within the hour.
+        Assert.Empty(await ClaimedAsync(reader));
+    }
+
+    [Fact]
+    public async Task ClaimAsync_LeaseOver_TheBookComesBack()
+    {
+        var reader = await ReaderAsync();
+        var book = await UploadAsync(reader, "Waits");
+        Assert.Equal([book], await ClaimedAsync(reader));
+
+        // Open Library was down, or the Worker stopped: no answer, and the lease runs out.
+        await db.ExecAsync("UPDATE books SET description_lookup_at = now() - interval '1 minute' WHERE id = @id", new { id = book });
+
+        Assert.Equal([book], await ClaimedAsync(reader));
+    }
+
+    [Fact]
+    public async Task SaveAndNoMatch_ClaimedBooks_DoneForGoodSameRevisionNewUpdatedAtNoOverwrite()
+    {
+        var reader = await ReaderAsync();
+        var (found, missing) = (await UploadAsync(reader, "Found"), await UploadAsync(reader, "Missing"));
         var claimed = (await _store.ClaimAsync(1000, Ct)).Where(b => b.UserId == reader).ToList();
-        Assert.Equal("Plain", Assert.Single(claimed).Title);
-        Assert.DoesNotContain(await _store.ClaimAsync(1000, Ct), b => b.UserId == reader);
+        var (revision, updated) = (await db.ScalarAsync<long>("SELECT revision FROM books WHERE id = @id", new { id = found }),
+                                   await db.ScalarAsync<DateTimeOffset>("SELECT updated_at FROM books WHERE id = @id", new { id = found }));
 
-        var revision = await db.ScalarAsync<long>("SELECT revision FROM books WHERE id = @id", new { id = plain.Id });
-        await _store.SaveAsync(claimed[0], "From Open Library", Ct);
-        // No new revision: the first open's fillBookMeta needs revision 1.
+        await _store.SaveAsync(claimed.Single(b => b.BookId == found), "From Open Library", Ct);
+        await _store.SaveAsync(claimed.Single(b => b.BookId == found), "Another", Ct);
+        await _store.NoMatchAsync(claimed.Single(b => b.BookId == missing), Ct);
+
         Assert.Equal(("From Open Library", revision),
-            (await db.ScalarAsync<string>("SELECT description FROM books WHERE id = @id", new { id = plain.Id }),
-             await db.ScalarAsync<long>("SELECT revision FROM books WHERE id = @id", new { id = plain.Id })));
-
-        // A second save never overwrites a description; a release makes a book claimable again.
-        await _store.SaveAsync(claimed[0], "Another", Ct);
-        Assert.Equal("From Open Library", await db.ScalarAsync<string>("SELECT description FROM books WHERE id = @id", new { id = plain.Id }));
-        await db.ExecAsync("UPDATE books SET description = NULL WHERE id = @id", new { id = plain.Id });
-        await _store.ReleaseAsync(claimed[0], Ct);
-        Assert.Contains(await _store.ClaimAsync(1000, Ct), b => b.BookId == plain.Id);
+            (await db.ScalarAsync<string>("SELECT description FROM books WHERE id = @id", new { id = found }),
+             await db.ScalarAsync<long>("SELECT revision FROM books WHERE id = @id", new { id = found })));
+        Assert.True(await db.ScalarAsync<DateTimeOffset>("SELECT updated_at FROM books WHERE id = @id", new { id = found }) > updated);
+        // Done for good, even when the lease would be over.
+        await db.ExecAsync("UPDATE books SET description = NULL WHERE id = @id", new { id = found });
+        Assert.Empty(await ClaimedAsync(reader));
     }
 }

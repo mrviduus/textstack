@@ -12,10 +12,10 @@ public class DescriptionServiceTests
     private sealed class FakeStore(params BookToDescribe[] books) : IBookDescriptionStore
     {
         public Dictionary<Guid, string> Saved { get; } = [];
-        public List<Guid> Released { get; } = [];
+        public List<Guid> NoMatch { get; } = [];
         public Task<IReadOnlyList<BookToDescribe>> ClaimAsync(int limit, CancellationToken ct) => Task.FromResult<IReadOnlyList<BookToDescribe>>([.. books.Take(limit)]);
         public Task SaveAsync(BookToDescribe book, string description, CancellationToken ct) { Saved[book.BookId] = description; return Task.CompletedTask; }
-        public Task ReleaseAsync(BookToDescribe book, CancellationToken ct) { Released.Add(book.BookId); return Task.CompletedTask; }
+        public Task NoMatchAsync(BookToDescribe book, CancellationToken ct) { NoMatch.Add(book.BookId); return Task.CompletedTask; }
     }
 
     private sealed class FakeCatalog(IReadOnlyList<CatalogBook> found, string? description, bool down = false) : ICatalogSource
@@ -52,6 +52,7 @@ public class DescriptionServiceTests
 
         Assert.Equal(0, await new DescriptionService(catalog, store).FillNextAsync(5, Ct));
         Assert.Empty(store.Saved);
+        Assert.Single(store.NoMatch);
     }
 
     [Fact]
@@ -64,26 +65,32 @@ public class DescriptionServiceTests
     }
 
     [Fact]
-    public async Task FillNextAsync_OpenLibraryFailsOnTheFirstBook_ItKeepsItsOneLookTheRestWait()
+    public async Task FillNextAsync_OpenLibraryDown_NoBookIsDoneTheyComeBackAfterTheirLease()
     {
-        // A book that always fails must not block the queue; the books after it are asked on the next run.
-        var (a, b) = (Book("Dune", "Frank Herbert"), Book("Emma", "Jane Austen"));
-        var store = new FakeStore(a, b);
+        // No "no match" for a book that got no answer: the store's lease gives it back later, and the run stops.
+        var store = new FakeStore(Book("Dune", "Frank Herbert"), Book("Emma", "Jane Austen"));
 
         Assert.Equal(0, await new DescriptionService(new FakeCatalog([], null, down: true), store).FillNextAsync(5, Ct));
-        Assert.Equal([b.BookId], store.Released);
+        Assert.Empty(store.NoMatch);
+        Assert.Empty(store.Saved);
     }
 
     [Fact]
-    public async Task FillNextAsync_StoppedBeforeTheFirstLook_EveryBookWaits()
+    public async Task FillNextAsync_NoMatch_TheBookIsDone()
     {
-        var (a, b) = (Book("Dune", "Frank Herbert"), Book("Emma", "Jane Austen"));
-        var store = new FakeStore(a, b);
+        var book = Book("Dune", "Frank Herbert");
+        var store = new FakeStore(book);
 
-        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
-            new DescriptionService(new FakeCatalog([], null), store).FillNextAsync(5, new CancellationToken(canceled: true)));
-        Assert.Equal([a.BookId, b.BookId], store.Released);
+        await new DescriptionService(new FakeCatalog([], null), store).FillNextAsync(5, Ct);
+
+        Assert.Equal([book.BookId], store.NoMatch);
     }
+
+    [Fact]
+    public void Clean_OpenLibraryMarkdown_PlainTextWithNoLinksNotesNulOrLoneSurrogate() =>
+        Assert.Equal(
+            "A desert planet. See Dune Messiah.",
+            DescriptionService.Clean("A desert\0 planet. See [Dune Messiah][2].\uD800 ([source][1])\n\n[1]: https://example.com\n[2]: https://ol.org/x\n----------\n**Contains:** notes"));
 
     [Fact]
     public async Task FillNextAsync_OpenLibraryKeepsTheSubtitleApart_DescriptionSaved()
