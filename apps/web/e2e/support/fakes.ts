@@ -1,4 +1,4 @@
-import type { Page, Route } from '@playwright/test'
+import type { Locator, Page, Route } from '@playwright/test'
 import { expect, target } from './test'
 
 /** The services outside TextStack that a scenario does not call. The answer is made here. */
@@ -46,6 +46,25 @@ export async function expectTheChatOpens(page: Page, about: { book: string; chap
   expect(chat.searchParams.get('q')).toContain(`"${about.chapter}"`)
   expect(chat.searchParams.get('q')).toContain('Read the chapter I shared first')
   expect(chat.searchParams.get('q')).toMatch(/share [0-9a-f-]{36}\)/i)
+}
+
+/**
+ * The reader opens the chat from the reader's bar (#1885): its address names the assistant, the book and the chapter,
+ * and asks the assistant to read no shared chapter (none was shared). On Android the check stops at the control, as in
+ * {@link expectTheChatOpens}.
+ */
+export async function expectTheChatOpensOnTheBook(page: Page, open: Locator, about: { book: string; chapter: string }) {
+  await expect(open).toBeVisible()
+  if (target(page) === 'android') return
+  const tab = page.waitForEvent('popup')
+  await open.click()
+  const chat = new URL((await tab).url())
+  expect(chat.origin + chat.pathname).toBe('https://claude.ai/new')
+  const q = chat.searchParams.get('q') ?? ''
+  expect(q).toContain(`"${about.book}"`)
+  expect(q).toContain(`"${about.chapter}"`)
+  expect(q).toMatch(/\(TextStack: book [0-9a-f-]{36}, chapter toc-\d+\)/)
+  expect(q).not.toContain('share ')
 }
 
 /** ChatGPT answers with an empty page: a chat that opens goes to no real service. */

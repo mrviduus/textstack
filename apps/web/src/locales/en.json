@@ -367,6 +367,7 @@
     "stop": "Stop speech"
   },
   "v2Reader": {
+    "discussAssistant": "Discuss with your assistant",
     "pick": "Pick a book",
     "loading": "Loading the book…",
     "opening": "Opening {{name}}",

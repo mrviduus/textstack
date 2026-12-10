@@ -15,9 +15,11 @@ interface Props {
   book: HandoffBook
   /** From `currentReviewChapter`; null → discuss the whole book instead. */
   current: { slug: string; title: string; reviewed: boolean } | null
+  /** #1885: an icon button in the reader's bar, with this accessible name, and the menu opening to the left. */
+  iconLabel?: string
 }
 
-export function AssistantMenu({ book, current }: Props) {
+export function AssistantMenu({ book, current, iconLabel }: Props) {
   const { t } = useTranslation()
   const launcher = useAssistantLauncher({ eager: false })
   const [open, setOpen] = useState(false)
@@ -58,17 +60,26 @@ export function AssistantMenu({ book, current }: Props) {
 
   return (
     <span className="assistant-menu" ref={root}>
-      <button
-        type="button"
-        className="assistant-menu__btn"
-        onClick={toggle}
-        aria-haspopup="menu"
-        aria-expanded={open}
-      >
-        <span aria-hidden="true">✦ </span>{t('library.assistant.button')}<span aria-hidden="true"> ▾</span>
-      </button>
+      {iconLabel ? (
+        <button type="button" className="reader-top-bar__btn" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={iconLabel} title={iconLabel}>
+          {/* The ✦ of the book page's button, drawn inline as the other bar icons: the icon font does not load offline. */}
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+            <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" />
+          </svg>
+        </button>
+      ) : (
+        <button
+          type="button"
+          className="assistant-menu__btn"
+          onClick={toggle}
+          aria-haspopup="menu"
+          aria-expanded={open}
+        >
+          <span aria-hidden="true">✦ </span>{t('library.assistant.button')}<span aria-hidden="true"> ▾</span>
+        </button>
+      )}
       {open && (
-        <div className="assistant-menu__list" role="menu" aria-label={t('library.assistant.button')}>
+        <div className={`assistant-menu__list${iconLabel ? ' assistant-menu__list--end' : ''}`} role="menu" aria-label={t('library.assistant.button')}>
           {launcher.pending ? (
             <>
               <span className="assistant-menu__title">{t('library.assistant.pickTitle')}</span>

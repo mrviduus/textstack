@@ -587,6 +587,7 @@
   "speakButton.loading": "Loading speech, tap to cancel",
   "speakButton.stop": "Stop speech",
   "speakButton.title": "Listen",
+  "v2Reader.discussAssistant": "Discuss with your assistant",
   "v2Reader.cannotOpen": "Cannot open {{name}}: {{error}}",
   "v2Reader.libraryCorrupt": "The stored library ({{key}}) cannot be read: books are not added to it. Fix or remove it, then reload.",
   "v2Reader.downloading": "Downloading the book… {{percent}}%",

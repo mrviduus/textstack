@@ -26,6 +26,7 @@ import { readToc, readTocMessage, tocAround, type TocEntry } from '../../../../p
 import { createSessionTracker, SESSION_HEARTBEAT_MS, type EndedSession } from '../../../../packages/reader/src/sessionTracker.mjs'
 import { useAuth } from '../context/AuthContext'
 import { FeedbackDialog } from '../components/FeedbackDialog'
+import { AssistantMenu } from '../components/library/AssistantMenu'
 import { trackReadingSessionEnd } from '../lib/analytics'
 import { SectionNav, TocDrawer } from './ReaderToc'
 import { SearchDrawer } from './ReaderSearch'
@@ -1223,6 +1224,14 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
                 <path d="M21 21l-4.35-4.35" />
               </svg>
             </button>
+          )}
+          {/* #1885: a talk with the assistant at any moment, any format: the book and the chapter, no text shared. */}
+          {reading && discussBook && (
+            <AssistantMenu
+              iconLabel={t('v2Reader.discussAssistant')}
+              book={{ title: discussBook.title, author: discussBook.author, bookId: discussBook.bookId }}
+              current={currentEntry ? { slug: chapterKey({ tocIndex: currentEntry.index, section: 0 }), title: currentEntry.label, reviewed: false } : null}
+            />
           )}
           {offersHighlights && !phone && <button className="reader-top-bar__btn" onClick={() => call('highlightSelection')}>{t('v2Reader.highlight')}</button>}
           {offersBookmark && (
