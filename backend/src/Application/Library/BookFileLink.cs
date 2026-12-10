@@ -15,12 +15,12 @@ public static class BookFileLink
 {
     public const string Purpose = "textstack-book-file";
 
-    // ponytail: no revoke; a link works until it expires. A stored, revocable link if a link ever leaks.
+    // ponytail: no revoke; a link works until it expires, also after the assistant's grant is revoked or the
+    // account is reset. A stored, revocable link (or an account check here) if a link ever leaks.
     public static readonly TimeSpan Lifetime = TimeSpan.FromHours(1);
 
-    public static (string Token, DateTimeOffset ExpiresAt) MintBookFileLink(this JwtTokens tokens, BookFileLinkTarget target, DateTimeOffset now) =>
-        (tokens.MintSigned(Purpose, [new("uid", target.UserId.ToString()), new("bid", target.BookId.ToString()), new("fid", target.FileId.ToString())], Lifetime),
-         now + Lifetime);
+    public static string MintBookFileLink(this JwtTokens tokens, BookFileLinkTarget target) =>
+        tokens.MintSigned(Purpose, [new("uid", target.UserId.ToString()), new("bid", target.BookId.ToString()), new("fid", target.FileId.ToString())], Lifetime);
 
     /// <summary>The file the link opens; null when it is forged, garbled, another kind of token, or expired.</summary>
     public static BookFileLinkTarget? ReadBookFileLink(this JwtTokens tokens, string? token) =>

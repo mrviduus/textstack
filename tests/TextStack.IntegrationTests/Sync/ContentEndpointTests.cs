@@ -60,9 +60,10 @@ public class ContentEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         var link = await v2.SendAsync(v2.Alice, HttpMethod.Post, $"{Files(book, file)}/link");
         var token = link.Body.GetProperty("token").GetString();
         using var http = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("API_URL") ?? "http://localhost:8080") }; // no session: the link is the permission
-        using var download = await http.GetAsync($"/book-files/{token}/book.epub", Ct);
-        using var range = await http.SendAsync(new HttpRequestMessage(HttpMethod.Get, $"/book-files/{token}/book.epub") { Headers = { Range = new RangeHeaderValue(10, 19) } }, Ct);
-        using var forged = await http.GetAsync($"/book-files/{token}x/book.epub", Ct);
+        using var download = await http.GetAsync($"/book-files/book.epub?t={token}", Ct);
+        using var range = await http.SendAsync(new HttpRequestMessage(HttpMethod.Get, $"/book-files/book.epub?t={token}") { Headers = { Range = new RangeHeaderValue(10, 19) } }, Ct);
+        using var forged = await http.GetAsync($"/book-files/book.epub?t={token}x", Ct);
+        using var noToken = await http.GetAsync("/book-files/book.epub", Ct);
         var notHers = await v2.SendAsync(await v2.NewGuestAsync(), HttpMethod.Post, $"{Files(book, file)}/link");
 
         Assert.Equal(HttpStatusCode.OK, link.Status);
@@ -72,7 +73,8 @@ public class ContentEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         Assert.Equal(HttpStatusCode.PartialContent, range.StatusCode);
         Assert.Equal(bytes[10..20], await range.Content.ReadAsByteArrayAsync(Ct));
         Assert.Equal(HttpStatusCode.NotFound, forged.StatusCode);
-        Assert.NotEqual(HttpStatusCode.OK, notHers.Status);
+        Assert.Equal(HttpStatusCode.NotFound, noToken.StatusCode);
+        Assert.Equal(HttpStatusCode.NotFound, notHers.Status);
     }
 
     [Fact]

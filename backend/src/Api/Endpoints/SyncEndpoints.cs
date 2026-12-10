@@ -60,17 +60,18 @@ public static class SyncEndpoints
         v2.MapGet("/books/{bookId:guid}/files/{fileId:guid}/content", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, Guid fileId, CancellationToken ct) =>
             SendBytes(h, s.ReadAsync(User(h, a), bookId, fileId, ct)));
         // A link the reader's assistant opens with no token: this file, for an hour (get_my_book_file).
-        v2.MapPost("/books/{bookId:guid}/files/{fileId:guid}/link", async (HttpContext h, IAuthService a, LibraryContentService s, JwtTokens tokens, TimeProvider clock, Guid bookId, Guid fileId, CancellationToken ct) =>
+        v2.MapPost("/books/{bookId:guid}/files/{fileId:guid}/link", async (HttpContext h, IAuthService a, LibraryContentService s, JwtTokens tokens, Guid bookId, Guid fileId, CancellationToken ct) =>
         {
             var user = User(h, a);
             var read = await s.ReadAsync(user, bookId, fileId, ct);
             if (read.Body is not StoredBytes) return Write(read);
-            var (token, expiresAt) = tokens.MintBookFileLink(new BookFileLinkTarget(user, bookId, fileId), clock.GetUtcNow());
-            return Results.Json(new { token, expiresAt });
+            var token = tokens.MintBookFileLink(new BookFileLinkTarget(user, bookId, fileId));
+            return Results.Json(new { token, expiresAt = tokens.ReadSigned(token, BookFileLink.Purpose)!.ExpiresAt });
         });
-        // The link itself: no sign-in, the token is the permission. `name` is the file's name, for the client only.
-        app.MapGet("/book-files/{token}/{name}", (HttpContext h, JwtTokens tokens, LibraryContentService s, string token, CancellationToken ct) =>
-            tokens.ReadBookFileLink(token) is { } link
+        // The link itself: no sign-in, the token (`t`) is the permission. In the query, which no log keeps (nginx
+        // textstack_noquery, SentryScrubber); `name` is the file's name, for the client only.
+        app.MapGet("/book-files/{name}", (HttpContext h, JwtTokens tokens, LibraryContentService s, string? t, CancellationToken ct) =>
+            tokens.ReadBookFileLink(t) is { } link
                 ? SendBytes(h, s.ReadAsync(link.UserId, link.BookId, link.FileId, ct))
                 : Task.FromResult(Results.NotFound())).WithTags("V2 sync");
         v2.MapDelete("/books/{bookId:guid}/files/{fileId:guid}/content", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, Guid fileId, CancellationToken ct) =>

@@ -21,7 +21,7 @@ POST /auth/refresh-mobile
 POST /auth/register
 POST /auth/reset-password
 POST /auth/test-login
-GET /book-files/{token}/{name}
+GET /book-files/{name}
 POST /explain/
 GET /health
 GET /health/ready

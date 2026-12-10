@@ -90,7 +90,11 @@ public sealed partial class TextStackApiClient
         if ((await BookAsync(bookId, ct))?.CurrentFile is not { HasContent: true } file) return null;
         var linked = await SendAsync<object>(HttpMethod.Post, $"/me/v2/books/{bookId}/files/{file.Id}/link", null, ct);
         if (linked.Error is not null) { ThrowUnlessNotFound(linked); return null; }
-        var url = $"{_publicBaseUrl.TrimEnd('/')}/api/book-files/{linked.Value.GetProperty("token").GetString()}/{Uri.EscapeDataString(file.OriginalName)}";
+        var token = linked.Value.GetProperty("token").GetString() is { Length: > 0 } t ? t : throw new JsonException("link without a token");
+        var name = string.IsNullOrWhiteSpace(file.OriginalName) ? $"book.{file.Format}" : file.OriginalName;
+        // ponytail: the site's public origin (TEXTSTACK_PUBLIC_URL, default prod). A bridge on a local API gets a prod
+        // link that its token does not open; set TEXTSTACK_PUBLIC_URL to test this tool locally.
+        var url = $"{_publicBaseUrl.TrimEnd('/')}/api/book-files/{Uri.EscapeDataString(name)}?t={Uri.EscapeDataString(token)}";
         return new(file.OriginalName, file.Format, file.ByteSize, url, linked.Value.GetProperty("expiresAt").GetDateTimeOffset());
     }
 

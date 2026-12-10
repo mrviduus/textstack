@@ -335,7 +335,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         // A link on the site's public origin, through the API's public route: the bridge never downloads the file.
         var file = await CallAsync(client, "get_my_book_file", Args(("bookId", StubBackend.UserBookId)));
         AssertOk(file);
-        var url = $"https://textstack.app/api/book-files/{StubBackend.BookFileToken}/book.epub";
+        var url = $"https://textstack.app/api/book-files/book.epub?t={StubBackend.BookFileToken}";
         Assert.Equal(("book.epub", "epub", url), (Json(file).GetProperty("fileName").GetString(), Json(file).GetProperty("format").GetString(), Json(file).GetProperty("url").GetString()));
         Assert.Equal(url, ((ResourceLinkBlock)file.Content[1]).Uri);
         Assert.Equal($"/me/v2/books/{StubBackend.UserBookId}/files/{StubBackend.UserFileId}/link", _harness.Stub.Last("v2_file_link")!.PathAndQuery);
