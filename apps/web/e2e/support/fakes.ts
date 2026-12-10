@@ -82,10 +82,12 @@ export const FOUND_E2E_VOLUME = { workKey: 'OL0000002W', title: 'E2E V2 SYNC: Th
 
 /**
  * Open Library answers every search with one book. The API asks Open Library, so the fake answers in place of the
- * API's catalog search and work routes. The wishlist and the readers of a book are the real API.
+ * API's catalog search, suggestion and work routes. The wishlist and the readers of a book are the real API.
  */
 export async function fakeOpenLibrary(page: Page, book: typeof FOUND_BOOK | typeof FOUND_E2E_BOOK | typeof FOUND_E2E_VOLUME = FOUND_BOOK) {
   await page.context().route('**/me/v2/catalog/search?**', (route) => answer(route, { items: [book] }))
+  // The Open Library group of the suggestions while the reader types (#1876).
+  await page.context().route('**/me/v2/catalog/suggest/catalog?**', (route) => answer(route, { items: [book] }))
   await page.context().route(`**/me/v2/catalog/works/${book.workKey}`, (route) =>
     answer(route, { ...book, description: 'A book of the scenarios.' }))
 }

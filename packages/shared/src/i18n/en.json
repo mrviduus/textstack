@@ -216,6 +216,8 @@
       "placeholder": "Search your books and Open Library…",
       "inLibrary": "In your library ({{count}})",
       "openLibrary": "Search Open Library for “{{query}}”",
+      "readersBooks": "Books of other readers",
+      "catalogBooks": "In Open Library",
       "clear": "Clear search"
     },
     "actions": {

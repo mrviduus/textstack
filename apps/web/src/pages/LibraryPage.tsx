@@ -15,6 +15,7 @@ import { useLibrarySort } from '../hooks/useLibrarySort'
 import { useLibraryStatus } from '../hooks/useLibraryStatus'
 import { useLibrarySearch } from '../hooks/useLibrarySearch'
 import { NO_PROGRESS, NO_SAVED, useLibraryFind } from '../search/useLibraryFind'
+import { useSuggest } from '../search/useSuggest'
 import {
   matchesQuery, parseQuery, buildLibraryEntries, countEntries, filterEntries, sortEntries, type LibraryEntry,
 } from '@textstack/shared'
@@ -137,6 +138,8 @@ export function LibraryPage() {
   }
   // The one search field (#1770): with text, the library shows the matches of all tabs, then Open Library.
   const find = useLibraryFind({ query, debouncedQuery: queryD, userBooks, wishlist, sort, onSearching: selection.exit })
+  // #1876: the books of other readers and of Open Library, while the reader types.
+  const suggest = useSuggest(find.searching ? find.catalogWords : '')
 
   const onSelectAllVisible = () => selection.selectAll(sortedUserBooks.map(b => ({ id: b.id })))
 
@@ -245,6 +248,8 @@ export function LibraryPage() {
                   words={find.catalogWords}
                   books={find.foundBooks}
                   wanted={find.foundWanted}
+                  readers={suggest.readers}
+                  catalog={suggest.catalog}
                   language={language}
                   onSearchCatalog={find.searchCatalog}
                   onBookChange={fetchUserBooks}

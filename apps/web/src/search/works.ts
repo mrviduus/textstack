@@ -5,6 +5,10 @@ import { emitDataChange } from '../lib/dataEvents'
 /** The address of a book card. */
 export const workPath = (workKey: string) => `/catalog/works/${workKey}`
 
+/** The address of the card of a readers' book that Open Library does not have (#1876). */
+export const titlePath = (title: string, author: string | null) =>
+  `/catalog/books?${new URLSearchParams(author ? { title, author } : { title })}`
+
 /** Add the book to "Want to read", or take it out. The answer is the new item, or null when it is out. */
 export async function toggleWanted(item: WishlistItem | null, book: CatalogBook): Promise<WishlistItem | null> {
   const next = item ? (await catalogApi.removeFromWishlist(item.id), null) : await catalogApi.addToWishlist(book)

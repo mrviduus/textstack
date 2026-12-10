@@ -32,6 +32,10 @@ public static class FriendsEndpoints
         v2.MapGet("/catalog/works/{workKey}/readers", async (HttpContext h, IAuthService a, FriendService s, string workKey, string? title, CancellationToken ct) =>
             Write(await s.ReadersAsync(User(h, a), workKey, title, ct)))
             .RequireRateLimiting("catalog");
+        // #1876: the card of a readers' book that Open Library does not have: the readers by the title alone.
+        v2.MapGet("/catalog/readers", async (HttpContext h, IAuthService a, FriendService s, string? title, CancellationToken ct) =>
+            Write(await s.ReadersAsync(User(h, a), null, title, ct)))
+            .RequireRateLimiting("catalog");
         // One call per page of search results.
         v2.MapPost("/catalog/readers/counts", async (HttpContext h, IAuthService a, FriendService s, ReaderCountsRequest body, CancellationToken ct) =>
             Write(await s.ReaderCountsAsync(User(h, a), body, ct)))

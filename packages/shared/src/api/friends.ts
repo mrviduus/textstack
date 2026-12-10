@@ -65,9 +65,11 @@ export async function setDiscoverable(discoverable: boolean): Promise<void> {
 }
 
 /** The discoverable readers who have a book with this title (and this author, when both have one). */
-export async function listReaders(workKey: string, title: string, author: string | null): Promise<BookReader[]> {
+/** The readers of a title. `workKey` null: a readers' book that Open Library does not have (#1876). */
+export async function listReaders(workKey: string | null, title: string, author: string | null): Promise<BookReader[]> {
   const query = buildQuery({ title, author })
-  const { items } = await authFetch<{ items: BookReader[] }>(`/me/v2/catalog/works/${encodeURIComponent(workKey)}/readers${query}`)
+  const path = workKey ? `/me/v2/catalog/works/${encodeURIComponent(workKey)}/readers` : '/me/v2/catalog/readers'
+  const { items } = await authFetch<{ items: BookReader[] }>(`${path}${query}`)
   return items.map((r) => ({ ...r, name: r.name ?? NO_NAME }))
 }
 

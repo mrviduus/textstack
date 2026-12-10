@@ -598,6 +598,24 @@ pnpm e2e:android:debug specs/library/similar-book
 pnpm e2e:web:debug specs/library/similar-book
 ```
 
+### Reader types a part of a title and sees the book of a friend, then asks to read it from its card
+
+Area: library. Runs on: Android and web. Code: [specs/library/suggestions.spec.ts](../../apps/web/e2e/specs/library/suggestions.spec.ts).
+
+1. Given Vasyl with an account has the book in the library
+2. And Mary with an account on another device is his friend
+3. When Mary types a part of the title in the search field
+4. Then the suggestions show the book under the books of other readers, with no Enter
+5. When Mary opens the book from the suggestions
+6. Then its card shows Vasyl with Ask to read
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/suggestions
+pnpm e2e:web:debug specs/library/suggestions
+```
+
 ## Story 15
 
 [A reader reports a problem](index.md#story-15-a-reader-reports-a-problem)

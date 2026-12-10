@@ -18,6 +18,24 @@ export interface CatalogWork extends CatalogBook {
   description: string | null
 }
 
+/** A book that other readers have (#1876): friends and readers who show themselves on cards. */
+export interface ReaderBook {
+  title: string
+  author: string | null
+  readers: number
+  friends: number
+}
+
+/** The suggestions while the reader types (#1876): the books of other readers. Empty for a guest. */
+export async function suggestReaders(query: string, signal?: AbortSignal): Promise<ReaderBook[]> {
+  return (await authFetch<{ items: ReaderBook[] }>(`/me/v2/catalog/suggest/readers${buildQuery({ q: query })}`, { signal })).items
+}
+
+/** The suggestions while the reader types (#1876): the first Open Library books, from 3 letters. */
+export async function suggestCatalog(query: string, signal?: AbortSignal): Promise<CatalogBook[]> {
+  return (await authFetch<{ items: CatalogBook[] }>(`/me/v2/catalog/suggest/catalog${buildQuery({ q: query })}`, { signal })).items
+}
+
 export async function search(query: string): Promise<CatalogBook[]> {
   return (await authFetch<{ items: CatalogBook[] }>(`/me/v2/catalog/search${buildQuery({ q: query })}`)).items
 }

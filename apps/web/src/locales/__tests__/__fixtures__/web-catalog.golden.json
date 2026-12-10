@@ -281,6 +281,8 @@
   "library.search.placeholder": "Search your books and Open Library…",
   "library.search.inLibrary": "In your library ({{count}})",
   "library.search.openLibrary": "Search Open Library for “{{query}}”",
+  "library.search.readersBooks": "Books of other readers",
+  "library.search.catalogBooks": "In Open Library",
   "library.sidebar.all": "Library",
   "library.sidebar.allTags": "All tags →",
   "library.sidebar.open": "Open filters",

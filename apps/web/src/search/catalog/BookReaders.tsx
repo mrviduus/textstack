@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { platform } from '../../platform'
-import { ApiError, friendsApi, type BookReader, type CatalogWork } from '@textstack/shared'
+import { ApiError, friendsApi, type BookReader } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
 import { emitDataChange } from '../../lib/dataEvents'
 import { DiscoverableSwitch } from '../../components/friends/DiscoverableSwitch'
@@ -19,7 +19,10 @@ const looseTitle = (title: string) =>
  * read" (#1801) asks a friend for the book, and the friend's accept shares it. With nobody in the list, the section
  * says so and shows the switch "Show me on book cards".
  */
-export function BookReaders({ work }: { work: CatalogWork }) {
+export function BookReaders({ work }: {
+  /** An Open Library work, or a readers' book that Open Library does not have (`workKey` null, #1876). */
+  work: { workKey: string | null; title: string; author: string | null }
+}) {
   const { t } = useTranslation()
   const [readers, setReaders] = useState<BookReader[] | null>(null)
   const [discoverable, setDiscoverable] = useState<boolean | null>(null)

@@ -1,7 +1,12 @@
 using Api.Sync;
 using Application.Sync;
+using Api.Extensions;
+using Api.Middleware;
+using Application.Identity;
 using Contracts.Catalog;
 using Contracts.Sync;
+using Domain.Identity;
+using TextStack.Search.Application;
 using TextStack.Search.Domain;
 using TextStack.Search.Ports;
 
@@ -32,6 +37,22 @@ public static class SearchEndpoints
                     : Results.Json(SyncResult.NotFound.Body, statusCode: SyncResult.NotFound.Status))
                 : Task.FromResult(Invalid("workKey", WorkKey.Rule)))
             .RequireRateLimiting("catalog");
+
+        // #1876: the suggestions while the reader types, two groups asked apart (the slow one never holds the other).
+        v2.MapGet("/catalog/suggest/readers", async (HttpContext h, IAuthService a, SuggestService s, string? q, CancellationToken ct) =>
+        {
+            if (SearchQuery.From(q) is not { } query) return Invalid("q", SearchQuery.Rule);
+            // A guest has no friends and shows on no card: no readers' books (an empty group, not 403).
+            var account = h.Items[AccountGuard.AccountItemKey] as UserAccount;
+            var books = await s.ReaderBooksAsync(h.GetUserId(a)!.Value, account is not { IsGuest: false }, query, ct);
+            return Results.Ok(new ReaderBooksDto([.. books.Select(b => new ReaderBookDto(b.Title, b.Author, b.Readers, b.Friends))]));
+        }).RequireRateLimiting("suggest");
+
+        v2.MapGet("/catalog/suggest/catalog", (SuggestService s, string? q, CancellationToken ct) =>
+            SearchQuery.From(q) is { } query
+                ? Ask(async () => Results.Ok(new CatalogSearchDto([.. (await s.CatalogAsync(query, ct)).Select(ToDto)])))
+                : Task.FromResult(Invalid("q", SearchQuery.Rule)))
+            .RequireRateLimiting("suggest");
     }
 
     private static CatalogBookDto ToDto(CatalogBook b) => new(b.WorkKey, b.Title, b.Author, b.CoverId, b.FirstPublishYear);

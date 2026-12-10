@@ -7,6 +7,11 @@ public sealed record CatalogBookDto(string WorkKey, string Title, string? Author
 
 public sealed record CatalogSearchDto(IReadOnlyList<CatalogBookDto> Items);
 
+/// <summary>A book that other readers have (#1876): one title, how many readers show it, how many are friends.</summary>
+public sealed record ReaderBookDto(string Title, string? Author, int Readers, int Friends);
+
+public sealed record ReaderBooksDto(IReadOnlyList<ReaderBookDto> Items);
+
 /// <summary>The book card: the search fields plus the work's description.</summary>
 public sealed record CatalogWorkDto(string WorkKey, string Title, string? Author, int? CoverId, int? FirstPublishYear, string? Description);
 
