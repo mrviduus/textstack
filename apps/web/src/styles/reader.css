@@ -1479,3 +1479,4 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 /* #1885: the assistant menu in the reader's bar takes the reader's theme, not the app's. */
 .reader-top-bar .assistant-menu__list { background: var(--reader-bg); color: var(--reader-text); border-color: var(--reader-border); }
 .reader-top-bar .assistant-menu__sub, .reader-top-bar .assistant-menu__title, .reader-top-bar .assistant-menu__chat { color: var(--reader-secondary); }
+.reader-top-bar .reader-bar-discuss { gap: 6px; padding: 10px; }
