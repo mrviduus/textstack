@@ -260,14 +260,14 @@ pnpm e2e:android:debug specs/assistant/discuss-a-chapter
 pnpm e2e:web:debug specs/assistant/discuss-a-chapter
 ```
 
-### Reader opens a talk with the assistant in the middle of a chapter, with no chapter shared
+### Reader shares the chapter they are in from the bar of the reading screen and opens the chat
 
 Area: assistant. Runs on: Android and web. Code: [specs/assistant/discuss-from-the-reader.spec.ts](../../apps/web/e2e/specs/assistant/discuss-from-the-reader.spec.ts).
 
 1. Given a reader with a connected assistant and a book open on the reading screen
-2. When the reader opens Discuss with your assistant in the bar of the reading screen
-3. Then the reading screen offers to discuss the chapter the reader is in
-4. And the chat of the assistant opens with the book and the chapter, and no chapter text is shared (on Android the check stops at the menu item)
+2. When the reader taps Discuss with your assistant in the bar, in the middle of the first chapter
+3. Then the chapter the reader is in is shared
+4. And the chat of the assistant opens with the book and the chapter, and asks the assistant to read the shared chapter
 
 Step by step:
 
