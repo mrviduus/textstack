@@ -332,12 +332,13 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         // subject, and keeps what was discussed in the reader's highlight.
         await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
 
+        // A link on the site's public origin, through the API's public route: the bridge never downloads the file.
         var file = await CallAsync(client, "get_my_book_file", Args(("bookId", StubBackend.UserBookId)));
         AssertOk(file);
-        Assert.Equal(("book.epub", "epub"), (Json(file).GetProperty("fileName").GetString(), Json(file).GetProperty("format").GetString()));
-        var blob = (BlobResourceContents)((EmbeddedResourceBlock)file.Content[1]).Resource;
-        Assert.Equal("application/epub+zip", blob.MimeType);
-        Assert.Equal(StubBackend.BookFileBytes, blob.DecodedData.ToArray());
+        var url = $"https://textstack.app/api/book-files/{StubBackend.BookFileToken}/book.epub";
+        Assert.Equal(("book.epub", "epub", url), (Json(file).GetProperty("fileName").GetString(), Json(file).GetProperty("format").GetString(), Json(file).GetProperty("url").GetString()));
+        Assert.Equal(url, ((ResourceLinkBlock)file.Content[1]).Uri);
+        Assert.Equal($"/me/v2/books/{StubBackend.UserBookId}/files/{StubBackend.UserFileId}/link", _harness.Stub.Last("v2_file_link")!.PathAndQuery);
 
         // "startups" takes the library's spelling; "systems" goes; a book that is not the reader's is reported, not patched.
         var unknown = Guid.NewGuid().ToString();

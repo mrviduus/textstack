@@ -54,11 +54,11 @@ public static class McpManifestCatalog
             + "A book with no chapters has not been opened in the reader yet: ask the user to open it once. "
             + "To read any chapter yourself, use get_my_book_file."),
         new("get_my_book_file",
-            "Get the whole file of one of the signed-in user's UPLOADED books, as they uploaded it (EPUB, PDF, MOBI, "
-            + "AZW3, FB2 or CBZ; requires authentication). Pass the bookId. Use it when the user wants to discuss a "
-            + "chapter or move between chapters, so they do not have to share each chapter from the app. Read only "
-            + "what the user asks about. Call get_book_progress first and do not reveal what comes after the user's "
-            + "position unless they ask. Files over 20 MB are refused."),
+            "Get a download link to the whole file of one of the signed-in user's UPLOADED books, as they uploaded it "
+            + "(EPUB, PDF, MOBI, AZW3, FB2 or CBZ; requires authentication). Pass the bookId. The link works for one hour "
+            + "with no sign-in. Use it when the user wants to discuss a chapter or move between chapters, so they do not "
+            + "have to share each chapter from the app. Download the file and read only what the user asks about. Call "
+            + "get_book_progress first and do not reveal what comes after the user's position unless they ask."),
         new("tag_my_books",
             "Add and remove tags on the signed-in user's UPLOADED books, up to 50 books in one call (WRITE on their "
             + "own account; requires authentication). Each change is a bookId with tags to add and tags to remove; "

@@ -81,22 +81,17 @@ public sealed partial class TextStackApiClient
     }
 
     /// <summary>
-    /// The current file of a book, as the reader uploaded it (<c>GET …/files/{id}/content</c>): its bytes and media
-    /// type. Null when the book, its file or the file's bytes are not there; no bytes (Bytes null) when the file is over
-    /// <paramref name="maxBytes"/>, so a big file never leaves the API.
+    /// A link to the current file of a book, as the reader uploaded it (<c>POST …/files/{id}/link</c>): the assistant
+    /// downloads it from there, for an hour, with no token. The bridge never holds the file. Null when the book, its file
+    /// or the file's bytes are not there.
     /// </summary>
-    public async Task<BookFileJson?> GetBookFileAsync(Guid bookId, long maxBytes, CancellationToken ct)
+    public async Task<BookFileJson?> GetBookFileLinkAsync(Guid bookId, CancellationToken ct)
     {
         if ((await BookAsync(bookId, ct))?.CurrentFile is not { HasContent: true } file) return null;
-        if (file.ByteSize > maxBytes) return new(file.OriginalName, file.Format, file.ByteSize, null, null);
-        using var request = await AuthorizedRequestAsync(HttpMethod.Get, $"/me/v2/books/{bookId}/files/{file.Id}/content", ct);
-        using var response = await _http.SendAsync(request, HttpCompletionOption.ResponseHeadersRead, ct);
-        ThrowIfRefused(response);
-        if (response.StatusCode is HttpStatusCode.NotFound) return null;
-        if (!response.IsSuccessStatusCode) throw new HttpRequestException($"upstream answered {(int)response.StatusCode}", null, response.StatusCode);
-        var bytes = await response.Content.ReadAsByteArrayAsync(ct);
-        return new(file.OriginalName, file.Format, file.ByteSize, bytes,
-            response.Content.Headers.ContentType?.MediaType ?? "application/octet-stream");
+        var linked = await SendAsync<object>(HttpMethod.Post, $"/me/v2/books/{bookId}/files/{file.Id}/link", null, ct);
+        if (linked.Error is not null) { ThrowUnlessNotFound(linked); return null; }
+        var url = $"{_publicBaseUrl.TrimEnd('/')}/api/book-files/{linked.Value.GetProperty("token").GetString()}/{Uri.EscapeDataString(file.OriginalName)}";
+        return new(file.OriginalName, file.Format, file.ByteSize, url, linked.Value.GetProperty("expiresAt").GetDateTimeOffset());
     }
 
     /// <summary>

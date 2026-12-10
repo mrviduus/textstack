@@ -5,15 +5,12 @@ using TextStack.Ai.Mcp.Http;
 namespace TextStack.Ai.Mcp.Tools;
 
 /// <summary>
-/// The whole book for the assistant (internal feedback #7) and its tags (#8). The file goes as the reader uploaded it:
-/// the server parses nothing and keeps no text (ADR-033); the assistant reads the file itself.
+/// The whole book for the assistant (internal feedback #7) and its tags (#8). The assistant gets a link to the file as
+/// the reader uploaded it and downloads it itself: the server parses nothing, keeps no text (ADR-033) and the bridge
+/// never holds the file.
 /// </summary>
 public sealed partial class McpToolCatalog
 {
-    // ponytail: the whole file in one result, base64; over the cap the tool says so. A link or parts if real books
-    // are bigger than what the clients take.
-    internal const long MaxBookFileBytes = 20 * 1024 * 1024;
-
     private const int MaxTagChanges = 50;
     private const int MaxTagsPerChange = 20;
 
@@ -32,12 +29,9 @@ public sealed partial class McpToolCatalog
 
             return InvokeAsync("get_my_book_file", ct, async () =>
             {
-                var file = await api.GetBookFileAsync(bookId, MaxBookFileBytes, ct);
+                var file = await api.GetBookFileLinkAsync(bookId, ct);
                 if (file is null)
                     return Error($"get_my_book_file: no uploaded book with a file found with id '{bookId}'");
-                if (file.Bytes is null)
-                    return Error($"get_my_book_file: the file is {file.ByteSize / (1024 * 1024)} MB, over the "
-                        + $"{MaxBookFileBytes / (1024 * 1024)} MB limit. Ask the user to share a chapter from the TextStack reader.");
 
                 return new CallToolResult
                 {
@@ -51,14 +45,14 @@ public sealed partial class McpToolCatalog
                                 fileName = file.OriginalName,
                                 format = file.Format,
                                 byteSize = file.ByteSize,
-                                note = "The whole book file is attached. Read the chapter the user asks about. Do not "
-                                    + "reveal what comes after the user's position (get_book_progress) unless they ask.",
+                                url = file.Url,
+                                expiresAt = file.ExpiresAt,
+                                note = "Download the whole book file from url (it works for one hour, with no sign-in) and read "
+                                    + "the chapter the user asks about. Do not reveal what comes after the user's position "
+                                    + "(get_book_progress) unless they ask. Do not show the url to anyone else.",
                             }),
                         },
-                        new EmbeddedResourceBlock
-                        {
-                            Resource = BlobResourceContents.FromBytes(file.Bytes, $"textstack://books/{bookId}/file", file.MediaType),
-                        },
+                        new ResourceLinkBlock { Uri = file.Url, Name = file.OriginalName, Size = file.ByteSize },
                     ],
                 };
             });

@@ -50,6 +50,32 @@ public class ContentEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
     }
 
     [Fact]
+    public async Task Link_TheAssistantDownloadsTheFileWithNoSignIn_AnotherReadersBookAndAForgedTokenGetNothing()
+    {
+        v2.Require();
+        var bytes = RandomBytes(500);
+        var (book, file) = await v2.ImportBytesAsync(v2.Alice, bytes);
+        await v2.UploadAsync(v2.Alice, book, file, bytes);
+
+        var link = await v2.SendAsync(v2.Alice, HttpMethod.Post, $"{Files(book, file)}/link");
+        var token = link.Body.GetProperty("token").GetString();
+        using var http = new HttpClient { BaseAddress = new Uri(Environment.GetEnvironmentVariable("API_URL") ?? "http://localhost:8080") }; // no session: the link is the permission
+        using var download = await http.GetAsync($"/book-files/{token}/book.epub", Ct);
+        using var range = await http.SendAsync(new HttpRequestMessage(HttpMethod.Get, $"/book-files/{token}/book.epub") { Headers = { Range = new RangeHeaderValue(10, 19) } }, Ct);
+        using var forged = await http.GetAsync($"/book-files/{token}x/book.epub", Ct);
+        var notHers = await v2.SendAsync(await v2.NewGuestAsync(), HttpMethod.Post, $"{Files(book, file)}/link");
+
+        Assert.Equal(HttpStatusCode.OK, link.Status);
+        Assert.True(link.Body.GetProperty("expiresAt").GetDateTimeOffset() > DateTimeOffset.UtcNow.AddMinutes(50));
+        Assert.Equal(HttpStatusCode.OK, download.StatusCode);
+        Assert.Equal(bytes, await download.Content.ReadAsByteArrayAsync(Ct));
+        Assert.Equal(HttpStatusCode.PartialContent, range.StatusCode);
+        Assert.Equal(bytes[10..20], await range.Content.ReadAsByteArrayAsync(Ct));
+        Assert.Equal(HttpStatusCode.NotFound, forged.StatusCode);
+        Assert.NotEqual(HttpStatusCode.OK, notHers.Status);
+    }
+
+    [Fact]
     public async Task Upload_BooksFeed_CarriesHasContent()
     {
         v2.Require();
