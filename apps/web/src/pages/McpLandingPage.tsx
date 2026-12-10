@@ -73,6 +73,7 @@ export function McpLandingPage() {
     { name: 'get_my_book', desc: t('mcp.tools.getMyBook') },
     { name: 'save_my_highlight', desc: t('mcp.tools.saveMyHighlight') },
     { name: 'list_my_book_highlights', desc: t('mcp.tools.listMyBookHighlights') },
+    { name: 'update_my_highlight', desc: t('mcp.tools.updateMyHighlight') },
     { name: 'list_my_vocabulary', desc: t('mcp.tools.listMyVocabulary') },
     { name: 'add_vocabulary_words', desc: t('mcp.tools.addVocabularyWords') },
     { name: 'update_vocabulary_word', desc: t('mcp.tools.updateVocabularyWord') },
@@ -92,6 +93,8 @@ export function McpLandingPage() {
     { name: 'add_to_want_to_read', desc: t('mcp.tools.addToWantToRead') },
     { name: 'list_want_to_read', desc: t('mcp.tools.listWantToRead') },
     { name: 'remove_from_want_to_read', desc: t('mcp.tools.removeFromWantToRead') },
+    { name: 'get_my_book_file', desc: t('mcp.tools.getMyBookFile') },
+    { name: 'tag_my_books', desc: t('mcp.tools.tagMyBooks') },
   ]
 
   return (

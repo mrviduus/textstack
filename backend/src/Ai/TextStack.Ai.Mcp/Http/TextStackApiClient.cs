@@ -220,7 +220,8 @@ public sealed record UserBookSearchHitJson(
     string Language,
     double Rank,
     string? Excerpt,
-    string? ChapterSlug);
+    string? ChapterSlug,
+    IReadOnlyList<string>? Tags = null);
 
 public sealed record UserBookDetailJson(
     Guid Id,
@@ -263,6 +264,12 @@ public sealed record ReviewErrorJson(string? Error, string? Message, List<Review
 
 public sealed record ReviewFieldErrorJson(string Path, string Code, string Message);
 
+// get_my_book_file: the file as uploaded; Bytes and MediaType null when the file is over the size cap.
+public sealed record BookFileJson(string OriginalName, string Format, long ByteSize, byte[]? Bytes, string? MediaType);
+
+// tag_my_books: one book's outcome (updated, unchanged, not_found, rejected) and its tags after it.
+public sealed record TagChangeJson(Guid BookId, string Outcome, IReadOnlyList<string>? Tags, string? Message);
+
 // get_my_reading's shelves: "what am I reading" and "what did I just finish".
 public sealed record ShelvesJson(
     IReadOnlyList<ShelfItemJson>? ContinueReading,
@@ -289,7 +296,8 @@ public sealed record MyBookJson(
     int ChapterCount,
     double? ProgressPercent,
     string? ProgressChapterSlug,
-    DateTimeOffset? CompletedAt);
+    DateTimeOffset? CompletedAt,
+    IReadOnlyList<string>? Tags = null);
 
 public sealed record UserBookProgressJson(
     string? ChapterSlug,

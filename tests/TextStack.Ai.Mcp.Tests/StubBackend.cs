@@ -136,6 +136,19 @@ public sealed class StubBackend : IAsyncDisposable
                 $$"""{ "chapterKey": "{{c.Key}}", "chapterNumber": {{i}}, "title": "{{c.Title}}", "depth": {{c.Depth}}, "fraction": {{c.Fraction.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }""");
             await WriteJsonAsync(ctx, $$"""{ "items": [{{string.Join(",", items)}}] }""");
         });
+        // The book file as uploaded (get_my_book_file): bytes, not JSON.
+        _app.MapGet("/me/v2/books/{bookId}/files/{fileId}/content", async ctx =>
+        {
+            await RecordAsync("v2_file_content", ctx);
+            ctx.Response.ContentType = "application/epub+zip";
+            await ctx.Response.Body.WriteAsync(BookFileBytes);
+        });
+        // A metadata edit (tag_my_books); the body is recorded, the answer is the book.
+        _app.MapPatch("/me/v2/books/{bookId}", async ctx =>
+        {
+            await RecordAsync($"v2_patch_book:{ctx.Request.RouteValues["bookId"]}", ctx);
+            await WriteJsonAsync(ctx, Books.Single(b => b.Id == (string)ctx.Request.RouteValues["bookId"]!).Json);
+        });
         _app.MapGet("/me/v2/annotations/changes", async ctx =>
         {
             await RecordAsync("v2_annotations", ctx);
@@ -443,12 +456,15 @@ public sealed class StubBackend : IAsyncDisposable
             """;
     }
 
+    /// <summary>The bytes of every stub book's file: what get_my_book_file must pass on unchanged.</summary>
+    public static readonly byte[] BookFileBytes = "PK\u0003\u0004 an epub, as uploaded"u8.ToArray();
+
     private static readonly StubChapter[] DdiaChapters = [new("replication", "Replication", 0m), new("partitioning", "Partitioning", 0.55m)];
 
     private static readonly StubBook[] Books =
     [
         new(UserBookId, UserFileId, "Designing Data-Intensive Applications", "Martin Kleppmann", """["systems"]""", DdiaChapters),
-        new(UnopenedBookId, "f0000000-0000-4000-8000-000000000002", "The Mom Test", "Rob Fitzpatrick", "[]", [new("one", "One", 0m)]),
+        new(UnopenedBookId, "f0000000-0000-4000-8000-000000000002", "The Mom Test", "Rob Fitzpatrick", """["Startups"]""", [new("one", "One", 0m)]),
         new(RefusingBookId, "f0000000-0000-4000-8000-000000000003", "A Book Whose Position Is Refused", "A. Writer", "[]", DdiaChapters),
         new(FrontMatterBookId, "f0000000-0000-4000-8000-000000000004", "A Book With Front Matter", "A. N. Other", "[]",
         [

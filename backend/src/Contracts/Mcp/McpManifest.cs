@@ -42,7 +42,7 @@ public static class McpManifestCatalog
         new("search_my_library",
             "Search the books the signed-in user has UPLOADED to TextStack by title or author "
             + "(requires authentication); tags (comma-separated) must all be on the book. "
-            + "Returns one hit per book with its bookId, title and author. "
+            + "Returns one hit per book with its bookId, title, author and tags. "
             + "Pass the bookId to get_my_book."),
         new("get_my_book",
             "Fetch one of the signed-in user's UPLOADED books by bookId (from search_my_library): "
@@ -51,7 +51,20 @@ public static class McpManifestCatalog
             + "set_book_progress). It has no chapter text. If the user's message has an id line with "
             + "\"share <shareId>\", the chapter is already shared: read it with get_shared_chapter. "
             + "Otherwise ask the user to share it from the TextStack reader (\"Discuss this chapter\"). "
-            + "A book with no chapters has not been opened in the reader yet: ask the user to open it once."),
+            + "A book with no chapters has not been opened in the reader yet: ask the user to open it once. "
+            + "To read any chapter yourself, use get_my_book_file."),
+        new("get_my_book_file",
+            "Get the whole file of one of the signed-in user's UPLOADED books, as they uploaded it (EPUB, PDF, MOBI, "
+            + "AZW3, FB2 or CBZ; requires authentication). Pass the bookId. Use it when the user wants to discuss a "
+            + "chapter or move between chapters, so they do not have to share each chapter from the app. Read only "
+            + "what the user asks about. Call get_book_progress first and do not reveal what comes after the user's "
+            + "position unless they ask. Files over 20 MB are refused."),
+        new("tag_my_books",
+            "Add and remove tags on the signed-in user's UPLOADED books, up to 50 books in one call (WRITE on their "
+            + "own account; requires authentication). Each change is a bookId with tags to add and tags to remove; "
+            + "the book's other tags stay. A tag the library already has keeps its spelling. get_my_reading lists "
+            + "every book with its tags. To rename a tag, add the new one and remove the old one on each book. "
+            + "Show the user the plan and apply it only after they agree. Returns each book's outcome and tags."),
         new("list_my_vocabulary",
             "List the signed-in user's saved vocabulary words, optionally filtered by SRS stage or search (requires authentication). "
             + "Each word carries its id, which is what update_vocabulary_word and delete_vocabulary_word take."),
@@ -79,7 +92,7 @@ public static class McpManifestCatalog
             "Highlight a passage in one of the books the user UPLOADED (WRITE on their own account — "
             + "requires authentication). Pass the bookId, the chapterId of the chapter the passage is "
             + "in (from get_my_book), and the exact text as it appears in that chapter (from a "
-            + "chapter the reader shared) — it is matched against the chapter text to place the "
+            + "chapter the reader shared or from get_my_book_file) — it is matched against the chapter text to place the "
             + "highlight, so quote it verbatim. Optionally a color and a note. The highlight is listed by "
             + "list_my_book_highlights and appears in the reader — EXCEPT on a book get_my_book "
             + "reports as rendersAsOriginalPdf, where it is saved and listed but not drawn over the "
@@ -88,7 +101,14 @@ public static class McpManifestCatalog
             + "to end is a book with no marks."),
         new("list_my_book_highlights",
             "List the highlights already saved in one of the books the user UPLOADED, by bookId "
-            + "(requires authentication). Use it before highlighting to see what is already marked."),
+            + "(requires authentication). Use it before highlighting to see what is already marked. "
+            + "Each highlight carries its id, which update_my_highlight takes."),
+        new("update_my_highlight",
+            "Change the note or the color of a highlight already saved in one of the user's UPLOADED books (WRITE on "
+            + "their own account; requires authentication). Pass the bookId and the highlight's id from "
+            + "list_my_book_highlights. The new noteText replaces the old note: to add to it, send the old note with "
+            + "the addition; an empty noteText clears it. The quote and its place stay. Use it when the user asks "
+            + "to put what you discussed into a highlight."),
         new("save_insight",
             "Write a conclusion back into a book so the reader finds it there later (WRITE on their "
             + "own account — requires authentication). Pass the bookId. Pass chapterSlug when the "
@@ -106,7 +126,7 @@ public static class McpManifestCatalog
             "List what the reader is reading right now and what they recently finished, with titles "
             + "and how far in they are (requires authentication). Takes no arguments. Call this FIRST "
             + "when you do not already have a bookId — nothing else here can find a book without one. "
-            + "`chapterSlug` is where they stopped. `allBooks` lists every book including ones never opened."),
+            + "`chapterSlug` is where they stopped. `allBooks` lists every book including ones never opened, with its tags."),
         new("get_book_progress",
             "How far the reader has got in one book, and which chapter they stopped in (requires "
             + "authentication). Pass the bookId. Ask this before discussing a book you have not just "
