@@ -64,7 +64,7 @@ public class OpenLibraryCatalogTests
 
         var work = await catalog.GetWorkAsync("OL893415W", Ct);
 
-        Assert.Equal(new("OL893415W", "Dune", "Frank Herbert", 11481354, 1965, "A desert planet."), work);
+        Assert.Equal(new CatalogWork(new("OL893415W", "Dune", "Frank Herbert", 11481354, 1965), "A desert planet."), work);
         Assert.Null(await catalog.GetWorkAsync("OL1W", Ct));
     }
 
@@ -77,7 +77,7 @@ public class OpenLibraryCatalogTests
 
         var work = await catalog.GetWorkAsync("OL893415W", Ct);
 
-        Assert.Equal(("Dune", (string?)null), (work!.Title, work.Author));
+        Assert.Equal(("Dune", (string?)null), (work!.Book.Title, work.Book.Author));
     }
 
     [Fact]

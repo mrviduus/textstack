@@ -33,7 +33,7 @@ public static class SearchEndpoints
         v2.MapGet("/catalog/works/{workKey}", (ICatalogSource catalog, string workKey, CancellationToken ct) =>
             WorkKey.IsValid(workKey)
                 ? Ask(async () => await catalog.GetWorkAsync(workKey, ct) is { } w
-                    ? Results.Ok(new CatalogWorkDto(w.WorkKey, w.Title, w.Author, w.CoverId, w.FirstPublishYear, w.Description))
+                    ? Results.Ok(new CatalogWorkDto(w.Book.WorkKey, w.Book.Title, w.Book.Author, w.Book.CoverId, w.Book.FirstPublishYear, w.Description))
                     : Results.Json(SyncResult.NotFound.Body, statusCode: SyncResult.NotFound.Status))
                 : Task.FromResult(Invalid("workKey", WorkKey.Rule)))
             .RequireRateLimiting("catalog");

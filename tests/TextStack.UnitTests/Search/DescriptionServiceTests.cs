@@ -26,7 +26,7 @@ public class DescriptionServiceTests
             return down ? throw new CatalogUnavailableException("down") : Task.FromResult(found);
         }
         public Task<CatalogWork?> GetWorkAsync(string workKey, CancellationToken ct) =>
-            Task.FromResult<CatalogWork?>(new(workKey, "", null, null, null, description));
+            Task.FromResult<CatalogWork?>(new(new(workKey, "", null, null, null), description));
     }
 
     private static BookToDescribe Book(string title, string? author) => new(Guid.NewGuid(), Guid.NewGuid(), title, author);
@@ -89,8 +89,8 @@ public class DescriptionServiceTests
     [Fact]
     public void Clean_OpenLibraryMarkdown_PlainTextWithNoLinksNotesNulOrLoneSurrogate() =>
         Assert.Equal(
-            "A desert planet. See Dune Messiah.",
-            DescriptionService.Clean("A desert\0 planet. See [Dune Messiah][2].\uD800 ([source][1])\n\n[1]: https://example.com\n[2]: https://ol.org/x\n----------\n**Contains:** notes"));
+            "A desert planet. See Dune Messiah.\uFFFD",
+            DescriptionService.Clean("A desert\0 planet. See [Dune Messiah][2].\uD800\uFFFD ([source][1])\n\n[1]: https://example.com\n[2]: https://ol.org/x\n----------\n**Contains:** notes"));
 
     [Fact]
     public async Task FillNextAsync_OpenLibraryKeepsTheSubtitleApart_DescriptionSaved()

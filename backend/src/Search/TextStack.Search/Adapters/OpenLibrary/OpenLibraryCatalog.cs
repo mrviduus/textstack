@@ -56,7 +56,7 @@ public sealed class OpenLibraryCatalog(HttpClient http, IMemoryCache cache) : IC
                 ? dsc.ValueKind == JsonValueKind.String ? dsc.GetString() : Str(dsc, "value")
                 : null;
             var cover = Array(w, "covers").Where(c => c.ValueKind == JsonValueKind.Number && c.GetInt32() > 0).Select(c => (int?)c.GetInt32()).FirstOrDefault();
-            return new CatalogWork(workKey, Str(w, "title") ?? workKey, author, cover, Year(Str(w, "first_publish_date")), description);
+            return new CatalogWork(new(workKey, Str(w, "title") ?? workKey, author, cover, Year(Str(w, "first_publish_date"))), description);
         });
 
     /// <summary>The cached answer, or a new one. A failure of Open Library (an error, no answer in time) is
