@@ -136,12 +136,11 @@ public sealed class StubBackend : IAsyncDisposable
                 $$"""{ "chapterKey": "{{c.Key}}", "chapterNumber": {{i}}, "title": "{{c.Title}}", "depth": {{c.Depth}}, "fraction": {{c.Fraction.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }""");
             await WriteJsonAsync(ctx, $$"""{ "items": [{{string.Join(",", items)}}] }""");
         });
-        // The book file as uploaded (get_my_book_file): bytes, not JSON.
-        _app.MapGet("/me/v2/books/{bookId}/files/{fileId}/content", async ctx =>
+        // A link to the book file (get_my_book_file): a token and when it expires; the bytes never pass the bridge.
+        _app.MapPost("/me/v2/books/{bookId}/files/{fileId}/link", async ctx =>
         {
-            await RecordAsync("v2_file_content", ctx);
-            ctx.Response.ContentType = "application/epub+zip";
-            await ctx.Response.Body.WriteAsync(BookFileBytes);
+            await RecordAsync("v2_file_link", ctx);
+            await WriteJsonAsync(ctx, $$"""{ "token": "{{BookFileToken}}", "expiresAt": "2026-12-10T13:00:00Z" }""");
         });
         // A metadata edit (tag_my_books); the body is recorded, the answer is the book.
         _app.MapPatch("/me/v2/books/{bookId}", async ctx =>
@@ -456,8 +455,8 @@ public sealed class StubBackend : IAsyncDisposable
             """;
     }
 
-    /// <summary>The bytes of every stub book's file: what get_my_book_file must pass on unchanged.</summary>
-    public static readonly byte[] BookFileBytes = "PK\u0003\u0004 an epub, as uploaded"u8.ToArray();
+    /// <summary>The token of every stub book file link.</summary>
+    public const string BookFileToken = "signed.token.value";
 
     private static readonly StubChapter[] DdiaChapters = [new("replication", "Replication", 0m), new("partitioning", "Partitioning", 0.55m)];
 

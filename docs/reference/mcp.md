@@ -18,7 +18,7 @@ The server exposes 26 tools, every one on your own account: sign in first (see
 |------|--------------|------|
 | `search_my_library` | Search your books by title or author (and tags). Returns one hit per book with its `bookId`. | User |
 | `get_my_book` | Fetch one of your books by `bookId`: metadata + its table of contents, each chapter carrying its `chapterId` and slug. No chapter text. | User |
-| `get_my_book_file` | The whole file of one of your books by `bookId`, as you uploaded it (an embedded resource, 20 MB at most). The assistant reads any chapter from it. The server parses nothing and keeps no text. | User |
+| `get_my_book_file` | A download link to the whole file of one of your books by `bookId`, as you uploaded it. The link works for one hour with no sign-in (a signed token), and it takes HTTP ranges. The assistant downloads the file and reads any chapter from it. The server parses nothing and keeps no text. | User |
 | `tag_my_books` | Add and remove tags on up to 50 of your books in one call. A tag the library has keeps its spelling; other tags stay. | User |
 | `save_my_highlight` | Highlight a passage in one of your books. Matched against the chapter text, so the quote must be verbatim. | User |
 | `list_my_book_highlights` | List the highlights already in one of your books. | User |

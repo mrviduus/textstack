@@ -21,6 +21,7 @@ public sealed partial class TextStackApiClient
     private readonly HttpClient _http;
     private readonly string _siteHost;
     private readonly IMcpTokenProvider _tokenProvider;
+    private readonly string _publicBaseUrl;
 
     private static readonly JsonSerializerOptions JsonOptions = new()
     {
@@ -34,6 +35,7 @@ public sealed partial class TextStackApiClient
         _http = http;
         _siteHost = options.SiteHost;
         _tokenProvider = tokenProvider;
+        _publicBaseUrl = options.PublicBaseUrl;
     }
 
     /// <summary><c>DELETE /me/v2/vocabulary/words/{id}</c>. 200 (the tombstone) → success.</summary>
@@ -264,8 +266,8 @@ public sealed record ReviewErrorJson(string? Error, string? Message, List<Review
 
 public sealed record ReviewFieldErrorJson(string Path, string Code, string Message);
 
-// get_my_book_file: the file as uploaded; Bytes and MediaType null when the file is over the size cap.
-public sealed record BookFileJson(string OriginalName, string Format, long ByteSize, byte[]? Bytes, string? MediaType);
+// get_my_book_file: a link to the file as uploaded, and when the link stops working.
+public sealed record BookFileJson(string OriginalName, string Format, long ByteSize, string Url, DateTimeOffset ExpiresAt);
 
 // tag_my_books: one book's outcome (updated, unchanged, not_found, rejected) and its tags after it.
 public sealed record TagChangeJson(Guid BookId, string Outcome, IReadOnlyList<string>? Tags, string? Message);
