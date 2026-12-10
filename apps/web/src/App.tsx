@@ -27,7 +27,7 @@ const VocabularyPage = lazy(() => import('./pages/VocabularyPage').then(m => ({ 
 const VocabularyReviewPage = lazy(() => import('./pages/VocabularyReviewPage').then(m => ({ default: m.VocabularyReviewPage })))
 const CatalogSearchPage = lazy(() => import('./pages/CatalogSearchPage').then(m => ({ default: m.CatalogSearchPage })))
 const CatalogWorkPage = lazy(() => import('./pages/CatalogWorkPage').then(m => ({ default: m.CatalogWorkPage })))
-const CatalogTitlePage = lazy(() => import('./search/catalog/TitleCard').then(m => ({ default: m.CatalogTitlePage })))
+const CatalogTitlePage = lazy(() => import('./pages/CatalogTitlePage').then(m => ({ default: m.CatalogTitlePage })))
 const HighlightsPage = lazy(() => import('./pages/HighlightsPage').then(m => ({ default: m.HighlightsPage })))
 import { Layout } from './components/Layout'
 import { AuthModal } from './components/auth/AuthModal'

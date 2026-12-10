@@ -1,3 +1,4 @@
+using System.Buffers;
 using System.Text;
 using System.Text.RegularExpressions;
 using TextStack.Search.Domain;
@@ -84,9 +85,13 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
         if (Divider.Match(text) is { Success: true } divider) text = text[..divider.Index];
         text = RefLine.Replace(text, "");
         text = RefUse.Replace(text, m => m.Groups[1].Success ? m.Groups[1].Value : "");
-        // EnumerateRunes gives U+FFFD for a lone surrogate: dropped with the NULs.
+        // A lone surrogate does not decode (InvalidData): dropped with the NULs. A real U+FFFD stays.
         var plain = new StringBuilder(text.Length);
-        foreach (var r in text.EnumerateRunes()) if (r.Value != 0 && r != Rune.ReplacementChar) plain.Append(r.ToString());
+        for (var rest = text.AsSpan(); !rest.IsEmpty;)
+        {
+            if (Rune.DecodeFromUtf16(rest, out var r, out var n) == OperationStatus.Done && r.Value != 0) plain.Append(rest[..n]);
+            rest = rest[n..];
+        }
         return plain.ToString().Trim();
     }
 

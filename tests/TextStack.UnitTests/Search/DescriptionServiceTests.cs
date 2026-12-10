@@ -89,8 +89,8 @@ public class DescriptionServiceTests
     [Fact]
     public void Clean_OpenLibraryMarkdown_PlainTextWithNoLinksNotesNulOrLoneSurrogate() =>
         Assert.Equal(
-            "A desert planet. See Dune Messiah.",
-            DescriptionService.Clean("A desert\0 planet. See [Dune Messiah][2].\uD800 ([source][1])\n\n[1]: https://example.com\n[2]: https://ol.org/x\n----------\n**Contains:** notes"));
+            "A desert planet. See Dune Messiah.\uFFFD",
+            DescriptionService.Clean("A desert\0 planet. See [Dune Messiah][2].\uD800\uFFFD ([source][1])\n\n[1]: https://example.com\n[2]: https://ol.org/x\n----------\n**Contains:** notes"));
 
     [Fact]
     public async Task FillNextAsync_OpenLibraryKeepsTheSubtitleApart_DescriptionSaved()
