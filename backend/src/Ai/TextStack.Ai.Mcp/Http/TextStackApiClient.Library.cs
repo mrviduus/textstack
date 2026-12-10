@@ -81,24 +81,6 @@ public sealed partial class TextStackApiClient
     }
 
     /// <summary>
-    /// A link to the current file of a book, as the reader uploaded it (<c>POST …/files/{id}/link</c>): the assistant
-    /// downloads it from there, for an hour, with no token. The bridge never holds the file. Null when the book, its file
-    /// or the file's bytes are not there.
-    /// </summary>
-    public async Task<BookFileJson?> GetBookFileLinkAsync(Guid bookId, CancellationToken ct)
-    {
-        if ((await BookAsync(bookId, ct))?.CurrentFile is not { HasContent: true } file) return null;
-        var linked = await SendAsync<object>(HttpMethod.Post, $"/me/v2/books/{bookId}/files/{file.Id}/link", null, ct);
-        if (linked.Error is not null) { ThrowUnlessNotFound(linked); return null; }
-        var token = linked.Value.GetProperty("token").GetString() is { Length: > 0 } t ? t : throw new JsonException("link without a token");
-        var name = string.IsNullOrWhiteSpace(file.OriginalName) ? $"book.{file.Format}" : file.OriginalName;
-        // ponytail: the site's public origin (TEXTSTACK_PUBLIC_URL, default prod). A bridge on a local API gets a prod
-        // link that its token does not open; set TEXTSTACK_PUBLIC_URL to test this tool locally.
-        var url = $"{_publicBaseUrl.TrimEnd('/')}/api/book-files/{Uri.EscapeDataString(name)}?t={Uri.EscapeDataString(token)}";
-        return new(file.OriginalName, file.Format, file.ByteSize, url, linked.Value.GetProperty("expiresAt").GetDateTimeOffset());
-    }
-
-    /// <summary>
     /// Adds and removes tags on the caller's books (<c>PATCH /me/v2/books/{id}</c>, on the revision just read). A tag
     /// the library already has keeps its spelling ("philosophy" becomes "Philosophy"); every other tag stays.
     /// </summary>

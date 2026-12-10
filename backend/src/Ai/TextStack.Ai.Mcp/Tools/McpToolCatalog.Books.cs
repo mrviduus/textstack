@@ -1,63 +1,15 @@
 using System.Text.Json;
-using ModelContextProtocol.Protocol;
 using TextStack.Ai.Mcp.Http;
 
 namespace TextStack.Ai.Mcp.Tools;
 
 /// <summary>
-/// The whole book for the assistant (internal feedback #7) and its tags (#8). The assistant gets a link to the file as
-/// the reader uploaded it and downloads it itself: the server parses nothing, keeps no text (ADR-033) and the bridge
-/// never holds the file.
+/// The assistant tags the reader's books (internal feedback #8) and puts a discussion into a highlight the reader has.
 /// </summary>
 public sealed partial class McpToolCatalog
 {
     private const int MaxTagChanges = 50;
     private const int MaxTagsPerChange = 20;
-
-    private McpToolDescriptor BuildGetMyBookFile(TextStackApiClient api) => new()
-    {
-        Name = "get_my_book_file",
-        Title = "Get the file of one of my books",
-        ReadOnly = true,
-        Description = global::Contracts.Mcp.McpManifestCatalog.Describe("get_my_book_file"),
-        InputSchema = GetMyBookSchema,
-        Handler = (args, ct) =>
-        {
-            if (!ArgReader.TryObject(args, out var obj, out var err, "bookId")
-                || !ArgReader.TryRequiredGuid(obj, "bookId", out var bookId, out err))
-                return Task.FromResult(Error(err));
-
-            return InvokeAsync("get_my_book_file", ct, async () =>
-            {
-                var file = await api.GetBookFileLinkAsync(bookId, ct);
-                if (file is null)
-                    return Error($"get_my_book_file: no uploaded book with a file found with id '{bookId}'");
-
-                return new CallToolResult
-                {
-                    Content =
-                    [
-                        new TextContentBlock
-                        {
-                            Text = JsonSerializer.Serialize(new
-                            {
-                                bookId,
-                                fileName = file.OriginalName,
-                                format = file.Format,
-                                byteSize = file.ByteSize,
-                                url = file.Url,
-                                expiresAt = file.ExpiresAt,
-                                note = "Download the whole book file from url (it works for one hour, with no sign-in) and read "
-                                    + "the chapter the user asks about. Do not reveal what comes after the user's position "
-                                    + "(get_book_progress) unless they ask. Do not show the url to anyone else.",
-                            }),
-                        },
-                        new ResourceLinkBlock { Uri = file.Url, Name = file.OriginalName, Size = file.ByteSize },
-                    ],
-                };
-            });
-        },
-    };
 
     private static readonly JsonElement UpdateMyHighlightSchema = JsonDocument.Parse(
         """

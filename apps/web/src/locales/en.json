@@ -297,7 +297,7 @@
       "toolInstallLabel": "terminal"
     },
     "tools": {
-      "heading": "The 26 tools",
+      "heading": "The 25 tools",
       "lead": "What your AI assistant can do once connected:",
       "searchMyLibrary": "Search the books you uploaded — your own library, not the public catalog (requires sign-in).",
       "getMyBook": "Fetch one of your uploaded books: metadata and chapter list; to discuss a chapter, share it from the reader (requires sign-in).",
@@ -323,7 +323,6 @@
       "addToWantToRead": "Put a book on your \"Want to read\" list (requires sign-in).",
       "listWantToRead": "List the books on your \"Want to read\" list (requires sign-in).",
       "removeFromWantToRead": "Remove a book from your \"Want to read\" list (requires sign-in).",
-      "getMyBookFile": "Give your assistant the whole file of a book you uploaded, so it can read any chapter (requires sign-in).",
       "tagMyBooks": "Add and remove tags on your books, many books at once (requires sign-in)."
     },
     "steps": {
