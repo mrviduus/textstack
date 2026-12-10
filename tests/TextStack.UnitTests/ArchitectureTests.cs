@@ -44,6 +44,18 @@ public class ArchitectureTests
     }
 
     [Fact]
+    public void SearchModule_ReferencesOurLayersAspNetCoreOrDataAccess_HasNoSuchDependency()
+    {
+        // #1874: the search module may become a separate library. The app gives it its adapters through its ports.
+        var result = Types.InAssembly(Assembly.Load("TextStack.Search"))
+            .ShouldNot()
+            .HaveDependencyOnAny([.. OurRoots, "Microsoft.AspNetCore", "Dapper", "Npgsql"])
+            .GetResult();
+
+        AssertPasses(result, "The search module must depend on none of our layers, ASP.NET Core, Dapper or Npgsql");
+    }
+
+    [Fact]
     public void Infrastructure_ReferencesApiOrWorker_HasNoSuchDependency()
     {
         var result = Types.InAssembly(Assembly.Load("Infrastructure"))

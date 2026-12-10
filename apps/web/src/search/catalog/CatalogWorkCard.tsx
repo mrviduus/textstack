@@ -1,14 +1,14 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ApiError, capabilitiesFor, catalogApi, type CatalogWork } from '@textstack/shared'
+import { ApiError, capabilitiesFor, type CatalogWork, searchApi } from '@textstack/shared'
 import { useAuth } from '../../context/AuthContext'
 import { useTranslation } from '../../hooks/useTranslation'
-import { ownedCopy } from '../../lib/catalog'
+import { ownedCopy } from '../works'
 import { openUpload } from '../../lib/openUpload'
 import { platform } from '../../platform'
 import type { UserBook } from '../../api/userBooks'
-import { SeoHead } from '../SeoHead'
-import { LocalizedLink } from '../LocalizedLink'
+import { SeoHead } from '../../components/SeoHead'
+import { LocalizedLink } from '../../components/LocalizedLink'
 import { BookReaders } from './BookReaders'
 import { CatalogCover } from './CatalogCover'
 import { useWantToRead } from './useWantToRead'
@@ -26,7 +26,7 @@ export function CatalogWorkCard() {
   useEffect(() => {
     let live = true
     setWork(null)
-    catalogApi.getWork(workKey).then(
+    searchApi.getWork(workKey).then(
       (w) => { if (live) setWork(w) },
       (e) => { if (live) setWork(e instanceof ApiError && e.status === 404 ? 'missing' : 'failed') },
     )

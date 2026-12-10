@@ -139,13 +139,13 @@ API → Application → Domain ← Infrastructure
 - **Infrastructure**: Dapper repositories over one `AppDataSource` (`Infrastructure/Persistence/`, ADR-028), file stores. No EF Core.
 - **API/Worker**: Orchestration, DI. The Worker runs `RetentionCleanupWorker` (retention rules and the byte sweeps of the library). The Worker parses no books: the reading screen (`packages/reader`) is the only parser (ADR-033).
 
-**Backend class libraries** (`backend/src/`, in addition to the layers in the diagram): `Tts` (Edge TTS), `Vocabulary` (SRS, distractors), `Observability` (Sentry scrubber), `Ai/` (`TextStack.Ai.*`: LLM client, evals, MCP server).
+**Backend class libraries** (`backend/src/`, in addition to the layers in the diagram): `Tts` (Edge TTS), `Vocabulary` (SRS, distractors), `Search` (`TextStack.Search`: the catalog search and the book card, Open Library behind the port `ICatalogSource`; it references none of our layers, ASP.NET Core or data access, and an architecture test keeps it so), `Observability` (Sentry scrubber), `Ai/` (`TextStack.Ai.*`: LLM client, evals, MCP server).
 
 ### Shared Frontend Package (`packages/`)
 
 **`@textstack/shared`** (`packages/shared/src/`): cross-platform TS for `apps/web` (both targets: web and Android).
 - Nobody publishes or builds the package. The apps use it through source path aliases: `apps/web` resolves it in `vite.config.ts` and `tsconfig.json`.
-- It holds the platform-agnostic logic: `api/` (client, sync calls: `sync`, `books`, `upload`, `vocabulary`), `types/api`, `i18n/`, `reader/` (locators, `pageEntry`, progress), `lib/` (`capabilities`, …), `vocabularyConstants`.
+- It holds the platform-agnostic logic: `api/` (client, sync calls: `sync`, `books`, `upload`, `vocabulary`), `search/` (the search module's types and calls, `searchApi`), `types/api`, `i18n/`, `reader/` (locators, `pageEntry`, progress), `lib/` (`capabilities`, …), `vocabularyConstants`.
 - Platform-agnostic code goes here, not into one app.
 
 **Middleware pipeline** (`backend/src/Api/Program.cs`). The order matters:
@@ -188,6 +188,8 @@ BrowserRouter → AuthProvider → GuestLimitsProvider → NativeLanguageProvide
 - **LanguageProvider**: only inside language routes. Takes `lang` from the URL params and gives `switchLanguage()`, `getLocalizedPath()`
 
 Context files: `apps/web/src/context/{Auth,GuestLimits,NativeLanguage,Language}Context.tsx`
+
+**Search** (`apps/web/src/search/`, #1874): the search module's UI: the library search field, the catalog search, the book card, `useLibraryFind`. It imports no `pages/` and no `reader/` (`search.arch.test.ts`).
 
 **Pages**: landing, library, book detail, reading screen, vocabulary + review, highlights, and static pages (about, privacy, terms, dmca, delete-account, contact, mcp, changelog, oauth consent, device, connect-extension, reset-password). Root `/` → `/en`.
 

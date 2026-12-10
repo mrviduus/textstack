@@ -10,7 +10,7 @@ const api = vi.hoisted(() => ({
   catalog: { search: vi.fn(), listWishlist: vi.fn(), addToWishlist: vi.fn(), removeFromWishlist: vi.fn() },
   friends: { countReaders: vi.fn() },
 }))
-vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), catalogApi: api.catalog, friendsApi: api.friends }))
+vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), catalogApi: api.catalog, searchApi: api.catalog, friendsApi: api.friends }))
 
 import { CatalogSearchPage } from './CatalogSearchPage'
 

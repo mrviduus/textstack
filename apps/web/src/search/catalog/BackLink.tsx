@@ -1,6 +1,6 @@
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from '../../hooks/useTranslation'
-import { LocalizedLink } from '../LocalizedLink'
+import { LocalizedLink } from '../../components/LocalizedLink'
 
 /** Back to the search results or the "Want to read" tab. A card opened from a link goes to the library. */
 export function BackLink() {

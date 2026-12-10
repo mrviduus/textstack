@@ -1,6 +1,6 @@
 import { useEffect, useState } from 'react'
 import { catalogApi, type CatalogBook, type WishlistItem } from '@textstack/shared'
-import { toggleWanted } from '../../lib/catalog'
+import { toggleWanted } from '../works'
 
 /**
  * The "Want to read" list of the reader (a guest has one too), and a toggle per book. The list loads again when

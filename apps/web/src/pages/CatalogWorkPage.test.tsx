@@ -11,7 +11,7 @@ const api = vi.hoisted(() => ({
   friends: { listReaders: vi.fn(), sendRequest: vi.fn(), getFriends: vi.fn(), setDiscoverable: vi.fn() },
   library: { getUserBooks: vi.fn() },
 }))
-vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), catalogApi: api.catalog, friendsApi: api.friends }))
+vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), catalogApi: api.catalog, searchApi: api.catalog, friendsApi: api.friends }))
 vi.mock('../platform', () => ({ platform: { library: api.library } }))
 
 import { ApiError } from '@textstack/shared'

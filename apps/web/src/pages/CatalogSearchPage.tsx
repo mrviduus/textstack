@@ -1,7 +1,7 @@
 import { useTranslation } from '../hooks/useTranslation'
 import { SeoHead } from '../components/SeoHead'
-import { CatalogSearch } from '../components/catalog/CatalogSearch'
-import { NeedsSession } from '../components/catalog/NeedsSession'
+import { CatalogSearch } from '../search/catalog/CatalogSearch'
+import { NeedsSession } from '../search/catalog/NeedsSession'
 
 /** Open Library search (#1752). */
 export function CatalogSearchPage() {

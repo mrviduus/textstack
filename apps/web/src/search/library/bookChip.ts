@@ -1,5 +1,5 @@
 import { FINISHED_THRESHOLD } from '@textstack/shared'
-import type { UserBook } from '../../../api/userBooks'
+import type { UserBook } from '../../api/userBooks'
 
 /**
  * The chip of a book in the results: the same rules as the status tabs (shared `matchesStatus`). A book that is

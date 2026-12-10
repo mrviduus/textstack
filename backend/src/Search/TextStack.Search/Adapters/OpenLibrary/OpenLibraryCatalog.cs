@@ -1,44 +1,44 @@
 using System.Net;
 using System.Text.Json;
-using Contracts.Catalog;
 using Microsoft.Extensions.Caching.Memory;
+using TextStack.Search.Domain;
+using TextStack.Search.Ports;
 
-namespace Api.Services;
+namespace TextStack.Search.Adapters.OpenLibrary;
 
 /// <summary>
 /// The catalog of TextStack is Open Library (#1752): free, no key. The API asks it for the reader, and the answers are
 /// cached for an hour. Only the cover pictures come to the app straight from covers.openlibrary.org (the privacy page
-/// says so). A failure of Open Library throws <see cref="HttpRequestException"/>.
+/// says so). A failure of Open Library throws <see cref="CatalogUnavailableException"/>.
 /// </summary>
-public sealed class OpenLibraryCatalog(HttpClient http, IMemoryCache cache)
+public sealed class OpenLibraryCatalog(HttpClient http, IMemoryCache cache) : ICatalogSource
 {
     public static readonly Uri BaseAddress = new("https://openlibrary.org/");
     public const string UserAgent = "TextStack/1.0 (+https://textstack.app)";
-    public const int MaxQuery = 200;
     private const int SearchLimit = 20;
     // ponytail: no cache size limit; the per-user rate limit bounds the entries. Add a SizeLimit if memory grows.
     private static readonly TimeSpan CacheFor = TimeSpan.FromHours(1);
 
-    public Task<CatalogSearchDto> SearchAsync(string query, CancellationToken ct) =>
-        Cached($"ol:search:{query.ToLowerInvariant()}", async () =>
+    public Task<IReadOnlyList<CatalogBook>> SearchAsync(SearchQuery query, CancellationToken ct) =>
+        Cached($"ol:search:{query.Text.ToLowerInvariant()}", ct, async () =>
         {
-            var url = $"search.json?q={Uri.EscapeDataString(query)}&fields=key,title,author_name,cover_i,first_publish_year&limit={SearchLimit}";
+            var url = $"search.json?q={Uri.EscapeDataString(query.Text)}&fields=key,title,author_name,cover_i,first_publish_year&limit={SearchLimit}";
             using var doc = await GetJsonAsync(url, ct) ?? throw new HttpRequestException("Open Library search answered 404.");
-            var items = new List<CatalogBookDto>();
+            var items = new List<CatalogBook>();
             foreach (var d in Array(doc.RootElement, "docs"))
             {
-                if (WorkKey(Str(d, "key")) is not { } key || Str(d, "title") is not { } title) continue;
+                if (WorkKey.FromPath(Str(d, "key")) is not { } key || Str(d, "title") is not { } title) continue;
                 items.Add(new(key, title, Array(d, "author_name").Select(a => a.GetString()).FirstOrDefault(), Int(d, "cover_i"), Int(d, "first_publish_year")));
             }
-            return new CatalogSearchDto(items);
+            return (IReadOnlyList<CatalogBook>)items;
         });
 
     /// <summary>The book card. Null: Open Library has no such work.</summary>
-    public Task<CatalogWorkDto?> GetWorkAsync(string workKey, CancellationToken ct) =>
-        Cached($"ol:work:{workKey}", async () =>
+    public Task<CatalogWork?> GetWorkAsync(string workKey, CancellationToken ct) =>
+        Cached($"ol:work:{workKey}", ct, async () =>
         {
             using var work = await GetJsonAsync($"works/{workKey}.json", ct);
-            if (work is null) return null;
+            if (work is null) return (CatalogWork?)null;
             var w = work.RootElement;
             string? author = null;
             var authorKey = Array(w, "authors").Select(a => a.TryGetProperty("author", out var x) ? Str(x, "key") : null).FirstOrDefault(k => k is not null);
@@ -56,13 +56,21 @@ public sealed class OpenLibraryCatalog(HttpClient http, IMemoryCache cache)
                 ? dsc.ValueKind == JsonValueKind.String ? dsc.GetString() : Str(dsc, "value")
                 : null;
             var cover = Array(w, "covers").Where(c => c.ValueKind == JsonValueKind.Number && c.GetInt32() > 0).Select(c => (int?)c.GetInt32()).FirstOrDefault();
-            return new CatalogWorkDto(workKey, Str(w, "title") ?? workKey, author, cover, Year(Str(w, "first_publish_date")), description);
+            return new CatalogWork(workKey, Str(w, "title") ?? workKey, author, cover, Year(Str(w, "first_publish_date")), description);
         });
 
-    private async Task<T> Cached<T>(string key, Func<Task<T>> load)
+    /// <summary>The cached answer, or a new one. A failure of Open Library (an error, no answer in time) is
+    /// <see cref="CatalogUnavailableException"/>; the caller's own cancel stays a cancel.</summary>
+    private async Task<T> Cached<T>(string key, CancellationToken ct, Func<Task<T>> load)
     {
         if (cache.TryGetValue(key, out T? hit)) return hit!;
-        var value = await load();
+        T value;
+        try { value = await load(); }
+        // A field of an unexpected type (GetString, GetInt32) is a bad answer too, not a 500.
+        catch (Exception e) when (e is HttpRequestException or InvalidOperationException or FormatException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            throw new CatalogUnavailableException("Open Library does not answer.", e);
+        }
         cache.Set(key, value, CacheFor);
         return value;
     }
@@ -77,10 +85,6 @@ public sealed class OpenLibraryCatalog(HttpClient http, IMemoryCache cache)
         try { return await JsonDocument.ParseAsync(body, cancellationToken: ct); }
         catch (JsonException e) { throw new HttpRequestException("Open Library answered no JSON.", e); }
     }
-
-    /// <summary>"/works/OL893415W" → "OL893415W"; null for anything else.</summary>
-    private static string? WorkKey(string? key) =>
-        key?.StartsWith("/works/", StringComparison.Ordinal) == true && Application.Catalog.WishlistService.WorkKeyPattern.IsMatch(key[7..]) ? key[7..] : null;
 
     private static IEnumerable<JsonElement> Array(JsonElement e, string name) =>
         e.ValueKind == JsonValueKind.Object && e.TryGetProperty(name, out var a) && a.ValueKind == JsonValueKind.Array ? a.EnumerateArray() : [];

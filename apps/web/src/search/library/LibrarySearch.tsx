@@ -1,5 +1,5 @@
 import { useEffect, useRef } from 'react'
-import { useTranslation } from '../../../hooks/useTranslation'
+import { useTranslation } from '../../hooks/useTranslation'
 
 /** The library's one search field (#1770). Cmd+F focuses it, Escape clears it, Enter searches Open Library. */
 export function LibrarySearch({ value, onChange, onSubmit }: {

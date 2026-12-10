@@ -26,6 +26,7 @@
     <ProjectReference Include="..\..\backend\src\Worker\Worker.csproj" />
     <ProjectReference Include="..\..\backend\src\Tts\TextStack.Tts\TextStack.Tts.csproj" />
     <ProjectReference Include="..\..\backend\src\Vocabulary\TextStack.Vocabulary\TextStack.Vocabulary.csproj" />
+    <ProjectReference Include="..\..\backend\src\Search\TextStack.Search\TextStack.Search.csproj" />
     <ProjectReference Include="..\..\backend\src\Ai\TextStack.Ai.Llm\TextStack.Ai.Llm.csproj" />
     <ProjectReference Include="..\..\backend\src\Ai\TextStack.Ai.Mcp\TextStack.Ai.Mcp.csproj" />
   </ItemGroup>

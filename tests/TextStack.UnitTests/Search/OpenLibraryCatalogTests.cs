@@ -1,9 +1,10 @@
 using System.Net;
 using System.Text;
-using Api.Services;
 using Microsoft.Extensions.Caching.Memory;
+using TextStack.Search.Adapters.OpenLibrary;
+using TextStack.Search.Domain;
 
-namespace TextStack.UnitTests;
+namespace TextStack.UnitTests.Search;
 
 /// <summary>A reader searches Open Library and opens a book card (#1752). Open Library is a fake that answers fixed JSON.</summary>
 public class OpenLibraryCatalogTests
@@ -38,12 +39,12 @@ public class OpenLibraryCatalogTests
               {"key":"/works/OL2W","title":"No author"}]}
             """));
 
-        var found = await catalog.SearchAsync("Dune", Ct);
-        await catalog.SearchAsync("dune", Ct);
+        var found = await catalog.SearchAsync(SearchQuery.From("Dune")!, Ct);
+        await catalog.SearchAsync(SearchQuery.From("dune")!, Ct);
 
         Assert.Equal(
             [new("OL893415W", "Dune", "Frank Herbert", 11481354, 1965), new("OL2W", "No author", null, null, null)],
-            found.Items);
+            found);
         Assert.Single(openLibrary.Asked);
         Assert.StartsWith("/search.json?q=Dune&fields=", openLibrary.Asked[0]);
     }
@@ -80,10 +81,18 @@ public class OpenLibraryCatalogTests
     }
 
     [Fact]
-    public async Task SearchAsync_OpenLibraryFails_ThrowsHttpRequestException()
+    public async Task SearchAsync_OpenLibraryFails_ThrowsCatalogUnavailable()
     {
         var (catalog, _) = Catalog(_ => (HttpStatusCode.ServiceUnavailable, "down"));
 
-        await Assert.ThrowsAsync<HttpRequestException>(() => catalog.SearchAsync("Dune", Ct));
+        await Assert.ThrowsAsync<CatalogUnavailableException>(() => catalog.SearchAsync(SearchQuery.From("Dune")!, Ct));
+    }
+
+    [Fact]
+    public async Task SearchAsync_AnAuthorThatIsNotText_ThrowsCatalogUnavailable()
+    {
+        var (catalog, _) = Catalog(_ => (HttpStatusCode.OK, """{"docs":[{"key":"/works/OL1W","title":"Dune","author_name":[123]}]}"""));
+
+        await Assert.ThrowsAsync<CatalogUnavailableException>(() => catalog.SearchAsync(SearchQuery.From("Dune")!, Ct));
     }
 }
