@@ -568,6 +568,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setHeading(t('v2Reader.opening', { name: book.name }))
     setStatus('')
     setTocIndex(null)
+    setSectionIndex(null)
     setTocOpen(false)
     // The previous book's search ends with it: its hits go from the page (still showing that book if this open fails).
     setSearchOpen(false)
@@ -1168,7 +1169,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   /** Never a section number (#1261): the percent, then the current entry's title when there is one. */
   const currentEntry = tocAround(toc, tocIndex).current
   /** #1885: the chapter the reader is in, as a chapter end names one: what the bar's Discuss shares. */
-  const currentChapter: ChapterEnd | null = currentEntry ? { tocIndex: currentEntry.index, section: sectionIndex ?? 0, title: currentEntry.label } : null
+  const currentChapter: ChapterEnd | null = currentEntry
+    ? { tocIndex: currentEntry.index, section: sectionIndex ?? 0, title: currentEntry.label.trim().slice(0, 200) || null }
+    : null
+  const offersBarDiscuss = reflowable && offersDiscuss(currentChapter)
   const statusLine = status && currentEntry ? `${status} · ${currentEntry.label}` : status
 
   const chooseFlow = (next: Flow) => {
@@ -1235,8 +1239,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           )}
           {/* #1885: a talk with the assistant at any moment, any format: the book and the chapter, no text shared. */}
           {/* Online only: the chat and the grants need the network (Android reads offline). A reflowable book shares the
-              chapter the reader is in, as at a chapter's end; a fixed layout (PDF, CBZ) has no chapter text: the book. */}
-          {reading && discussBook && online && reflowable && currentChapter && (
+              chapter the reader is in, as at a chapter's end (the same rule: not a cover or contents page). Anything else
+              (a fixed layout: PDF, CBZ; front matter) opens a chat about the book, no text shared. */}
+          {reading && discussBook && online && offersBarDiscuss && currentChapter && (
             <BarDiscuss
               label={t('v2Reader.discussAssistant')}
               title={currentChapter.title ?? discussBook.title}
@@ -1246,7 +1251,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               onOpenChange={(o) => { if (o) showBars() }}
             />
           )}
-          {reading && discussBook && online && !(reflowable && currentChapter) && (
+          {reading && discussBook && online && !offersBarDiscuss && (
             <AssistantMenu
               iconLabel={t('v2Reader.discussAssistant')}
               onOpenChange={(o) => { if (o) showBars() }}

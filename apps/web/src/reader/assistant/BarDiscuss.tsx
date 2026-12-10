@@ -22,8 +22,10 @@ export function BarDiscuss({ label, title, state, onShare, onDismiss, onOpenChan
   useEffect(() => {
     if (!open) return
     const close = () => setOpen(false)
-    const onDown = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) close() }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
+    // The connect dialog is a portal outside this panel: a click or an Escape in it is its own, not "outside".
+    const inDialog = (e: Event) => e.target instanceof Element && !!e.target.closest('[role="dialog"]')
+    const onDown = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node) && !inDialog(e)) close() }
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape' && !inDialog(e)) close() }
     document.addEventListener('mousedown', onDown)
     document.addEventListener('keydown', onKey)
     window.addEventListener('blur', close)
