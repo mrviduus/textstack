@@ -1479,4 +1479,7 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 /* #1885: the assistant menu in the reader's bar takes the reader's theme, not the app's. */
 .reader-top-bar .assistant-menu__list { background: var(--reader-bg); color: var(--reader-text); border-color: var(--reader-border); }
 .reader-top-bar .assistant-menu__sub, .reader-top-bar .assistant-menu__title, .reader-top-bar .assistant-menu__chat { color: var(--reader-secondary); }
-.reader-top-bar .reader-bar-discuss { gap: 6px; padding: 10px; }
+.reader-top-bar .reader-bar-discuss { gap: 6px; padding: 10px; min-width: 280px; max-width: calc(100vw - 32px); }
+/* The status and "Open the chat" side by side; a button's label stays on one line (#1889 test: it wrapped to three). */
+.reader-top-bar .reader-bar-discuss .v2-reader__discuss { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
+.reader-top-bar .reader-bar-discuss button { white-space: nowrap; }
