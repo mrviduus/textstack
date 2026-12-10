@@ -260,6 +260,18 @@ sequenceDiagram
 The ids (`books.id`, `book_files.id`) are made by the app, not by the server. So the app can make a book offline
 and send it later with the same id.
 
+### A description from Open Library
+
+When the file of a book has no description, the Worker (`DescriptionFillWorker`) looks the book up in Open
+Library, a few books a minute, the newest first (#1877). It takes only uploads with an author (never a clip of a
+web page, never a friend's copy). It takes a description only when the full title (the subtitle too: Volume 1 is
+not Volume 2) and one of the authors match.
+
+`books.description_lookup_at` is a lease. A claim sets it one hour ahead, so a run that stops or fails gives the
+book back by itself. A description or "no match" sets it to `infinity`: the book is never asked again. The
+description is written with a new `updated_at` (the library feed sends it), on the same `revision` (the first
+open's `fillBookMeta` needs revision 1).
+
 ## 6. What happens when the reader reads
 
 Two tables record reading. They answer two different questions:

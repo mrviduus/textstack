@@ -18,7 +18,7 @@ Claude loads this guide when it works under `backend/`. The guide was rewritten 
 | Friends (readers on the book card, requests, "Who can read") | `backend/src/Api/Endpoints/FriendsEndpoints.cs`, `backend/src/Application/Friends/`, `backend/src/Infrastructure/Persistence/Repositories/FriendRepository.cs`, `BookGrantRepository.cs` |
 | Old paths on V2 (clip, highlights/all, explain, translate) | `backend/src/Api/Endpoints/CompatEndpoints.cs` |
 | Route snapshot | `tests/TextStack.UnitTests/Routes/routes.public.txt` |
-| Worker | `backend/src/Worker/Services/` (`RetentionCleanupWorker.cs`, `HeartbeatWorker.cs`) |
+| Worker | `backend/src/Worker/Services/` (`RetentionCleanupWorker.cs`, `HeartbeatWorker.cs`, `DescriptionFillWorker.cs`: Open Library descriptions, #1877) |
 | Storage | `backend/src/Infrastructure/Services/LocalFileStorageService.cs` (`/storage`), `LibraryFileStore.cs` (`/library`) |
 | Vocabulary SRS | `backend/src/Vocabulary/TextStack.Vocabulary/` (`SrsEngine.cs`) |
 | TTS | `backend/src/Tts/TextStack.Tts/`, `backend/src/Api/Endpoints/TtsEndpoints.cs` |

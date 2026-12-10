@@ -152,6 +152,7 @@ One book in one library. **Written by** `LibraryRepository`, `BookGrantRepositor
 | `id` | made by the app; unique together with `user_id` (`ak_books_user_id_id`) |
 | `title`, `author`, `language`, `description`, `genre`, `published_year`, `tags` | what the reader sees |
 | `title_key` | generated from `title` (#1875): lowercase, one kind of dash, quote and space, no subtitle after ":". The readers on a book card match by it. `TitleKey` in the search module makes the same key in C#. Index `ix_books_title_key` (live books only) |
+| `description_lookup_at` | when the Worker may look the book up in Open Library for a description next (#1877): NULL never looked at; a claim sets it one hour ahead (a lease); `infinity` done. Index `ix_books_description_lookup` (only the books still to look up) |
 | `cover_key`, `cover_updated_at` | where the cover is in `data/library`, next to the book's files |
 | `origin` | JSON: `{"kind":"upload"}`, `{"kind":"clip", …}`, or `{"kind":"grant","ownerUserId":…,"ownerBookId":…}` |
 | `checkpoint_saving_enabled` | a setting of the book that the apps sync; nothing on the server reads it now |
