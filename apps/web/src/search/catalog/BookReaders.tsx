@@ -7,14 +7,18 @@ import { DiscoverableSwitch } from '../../components/friends/DiscoverableSwitch'
 import { ReaderAvatar } from '../../components/friends/ReaderAvatar'
 
 /**
+ * Case, spaces, dashes and quotes do not make another book (as the server's title key); a subtitle or a volume does.
+ */
+const looseTitle = (title: string) =>
+  title.toLowerCase().replace(/[\u2013\u2014\u2010\u2011\u2012\u2015\u2212]/g, '-').replace(/[\u2018\u2019\u02bc`]/g, "'")
+    .replace(/[\u201c\u201d\u201e]/g, '"').replace(/[ \t\n\r\f\v\u00a0]+/g, ' ').trim()
+
+/**
  * "Who reads this book" (#1758, #1771): the readers who show themselves on book cards and have this book (the same
  * title key, #1875: case, dashes, quotes and the subtitle do not count; the author is not matched). Friends come first. "Add friend" sends a friend request; "Ask to
  * read" (#1801) asks a friend for the book, and the friend's accept shares it. With nobody in the list, the section
  * says so and shows the switch "Show me on book cards".
  */
-/** Case and spaces do not make another book; a subtitle, a volume or other words do. */
-const looseTitle = (title: string) => title.trim().replace(/\s+/g, ' ').toLowerCase()
-
 export function BookReaders({ work }: { work: CatalogWork }) {
   const { t } = useTranslation()
   const [readers, setReaders] = useState<BookReader[] | null>(null)
@@ -54,7 +58,8 @@ export function BookReaders({ work }: { work: CatalogWork }) {
     setRefused(false)
     try {
       // A friend: "Ask to read" the friend's book (#1801). Anyone else: a friend request that names the book.
-      const status = await friendsApi.sendRequest(reader.userId, work.workKey, work.title, undefined, reader.isFriend)
+      // The friend's own title (#1875): the soft match can join two volumes, and the ask names the one shown.
+      const status = await friendsApi.sendRequest(reader.userId, work.workKey, reader.bookTitle ?? work.title, undefined, reader.isFriend)
       // The first friend action asks for pushes, so the answer can reach this phone (#1796).
       platform.push?.ask()
       // "accepted": the other reader had asked first, so they are friends now. Their request no longer waits.

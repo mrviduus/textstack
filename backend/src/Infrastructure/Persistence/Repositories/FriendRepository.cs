@@ -69,7 +69,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // than 50, the active ones show.
     private static readonly string Readers = $"""
         WITH candidates AS (
-            SELECT b.user_id, max(b.updated_at) AS touched, (array_agg(b.title ORDER BY b.updated_at DESC))[1] AS title
+            -- The title shown is the copy an ask would name (the Insert's order): an own copy, the card's exact title, the latest.
+            SELECT b.user_id, max(b.updated_at) AS touched,
+                (array_agg(b.title ORDER BY ({LibraryRepository.NotGranted}) DESC, lower(btrim(b.title)) = lower(btrim(@title)) DESC, b.updated_at DESC))[1] AS title
             FROM reading.books b
             WHERE b.removed_at IS NULL AND b.user_id <> @userId AND b.title_key = @titleKey
             GROUP BY b.user_id),
@@ -103,7 +105,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     public async Task<IReadOnlyList<FriendAccount>> ReadersAsync(Guid userId, string title, CancellationToken ct)
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
-        return (await conn.QueryAsync<FriendAccount>(new CommandDefinition(Readers, new { userId, titleKey = TitleKey.Of(title) }, cancellationToken: ct))).AsList();
+        return (await conn.QueryAsync<FriendAccount>(new CommandDefinition(Readers, new { userId, title, titleKey = TitleKey.Of(title) }, cancellationToken: ct))).AsList();
     }
 
     // The Readers rule for many titles at once: one pass over books joins the titles, then each title gets its row
@@ -141,7 +143,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         INSERT INTO social.friend_requests (id, from_user_id, to_user_id, ol_work_key, book_title)
         SELECT @Id, @FromUserId, t.id, @WorkKey,
             (SELECT left(btrim(b.title), 200) FROM reading.books b
-             WHERE b.user_id = t.id AND b.removed_at IS NULL AND b.title_key = @BookTitleKey ORDER BY b.updated_at DESC LIMIT 1)
+             WHERE b.user_id = t.id AND b.removed_at IS NULL AND b.title_key = @BookTitleKey
+             -- An own copy first (the accept shares only that), then the exact title asked for (one of two volumes).
+             ORDER BY ({LibraryRepository.NotGranted}) DESC, lower(btrim(b.title)) = lower(btrim(@BookTitle::text)) DESC, b.updated_at DESC LIMIT 1)
         FROM identity.users t JOIN identity.users f ON f.id = @FromUserId AND NOT f.is_guest
         WHERE t.id = @ToUserId AND NOT t.is_guest AND t.id <> @FromUserId
           AND CASE WHEN {AreFriends}
@@ -195,7 +199,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             // friend's, or the caller's ask for another book: one at a time) answers as before: already friends.
             if (friends && (!request.Ask || request.BookTitle is null || (afterInsert && row is null)
                             || row is { Status: FriendRequest.Pending } && (row.FromUserId != request.FromUserId
-                                || row.BookTitle is null || TitleKey.Of(row.BookTitle) != TitleKey.Of(request.BookTitle))))
+                                || row.BookTitle is null || TitleKey.Of(row.BookTitle) != TitleKey.Of(Cut(request.BookTitle)))))
                 return (RequestOutcome.AlreadyFriends, null);
             if (row is null) return null;
             // Both want it: the receiver's own pending request to the sender is accepted. Not between friends: an ask
@@ -205,6 +209,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             return (RequestOutcome.Existing, row);
         }
     }
+
+    /// <summary>The stored title is cut to 200 characters (Insert): a key compared with it is cut the same way.</summary>
+    private static string Cut(string title) { var t = title.Trim(); return t.Length > 200 ? t[..200] : t; }
 
     // One statement: the pending request is decided; an accepted request is the friendship. If the pair is friends
     // already (a request made in a race with an accept), the request is stored as cancelled: one accepted row per pair

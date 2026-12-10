@@ -11,16 +11,17 @@
 
 -- translate(): en dash, em dash, hyphen, non-breaking hyphen, figure dash, horizontal bar, minus → "-";
 -- the single quotes and the backtick → "'"; the double quotes → '"'; the no-break space → " ".
+-- The spaces are an explicit class, not \s: .NET and PostgreSQL disagree on what \s matches.
 ALTER TABLE reading.books ADD COLUMN title_key text GENERATED ALWAYS AS (
     coalesce(
         nullif(btrim(regexp_replace(split_part(
             translate(lower(title), U&'\2013\2014\2010\2011\2012\2015\2212\2018\2019\02BC\0060\201C\201D\201E\00A0',
                                     '-------''''''''""" '),
-            ':', 1), '\s+', ' ', 'g')), ''),
+            ':', 1), '[ \t\n\r\f\v]+', ' ', 'g')), ''),
         btrim(regexp_replace(
             translate(lower(title), U&'\2013\2014\2010\2011\2012\2015\2212\2018\2019\02BC\0060\201C\201D\201E\00A0',
                                     '-------''''''''""" '),
-            '\s+', ' ', 'g')))
+            '[ \t\n\r\f\v]+', ' ', 'g')))
 ) STORED;
 
 -- The readers of a title look the key up in the live books of other accounts.

@@ -12,7 +12,8 @@ namespace TextStack.Search.Domain;
 public static class TitleKey
 {
     // A compiled Regex, never [GeneratedRegex]: ARM64 (CLAUDE.md).
-    private static readonly Regex Spaces = new(@"\s+", RegexOptions.Compiled);
+    // An explicit class, not \s: .NET and PostgreSQL disagree on what \s matches. The same class is in 0037.
+    private static readonly Regex Spaces = new(@"[ \t\n\r\f\v]+", RegexOptions.Compiled);
 
     // The same pairs as the SQL translate() of 0037: dashes → "-", single quotes → "'", double quotes → '"',
     // the no-break space → " ".
