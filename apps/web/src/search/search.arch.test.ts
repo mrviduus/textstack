@@ -19,9 +19,10 @@ function sourceFiles(dir: string): string[] {
 describe('the search module (#1874)', () => {
   it('imports no screen and no reading screen', () => {
     const offenders = sourceFiles(HERE).flatMap((file) =>
-      [...readFileSync(file, 'utf8').matchAll(/from\s+['"]([^'"]+)['"]/g)]
+      // `from '…'`, `import '…'` and `import('…')`.
+      [...readFileSync(file, 'utf8').matchAll(/(?:from|import)\s*\(?\s*['"]([^'"]+)['"]/g)]
         .map((m) => m[1])
-        .filter((spec) => /(^|\/)(pages|reader)\//.test(spec))
+        .filter((spec) => /(^|\/)(pages|reader)(\/|$)/.test(spec))
         .map((spec) => `${relative(HERE, file)} → ${spec}`))
     expect(offenders).toEqual([])
   })

@@ -14,6 +14,7 @@ COPY backend/src/Domain/Domain.csproj backend/src/Domain/
 COPY backend/src/Contracts/Contracts.csproj backend/src/Contracts/
 COPY backend/src/Application/Application.csproj backend/src/Application/
 COPY backend/src/Tts/TextStack.Tts/TextStack.Tts.csproj backend/src/Tts/TextStack.Tts/
+COPY backend/src/Search/TextStack.Search/TextStack.Search.csproj backend/src/Search/TextStack.Search/
 RUN RID=linux-musl-$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH") \
     && dotnet restore backend/src/Api/Api.csproj -r "$RID"
 

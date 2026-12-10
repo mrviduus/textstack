@@ -66,7 +66,8 @@ public sealed class OpenLibraryCatalog(HttpClient http, IMemoryCache cache) : IC
         if (cache.TryGetValue(key, out T? hit)) return hit!;
         T value;
         try { value = await load(); }
-        catch (Exception e) when (e is HttpRequestException || (e is TaskCanceledException && !ct.IsCancellationRequested))
+        // A field of an unexpected type (GetString, GetInt32) is a bad answer too, not a 500.
+        catch (Exception e) when (e is HttpRequestException or InvalidOperationException or FormatException || (e is TaskCanceledException && !ct.IsCancellationRequested))
         {
             throw new CatalogUnavailableException("Open Library does not answer.", e);
         }

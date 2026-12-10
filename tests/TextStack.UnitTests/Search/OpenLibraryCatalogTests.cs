@@ -87,4 +87,12 @@ public class OpenLibraryCatalogTests
 
         await Assert.ThrowsAsync<CatalogUnavailableException>(() => catalog.SearchAsync(SearchQuery.From("Dune")!, Ct));
     }
+
+    [Fact]
+    public async Task SearchAsync_AnAuthorThatIsNotText_ThrowsCatalogUnavailable()
+    {
+        var (catalog, _) = Catalog(_ => (HttpStatusCode.OK, """{"docs":[{"key":"/works/OL1W","title":"Dune","author_name":[123]}]}"""));
+
+        await Assert.ThrowsAsync<CatalogUnavailableException>(() => catalog.SearchAsync(SearchQuery.From("Dune")!, Ct));
+    }
 }
