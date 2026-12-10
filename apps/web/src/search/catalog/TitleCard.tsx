@@ -3,6 +3,8 @@ import { capabilitiesFor } from '@textstack/shared'
 import { useAuth } from '../../context/AuthContext'
 import { useTranslation } from '../../hooks/useTranslation'
 import { SeoHead } from '../../components/SeoHead'
+import { BackLink } from './BackLink'
+import { NeedsSession } from './NeedsSession'
 import { BookReaders } from './BookReaders'
 import { CatalogCover } from './CatalogCover'
 
@@ -10,7 +12,17 @@ import { CatalogCover } from './CatalogCover'
  * The card of a book that other readers have and Open Library does not (#1876): its title, its author and who reads
  * it, with "Ask to read". No "Want to read": that list holds Open Library works only.
  */
-export function TitleCard() {
+/** The page of the card (#1876), at /catalog/books?title=. */
+export function CatalogTitlePage() {
+  return (
+    <div className="catalog-page">
+      <BackLink />
+      <NeedsSession><TitleCard /></NeedsSession>
+    </div>
+  )
+}
+
+function TitleCard() {
   const { t } = useTranslation()
   const { user } = useAuth()
   const [params] = useSearchParams()

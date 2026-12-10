@@ -84,15 +84,9 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
         if (Divider.Match(text) is { Success: true } divider) text = text[..divider.Index];
         text = RefLine.Replace(text, "");
         text = RefUse.Replace(text, m => m.Groups[1].Success ? m.Groups[1].Value : "");
+        // EnumerateRunes gives U+FFFD for a lone surrogate: dropped with the NULs.
         var plain = new StringBuilder(text.Length);
-        for (var i = 0; i < text.Length; i++)
-        {
-            var c = text[i];
-            if (c == '\0') continue;
-            if (char.IsHighSurrogate(c) && i + 1 < text.Length && char.IsLowSurrogate(text[i + 1])) { plain.Append(c).Append(text[++i]); continue; }
-            if (char.IsSurrogate(c)) continue;
-            plain.Append(c);
-        }
+        foreach (var r in text.EnumerateRunes()) if (r.Value != 0 && r != Rune.ReplacementChar) plain.Append(r.ToString());
         return plain.ToString().Trim();
     }
 

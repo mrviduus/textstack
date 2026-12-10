@@ -10,11 +10,7 @@ public sealed record SearchQuery
     private SearchQuery(string text) => Text = text;
 
     /// <summary>The query, or null when the words are empty or too long.</summary>
-    public static SearchQuery? From(string? raw)
-    {
-        var text = raw?.Trim();
-        return string.IsNullOrEmpty(text) || text.Length > MaxLength ? null : new SearchQuery(text);
-    }
+    public static SearchQuery? From(string? raw) => raw?.Trim() is { Length: > 0 and <= MaxLength } text ? new(text) : null;
 
     public static string Rule => $"q is 1 to {MaxLength} characters.";
 }

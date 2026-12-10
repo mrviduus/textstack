@@ -26,7 +26,7 @@ public class DescriptionServiceTests
             return down ? throw new CatalogUnavailableException("down") : Task.FromResult(found);
         }
         public Task<CatalogWork?> GetWorkAsync(string workKey, CancellationToken ct) =>
-            Task.FromResult<CatalogWork?>(new(workKey, "", null, null, null, description));
+            Task.FromResult<CatalogWork?>(new(new(workKey, "", null, null, null), description));
     }
 
     private static BookToDescribe Book(string title, string? author) => new(Guid.NewGuid(), Guid.NewGuid(), title, author);
