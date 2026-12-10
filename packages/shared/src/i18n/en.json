@@ -499,6 +499,7 @@
       "askToReadName": "Ask {{name}} to read the book",
       "askRefused": "Not now: a request between you two waits, or the book is not there any more.",
       "friendProgress": "{{name}} · friend · {{percent}}%",
+      "similar": "Similar book: {{title}}",
       "count": "{{count}} readers",
       "countOne": "1 reader",
       "friends": "{{count}} friends",

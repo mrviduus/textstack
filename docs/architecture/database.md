@@ -414,6 +414,10 @@ stateDiagram-v2
   book (next section).
 - A reader shows on the book cards of other readers only after turning on "Show me on book cards"
   (`users.discoverable`). A friend shows there always.
+- The book card finds its readers by a **soft key of the title**, the column `books.title_key` (#1875). Case,
+  dashes, quotes, extra spaces and the subtitle after ":" do not count. So Boris's "System Design Interview –
+  An Insider's Guide: Volume 2" shows on the card "System Design Interview - an Insider's Guide", marked as a
+  similar book.
 
 ### How a friend request reaches Boris's phone
 

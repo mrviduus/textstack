@@ -938,6 +938,7 @@
   "catalog.readers.askToReadName": "Ask {{name}} to read the book",
   "catalog.readers.askRefused": "Not now: a request between you two waits, or the book is not there any more.",
   "catalog.readers.friendProgress": "{{name}} · friend · {{percent}}%",
+  "catalog.readers.similar": "Similar book: {{title}}",
   "catalog.readers.count": "{{count}} readers",
   "catalog.readers.countOne": "1 reader",
   "catalog.readers.friends": "{{count}} friends",

@@ -7,11 +7,14 @@ import { DiscoverableSwitch } from '../../components/friends/DiscoverableSwitch'
 import { ReaderAvatar } from '../../components/friends/ReaderAvatar'
 
 /**
- * "Who reads this book" (#1758, #1771): the readers who show themselves on book cards and have this book (same
- * title, and same author when both have one). Friends come first. "Add friend" sends a friend request; "Ask to
+ * "Who reads this book" (#1758, #1771): the readers who show themselves on book cards and have this book (the same
+ * title key, #1875: case, dashes, quotes and the subtitle do not count; the author is not matched). Friends come first. "Add friend" sends a friend request; "Ask to
  * read" (#1801) asks a friend for the book, and the friend's accept shares it. With nobody in the list, the section
  * says so and shows the switch "Show me on book cards".
  */
+/** Case and spaces do not make another book; a subtitle, a volume or other words do. */
+const looseTitle = (title: string) => title.trim().replace(/\s+/g, ' ').toLowerCase()
+
 export function BookReaders({ work }: { work: CatalogWork }) {
   const { t } = useTranslation()
   const [readers, setReaders] = useState<BookReader[] | null>(null)
@@ -92,14 +95,16 @@ export function BookReaders({ work }: { work: CatalogWork }) {
           {readers.map((r) => (
             <li key={r.userId} className="catalog-readers__item">
               <ReaderAvatar name={r.name} avatarUrl={r.avatarUrl} />
-              {r.isFriend && r.fraction !== null ? (
-                // A friend with progress: one line, "Vasyl · friend · 42%".
-                <span className="catalog-readers__name">
-                  {t('catalog.readers.friendProgress', { name: r.name, percent: Math.round(r.fraction * 100) })}
-                </span>
-              ) : (
-                <span className="catalog-readers__name">{r.name}</span>
-              )}
+              <span className="catalog-readers__name">
+                {/* A friend with progress: one line, "Vasyl · friend · 42%". */}
+                {r.isFriend && r.fraction !== null
+                  ? t('catalog.readers.friendProgress', { name: r.name, percent: Math.round(r.fraction * 100) })
+                  : r.name}
+                {/* #1875: the titles match softly ("…: Volume 2"); the reader sees which book it is. */}
+                {r.bookTitle && looseTitle(r.bookTitle) !== looseTitle(work.title) && (
+                  <small className="catalog-readers__similar">{t('catalog.readers.similar', { title: r.bookTitle })}</small>
+                )}
+              </span>
               {r.isFriend && r.fraction === null && <span className="catalog-readers__state">{t('catalog.readers.friend')}</span>}
               {r.isFriend ? (
                 r.requested ? (
