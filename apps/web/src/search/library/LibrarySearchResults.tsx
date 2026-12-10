@@ -1,20 +1,26 @@
-import type { WishlistItem } from '@textstack/shared'
+import type { CatalogBook, ReaderBook, WishlistItem } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
-import { workPath } from '../works'
+import { titlePath, workPath } from '../works'
+import { CatalogBookLink } from '../catalog/CatalogBookLink'
 import type { UserBook } from '../../api/userBooks'
 import { LocalizedLink } from '../../components/LocalizedLink'
 import { UploadBookListItem } from '../../components/library/UploadBookListItem'
 import { bookChip } from './bookChip'
 
 /**
- * The results of the one search field (#1770): the reader's own books that match, then a row that searches
- * Open Library. The group "In your library" is hidden when nothing matches.
+ * The results of the one search field (#1770, #1876), while the reader types: the reader's own books that match,
+ * the books of other readers, the first Open Library books, then a row that searches all of Open Library. A group
+ * with nothing in it is hidden.
  */
-export function LibrarySearchResults({ words, books, wanted, language, onSearchCatalog, onBookChange }: {
+export function LibrarySearchResults({ words, books, wanted, readers, catalog, language, onSearchCatalog, onBookChange }: {
   /** The text of the field, with no `tag:` filters: the words for Open Library. */
   words: string
   books: UserBook[]
   wanted: WishlistItem[]
+  /** The books of friends and discoverable readers (#1876); null: not asked yet, or none for a guest. */
+  readers?: ReaderBook[] | null
+  /** The first Open Library books (#1876); null: not asked yet, or Open Library failed. */
+  catalog?: CatalogBook[] | null
   language: string
   onSearchCatalog: () => void
   /** A row's menu changed or deleted the book. */
@@ -49,6 +55,30 @@ export function LibrarySearchResults({ words, books, wanted, language, onSearchC
                 <span className="library-search-results__chip">{t('library.status.wantToRead')}</span>
               </li>
             ))}
+          </ul>
+        </>
+      )}
+      {!!readers?.length && (
+        <>
+          <h2 className="library-search-results__title">{t('library.search.readersBooks')}</h2>
+          <ul className="library-search-results__list">
+            {readers.map((book) => (
+              <li key={book.title} className="library-search-results__book">
+                <LocalizedLink to={titlePath(book.title, book.author)} className="library-search-results__name">{book.title}</LocalizedLink>
+                {book.author && <span className="library-search-results__author">{book.author}</span>}
+                <span className="library-search-results__chip">
+                  {book.readers === 1 ? t('catalog.readers.countOne') : t('catalog.readers.count', { count: book.readers })}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </>
+      )}
+      {!!catalog?.length && (
+        <>
+          <h2 className="library-search-results__title">{t('library.search.catalogBooks')}</h2>
+          <ul className="catalog-results">
+            {catalog.map((book) => <li key={book.workKey}><CatalogBookLink book={book} /></li>)}
           </ul>
         </>
       )}

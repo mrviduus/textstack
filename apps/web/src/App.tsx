@@ -27,6 +27,7 @@ const VocabularyPage = lazy(() => import('./pages/VocabularyPage').then(m => ({ 
 const VocabularyReviewPage = lazy(() => import('./pages/VocabularyReviewPage').then(m => ({ default: m.VocabularyReviewPage })))
 const CatalogSearchPage = lazy(() => import('./pages/CatalogSearchPage').then(m => ({ default: m.CatalogSearchPage })))
 const CatalogWorkPage = lazy(() => import('./pages/CatalogWorkPage').then(m => ({ default: m.CatalogWorkPage })))
+const CatalogTitlePage = lazy(() => import('./pages/CatalogTitlePage').then(m => ({ default: m.CatalogTitlePage })))
 const HighlightsPage = lazy(() => import('./pages/HighlightsPage').then(m => ({ default: m.HighlightsPage })))
 import { Layout } from './components/Layout'
 import { AuthModal } from './components/auth/AuthModal'
@@ -119,6 +120,7 @@ function LanguageRoutes() {
             <Route path="library" element={<LibraryPage />} />
             <Route path="catalog" element={<CatalogSearchPage />} />
             <Route path="catalog/works/:workKey" element={<CatalogWorkPage />} />
+            <Route path="catalog/books" element={<CatalogTitlePage />} />
             <Route path="vocabulary" element={<VocabularyPage />} />
             <Route path="vocabulary/review" element={<VocabularyReviewPage />} />
             <Route path="highlights" element={<HighlightsPage />} />

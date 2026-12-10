@@ -35,9 +35,10 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
         return SyncResult.NoContent;
     }
 
-    public async Task<SyncResult> ReadersAsync(Guid userId, string workKey, string? title, CancellationToken ct)
+    /// <summary>The readers of a title. <paramref name="workKey"/> is checked, not matched; null for a card by title (#1876).</summary>
+    public async Task<SyncResult> ReadersAsync(Guid userId, string? workKey, string? title, CancellationToken ct)
     {
-        if (!WorkKey.IsValid(workKey)) return SyncResult.Invalid("workKey", WorkKey.Rule);
+        if (workKey is not null && !WorkKey.IsValid(workKey)) return SyncResult.Invalid("workKey", WorkKey.Rule);
         if (RequiredText(title, "title", WishlistService.MaxTitle) is { } invalid) return invalid;
         var readers = await friends.ReadersAsync(userId, title!.Trim(), ct);
         return SyncResult.Ok(new BookReadersDto(readers.Select(r => new BookReaderDto(r.UserId, r.Name, r.AvatarUrl, r.IsFriend, r.Requested, r.Fraction, r.CanAsk, r.BookTitle)).ToList()));

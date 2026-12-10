@@ -54,6 +54,9 @@ Some files join domains on purpose. They are on an allow-list, and each entry ha
 - `UserRepository`: an account delete revokes the book grants of the account (`BookGrantRepository.Revoke`).
   The text check cannot see this use (the SQL comes from another file's constant), so the entry is there to
   say it.
+- `ReaderBookIndex` (added 2026-12-10, #1876): the search suggestions show the books of friends and of
+  discoverable readers, so the SQL reads `reading.books`, `identity.users` and `social.friend_requests`, as the
+  readers on a book card do (`FriendRepository`).
 
 A new entry on the allow-list is a code change with a reason, reviewed like any other.
 

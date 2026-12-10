@@ -191,6 +191,22 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
+            // Suggestions of the readers' books while the reader types (GET /me/v2/catalog/suggest/readers, #1876): one
+            // call per pause of 250 ms, the database only. 120/min per user is fast typing. The Open Library group
+            // (suggest/catalog) stays under "catalog".
+            options.AddPolicy("suggest", httpContext =>
+            {
+                var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
+                var key = httpContext.GetUserId(auth)?.ToString()
+                    ?? IpPartitionKey(httpContext.Connection.RemoteIpAddress)
+                    ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    Window = TimeSpan.FromMinutes(1),
+                    PermitLimit = 120,
+                    QueueLimit = 0,
+                });
+            });
             // Reader counts (POST /me/v2/catalog/readers/counts, #1771): one call per page of search results, no Open
             // Library call. 60/min per user is twice the catalog's searches; a loop over the database stops here.
             options.AddPolicy("reader-counts", httpContext =>
