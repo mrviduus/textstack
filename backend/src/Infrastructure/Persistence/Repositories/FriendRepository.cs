@@ -1,5 +1,6 @@
 using Application.Friends;
 using Dapper;
+using TextStack.Search.Domain;
 
 namespace Infrastructure.Persistence.Repositories;
 
@@ -60,38 +61,41 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         await conn.ExecuteAsync(new CommandDefinition(SetDiscoverable, new { userId, discoverable }, cancellationToken: ct));
     }
 
-    // ponytail: the title match scans each reader's books at request time (no catalog link, no index on the title).
-    // Title only: Open Library and the book files write authors in different ways. Another spelling of the title does
-    // not match; a link table filled by a worker is the upgrade. A friend shows also when not discoverable (friends
+    // The title match is the soft key (#1875, TitleKey, reading.books.title_key): case, dashes, quotes, spaces and the
+    // subtitle after ":" do not count. Title only: Open Library and the book files write authors in different ways.
+    // ponytail: two volumes of one title match as one book; the card says "similar" when the full titles differ. A friend shows also when not discoverable (friends
     // see each other), with the place in their matching book (as companions; the latest of several copies). A
     // stranger's fraction is never read. Friends first, then the readers who touched their copy most lately: with more
     // than 50, the active ones show.
     private static readonly string Readers = $"""
         WITH candidates AS (
-            SELECT b.user_id, max(b.updated_at) AS touched FROM reading.books b
-            WHERE b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = lower(@title)
+            -- The title shown is the copy an ask would name (the Insert's order): an own copy, the card's exact title, the latest.
+            SELECT b.user_id, max(b.updated_at) AS touched,
+                (array_agg(b.title ORDER BY ({LibraryRepository.NotGranted}) DESC, lower(btrim(b.title)) = lower(btrim(@title)) DESC, b.updated_at DESC))[1] AS title
+            FROM reading.books b
+            WHERE b.removed_at IS NULL AND b.user_id <> @userId AND b.title_key = @titleKey
             GROUP BY b.user_id),
         readers AS (
-            SELECT u.id, u.name, u.picture, u.discoverable, c.touched,
+            SELECT u.id, u.name, u.picture, u.discoverable, c.touched, c.title,
                 {AreFriendsSql("u.id", "@userId")} AS is_friend
             FROM candidates c JOIN identity.users u ON u.id = c.user_id AND NOT u.is_guest)
-        SELECT r.id AS user_id, r.name, r.picture AS avatar_url, r.is_friend,
+        SELECT r.id AS user_id, r.name, r.picture AS avatar_url, r.is_friend, r.title AS book_title,
             EXISTS (SELECT FROM social.friend_requests q WHERE q.from_user_id = @userId AND q.to_user_id = r.id AND q.status = 'pending') AS requested,
             p.fraction,
             -- "Ask to read" (#1801): a friend who owns the book (not a granted copy, which cannot be shared on), and whose
             -- copy the caller does not read yet (a live grant of that title from them).
             r.is_friend
               AND EXISTS (SELECT FROM reading.books o WHERE o.user_id = r.id AND o.removed_at IS NULL
-                  AND o.origin->>'kind' IS DISTINCT FROM 'grant' AND lower(btrim(o.title)) = lower(@title))
+                  AND o.origin->>'kind' IS DISTINCT FROM 'grant' AND o.title_key = @titleKey)
               AND NOT EXISTS (SELECT FROM reading.books g WHERE g.user_id = @userId AND g.removed_at IS NULL
-                  AND g.origin->>'kind' = 'grant' AND g.origin->>'ownerUserId' = r.id::text AND lower(btrim(g.title)) = lower(@title))
+                  AND g.origin->>'kind' = 'grant' AND g.origin->>'ownerUserId' = r.id::text AND g.title_key = @titleKey)
               -- One ask at a time per pair (the pending index): none while a request of the two waits, either way.
               AND NOT EXISTS (SELECT FROM social.friend_requests q WHERE q.status = 'pending'
                   AND least(q.from_user_id, q.to_user_id) = least(r.id, @userId) AND greatest(q.from_user_id, q.to_user_id) = greatest(r.id, @userId)) AS can_ask
         FROM readers r
         LEFT JOIN LATERAL (
             SELECT rs.book_fraction AS fraction FROM reading.books b JOIN reading.reading_state rs ON rs.user_id = b.user_id AND rs.book_id = b.id
-            WHERE r.is_friend AND b.user_id = r.id AND b.removed_at IS NULL AND lower(btrim(b.title)) = lower(@title)
+            WHERE r.is_friend AND b.user_id = r.id AND b.removed_at IS NULL AND b.title_key = @titleKey
             ORDER BY rs.updated_at DESC LIMIT 1) p ON true
         WHERE r.discoverable OR r.is_friend
         ORDER BY r.is_friend DESC, r.touched DESC, r.id
@@ -101,17 +105,17 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     public async Task<IReadOnlyList<FriendAccount>> ReadersAsync(Guid userId, string title, CancellationToken ct)
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
-        return (await conn.QueryAsync<FriendAccount>(new CommandDefinition(Readers, new { userId, title }, cancellationToken: ct))).AsList();
+        return (await conn.QueryAsync<FriendAccount>(new CommandDefinition(Readers, new { userId, title, titleKey = TitleKey.Of(title) }, cancellationToken: ct))).AsList();
     }
 
     // The Readers rule for many titles at once: one pass over books joins the titles, then each title gets its row
     // (zeros too), in the order of the array.
     private static readonly string Counts = $"""
         WITH works AS (
-            SELECT ord, lower(btrim(title)) AS title FROM unnest(@titles::text[]) WITH ORDINALITY AS t(title, ord)),
+            SELECT ord, key FROM unnest(@keys::text[]) WITH ORDINALITY AS t(key, ord)),
         matches AS (
             SELECT DISTINCT w.ord, b.user_id FROM works w
-            JOIN reading.books b ON b.removed_at IS NULL AND b.user_id <> @userId AND lower(btrim(b.title)) = w.title),
+            JOIN reading.books b ON b.removed_at IS NULL AND b.user_id <> @userId AND b.title_key = w.key),
         readers AS (
             SELECT m.ord, u.discoverable,
                 {AreFriendsSql("u.id", "@userId")} AS is_friend
@@ -126,7 +130,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     public async Task<IReadOnlyList<ReaderCount>> ReaderCountsAsync(Guid userId, IReadOnlyList<string> titles, CancellationToken ct)
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
-        return (await conn.QueryAsync<ReaderCount>(new CommandDefinition(Counts, new { userId, titles = titles.ToArray() }, cancellationToken: ct))).AsList();
+        return (await conn.QueryAsync<ReaderCount>(new CommandDefinition(Counts, new { userId, keys = titles.Select(TitleKey.Of).ToArray() }, cancellationToken: ct))).AsList();
     }
 
     // Only to a discoverable account, from an account. The client's book title is not stored as sent (it goes into
@@ -139,12 +143,14 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         INSERT INTO social.friend_requests (id, from_user_id, to_user_id, ol_work_key, book_title)
         SELECT @Id, @FromUserId, t.id, @WorkKey,
             (SELECT left(btrim(b.title), 200) FROM reading.books b
-             WHERE b.user_id = t.id AND b.removed_at IS NULL AND lower(btrim(b.title)) = lower(btrim(@BookTitle::text)) LIMIT 1)
+             WHERE b.user_id = t.id AND b.removed_at IS NULL AND b.title_key = @BookTitleKey
+             -- An own copy first (the accept shares only that), then the exact title asked for (one of two volumes).
+             ORDER BY ({LibraryRepository.NotGranted}) DESC, lower(btrim(b.title)) = lower(btrim(@BookTitle::text)) DESC, b.updated_at DESC LIMIT 1)
         FROM identity.users t JOIN identity.users f ON f.id = @FromUserId AND NOT f.is_guest
         WHERE t.id = @ToUserId AND NOT t.is_guest AND t.id <> @FromUserId
           AND CASE WHEN {AreFriends}
                    THEN @Ask AND EXISTS (SELECT FROM reading.books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
-                                AND lower(btrim(b.title)) = lower(btrim(@BookTitle::text)))
+                                AND b.title_key = @BookTitleKey)
                    ELSE t.discoverable END
         ON CONFLICT DO NOTHING
         RETURNING {RequestColumns}
@@ -169,7 +175,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         if (await ExistingAsync(afterInsert: false) is { } before) return before;
-        if (await conn.QuerySingleOrDefaultAsync<FriendRequest>(new CommandDefinition(Insert, request, cancellationToken: ct)) is { } created)
+        var insert = new DynamicParameters(request);
+        insert.Add("BookTitleKey", request.BookTitle is null ? null : TitleKey.Of(request.BookTitle));
+        if (await conn.QuerySingleOrDefaultAsync<FriendRequest>(new CommandDefinition(Insert, insert, cancellationToken: ct)) is { } created)
             return (RequestOutcome.Created, created);
         return await ExistingAsync(afterInsert: true) ?? (RequestOutcome.NotFound, null);
 
@@ -191,7 +199,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             // friend's, or the caller's ask for another book: one at a time) answers as before: already friends.
             if (friends && (!request.Ask || request.BookTitle is null || (afterInsert && row is null)
                             || row is { Status: FriendRequest.Pending } && (row.FromUserId != request.FromUserId
-                                || !string.Equals(row.BookTitle, request.BookTitle.Trim(), StringComparison.OrdinalIgnoreCase))))
+                                || row.BookTitle is null || TitleKey.Of(row.BookTitle) != TitleKey.Of(Cut(request.BookTitle)))))
                 return (RequestOutcome.AlreadyFriends, null);
             if (row is null) return null;
             // Both want it: the receiver's own pending request to the sender is accepted. Not between friends: an ask
@@ -201,6 +209,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             return (RequestOutcome.Existing, row);
         }
     }
+
+    /// <summary>The stored title is cut to 200 characters (Insert): a key compared with it is cut the same way.</summary>
+    private static string Cut(string title) { var t = title.Trim(); return t.Length > 200 ? t[..200] : t; }
 
     // One statement: the pending request is decided; an accepted request is the friendship. If the pair is friends
     // already (a request made in a race with an accept), the request is stored as cancelled: one accepted row per pair

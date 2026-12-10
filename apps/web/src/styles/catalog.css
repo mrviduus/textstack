@@ -207,6 +207,14 @@
   min-width: 0;
 }
 
+/* #1875: the reader's own title, when it is not the card's. */
+.catalog-readers__similar {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .catalog-readers__button {
   padding: 6px 12px;
   font-size: 14px;

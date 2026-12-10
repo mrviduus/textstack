@@ -77,11 +77,14 @@ export const FOUND_BOOK = { workKey: 'OL893415W', title: 'Dune', author: 'Frank 
 /** The book file of the scenarios, as Open Library knows it. The file names no author (fixtures/v2-sync.epub). */
 export const FOUND_E2E_BOOK = { workKey: 'OL0000001W', title: 'E2E V2 sync', author: null, coverId: null, firstPublishYear: null }
 
+/** The book file of the scenarios under a title that is a little different: other case and a subtitle (#1875). */
+export const FOUND_E2E_VOLUME = { workKey: 'OL0000002W', title: 'E2E V2 SYNC: The Pond Volume', author: null, coverId: null, firstPublishYear: null }
+
 /**
  * Open Library answers every search with one book. The API asks Open Library, so the fake answers in place of the
  * API's catalog search and work routes. The wishlist and the readers of a book are the real API.
  */
-export async function fakeOpenLibrary(page: Page, book: typeof FOUND_BOOK | typeof FOUND_E2E_BOOK = FOUND_BOOK) {
+export async function fakeOpenLibrary(page: Page, book: typeof FOUND_BOOK | typeof FOUND_E2E_BOOK | typeof FOUND_E2E_VOLUME = FOUND_BOOK) {
   await page.context().route('**/me/v2/catalog/search?**', (route) => answer(route, { items: [book] }))
   await page.context().route(`**/me/v2/catalog/works/${book.workKey}`, (route) =>
     answer(route, { ...book, description: 'A book of the scenarios.' }))

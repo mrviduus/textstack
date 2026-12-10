@@ -582,6 +582,22 @@ pnpm e2e:android:debug specs/library/ask-to-read
 pnpm e2e:web:debug specs/library/ask-to-read
 ```
 
+### Reader opens a book card whose title differs a little from the book of a friend, and sees the friend with the similar book
+
+Area: library. Runs on: Android and web. Code: [specs/library/similar-book.spec.ts](../../apps/web/e2e/specs/library/similar-book.spec.ts).
+
+1. Given Vasyl with an account has the book in the library
+2. And Mary with an account on another device is his friend
+3. When Mary finds the book in Open Library under a title with a subtitle and opens its card
+4. Then the card shows Vasyl with his own title as a similar book, and Ask to read
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/similar-book
+pnpm e2e:web:debug specs/library/similar-book
+```
+
 ## Story 15
 
 [A reader reports a problem](index.md#story-15-a-reader-reports-a-problem)

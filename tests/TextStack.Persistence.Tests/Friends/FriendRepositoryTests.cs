@@ -51,6 +51,53 @@ public class FriendRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task ReadersAsync_FriendsBookIsAVolumeWithAnotherDash_MatchesWithTheFriendsOwnTitle()
+    {
+        // #1875: the friend uploaded "…: Volume 2"; Open Library has only the title with no volume and another dash.
+        var (anya, vasyl, id) = (await ReaderAsync(), await ReaderAsync(), Guid.NewGuid().ToString("N"));
+        var own = $"System Design Interview \u2013 An Insider\u2019s Guide {id}: Volume 2";
+        await db.NewBookAsync(vasyl, own);
+
+        var reader = Assert.Single(await _repo.ReadersAsync(anya, $"System Design Interview - an Insider's Guide {id}", Ct));
+
+        Assert.Equal((vasyl, own), (reader.UserId, reader.BookTitle));
+    }
+
+    [Fact]
+    public async Task RequestAsync_AskForOneOfTwoVolumes_StoresThatVolumeNotTheOther()
+    {
+        // #1875: both volumes have one key. The ask names the volume the card showed, and the accept shares that one.
+        var (anya, vasyl, id) = (await ReaderAsync(), await ReaderAsync(), Guid.NewGuid().ToString("N"));
+        await db.NewBookAsync(vasyl, $"Saga {id}: Volume 1");
+        await db.NewBookAsync(vasyl, $"Saga {id}: Volume 2");
+        await db.ExecAsync("UPDATE books SET updated_at = now() + interval '1 hour' WHERE user_id = @vasyl AND title LIKE '%Volume 1'", new { vasyl });
+        var (_, first) = await AskAsync(anya, vasyl, bookTitle: null);
+        await _repo.DecideAsync(vasyl, first!.Id, friends: true, Ct);
+
+        var (outcome, request) = await _repo.RequestAsync(new() { Id = Guid.NewGuid(), FromUserId = anya, ToUserId = vasyl, WorkKey = "OL893415W", BookTitle = $"Saga {id}: Volume 2", Ask = true }, Ct);
+
+        Assert.Equal((RequestOutcome.Created, $"Saga {id}: Volume 2"), (outcome, request!.BookTitle));
+    }
+
+    [Fact]
+    public async Task TitleKey_TheColumnAndTheCode_GiveTheSameKey()
+    {
+        // The generated column (0037) and TextStack.Search.Domain.TitleKey must agree, or the readers never match.
+        var vasyl = await ReaderAsync();
+        string[] titles =
+        [
+            "System Design Interview \u2013 An Insider\u2019s Guide: Volume 2", "  Dune\u00a0 Messiah  ", ": Only a subtitle",
+            "\u201cQuoted\u201d \u2014 Title", "Дюна: Їжак у тумані", "Tabs\tand\nlines", "A:B:C", "Thin\u2009space\u001fand unit sep",
+        ];
+        foreach (var title in titles)
+        {
+            var book = await db.NewBookAsync(vasyl, title);
+            var column = await db.ScalarAsync<string>("SELECT title_key FROM books WHERE id = @id", new { id = book.Id });
+            Assert.Equal(TextStack.Search.Domain.TitleKey.Of(title), column);
+        }
+    }
+
+    [Fact]
     public async Task ReadersAsync_NotDiscoverableGuestSelfOrRemovedBook_NotListed()
     {
         var (anya, title) = (await ReaderAsync(), NewTitle());

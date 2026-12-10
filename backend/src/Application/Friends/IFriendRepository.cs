@@ -41,6 +41,9 @@ public sealed class FriendAccount
 
     /// <summary>A friend's place in their matching book (0 to 1); null for a stranger, or before they open it.</summary>
     public decimal? Fraction { get; init; }
+
+    /// <summary>The title of the reader's matching book (#1875): it can differ from the card's, as "…: Volume 2".</summary>
+    public string? BookTitle { get; init; }
 }
 
 /// <summary>The readers of one title: <c>Readers</c> as the readers list counts them, and the friends among them.</summary>

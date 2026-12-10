@@ -40,6 +40,17 @@ describe('Who reads this book, on the book card', () => {
     api.friends.setDiscoverable.mockReset().mockResolvedValue(undefined)
   })
 
+  it('a reader whose book has another title (a volume): the card names their book as similar (#1875)', async () => {
+    api.friends.listReaders.mockResolvedValue([
+      { ...vasyl, bookTitle: 'E2E V2 sync: Volume 2' },
+      { ...anya, bookTitle: '  e2e v2  SYNC ' },
+    ])
+    renderCard()
+
+    expect(await screen.findByText('Similar book: E2E V2 sync: Volume 2')).toBeTruthy()
+    expect(screen.getAllByText(/^Similar book:/)).toHaveLength(1)
+  })
+
   it('shows the readers of the book, and "Add friend" sends a friend request', async () => {
     renderCard()
     expect(await screen.findByRole('heading', { name: 'Who reads this book' })).toBeInTheDocument()

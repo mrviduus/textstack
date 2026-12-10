@@ -37,6 +37,8 @@ export interface BookReader extends Friend {
   requested: boolean
   fraction: number | null
   canAsk?: boolean
+  /** The title of their matching book (#1875): the match is soft, so it can differ from the card's. */
+  bookTitle?: string | null
 }
 
 /** How many readers have a work (never the caller), and how many of them are the caller's friends. */
