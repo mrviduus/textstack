@@ -245,7 +245,7 @@ The rate-limit windows are 1–5 minutes, so **two overlapping runs throttle eac
 - **`chapter_number` is an ordering key, not a display ordinal.** Some books start at 0, some at 1 or 2. Show a chapter's **title**; use the number only to sort.
 - **Android reading needs no token and no network.** In the Android shell, the reading screen opens the book file that stays on the device (`apps/web/src/platform/android/hostStorage.ts`) and the local library (`localLibrary.ts`, `readerSync.ts`). Sync runs beside it. The reading path must not need an account.
 - **Guest = a real session.** `isAuthenticated` is `user !== null`. Send account-only questions through `capabilitiesFor(user)` (`packages/shared/src/lib/capabilities.ts`). Never inline `user?.isGuest` (ADR-014).
-- **MCP has 26 tools; four tests assert the count** (`McpManifestDriftTests`, `McpStdioSmokeTests`, `McpOverTheWireTests`, `McpManifestEndpointTests`). The descriptions are in one place: `backend/src/Contracts/Mcp/McpManifest.cs`. Change all of them together.
+- **MCP has 25 tools; four tests assert the count** (`McpManifestDriftTests`, `McpStdioSmokeTests`, `McpOverTheWireTests`, `McpManifestEndpointTests`). The descriptions are in one place: `backend/src/Contracts/Mcp/McpManifest.cs`. Change all of them together.
 - **ARM64: compiled `Regex`, never `[GeneratedRegex]`** (SIGILL bug).
 - **Docs, comments, ADRs, commits, PRs: English only.** The English follows [`docs/writing.md`](docs/writing.md) (simple technical English) and uses the words of [`docs/glossary.md`](docs/glossary.md). Cyrillic is allowed only as real input data (tests, fixtures, seed migrations, translation examples).
 - **Never deploy by SSH.** Deploy = merge to `main`; break-glass `gh workflow run deploy.yml`.

@@ -57,14 +57,14 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
     // ── connecting: who the server is, what it offers, who may open a session ──────
 
     [Fact]
-    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheTwentySixToolsWithHonestHints()
+    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheTwentyFiveToolsWithHonestHints()
     {
         await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
 
         Assert.Equal("textstack", client.ServerInfo.Name);
         var instructions = client.ServerInstructions;
         Assert.False(string.IsNullOrWhiteSpace(instructions));
-        foreach (var name in new[] { "search_my_library", "get_my_insights", "save_insight", "get_shared_chapter", "save_checkpoint", "add_vocabulary_words", "get_my_book_file", "update_my_highlight" })
+        foreach (var name in new[] { "search_my_library", "get_my_insights", "save_insight", "get_shared_chapter", "save_checkpoint", "add_vocabulary_words", "update_my_highlight" })
             Assert.Contains(name, instructions);
         Assert.Contains("(TextStack: book <bookId>, share <shareId>)", instructions);
         // #1749: a shared chapter is read before anything else, and the reader can answer by number on a phone.
@@ -77,7 +77,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         // The tool count is asserted here and in three other tests (CLAUDE.md): change all together.
         Assert.Equal(
-            ["add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_book_file", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_my_highlight", "update_vocabulary_word"],
+            ["add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_my_highlight", "update_vocabulary_word"],
             listed.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.Equal(Contracts.Mcp.McpManifestCatalog.Tools.Count, listed.Count);
 
@@ -326,19 +326,11 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
     }
 
     [Fact]
-    public async Task WholeBook_AssistantReadsTheFile_TagsTheLibrary_AndPutsTheDiscussionIntoAHighlight()
+    public async Task Library_AssistantTagsTheBooks_AndPutsTheDiscussionIntoAHighlight()
     {
-        // Internal feedback #7 and #8: the assistant reads any chapter from the file itself, sorts the library by
-        // subject, and keeps what was discussed in the reader's highlight.
+        // Internal feedback #8: the assistant sorts the library by subject, and keeps what was discussed in the
+        // reader's highlight.
         await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
-
-        // A link on the site's public origin, through the API's public route: the bridge never downloads the file.
-        var file = await CallAsync(client, "get_my_book_file", Args(("bookId", StubBackend.UserBookId)));
-        AssertOk(file);
-        var url = $"https://textstack.app/api/book-files/book.epub?t={StubBackend.BookFileToken}";
-        Assert.Equal(("book.epub", "epub", url), (Json(file).GetProperty("fileName").GetString(), Json(file).GetProperty("format").GetString(), Json(file).GetProperty("url").GetString()));
-        Assert.Equal(url, ((ResourceLinkBlock)file.Content[1]).Uri);
-        Assert.Equal($"/me/v2/books/{StubBackend.UserBookId}/files/{StubBackend.UserFileId}/link", _harness.Stub.Last("v2_file_link")!.PathAndQuery);
 
         // "startups" takes the library's spelling; "systems" goes; a book that is not the reader's is reported, not patched.
         var unknown = Guid.NewGuid().ToString();

@@ -5,7 +5,7 @@ library to Claude Desktop, Cursor, or any [Model Context Protocol](https://model
 client. Search your books, discuss the chapters you share, and manage your highlights and
 vocabulary straight from your AI assistant.
 
-It exposes **26 tools**:
+It exposes **25 tools**:
 
 | Tool | What it does |
 |------|--------------|
@@ -33,7 +33,6 @@ It exposes **26 tools**:
 | `add_to_want_to_read` | Put a book on your "Want to read" list (requires sign-in) |
 | `list_want_to_read` | List your "Want to read" books, with their ids (requires sign-in) |
 | `remove_from_want_to_read` | Remove one book from your "Want to read" list (requires sign-in) |
-| `get_my_book_file` | The whole file of one of your books, as you uploaded it, so the assistant reads any chapter (requires sign-in) |
 | `tag_my_books` | Add and remove tags on up to 50 of your books at once (requires sign-in) |
 
 ## Install

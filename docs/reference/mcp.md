@@ -11,14 +11,13 @@ and the [landing page](https://textstack.app/en/mcp) point here.
 
 ## The tools
 
-The server exposes 26 tools, every one on your own account: sign in first (see
+The server exposes 25 tools, every one on your own account: sign in first (see
 [Authentication](#authentication)). A book is addressed by its `bookId`.
 
 | Tool | What it does | Auth |
 |------|--------------|------|
 | `search_my_library` | Search your books by title or author (and tags). Returns one hit per book with its `bookId`. | User |
 | `get_my_book` | Fetch one of your books by `bookId`: metadata + its table of contents, each chapter carrying its `chapterId` and slug. No chapter text. | User |
-| `get_my_book_file` | A download link to the whole file of one of your books by `bookId`, as you uploaded it. The link works for one hour with no sign-in (a signed token), and it takes HTTP ranges. The assistant downloads the file and reads any chapter from it. The server parses nothing and keeps no text. | User |
 | `tag_my_books` | Add and remove tags on up to 50 of your books in one call. A tag the library has keeps its spelling; other tags stay. | User |
 | `save_my_highlight` | Highlight a passage in one of your books. Matched against the chapter text, so the quote must be verbatim. | User |
 | `list_my_book_highlights` | List the highlights already in one of your books. | User |
@@ -60,9 +59,8 @@ A typical chain is `search_my_library → get_my_book` (to get the chapter ids)
 `→ save_my_highlight`.
 
 **The server keeps no book text** (ADR-033): your device parses the book, and the server
-holds its table of contents, which the reader sends the first time you open the book. The
-assistant can read the whole book with `get_my_book_file`: the server sends the file as you
-uploaded it, and the assistant reads it. Or `get_my_book` lists chapters; to discuss one, share it from the reader
+holds its table of contents, which the reader sends the first time you open the book. So
+`get_my_book` lists chapters but cannot read them; to discuss one, share it from the reader
 ("Discuss this chapter") and the assistant reads it with `get_shared_chapter`. A book you
 have not opened in the reader yet has no chapters listed.
 
@@ -330,7 +328,7 @@ Before wiring up a client, confirm the tool speaks MCP. This sends
 ```
 
 Expect a response with `serverInfo` naming `textstack` and a `tools/list`
-result containing all 26 tools.
+result containing all 25 tools.
 
 ## Troubleshooting
 

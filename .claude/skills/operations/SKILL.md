@@ -49,7 +49,7 @@ Rate limiting zones in nginx: API, uploads, translation, MCP (`infra/nginx/texts
 
 ## MCP Server (`backend/src/Ai/TextStack.Ai.Mcp/`)
 
-The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 26 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
+The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 25 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
 
 - **The reader's books**:
   - `search_my_library`: title/author + tags; V2 has no full-text search.

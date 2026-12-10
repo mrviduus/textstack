@@ -500,7 +500,6 @@ The assistant then reads and writes some of the reader's data with the MCP tools
 | The assistant can… | Tools | Tables |
 |---|---|---|
 | see the library and a book's chapters | `search_my_library`, `get_my_book` | `books`, `book_files.toc` |
-| read a whole book file | `get_my_book_file` | `book_files` (the bytes are in `/library`) |
 | tag books | `tag_my_books` | `books.tags` |
 | see the reading progress, and set it | `get_my_reading`, `get_book_progress`, `set_book_progress` | `reading_state` |
 | see highlights, add one, change its note | `list_my_book_highlights`, `save_my_highlight`, `update_my_highlight` | `annotations` |
@@ -511,11 +510,10 @@ The assistant then reads and writes some of the reader's data with the MCP tools
 | send feedback: a GitHub issue in a private repository | `send_feedback` | none |
 | find a book in Open Library, and see, add or remove books of "Want to read" | `find_book`, `list_want_to_read`, `add_to_want_to_read`, `remove_from_want_to_read` | `users.wishlist` (`find_book`: none) |
 
-These are all 26 tools (`McpManifest.cs`).
+These are all 25 tools (`McpManifest.cs`).
 
-The server keeps no text of a book. The assistant gets book text in two ways. The first is a shared chapter: a
-copy that the reader chose to give. The second is `get_my_book_file`: the server sends the book file as the reader
-uploaded it (from `/library`, not from a table), and the assistant reads the chapter it needs from the file.
+The server never sends the text of a book to the assistant. The assistant gets the text of a chapter only as a
+shared chapter: a copy that the reader chose to give.
 
 ```mermaid
 flowchart LR
