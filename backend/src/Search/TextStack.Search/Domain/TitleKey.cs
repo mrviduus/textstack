@@ -22,13 +22,24 @@ public static class TitleKey
 
     public static string Of(string title)
     {
-        var text = new StringBuilder(title.ToLowerInvariant());
-        for (var i = 0; i < text.Length; i++)
-            if (From.IndexOf(text[i]) is var at and >= 0) text[i] = To[at];
-        var all = text.ToString();
+        var all = Fold(title);
         var colon = all.IndexOf(':');
         var head = Squeeze(colon < 0 ? all : all[..colon]);
         return head.Length > 0 ? head : Squeeze(all);
+    }
+
+    /// <summary>
+    /// The whole title, folded the same way but with its subtitle (#1877): "…: Volume 1" is not "…: Volume 2". For a
+    /// strict match, as a description from Open Library needs.
+    /// </summary>
+    public static string Full(string title) => Squeeze(Fold(title));
+
+    private static string Fold(string title)
+    {
+        var text = new StringBuilder(title.ToLowerInvariant());
+        for (var i = 0; i < text.Length; i++)
+            if (From.IndexOf(text[i]) is var at and >= 0) text[i] = To[at];
+        return text.ToString();
     }
 
     private static string Squeeze(string s) => Spaces.Replace(s, " ").Trim(' ');

@@ -1,0 +1,92 @@
+using TextStack.Search.Application;
+using TextStack.Search.Domain;
+using TextStack.Search.Ports;
+
+namespace TextStack.UnitTests.Search;
+
+/// <summary>A book with no description gets one from Open Library, on a strict match only (#1877). The ports are fakes.</summary>
+public class DescriptionServiceTests
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private sealed class FakeStore(params BookToDescribe[] books) : IBookDescriptionStore
+    {
+        public Dictionary<Guid, string> Saved { get; } = [];
+        public List<Guid> Released { get; } = [];
+        public Task<IReadOnlyList<BookToDescribe>> ClaimAsync(int limit, CancellationToken ct) => Task.FromResult<IReadOnlyList<BookToDescribe>>([.. books.Take(limit)]);
+        public Task SaveAsync(BookToDescribe book, string description, CancellationToken ct) { Saved[book.BookId] = description; return Task.CompletedTask; }
+        public Task ReleaseAsync(BookToDescribe book, CancellationToken ct) { Released.Add(book.BookId); return Task.CompletedTask; }
+    }
+
+    private sealed class FakeCatalog(IReadOnlyList<CatalogBook> found, string? description, bool down = false) : ICatalogSource
+    {
+        public Task<IReadOnlyList<CatalogBook>> SearchAsync(SearchQuery query, CancellationToken ct) =>
+            down ? throw new CatalogUnavailableException("down") : Task.FromResult(found);
+        public Task<CatalogWork?> GetWorkAsync(string workKey, CancellationToken ct) =>
+            Task.FromResult<CatalogWork?>(new(workKey, "", null, null, null, description));
+    }
+
+    private static BookToDescribe Book(string title, string? author) => new(Guid.NewGuid(), Guid.NewGuid(), title, author);
+
+    [Fact]
+    public async Task FillNextAsync_SameTitleWithOtherDashAndOneOfTheAuthors_DescriptionSaved()
+    {
+        var book = Book("System Design Interview – An Insider's Guide", "Alex Xu, Sahn Lam");
+        var store = new FakeStore(book);
+        var catalog = new FakeCatalog([new("OL1W", "System Design Interview - an Insider's Guide", "Alex Xu", null, 2020)], "  How to design systems.  ");
+
+        Assert.Equal(1, await new DescriptionService(catalog, store).FillNextAsync(5, Ct));
+        Assert.Equal("How to design systems.", store.Saved[book.BookId]);
+    }
+
+    [Fact]
+    public async Task FillNextAsync_Volume2AndTheCatalogHasTheTitleWithNoVolume_NoDescription()
+    {
+        // The owner's case: Open Library has no Volume 2, and Volume 1's text would be wrong.
+        var book = Book("System Design Interview – An Insider's Guide: Volume 2", "Alex Xu, Sahn Lam");
+        var store = new FakeStore(book);
+        var catalog = new FakeCatalog([new("OL1W", "System Design Interview – An Insider's Guide", "Alex Xu", null, 2020)], "Volume 1.");
+
+        Assert.Equal(0, await new DescriptionService(catalog, store).FillNextAsync(5, Ct));
+        Assert.Empty(store.Saved);
+    }
+
+    [Fact]
+    public async Task FillNextAsync_SameTitleAnotherAuthor_NoDescription()
+    {
+        var store = new FakeStore(Book("Dune", "Frank Herbert"));
+        var catalog = new FakeCatalog([new("OL1W", "Dune", "Someone Else", null, null)], "Not this one.");
+
+        Assert.Equal(0, await new DescriptionService(catalog, store).FillNextAsync(5, Ct));
+    }
+
+    [Fact]
+    public async Task FillNextAsync_OpenLibraryDown_EveryBookReleasedForTheNextRun()
+    {
+        var (a, b) = (Book("Dune", null), Book("Emma", null));
+        var store = new FakeStore(a, b);
+
+        Assert.Equal(0, await new DescriptionService(new FakeCatalog([], null, down: true), store).FillNextAsync(5, Ct));
+        Assert.Equal([a.BookId, b.BookId], store.Released);
+    }
+
+    [Fact]
+    public async Task FillNextAsync_VeryLongDescription_CutTo4000()
+    {
+        var book = Book("Dune", null);
+        var store = new FakeStore(book);
+
+        await new DescriptionService(new FakeCatalog([new("OL1W", "Dune", "Frank Herbert", null, null)], new string('x', 5000)), store).FillNextAsync(5, Ct);
+
+        Assert.Equal(DescriptionService.MaxDescription, store.Saved[book.BookId].Length);
+    }
+
+    [Theory]
+    [InlineData("Alex Xu, Sahn Lam", "alex  xu", true)]
+    [InlineData("Ann and Bob Smith", "Bob Smith", true)]
+    [InlineData(null, "Anyone", true)]
+    [InlineData("Frank Herbert", null, false)]
+    [InlineData("Frank Herbert", "Brian Herbert", false)]
+    public void SameAuthor_BookAuthorsAndTheCatalogsFirstAuthor_MatchOnlyOnOneOfThem(string? book, string? catalog, bool same) =>
+        Assert.Equal(same, DescriptionService.SameAuthor(book, catalog));
+}

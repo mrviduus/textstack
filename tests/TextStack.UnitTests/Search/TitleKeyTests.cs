@@ -13,4 +13,11 @@ public class TitleKeyTests
     [InlineData("Дюна: Їжак", "дюна")]
     public void Of_TitleWithDashesQuotesSpacesOrSubtitle_TheSoftKey(string title, string key) =>
         Assert.Equal(key, TitleKey.Of(title));
+
+    [Fact]
+    public void Full_TwoVolumes_TwoKeysAndTheSameKeyWithAnotherDash() =>
+        Assert.Equal(
+            ("system design interview - an insider's guide: volume 2", false),
+            (TitleKey.Full("System Design Interview \u2013 An Insider\u2019s Guide: Volume 2"),
+             TitleKey.Full("X: Volume 1") == TitleKey.Full("X: Volume 2")));
 }

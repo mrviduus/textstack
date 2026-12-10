@@ -79,6 +79,7 @@ public static class DataSource
             .AddSingleton<Application.Telegram.ITelegramLinkRepository, TelegramLinkRepository>()
             .AddSingleton<Application.Friends.IFriendRepository, FriendRepository>()
             .AddSingleton<TextStack.Search.Ports.IReaderBookIndex, ReaderBookIndex>()
+            .AddSingleton<TextStack.Search.Ports.IBookDescriptionStore, BookDescriptionStore>()
             .AddSingleton<Application.Friends.IBookGrantRepository, BookGrantRepository>()
             .AddSingleton<UserRepository>()
             .AddSingleton<IUserRepository>(sp => sp.GetRequiredService<UserRepository>())

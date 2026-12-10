@@ -3,6 +3,7 @@ using Infrastructure.Persistence;
 using Infrastructure.Services;
 using Infrastructure.Telemetry;
 using TextStack.Observability;
+using TextStack.Search;
 using Worker.Services;
 
 var builder = Host.CreateApplicationBuilder(args);
@@ -25,6 +26,9 @@ builder.Services.AddIdentityPorts();
 
 // HTTP client factory
 builder.Services.AddHttpClient();
+
+// The search module (#1877): Open Library, for the descriptions of books that have none.
+builder.Services.AddTextStackSearch();
 
 builder.Services.AddWorkerLoops(builder.Configuration);
 

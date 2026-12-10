@@ -137,7 +137,7 @@ API → Application → Domain ← Infrastructure
 - **Application**: Business logic, repository interfaces
 - **Contracts**: Shared DTOs (request/response models) for API and Application
 - **Infrastructure**: Dapper repositories over one `AppDataSource` (`Infrastructure/Persistence/`, ADR-028), file stores. No EF Core.
-- **API/Worker**: Orchestration, DI. The Worker runs `RetentionCleanupWorker` (retention rules and the byte sweeps of the library). The Worker parses no books: the reading screen (`packages/reader`) is the only parser (ADR-033).
+- **API/Worker**: Orchestration, DI. The Worker runs `RetentionCleanupWorker` (retention rules and the byte sweeps of the library) and `DescriptionFillWorker` (#1877: a description from Open Library for a book whose file has none). The Worker parses no books: the reading screen (`packages/reader`) is the only parser (ADR-033).
 
 **Backend class libraries** (`backend/src/`, in addition to the layers in the diagram): `Tts` (Edge TTS), `Vocabulary` (SRS, distractors), `Search` (`TextStack.Search`: the catalog search and the book card, Open Library behind the port `ICatalogSource`; it references none of our layers, ASP.NET Core or data access, and an architecture test keeps it so), `Observability` (Sentry scrubber), `Ai/` (`TextStack.Ai.*`: LLM client, evals, MCP server).
 

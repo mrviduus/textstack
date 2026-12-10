@@ -15,6 +15,7 @@ public static class WorkerRegistration
         services.AddHostedService(sp => new SingleInstanceLock(connection, sp.GetRequiredService<ILogger<SingleInstanceLock>>()));
         services.AddHostedService<RetentionCleanupWorker>();
         services.AddHostedService<HeartbeatWorker>();
+        services.AddHostedService<DescriptionFillWorker>();
         return services;
     }
 }
