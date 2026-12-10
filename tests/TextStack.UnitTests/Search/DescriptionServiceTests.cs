@@ -20,8 +20,11 @@ public class DescriptionServiceTests
 
     private sealed class FakeCatalog(IReadOnlyList<CatalogBook> found, string? description, bool down = false) : ICatalogSource
     {
-        public Task<IReadOnlyList<CatalogBook>> SearchAsync(SearchQuery query, CancellationToken ct) =>
-            down ? throw new CatalogUnavailableException("down") : Task.FromResult(found);
+        public Task<IReadOnlyList<CatalogBook>> SearchAsync(SearchQuery query, CancellationToken ct)
+        {
+            ct.ThrowIfCancellationRequested();
+            return down ? throw new CatalogUnavailableException("down") : Task.FromResult(found);
+        }
         public Task<CatalogWork?> GetWorkAsync(string workKey, CancellationToken ct) =>
             Task.FromResult<CatalogWork?>(new(workKey, "", null, null, null, description));
     }
@@ -61,19 +64,49 @@ public class DescriptionServiceTests
     }
 
     [Fact]
-    public async Task FillNextAsync_OpenLibraryDown_EveryBookReleasedForTheNextRun()
+    public async Task FillNextAsync_OpenLibraryFailsOnTheFirstBook_ItKeepsItsOneLookTheRestWait()
     {
-        var (a, b) = (Book("Dune", null), Book("Emma", null));
+        // A book that always fails must not block the queue; the books after it are asked on the next run.
+        var (a, b) = (Book("Dune", "Frank Herbert"), Book("Emma", "Jane Austen"));
         var store = new FakeStore(a, b);
 
         Assert.Equal(0, await new DescriptionService(new FakeCatalog([], null, down: true), store).FillNextAsync(5, Ct));
+        Assert.Equal([b.BookId], store.Released);
+    }
+
+    [Fact]
+    public async Task FillNextAsync_StoppedBeforeTheFirstLook_EveryBookWaits()
+    {
+        var (a, b) = (Book("Dune", "Frank Herbert"), Book("Emma", "Jane Austen"));
+        var store = new FakeStore(a, b);
+
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() =>
+            new DescriptionService(new FakeCatalog([], null), store).FillNextAsync(5, new CancellationToken(canceled: true)));
         Assert.Equal([a.BookId, b.BookId], store.Released);
+    }
+
+    [Fact]
+    public async Task FillNextAsync_OpenLibraryKeepsTheSubtitleApart_DescriptionSaved()
+    {
+        var book = Book("Sapiens: A Brief History of Humankind", "Yuval Noah Harari");
+        var store = new FakeStore(book);
+        var catalog = new FakeCatalog([new("OL1W", "Sapiens", "Yuval Noah Harari", null, 2011, "A Brief History of Humankind")], "History.");
+
+        Assert.Equal(1, await new DescriptionService(catalog, store).FillNextAsync(5, Ct));
+    }
+
+    [Fact]
+    public async Task FillNextAsync_BookWithNoAuthor_NoDescription()
+    {
+        var store = new FakeStore(Book("Emma", null));
+
+        Assert.Equal(0, await new DescriptionService(new FakeCatalog([new("OL1W", "Emma", "Jane Austen", null, null)], "A novel."), store).FillNextAsync(5, Ct));
     }
 
     [Fact]
     public async Task FillNextAsync_VeryLongDescription_CutTo4000()
     {
-        var book = Book("Dune", null);
+        var book = Book("Dune", "Frank Herbert");
         var store = new FakeStore(book);
 
         await new DescriptionService(new FakeCatalog([new("OL1W", "Dune", "Frank Herbert", null, null)], new string('x', 5000)), store).FillNextAsync(5, Ct);
@@ -84,9 +117,10 @@ public class DescriptionServiceTests
     [Theory]
     [InlineData("Alex Xu, Sahn Lam", "alex  xu", true)]
     [InlineData("Ann and Bob Smith", "Bob Smith", true)]
-    [InlineData(null, "Anyone", true)]
+    [InlineData("Herbert, Frank", "Frank Herbert", true)]
+    [InlineData(null, "Anyone", false)]
     [InlineData("Frank Herbert", null, false)]
     [InlineData("Frank Herbert", "Brian Herbert", false)]
-    public void SameAuthor_BookAuthorsAndTheCatalogsFirstAuthor_MatchOnlyOnOneOfThem(string? book, string? catalog, bool same) =>
+    public void SameAuthor_BookAuthorsAndTheCatalogsFirstAuthor_MatchOnlyOnOneOfThemNeverWithNoAuthor(string? book, string? catalog, bool same) =>
         Assert.Equal(same, DescriptionService.SameAuthor(book, catalog));
 }

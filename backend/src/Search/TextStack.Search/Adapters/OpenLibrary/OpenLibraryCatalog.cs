@@ -22,13 +22,13 @@ public sealed class OpenLibraryCatalog(HttpClient http, IMemoryCache cache) : IC
     public Task<IReadOnlyList<CatalogBook>> SearchAsync(SearchQuery query, CancellationToken ct) =>
         Cached($"ol:search:{query.Text.ToLowerInvariant()}", ct, async () =>
         {
-            var url = $"search.json?q={Uri.EscapeDataString(query.Text)}&fields=key,title,author_name,cover_i,first_publish_year&limit={SearchLimit}";
+            var url = $"search.json?q={Uri.EscapeDataString(query.Text)}&fields=key,title,subtitle,author_name,cover_i,first_publish_year&limit={SearchLimit}";
             using var doc = await GetJsonAsync(url, ct) ?? throw new HttpRequestException("Open Library search answered 404.");
             var items = new List<CatalogBook>();
             foreach (var d in Array(doc.RootElement, "docs"))
             {
                 if (WorkKey.FromPath(Str(d, "key")) is not { } key || Str(d, "title") is not { } title) continue;
-                items.Add(new(key, title, Array(d, "author_name").Select(a => a.GetString()).FirstOrDefault(), Int(d, "cover_i"), Int(d, "first_publish_year")));
+                items.Add(new(key, title, Array(d, "author_name").Select(a => a.GetString()).FirstOrDefault(), Int(d, "cover_i"), Int(d, "first_publish_year"), Str(d, "subtitle")));
             }
             return (IReadOnlyList<CatalogBook>)items;
         });

@@ -8,12 +8,12 @@ namespace TextStack.Search.Ports;
 /// </summary>
 public interface IBookDescriptionStore
 {
-    /// <summary>Claims up to <paramref name="limit"/> live books with no description and no look yet, the newest first.</summary>
+    /// <summary>Claims up to <paramref name="limit"/> live uploads with an author, no description and no look yet, the newest first.</summary>
     Task<IReadOnlyList<BookToDescribe>> ClaimAsync(int limit, CancellationToken ct);
 
-    /// <summary>Writes the description, if the book still has none; a new revision, so the devices sync it.</summary>
+    /// <summary>Writes the description, if the book still has none.</summary>
     Task SaveAsync(BookToDescribe book, string description, CancellationToken ct);
 
-    /// <summary>The catalog did not answer: the book is asked again later.</summary>
+    /// <summary>The book was not looked at (the catalog down, a stop): it is asked again later.</summary>
     Task ReleaseAsync(BookToDescribe book, CancellationToken ct);
 }

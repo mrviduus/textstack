@@ -11,22 +11,25 @@ namespace Infrastructure.Persistence.Repositories;
 public sealed class BookDescriptionStore(AppDataSource dataSource) : IBookDescriptionStore
 {
     // The newest first: a book just uploaded gets its description soon; the old books follow, a few at a time.
+    // Uploads only (the privacy policy says so: never a clip of a web page, never a friend's granted copy), and only
+    // with an author: a book whose file could not be read waits until its first open fills the author (fillBookMeta).
     // SKIP LOCKED: two Workers never take the same book (only one runs: SingleInstanceLock).
     private const string Claim = """
         UPDATE reading.books b SET description_checked_at = now()
         WHERE (b.user_id, b.id) IN (
             SELECT user_id, id FROM reading.books
             WHERE removed_at IS NULL AND description_checked_at IS NULL AND coalesce(btrim(description), '') = ''
+              AND origin->>'kind' = 'upload' AND coalesce(btrim(author), '') <> ''
             ORDER BY created_at DESC
             LIMIT @limit
             FOR UPDATE SKIP LOCKED)
         RETURNING b.user_id, b.id AS book_id, b.title, b.author
         """;
 
-    // Only when the book still has no description: a reader's own edit wins. A new revision and updated_at: the
-    // library feed sends the book to the devices.
+    // Only when the book still has no description: a reader's own edit wins. No new revision: the first open's
+    // fillBookMeta needs revision 1, and the book card reads the description from the server.
     private const string Save = """
-        UPDATE reading.books SET description = @description, revision = revision + 1, updated_at = now()
+        UPDATE reading.books SET description = @description
         WHERE user_id = @UserId AND id = @BookId AND removed_at IS NULL AND coalesce(btrim(description), '') = ''
         """;
 
