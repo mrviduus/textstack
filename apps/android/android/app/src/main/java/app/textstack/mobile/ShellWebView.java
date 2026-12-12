@@ -1,12 +1,14 @@
 package app.textstack.mobile;
 
 import android.content.Context;
+import android.os.Build;
 import android.graphics.Rect;
 import android.util.AttributeSet;
 import android.view.ActionMode;
 import android.view.Menu;
 import android.view.MenuItem;
 import android.view.View;
+import android.view.textclassifier.TextClassifier;
 
 import com.getcapacitor.CapacitorWebView;
 
@@ -23,6 +25,10 @@ public class ShellWebView extends CapacitorWebView {
 
     public ShellWebView(Context context, AttributeSet attrs) {
         super(context, attrs);
+        // No text classifier: it put its own action ("Define", with the Google icon) over a selection,
+        // and an empty menu does not remove it. The reader has its own word card. This also turns off
+        // smart selection, in text fields too.
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setTextClassifier(TextClassifier.NO_OP);
     }
 
     @Override

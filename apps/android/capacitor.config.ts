@@ -28,7 +28,7 @@ const config: CapacitorConfig = {
     },
     // A bundle is for one native level only. Raise the level in the PR that changes the native code (a plugin,
     // the Java code, the manifest). A Play release follows each raise.
-    Shell: { nativeLevel: 3 },
+    Shell: { nativeLevel: 4 },
     LiveUpdate: {
       publicKey,
       // A bundle that does not call ready() in 30 s rolls back to the APK's bundle. The app never takes it again.
