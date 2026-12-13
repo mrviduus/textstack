@@ -116,10 +116,9 @@ export interface ReviewCardDto {
    * Vestigial. **The client owns the review style; this field does not.**
    *
    * No runtime code reads it. Cards render from `options` / `correctOptionIndex` /
-   * `blankSentence`; the style a session runs in comes from the client
-   * (`apps/web/src/pages/VocabularyReviewPage.tsx`), whose `ReviewMode` is
-   * `'blitz' | 'classic'` — a different vocabulary that only happens to share the
-   * name. Nothing asserts a particular value any more: the tutor's projection
+   * `blankSentence`. A review session always sends `'classic'`
+   * (`apps/web/src/hooks/useVocabularyReview.ts`): a different value that only
+   * happens to share the name. Nothing asserts a particular value any more: the tutor's projection
    * test now checks `options` / `blankSentence`, which is what the card is drawn
    * from.
    *
