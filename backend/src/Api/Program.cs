@@ -373,6 +373,7 @@ app.UseWhen(
 app.UsePathGates();
 
 app.MapAdminAuthEndpoints();
+app.MapAdminStatsEndpoints();
 app.MapAppConfigEndpoints();
 app.MapAuthEndpoints();
 app.MapDeviceAuthEndpoints();

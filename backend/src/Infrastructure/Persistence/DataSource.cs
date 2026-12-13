@@ -77,6 +77,7 @@ public static class DataSource
             .AddSingleton<IBookInsightRepository, BookInsightRepository>()
             .AddSingleton<Application.Catalog.IWishlistRepository, WishlistRepository>()
             .AddSingleton<Application.Telegram.ITelegramLinkRepository, TelegramLinkRepository>()
+            .AddSingleton<Application.Admin.IAdminStatsRepository, AdminStatsRepository>()
             .AddSingleton<Application.Friends.IFriendRepository, FriendRepository>()
             .AddSingleton<TextStack.Search.Ports.IReaderBookIndex, ReaderBookIndex>()
             .AddSingleton<TextStack.Search.Ports.IBookDescriptionStore, BookDescriptionStore>()

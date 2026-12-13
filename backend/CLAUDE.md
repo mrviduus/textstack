@@ -55,6 +55,6 @@ The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Progr
 
 **Old paths answered from V2** (`CompatEndpoints.cs`). Clients still call them: `POST /me/books/clip` (browser extension), `GET /me/highlights/all`
 
-**Admin**: `POST /admin/auth/{login,logout,refresh}`, `GET /admin/auth/me`. Nothing else: the admin app is a shell (M6 D2).
+**Admin**: `POST /admin/auth/{login,logout,refresh}`, `GET /admin/auth/me`, `GET /admin/stats` (the owner's totals for marketing, `AdminStatsRepository`).
 
 **Internal**: no routes are mapped. `PathGates` returns 403 for `/internal/*` off the docker network.

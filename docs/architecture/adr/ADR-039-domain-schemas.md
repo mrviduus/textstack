@@ -57,6 +57,8 @@ Some files join domains on purpose. They are on an allow-list, and each entry ha
 - `ReaderBookIndex` (added 2026-12-10, #1876): the search suggestions show the books of friends and of
   discoverable readers, so the SQL reads `reading.books`, `identity.users` and `social.friend_requests`, as the
   readers on a book card do (`FriendRepository`).
+- `AdminStatsRepository` (added 2026-12-13): the owner's numbers for marketing (`GET /admin/stats`) count the
+  rows of every domain. It only reads, and it gives totals, never one reader's rows.
 
 A new entry on the allow-list is a code change with a reason, reviewed like any other.
 
