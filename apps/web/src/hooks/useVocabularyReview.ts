@@ -1,10 +1,9 @@
 import { useState, useCallback, useRef } from 'react'
 import type { ReviewCardDto, SelfAssessment, SubmitReviewResponse } from '../api/vocabulary'
 import { platform } from '../platform'
-import type { ReviewMode } from '@textstack/shared'
 
 /** Sessions run as flashcards: multiple choice needs server-made distractors, which V2 has none of. */
-const REVIEW_MODE: ReviewMode = 'classic'
+const REVIEW_MODE = 'classic'
 
 interface SessionStats {
   total: number
