@@ -510,6 +510,23 @@ public class AuthServiceTests(PostgresFixture db)
         Assert.True(await Admin.LogoutAsync(next.RefreshToken, Ct));
     }
 
+    // Production had an admin with no password: no sign-in, no reset link. create-admin sets one again.
+    [Fact]
+    public async Task CreateAdminAsync_AdminWithNoPassword_GetsOneAndOldSessionsAreSignedOut()
+    {
+        var email = NewEmail();
+        var admin = (await Admin.CreateAdminAsync(email, Password, Ct))!;
+        var old = (await Admin.LoginAsync(email, Password, Ct))!;
+        await db.ExecAsync("UPDATE users SET password_hash = NULL WHERE id = @id", new { id = admin.Id });
+        Assert.Null(await Admin.LoginAsync(email, Password, Ct));
+
+        var again = await Admin.CreateAdminAsync(email, NewPassword, Ct);
+
+        Assert.Equal(admin.Id, again?.Id);
+        Assert.NotNull(await Admin.LoginAsync(email, NewPassword, Ct));
+        Assert.Null(await Admin.RefreshTokenAsync(old.RefreshToken, Ct));
+    }
+
     [Fact]
     public async Task AdminLoginAsync_Reader_NeverReachesThePanel()
     {

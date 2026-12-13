@@ -404,7 +404,7 @@ if (args.Length > 0 && args[0] == "create-admin")
     var adminAuthService = cliScope.ServiceProvider.GetRequiredService<IAdminAuthService>();
 
     var admin = await adminAuthService.CreateAdminAsync(args[1], args[2], CancellationToken.None);
-    Console.WriteLine(admin is null ? $"Error: an admin with email {args[1]} already exists" : $"Admin user created: {admin.Email} ({admin.Role})");
+    Console.WriteLine(admin is null ? $"Error: {args[1]} is a reader's email" : $"Admin ready (new, or a new password): {admin.Email} ({admin.Role})");
     return;
 }
 

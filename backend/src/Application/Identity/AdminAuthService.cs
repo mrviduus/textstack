@@ -47,14 +47,25 @@ public sealed class AdminAuthService(
     public async Task<AdminUserDto?> GetAdminByIdAsync(Guid adminId, CancellationToken ct) =>
         await users.GetAsync(adminId, ct) is { Role: UserAccount.AdminRole } admin ? ToDto(admin) : null;
 
-    public async Task<AdminUserDto?> CreateAdminAsync(string email, string password, CancellationToken ct) =>
-        await users.CreateAsync(new UserAccount
+    /// <summary>
+    /// A new admin, or a new password for an admin who exists (an admin with no password cannot sign in, and a reset
+    /// link needs a password). The new password signs the admin's sessions out, as a reset does. A reader's email: null.
+    /// </summary>
+    public async Task<AdminUserDto?> CreateAdminAsync(string email, string password, CancellationToken ct)
+    {
+        var passwordHash = PasswordHashing.Hash(password);
+        if (await users.GetByEmailAsync(email, ct) is { } existing)
+            return existing.Role == UserAccount.AdminRole && await sessions.ResetPasswordAsync(existing.Id, clock.GetUtcNow(), passwordHash, ct)
+                ? ToDto(existing)
+                : null;
+        return await users.CreateAsync(new UserAccount
         {
             Id = Guid.NewGuid(),
             Email = email,
-            PasswordHash = PasswordHashing.Hash(password),
+            PasswordHash = passwordHash,
             Role = UserAccount.AdminRole,
         }, ct) is { } admin ? ToDto(admin) : null;
+    }
 
     public (Guid? adminId, AdminRole? role) ValidateAccessToken(string accessToken) => tokens.ValidateAdminAccessToken(accessToken);
 
