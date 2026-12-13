@@ -3,7 +3,9 @@ import { useNavigate } from 'react-router-dom'
 import { useAdminAuth } from '../context/AdminAuthContext'
 import { getStats, type AdminStats } from '../api/stats'
 
-const day = (iso: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short' })
+const day = (iso: string, timeZone?: string) => new Date(iso).toLocaleDateString(undefined, { day: 'numeric', month: 'short', timeZone })
+// A cohort week starts at UTC midnight on Monday: shown in UTC, else Canada sees Sunday.
+const week = (iso: string) => day(iso, 'UTC')
 
 function Tile({ label, value, hint }: { label: string; value: ReactNode; hint?: string }) {
   return (
@@ -81,7 +83,7 @@ export function HomePage() {
               <thead><tr><th>Week of sign-up</th><th>Accounts</th><th>Read again on days 8–14</th></tr></thead>
               <tbody>
                 {stats.retention.map((w) => (
-                  <tr key={w.week}><td>{day(w.week)}</td><td>{w.accounts}</td><td>{w.readInWeek2}</td></tr>
+                  <tr key={w.week}><td>{week(w.week)}</td><td>{w.accounts}</td><td>{w.readInWeek2}</td></tr>
                 ))}
                 {stats.retention.length === 0 && <tr><td colSpan={3}>No full week yet.</td></tr>}
               </tbody>
