@@ -31,7 +31,7 @@ The V2 program ([#1013](https://github.com/mrviduus/textstack/issues/1013)) fini
 
 ## In flight
 
-**Focus (owner): no new side work.** Anything new goes into Known-broken below and is not started, unless it is a production outage or a security problem.
+**Focus (owner, 2026-12-13): numbers for marketing.** The admin app gets aggregate stats from our own tables, and the owner's Telegram gets a message for each new account. Order: the Telegram message, the stats API, the stats page, then where a reader came from (UTM and referrer on the user row). OpenTelemetry stays off in production.
 
 - **Book page:** show saved conversations (MCP checkpoints) — [#1405](https://github.com/mrviduus/textstack/issues/1405).
 - **Delivery, owner steps (ADR-020):** repo settings (require actions pinned to a full SHA, allowed actions = GitHub + verified + listed, turn off "Actions can approve PRs", delete the unused `CLAUDE_CODE_OAUTH_TOKEN` secret, enable non-provider secret patterns). Making the `android` CI job (it replaced `mobile`) a required check.
@@ -70,7 +70,6 @@ Recorded so they stop being re-proposed:
 
 - **Z-Library integration.**
 - **Billing / Stripe / tier upgrade from the UI.** Tiers exist; monetization does not.
-- **An admin console over users.** Staff is a config allowlist; the population is 1–3 people. The admin app stays a shell (D2).
 - **Python anywhere.**
 - **Audiobooks.** A recurring per-book narration cost against a product whose thesis is reading; TTS already reads any selection aloud.
 - **A bot that merges its own dependency updates.** A merge deploys production; the rest of the constraints are why nothing merges itself.

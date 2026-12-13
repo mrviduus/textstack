@@ -1,6 +1,7 @@
 using Microsoft.Extensions.Options;
 using Api.Extensions;
 using Api.Mapping;
+using Api.Services;
 using Api.Sync;
 using Application.Identity;
 using Domain.Identity;
@@ -84,6 +85,7 @@ public static class AuthEndpoints
     private static async Task<IResult> Register(
         [FromBody] EmailRegisterRequest request,
         IAuthService authService,
+        TelegramBot telegram,
         HttpContext httpContext,
         CancellationToken ct)
     {
@@ -115,6 +117,8 @@ public static class AuthEndpoints
             LogGuestMergeSkipped(httpContext, skipped, "/auth/register", result.User!.Id);
         }
 
+        if (result.IsNewAccount) await telegram.SendNewAccountAsync("email");
+
         return ReturnAuthResult(result, httpContext, skipped);
     }
 
@@ -143,6 +147,7 @@ public static class AuthEndpoints
     private static async Task<IResult> LoginWithGoogle(
         [FromBody] GoogleLoginRequest request,
         IAuthService authService,
+        TelegramBot telegram,
         HttpContext httpContext,
         CancellationToken ct)
     {
@@ -154,6 +159,8 @@ public static class AuthEndpoints
 
         var (skipped, merge) = await MergeOrExplainAsync(
             httpContext, authService, guest, result.User!.Id, "/auth/google", ct);
+
+        if (result.IsNewAccount) await telegram.SendNewAccountAsync("Google");
 
         return ReturnAuthResult(result, httpContext, skipped, merge);
     }
@@ -177,6 +184,7 @@ public static class AuthEndpoints
     private static async Task<IResult> LoginWithApple(
         [FromBody] AppleLoginRequest request,
         IAuthService authService,
+        TelegramBot telegram,
         HttpContext httpContext,
         CancellationToken ct)
     {
@@ -189,6 +197,8 @@ public static class AuthEndpoints
 
         var (skipped, merge) = await MergeOrExplainAsync(
             httpContext, authService, guest, result.User!.Id, "/auth/apple", ct);
+
+        if (result.IsNewAccount) await telegram.SendNewAccountAsync("Apple");
 
         return ReturnAuthResult(result, httpContext, skipped, merge);
     }

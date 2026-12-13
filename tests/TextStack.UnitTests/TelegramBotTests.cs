@@ -27,14 +27,14 @@ public class TelegramBotTests
         }
     }
 
-    private static (TelegramBot Bot, Guid Receiver, CapturingLogger<TelegramBot> Logger) Bot(Recorder handler)
+    private static (TelegramBot Bot, Guid Receiver, CapturingLogger<TelegramBot> Logger) Bot(Recorder handler, long? adminChat = null)
     {
         var links = Substitute.For<ITelegramLinkRepository>();
         var receiver = Guid.NewGuid();
         links.GetChatAsync(receiver, Arg.Any<CancellationToken>()).Returns(42L);
         var logger = new CapturingLogger<TelegramBot>();
         var http = new HttpClient(handler) { BaseAddress = TelegramBot.BaseAddress };
-        return (new TelegramBot(http, new TelegramSettings("textstack_bot", "secret", Token), links, logger), receiver, logger);
+        return (new TelegramBot(http, new TelegramSettings("textstack_bot", "secret", Token, adminChat), links, logger), receiver, logger);
     }
 
     [Fact]
@@ -67,5 +67,29 @@ public class TelegramBotTests
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(LogLevel.Warning, entry.Level);
         Assert.DoesNotContain(Token, entry.Message);
+    }
+
+    [Fact]
+    public async Task SendNewAccountAsync_OwnerChatSet_OwnerGetsTheMethodButNoNameOrEmail()
+    {
+        using var handler = new Recorder(() => new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+        var (bot, _, logger) = Bot(handler, adminChat: 7);
+
+        await bot.SendNewAccountAsync("Google");
+
+        Assert.Empty(logger.Entries);
+        var json = JsonDocument.Parse(Assert.Single(handler.Requests).Body).RootElement;
+        Assert.Equal((7L, "New TextStack account (Google)."), (json.GetProperty("chat_id").GetInt64(), json.GetProperty("text").GetString()));
+    }
+
+    [Fact]
+    public async Task SendNewAccountAsync_NoOwnerChat_NoMessage()
+    {
+        using var handler = new Recorder(() => new HttpResponseMessage(System.Net.HttpStatusCode.OK));
+        var (bot, _, _) = Bot(handler);
+
+        await bot.SendNewAccountAsync("email");
+
+        Assert.Empty(handler.Requests);
     }
 }

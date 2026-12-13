@@ -39,7 +39,9 @@ public sealed class AuthService(
         if (google?.Email is null) return AuthResult.Failed(AuthStatus.InvalidToken);
 
         var user = await users.GetByGoogleSubjectAsync(google.Subject, ct);
+        var created = false;
         if (user is null)
+        {
             // Never linked by email: a taken email leaves only a concurrent sign-in of the same subject.
             user = await users.CreateAsync(new UserAccount
             {
@@ -48,14 +50,17 @@ public sealed class AuthService(
                 Name = google.Name,
                 Picture = google.Picture,
                 GoogleSubject = google.Subject,
-            }, ct) ?? await users.GetByGoogleSubjectAsync(google.Subject, ct);
+            }, ct);
+            created = user is not null;
+            user ??= await users.GetByGoogleSubjectAsync(google.Subject, ct);
+        }
         // Google seeds the name and follows its own photo URL; the reader's own name and photo win (SQL).
         else if (user.Email != google.Email || (user.Name is null && google.Name is not null)
                  || (user.Picture?.StartsWith("http", StringComparison.Ordinal) == true && google.Picture is not null && user.Picture != google.Picture))
             // No account back: another account holds the new email, so sign in as the account is.
             user = (await users.UpdateProfileAsync(user.Id, google.Email, google.Name, google.Picture, ct)).Account ?? user;
 
-        return user is null ? AuthResult.Failed(AuthStatus.EmailTaken) : await IssueAsync(user, null, null, ct);
+        return user is null ? AuthResult.Failed(AuthStatus.EmailTaken) : await IssueAsync(user, null, null, ct, created);
     }
 
     public async Task<AuthResult> LoginWithAppleAsync(string identityToken, string? fullName, string? email, CancellationToken ct)
@@ -64,7 +69,9 @@ public sealed class AuthService(
         if (apple is null) return AuthResult.Failed(AuthStatus.InvalidToken);
 
         var user = await users.GetByAppleSubjectAsync(apple.Subject, ct);
+        var created = false;
         if (user is null)
+        {
             // Never linked by email, as Google. Only the verified token's email counts, never the request body's.
             user = await users.CreateAsync(new UserAccount
             {
@@ -72,11 +79,14 @@ public sealed class AuthService(
                 Email = apple.Email ?? Emails.AppleRelay(apple.Subject),
                 Name = fullName,
                 AppleSubject = apple.Subject,
-            }, ct) ?? await users.GetByAppleSubjectAsync(apple.Subject, ct);
+            }, ct);
+            created = user is not null;
+            user ??= await users.GetByAppleSubjectAsync(apple.Subject, ct);
+        }
         else if (fullName != null && user.Name is null)
             user = (await users.UpdateProfileAsync(user.Id, user.Email, fullName, null, ct)).Account ?? user;
 
-        return user is null ? AuthResult.Failed(AuthStatus.EmailTaken) : await IssueAsync(user, null, null, ct);
+        return user is null ? AuthResult.Failed(AuthStatus.EmailTaken) : await IssueAsync(user, null, null, ct, created);
     }
 
     public async Task<AuthResult> CreateGuestSessionAsync(CancellationToken ct)
@@ -167,7 +177,7 @@ public sealed class AuthService(
             if (user is not null) logger.LogInformation("guest_promoted {UserId}", user.Id);
         }
         user ??= await users.CreateAsync(new UserAccount { Id = Guid.NewGuid(), Email = email, Name = name, PasswordHash = passwordHash }, ct);
-        return user is null ? AuthResult.Failed(AuthStatus.EmailTaken) : await IssueAsync(user, passwordHash, null, ct);
+        return user is null ? AuthResult.Failed(AuthStatus.EmailTaken) : await IssueAsync(user, passwordHash, null, ct, newAccount: true);
     }
 
     public async Task<AuthResult> LoginWithEmailAsync(string email, string password, CancellationToken ct)
@@ -275,14 +285,14 @@ public sealed class AuthService(
     /// when no session was stored: the account is gone, its password changed since it was checked, or it was reset
     /// after <paramref name="accessTokenIssuedAt"/>.
     /// </summary>
-    private async Task<AuthResult> IssueAsync(UserAccount user, string? verifiedPasswordHash, DateTimeOffset? accessTokenIssuedAt, CancellationToken ct)
+    private async Task<AuthResult> IssueAsync(UserAccount user, string? verifiedPasswordHash, DateTimeOffset? accessTokenIssuedAt, CancellationToken ct, bool newAccount = false)
     {
         var refused = AuthResult.Failed(verifiedPasswordHash is null ? AuthStatus.InvalidToken : AuthStatus.InvalidCredentials);
         var (raw, hash) = JwtTokens.NewOpaqueToken();
         var now = clock.GetUtcNow(); // before the write: also the token's iat
         return await sessions.IssueAsync(user.Id, hash, RefreshExpiresAt(user, now), verifiedPasswordHash, accessTokenIssuedAt, SessionKind.Reader, ct) is null
             ? refused
-            : AuthResult.Ok(user, MintAccessToken(user, now), raw);
+            : AuthResult.Ok(user, MintAccessToken(user, now), raw) with { IsNewAccount = newAccount };
     }
 
     private DateTimeOffset RefreshExpiresAt(UserAccount user, DateTimeOffset now) => now.AddDays(tokens.RefreshTokenDays(user.IsGuest));

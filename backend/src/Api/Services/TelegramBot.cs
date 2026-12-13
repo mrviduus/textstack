@@ -27,13 +27,38 @@ public sealed class TelegramBot(HttpClient http, TelegramSettings settings, ITel
         }
         catch (Exception e) when (e is not OutOfMemoryException)
         {
-            // The exception text can hold the URL, and so the token: log only its type. A network error or a timeout is
-            // Telegram's (Warning); anything else is a bug in this code (Error: #1793 failed every send unseen).
-            if (e is HttpRequestException or TaskCanceledException)
-                logger.LogWarning("Telegram sendMessage failed ({Error}) for friend request {RequestId}", e.GetType().Name, requestId);
-            else
-                logger.LogError("Telegram sendMessage failed ({Error}) for friend request {RequestId}", e.GetType().Name, requestId);
+            LogFailure(e, $"friend request {requestId}");
         }
+    }
+
+    /// <summary>
+    /// Tells the owner's chat (<see cref="TelegramSettings.AdminChatId"/>) that a reader made an account. The method
+    /// only (Google, Apple, email): no name, no email, because Telegram keeps the text. Best effort, as above.
+    /// </summary>
+    public async Task SendNewAccountAsync(string method)
+    {
+        if (!settings.CanSend || settings.AdminChatId is not { } chatId) return;
+        try
+        {
+            using var response = await http.PostAsJsonAsync($"/bot{settings.BotToken}/sendMessage",
+                new { chat_id = chatId, text = $"New TextStack account ({method})." }, CancellationToken.None);
+            if (!response.IsSuccessStatusCode)
+                logger.LogWarning("Telegram sendMessage answered {Status} for a new account", (int)response.StatusCode);
+        }
+        catch (Exception e) when (e is not OutOfMemoryException)
+        {
+            LogFailure(e, "a new account");
+        }
+    }
+
+    // The exception text can hold the URL, and so the token: log only its type. A network error or a timeout is
+    // Telegram's (Warning); anything else is a bug in this code (Error: #1793 failed every send unseen).
+    private void LogFailure(Exception e, string what)
+    {
+        if (e is HttpRequestException or TaskCanceledException)
+            logger.LogWarning("Telegram sendMessage failed ({Error}) for {What}", e.GetType().Name, what);
+        else
+            logger.LogError("Telegram sendMessage failed ({Error}) for {What}", e.GetType().Name, what);
     }
 
     private async Task SendAsync(long chatId, string fromName, string? bookTitle, Guid requestId)
