@@ -28,7 +28,7 @@ public class ShellWebView extends CapacitorWebView {
         // No text classifier: it put its own action ("Define", with the Google icon) over a selection,
         // and an empty menu does not remove it. The reader has its own word card. This also turns off
         // smart selection, in text fields too.
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setTextClassifier(TextClassifier.NO_OP);
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O_MR1) setTextClassifier(TextClassifier.NO_OP);
     }
 
     @Override
