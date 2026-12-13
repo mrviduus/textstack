@@ -86,13 +86,14 @@ public class AuthServiceTests(PostgresFixture db)
         var registered = await Auth.RegisterWithEmailAsync(email, Password, "Reader", null, Ct);
 
         Assert.True(registered.Succeeded);
+        Assert.True(registered.IsNewAccount);
         Assert.Equal((email, false), (registered.User.Email, registered.User.IsGuest));
         Assert.Equal((registered.User.Id, false), Identity(registered.AccessToken));
         Assert.Equal(AuthStatus.EmailTaken, (await Auth.RegisterWithEmailAsync(email.ToUpperInvariant(), Password, null, null, Ct)).Status);
 
         // Signs in on a second device: email trimmed and case-blind; a wrong password or email is one answer.
         var phone = await Auth.LoginWithEmailAsync("  " + email.ToUpperInvariant(), Password, Ct);
-        Assert.Equal(registered.User.Id, phone.User?.Id);
+        Assert.Equal((registered.User.Id, false), (phone.User?.Id, phone.IsNewAccount));
         Assert.Equal(AuthStatus.InvalidCredentials, (await Auth.LoginWithEmailAsync(email, "wrong password", Ct)).Status);
         Assert.Equal(AuthStatus.InvalidCredentials, (await Auth.LoginWithEmailAsync(NewEmail(), Password, Ct)).Status);
 
@@ -190,6 +191,7 @@ public class AuthServiceTests(PostgresFixture db)
     {
         var guest = await Auth.CreateGuestSessionAsync(Ct);
         Assert.True(guest.Succeeded);
+        Assert.False(guest.IsNewAccount);
         Assert.True((await _users.GetAsync(guest.User.Id, Ct))!.IsGuest);
         Assert.Matches("^guest-[0-9a-f]{32}@guest.local$", guest.User.Email);
         Assert.Equal((guest.User.Id, true), Identity(guest.AccessToken));
@@ -197,7 +199,7 @@ public class AuthServiceTests(PostgresFixture db)
 
         var registered = await Auth.RegisterWithEmailAsync(NewEmail(), Password, null, guest.User.Id, Ct);
 
-        Assert.Equal(guest.User.Id, registered.User?.Id);
+        Assert.Equal((guest.User.Id, true), (registered.User?.Id, registered.IsNewAccount));
         var stored = (await _users.GetAsync(guest.User.Id, Ct))!;
         Assert.False(stored.IsGuest);
         Assert.NotNull(stored.PromotedAt);
@@ -409,6 +411,7 @@ public class AuthServiceTests(PostgresFixture db)
         var second = await Auth.LoginWithGoogleAsync("second", Ct);
 
         Assert.Equal(first.User!.Id, second.User?.Id);
+        Assert.Equal((true, false), (first.IsNewAccount, second.IsNewAccount));
         Assert.Equal((_providers.Google["second"].Email, "Ann"), (second.User!.Email, second.User.Name));
         Assert.Equal(first.User.Id, (await _users.GetByGoogleSubjectAsync(subject, Ct))?.Id);
         Assert.Equal(AuthStatus.InvalidToken, (await Auth.LoginWithGoogleAsync("forged", Ct)).Status);
@@ -455,6 +458,7 @@ public class AuthServiceTests(PostgresFixture db)
 
         Assert.Equal(Emails.AppleRelay(subject), first.User!.Email);
         Assert.Equal((first.User.Id, "Ann"), (second.User!.Id, second.User.Name));
+        Assert.Equal((true, false), (first.IsNewAccount, second.IsNewAccount));
 
         // A body email (here another account's) is the client's word, ignored for the relay email.
         var (_, _, email) = await SignedInAsync();

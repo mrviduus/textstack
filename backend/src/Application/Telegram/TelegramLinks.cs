@@ -7,9 +7,10 @@ namespace Application.Telegram;
 /// <summary>
 /// The Telegram bot of TextStack (#1754). The values come from the environment (<c>TELEGRAM_BOT_USERNAME</c>,
 /// <c>TELEGRAM_WEBHOOK_SECRET</c>, <c>TELEGRAM_BOT_TOKEN</c>). Without the first two, TextStack has no Telegram: the
-/// Profile tab hides the row. Without the token, the bot sends no friend requests (#1758).
+/// Profile tab hides the row. Without the token, the bot sends no friend requests (#1758). <c>TELEGRAM_ADMIN_CHAT_ID</c>
+/// is the owner's chat: it gets a message for each new account. Without it, no such message.
 /// </summary>
-public sealed record TelegramSettings(string? BotUsername, string? WebhookSecret, string? BotToken = null)
+public sealed record TelegramSettings(string? BotUsername, string? WebhookSecret, string? BotToken = null, long? AdminChatId = null)
 {
     public bool Configured => !string.IsNullOrWhiteSpace(BotUsername) && !string.IsNullOrWhiteSpace(WebhookSecret);
 

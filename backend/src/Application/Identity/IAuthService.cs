@@ -109,6 +109,9 @@ public sealed record AuthResult(AuthStatus Status, UserAccount? User = null, str
     [MemberNotNullWhen(true, nameof(User), nameof(AccessToken), nameof(RefreshToken))]
     public bool Succeeded => Status == AuthStatus.Ok;
 
+    /// <summary>This sign-in made a real account: a first Google or Apple sign-in, or a registration (also of a guest).</summary>
+    public bool IsNewAccount { get; init; }
+
     public static AuthResult Ok(UserAccount user, string accessToken, string refreshToken) => new(AuthStatus.Ok, user, accessToken, refreshToken);
 
     public static AuthResult Failed(AuthStatus status) => new(status);

@@ -40,7 +40,8 @@ builder.Services.AddTextStackSearch();
 
 // The Telegram bot (#1754): no bot name or secret, no Telegram. No token, no friend request messages (#1758).
 builder.Services.AddSingleton(new Application.Telegram.TelegramSettings(
-    builder.Configuration["Telegram:BotUsername"], builder.Configuration["Telegram:WebhookSecret"], builder.Configuration["Telegram:BotToken"]));
+    builder.Configuration["Telegram:BotUsername"], builder.Configuration["Telegram:WebhookSecret"], builder.Configuration["Telegram:BotToken"],
+    long.TryParse(builder.Configuration["Telegram:AdminChatId"], out var adminChatId) ? adminChatId : null));
 // The token is in the URL path: no request logs for this client.
 builder.Services.AddHttpClient<Api.Services.TelegramBot>(http =>
 {
