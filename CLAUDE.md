@@ -93,7 +93,7 @@ node tools/checks/check-doc-links.mjs            # Every relative link in tracke
 dotnet format textstack.sln                  # Backend
 
 # CLI (via dotnet run --project backend/src/Api --)
-# create-admin <email> <password>            (one role: Admin, ADR-031 decided 7)
+# create-admin <email> <password>            (one role: Admin, ADR-031 decided 7; an existing admin gets the new password)
 
 # Local dev (no Docker)
 # From the repo root; the defaults /storage and /library are container paths. Two siblings, never nested.
