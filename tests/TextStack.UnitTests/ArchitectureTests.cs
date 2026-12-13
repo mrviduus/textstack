@@ -121,7 +121,8 @@ public class ArchitectureTests
 
     // ADR-039: the files that join domains on purpose, each with its reason there.
     private static readonly string[] CrossSchemaFiles =
-        ["AccountMergeRepository", "FriendRepository", "BookGrantRepository", "LibraryRepository", "UserRepository", "ReaderBookIndex"];
+        ["AccountMergeRepository", "FriendRepository", "BookGrantRepository", "LibraryRepository", "UserRepository", "ReaderBookIndex",
+         "AdminStatsRepository"]; // the owner's totals read every schema, and write none
 
     [Fact]
     public void RepositorySql_NamesTablesOfAnotherSchema_OnlyTheAllowListDoes()
