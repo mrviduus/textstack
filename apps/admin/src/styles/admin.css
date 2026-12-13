@@ -164,13 +164,80 @@ body {
   to { transform: rotate(360deg); }
 }
 
-/* Home */
-.home {
-  max-width: 480px;
-  margin: 80px auto;
+/* Home: the stats */
+.stats {
+  max-width: 960px;
+  margin: 0 auto;
   padding: 24px;
-  text-align: center;
   color: #333;
+}
+
+.stats__header {
+  display: flex;
+  align-items: center;
+  gap: 16px;
+}
+
+.stats__header h1 {
+  margin: 0 auto 0 0;
+  font-size: 22px;
+}
+
+.stats h2 {
+  margin: 32px 0 12px;
+  font-size: 16px;
+  color: #555;
+}
+
+.stats__tiles {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(160px, 1fr));
+  gap: 12px;
+}
+
+.stats__tile {
+  padding: 16px;
+  background: #fff;
+  border-radius: 8px;
+  box-shadow: 0 1px 2px rgba(0, 0, 0, 0.06);
+}
+
+.stats__value {
+  font-size: 28px;
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.stats__label {
+  margin-top: 4px;
+  font-size: 14px;
+}
+
+.stats__hint {
+  margin-top: 2px;
+  font-size: 12px;
+  color: #888;
+}
+
+.stats__table {
+  width: 100%;
+  border-collapse: collapse;
+  background: #fff;
+  border-radius: 8px;
+  font-size: 14px;
+}
+
+.stats__table th,
+.stats__table td {
+  padding: 8px 12px;
+  border-bottom: 1px solid #eee;
+  text-align: left;
+}
+
+.stats__table td:last-child,
+.stats__table th:last-child {
+  text-align: right;
+  font-variant-numeric: tabular-nums;
 }
 
 .home__logout {
