@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReaderHost, type HostBook } from './ReaderHost'
 
 // #1262: the book's percent and the time left in the V2 reader's bottom bar, driven through a fake frame as
@@ -14,9 +14,14 @@ vi.mock('../context/AuthContext', async (original) => ({
 const frame = () => screen.getByTitle('Book text') as HTMLIFrameElement
 const timeLeft = () => screen.queryByTestId('v2-time-left')
 
+// A wide screen. `mouse`: a pointer that hovers, which can show the bar's tooltip.
+let mouse = true
 beforeEach(() => {
   localStorage.clear()
+  mouse = true
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('pointer: fine') && mouse, addEventListener: () => {}, removeEventListener: () => {} }))
 })
+afterEach(() => { vi.unstubAllGlobals() })
 
 function fromPage(m: object) {
   act(() => { window.dispatchEvent(new MessageEvent('message', { data: JSON.stringify(m), origin: location.origin, source: frame().contentWindow })) })
@@ -42,11 +47,20 @@ async function relocated(over: object = {}) {
 }
 
 describe('ReaderHost time left', () => {
-  it('timeLeft_PaceAndWords_ChapterAndBook', async () => {
+  it('timeLeft_PaceAndWords_ChapterShown_BookInTheTooltip', async () => {
+    await opened()
+    await relocated()
+    expect(timeLeft()).toHaveTextContent(/^30 min left in chapter$/)
+    expect(timeLeft()).toHaveAttribute('title', '30 min left in chapter · 2 hr 30 min left in book')
+    expect(screen.getByTestId('v2-status')).toHaveTextContent(/^50%$/)
+  })
+
+  it('timeLeft_WideTouchScreen_ChapterAndBook_NoTooltip', async () => {
+    mouse = false
     await opened()
     await relocated()
     expect(timeLeft()).toHaveTextContent(/^30 min left in chapter · 2 hr 30 min left in book$/)
-    expect(screen.getByTestId('v2-status')).toHaveTextContent(/^50%$/)
+    expect(timeLeft()).not.toHaveAttribute('title')
   })
 
   it('timeLeft_NoWords_Hidden', async () => {
@@ -59,13 +73,14 @@ describe('ReaderHost time left', () => {
     await opened()
     await relocated({ sectionEnd: 'x' })
     expect(timeLeft()).toHaveTextContent(/^2 hr 30 min left in book$/)
+    expect(timeLeft()).not.toHaveAttribute('title')
   })
 
   it('timeLeft_FollowsTheLatestRelocate', async () => {
     await opened()
     await relocated()
     await relocated({ fraction: 0.9, sectionEnd: 1 })
-    expect(timeLeft()).toHaveTextContent(/^30 min left in chapter · 30 min left in book$/)
+    expect(timeLeft()).toHaveAttribute('title', '30 min left in chapter · 30 min left in book')
   })
 
   it('timeLeft_GoneWithThePosition_WhenAnotherBookOpens', async () => {

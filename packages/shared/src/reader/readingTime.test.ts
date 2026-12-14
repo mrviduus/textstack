@@ -224,6 +224,11 @@ describe('placeTimeLeftLabel', () => {
     expect(placeTimeLeftLabel({ chapterMinutes: 0, bookMinutes: 45 }, t)).toBe('Less than a minute left in chapter · 45 min left in book')
   })
 
+  it('names the chapter alone for the one-row bar, and the book when there is no chapter estimate', () => {
+    expect(placeTimeLeftLabel({ chapterMinutes: 12, bookMinutes: 180 }, t, true)).toBe('12 min left in chapter')
+    expect(placeTimeLeftLabel({ chapterMinutes: null, bookMinutes: 45 }, t, true)).toBe('45 min left in book')
+  })
+
   it('is null without an estimate', () => {
     expect(placeTimeLeftLabel(null, t)).toBeNull()
   })

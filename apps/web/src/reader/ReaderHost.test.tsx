@@ -1,6 +1,6 @@
 import { act, render, screen } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { READY_DEADLINE_MS, ReaderHost, type HostBook } from './ReaderHost'
+import { READY_DEADLINE_MS, ReaderHost, textInsets, type HostBook } from './ReaderHost'
 import { openedDeadlineMs } from '../../../../packages/reader/src/deadlines.mjs'
 
 // #1225: the one web host of the V2 reader page, driven through a fake frame: what it posts into the frame
@@ -34,6 +34,15 @@ function fromPage(m: object, { source = frameWindow() as Window | null, origin =
 const book = (name = 'a.epub'): HostBook => ({ bytes: new ArrayBuffer(8), name })
 const opened = (name: string) => ({ type: 'opened', title: 'Walden', author: 'Thoreau', book: { sha256: 'aa', size: 8, name } })
 
+describe('textInsets', () => {
+  it('textInsets_WideScreen_TextClearOfBothBars_PhoneOnlyOfTheSystemBars', () => {
+    expect(textInsets(null, false)).toEqual({ top: 32, right: 0, bottom: 32, left: 0 })
+    expect(textInsets({ top: 24, right: 0, bottom: 16, left: 0 }, false)).toEqual({ top: 56, right: 0, bottom: 48, left: 0 })
+    expect(textInsets(null, true)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 })
+    expect(textInsets({ top: 24, right: 0, bottom: 16, left: 0 }, true)).toEqual({ top: 24, right: 0, bottom: 16, left: 0 })
+  })
+})
+
 describe('ReaderHost', () => {
   it('bookBeforeReady_HeldUntilReady_ThenFlowAndOpenBytesTransferred', () => {
     const { rerender } = mount()
@@ -42,7 +51,7 @@ describe('ReaderHost', () => {
     expect(screen.getByTestId('v2-heading')).toHaveTextContent('Opening a.epub')
     expect(posted).toEqual([])
     fromPage({ type: 'ready' })
-    expect(posted.map((m) => m.call)).toEqual(['flow', 'settings', 'labels', 'openBytes'])
+    expect(posted.map((m) => m.call)).toEqual(['flow', 'settings', 'insets', 'labels', 'openBytes'])
     const openBytes = posted.find((m) => m.call === 'openBytes')!
     expect(openBytes.args).toEqual([b.bytes, '1/a.epub', null])
     expect(frameWindow().postMessage).toHaveBeenLastCalledWith(openBytes, location.origin, [b.bytes])
@@ -136,7 +145,7 @@ describe('ReaderHost', () => {
     expect(onReload).not.toHaveBeenCalled() // the bytes never left the host
     spyFrame()
     fromPage({ type: 'ready' })
-    expect(posted.map((m) => m.call)).toEqual(['flow', 'settings', 'labels', 'openBytes'])
+    expect(posted.map((m) => m.call)).toEqual(['flow', 'settings', 'insets', 'labels', 'openBytes'])
     // The new frame has its own ready deadline.
     act(() => { vi.advanceTimersByTime(READY_DEADLINE_MS) })
     expect(screen.queryByTestId('v2-overdue')).toBeNull()
