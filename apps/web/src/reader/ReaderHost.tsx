@@ -228,6 +228,7 @@ const NO_INSETS: BarInsets = { top: 0, right: 0, bottom: 0, left: 0 }
 /**
  * Where the text keeps clear of (the page's `insets`): the system bars in the Android app, and on a wide screen
  * also the top and bottom bars. The bars come and go, the insets do not: the book never re-lays out under them.
+ * The paginated flow only: the scrolled flow's text runs under the bars (carrier.mjs).
  */
 export function textInsets(systemBars: BarInsets | null, phone: boolean): BarInsets {
   const bars = systemBars ?? NO_INSETS
@@ -1375,7 +1376,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               {status && currentEntry && <><span className="reader-footer__sep"> · </span><span className="reader-footer__chapter">{currentEntry.label}</span></>}
             </span>
           ) : <span className="reader-footer__counter" data-testid="v2-status">{statusLine}</span>}
-          {status && timePlace && <TimeLeft {...timePlace} chapterOnly={!phone} />}
+          {status && timePlace && <TimeLeft {...timePlace} chapterOnly={!phone && mouse} />}
           {phone
             ? <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>
             : <button className="reader-top-bar__btn" onClick={() => hostMove('next')}>{t('v2Reader.next')}</button>}
