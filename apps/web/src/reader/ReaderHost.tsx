@@ -1364,7 +1364,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       )}
       <footer ref={footer} className="reader-footer" onFocus={showBars} inert={lightboxOpen}>
         {phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
-        {reading && <SectionNav toc={toc} tocIndex={tocIndex} onGo={goToc} />}
+        {/* The phone: the bar stays small (Contents in the top bar goes to a chapter). */}
+        {reading && !phone && <SectionNav toc={toc} tocIndex={tocIndex} onGo={goToc} />}
         <div className="reader-footer__info v2-reader__footer">
           {phone
             ? <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.prevPage')} onClick={() => hostMove('prev')}>‹</button>
@@ -1376,7 +1377,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               {status && currentEntry && <><span className="reader-footer__sep"> · </span><span className="reader-footer__chapter">{currentEntry.label}</span></>}
             </span>
           ) : <span className="reader-footer__counter" data-testid="v2-status">{statusLine}</span>}
-          {status && timePlace && <TimeLeft {...timePlace} chapterOnly={!phone && mouse} />}
+          {status && timePlace && <TimeLeft {...timePlace} book={phone ? 'none' : mouse ? 'tooltip' : 'line'} />}
           {phone
             ? <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>
             : <button className="reader-top-bar__btn" onClick={() => hostMove('next')}>{t('v2Reader.next')}</button>}

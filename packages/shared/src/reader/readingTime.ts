@@ -162,7 +162,7 @@ export function timeLeftAt(at: {
 /**
  * The chrome's line for `timeLeftAt`'s answer, both hosts: "12 min left in chapter · 3 hr left in book", the
  * book alone without a chapter estimate, `null` (show nothing) without an estimate. `t` resolves the shared keys.
- * `chapterOnly`: the chapter's part alone when there is one (a wide screen's one-row bottom bar).
+ * `chapterOnly`: the chapter's part alone when there is one, else the book's.
  */
 export function placeTimeLeftLabel(left: PlaceTimeLeft | null, t: (key: string) => string, chapterOnly = false): string | null {
   if (!left) return null

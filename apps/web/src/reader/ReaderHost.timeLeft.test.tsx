@@ -14,12 +14,14 @@ vi.mock('../context/AuthContext', async (original) => ({
 const frame = () => screen.getByTitle('Book text') as HTMLIFrameElement
 const timeLeft = () => screen.queryByTestId('v2-time-left')
 
-// A wide screen. `mouse`: a pointer that hovers, which can show the bar's tooltip.
+// A wide screen, or a phone (`phone`). `mouse`: a pointer that hovers, which can show the bar's tooltip.
 let mouse = true
+let phone = false
 beforeEach(() => {
   localStorage.clear()
   mouse = true
-  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('pointer: fine') && mouse, addEventListener: () => {}, removeEventListener: () => {} }))
+  phone = false
+  vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 640px') ? phone : q.includes('pointer: fine') && mouse, addEventListener: () => {}, removeEventListener: () => {} }))
 })
 afterEach(() => { vi.unstubAllGlobals() })
 
@@ -61,6 +63,17 @@ describe('ReaderHost time left', () => {
     await relocated()
     expect(timeLeft()).toHaveTextContent(/^30 min left in chapter · 2 hr 30 min left in book$/)
     expect(timeLeft()).not.toHaveAttribute('title')
+  })
+
+  it('timeLeft_Phone_ChapterOnly_NoBookTime', async () => {
+    phone = true
+    mouse = false
+    await opened()
+    await relocated()
+    expect(timeLeft()).toHaveTextContent(/^30 min left in chapter$/)
+    expect(timeLeft()).not.toHaveAttribute('title')
+    await relocated({ sectionEnd: 'x' })
+    expect(timeLeft()).toBeNull()
   })
 
   it('timeLeft_NoWords_Hidden', async () => {

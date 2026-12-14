@@ -256,6 +256,15 @@ describe('ReaderHost section controls', () => {
   const prev = () => screen.queryByTestId('v2-prev-section')
   const next = () => screen.queryByTestId('v2-next-section')
 
+  it('sections_OnThePhone_None_TheBottomBarStaysSmall', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 640px'), addEventListener: () => {}, removeEventListener: () => {} }))
+    try {
+      opened(TOC, 1)
+      expect(prev()).toBeNull()
+      expect(next()).toBeNull()
+    } finally { vi.unstubAllGlobals() }
+  })
+
   it('sections_InTheMiddle_NamedByTitleNeverByNumber_AndGoThereAsTheReadersChoice', () => {
     opened(TOC, 1)
     expect(prev()!.textContent).toBe('‹ Part One')

@@ -12,12 +12,14 @@ export const percentText = (fraction: number | null) => (fraction == null ? '—
  * Time left in the chapter and the book (#1262), from the reader's pace (fetched here: the page has no network).
  * Nothing until the pace call has answered, and for a book the page has no word estimate of (CBZ, PDF).
  */
-export function TimeLeft({ fraction, sectionEnd, words, chapterOnly = false }: TimePlace & { chapterOnly?: boolean }) {
+export function TimeLeft({ fraction, sectionEnd, words, book = 'line' }: TimePlace & { book?: 'line' | 'tooltip' | 'none' }) {
   const { t } = useTranslation()
   const wpm = useFetchedReadingPace()
   const left = timeLeftAt({ fraction, sectionEnd, totalWords: words, wpm })
-  const label = placeTimeLeftLabel(left, t)
-  const shown = placeTimeLeftLabel(left, t, chapterOnly)
-  // A wide screen's one-row bar shows the chapter's time; the book's is in the tooltip.
-  return shown ? <span className="reader-footer__counter v2-reader__time-left" data-testid="v2-time-left" title={shown === label ? undefined : label ?? undefined}>{shown}</span> : null
+  const full = placeTimeLeftLabel(left, t)
+  const chapter = left?.chapterMinutes == null ? null : placeTimeLeftLabel(left, t, true)
+  // The book's time: in the line (a touch screen), in the tooltip (a mouse), or not at all (the phone's small bar).
+  const shown = book === 'line' ? full : book === 'tooltip' ? chapter ?? full : chapter
+  const title = book === 'tooltip' && chapter ? full ?? undefined : undefined
+  return shown ? <span className="reader-footer__counter v2-reader__time-left" data-testid="v2-time-left" title={title}>{shown}</span> : null
 }
