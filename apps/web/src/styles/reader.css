@@ -1504,10 +1504,6 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   .v2-reader__footer .v2-reader__time-left {
     font-size: 11px;
   }
-
-  .v2-reader__sections {
-    font-size: 12px;
-  }
 }
 
 /* #1885: the assistant menu in the reader's bar takes the reader's theme, not the app's. */
