@@ -847,6 +847,38 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   grid-row: 2;
 }
 
+/* A wide screen: the bottom bar is one row, as high as the top bar (56px). The host keeps the text clear of both
+   (`textInsets`). Prev | ‹ section | position · time left | section › | Next. */
+@media (min-width: 641px) {
+  .v2-reader .reader-footer {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto minmax(0, 1fr) auto;
+    align-items: center;
+    column-gap: 12px;
+    height: 56px;
+    box-sizing: border-box;
+    padding: 0 16px;
+  }
+
+  .v2-reader .reader-footer > .v2-reader__sections,
+  .v2-reader .reader-footer > .reader-footer__info {
+    display: contents;
+  }
+
+  .v2-reader .reader-footer > * > * { grid-row: 1; }
+  .v2-reader .reader-footer__info > :first-child { grid-column: 1; }
+  .v2-reader .reader-footer [data-testid='v2-prev-section'] { grid-column: 2; justify-self: start; }
+  .v2-reader .reader-footer .reader-footer__counter { grid-column: 3; }
+  .v2-reader .reader-footer .v2-reader__time-left { grid-column: 4; font-size: 13px; }
+  .v2-reader .reader-footer .v2-reader__time-left::before { content: '· '; }
+  .v2-reader .reader-footer .v2-reader__section-next { grid-column: 5; justify-self: end; margin: 0; }
+  .v2-reader .reader-footer__info > :last-child { grid-column: 6; }
+
+  .v2-reader .reader-footer .v2-reader__sections > button {
+    max-width: 100%;
+  }
+}
+
 /* The reading screen's one card (ReaderCard.tsx): a tapped word, a selection, a tapped highlight. At the bottom of the
    screen, above the bottom bar, no wider than the text. Non-modal: the book above it stays readable. */
 .reader-card {

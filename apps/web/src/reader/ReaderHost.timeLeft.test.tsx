@@ -42,10 +42,11 @@ async function relocated(over: object = {}) {
 }
 
 describe('ReaderHost time left', () => {
-  it('timeLeft_PaceAndWords_ChapterAndBook', async () => {
+  it('timeLeft_PaceAndWords_ChapterShown_BookInTheTooltip', async () => {
     await opened()
     await relocated()
-    expect(timeLeft()).toHaveTextContent(/^30 min left in chapter · 2 hr 30 min left in book$/)
+    expect(timeLeft()).toHaveTextContent(/^30 min left in chapter$/)
+    expect(timeLeft()).toHaveAttribute('title', '30 min left in chapter · 2 hr 30 min left in book')
     expect(screen.getByTestId('v2-status')).toHaveTextContent(/^50%$/)
   })
 
@@ -59,13 +60,14 @@ describe('ReaderHost time left', () => {
     await opened()
     await relocated({ sectionEnd: 'x' })
     expect(timeLeft()).toHaveTextContent(/^2 hr 30 min left in book$/)
+    expect(timeLeft()).not.toHaveAttribute('title')
   })
 
   it('timeLeft_FollowsTheLatestRelocate', async () => {
     await opened()
     await relocated()
     await relocated({ fraction: 0.9, sectionEnd: 1 })
-    expect(timeLeft()).toHaveTextContent(/^30 min left in chapter · 30 min left in book$/)
+    expect(timeLeft()).toHaveAttribute('title', '30 min left in chapter · 30 min left in book')
   })
 
   it('timeLeft_GoneWithThePosition_WhenAnotherBookOpens', async () => {

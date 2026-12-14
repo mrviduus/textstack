@@ -1,4 +1,4 @@
-import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { capabilitiesFor, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, syncTocIfMissing, syncApi, type PagePosition, type FileDetails } from '@textstack/shared'
 // Deep imports of packages/reader source: the page and its helpers live there (ADR-032).
@@ -36,7 +36,7 @@ import { usePhone } from '../hooks/usePhone'
 import { platform } from '../platform'
 import { NO_SEARCH, createSearchRenders, readSearchResults, searchOpened, searchReset, searchStart, searchTake, type Search } from '../../../../packages/reader/src/search.mjs'
 import { useImmersiveMode } from './hooks/useImmersiveMode'
-import { useUnderBars } from './hooks/useUnderBars'
+import { useUnderBars, type BarInsets } from './hooks/useUnderBars'
 import { TimeLeft, percentText, type TimePlace } from './TimeLeft'
 import { SyncStatus } from '../components/SyncStatus'
 import { useTranslation } from '../hooks/useTranslation'
@@ -221,6 +221,19 @@ interface Props {
   onContentsShown?: () => void
 }
 
+/** The bars are 56px high and float over the book. The page's own text margin is 24px (page.mjs). */
+const WIDE_BAR_CLEARANCE = 56 - 24
+const NO_INSETS: BarInsets = { top: 0, right: 0, bottom: 0, left: 0 }
+
+/**
+ * Where the text keeps clear of (the page's `insets`): the system bars in the Android app, and on a wide screen
+ * also the top and bottom bars. The bars come and go, the insets do not: the book never re-lays out under them.
+ */
+export function textInsets(systemBars: BarInsets | null, phone: boolean): BarInsets {
+  const bars = systemBars ?? NO_INSETS
+  return phone ? bars : { ...bars, top: bars.top + WIDE_BAR_CLEARANCE, bottom: bars.bottom + WIDE_BAR_CLEARANCE }
+}
+
 export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = '', readyDeadlineMs = READY_DEADLINE_MS, onReload, dev = false, backUrl, highlightId, onHighlightShown, openContents = false, onContentsShown }: Props) {
   const { t } = useTranslation()
   /** The latest `t`, for the message handler (made once). */
@@ -388,11 +401,17 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const onMouseMove = () => { if (mouse && readingRef.current && !lightboxRef.current) pointerMoved() }
   const barsHiddenRef = useRef(barsHidden)
   barsHiddenRef.current = barsHidden
-  // The Android app: the book under the system bars; the text keeps clear of them (the page's `insets`).
+  /**
+   * The phone layout (#1664). The top bar has icons only, and the chapter under the book's title. The flow switch is
+   * in the settings; a selection has its own Highlight. The bottom bar has a progress line and two chevrons.
+   */
+  const phone = usePhone()
+  // The text keeps clear of the bars (the page's `insets`). The Android app: the book is under the system bars.
   const barInsets = useUnderBars(barsHidden && reading)
-  const barInsetsRef = useRef(barInsets)
-  barInsetsRef.current = barInsets
-  useEffect(() => { if (barInsets && ready.current) call('insets', [barInsets]) }, [barInsets])
+  const insets = useMemo(() => textInsets(barInsets, phone), [barInsets, phone])
+  const insetsRef = useRef(insets)
+  insetsRef.current = insets
+  useEffect(() => { if (ready.current) call('insets', [insets]) }, [insets])
   // The Android app: a selection of book text shows only our selection bar, not the system text menu (#1854).
   useEffect(() => {
     platform.systemTextMenu?.(false)
@@ -748,7 +767,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           // The stored layout before the first open: messages arrive in order, and a setting is not a switch.
           call('flow', [flowRef.current])
           call('settings', [settingsRef.current])
-          if (barInsetsRef.current) call('insets', [barInsetsRef.current])
+          call('insets', [insetsRef.current])
           // #1267: the lightbox's words in the reader's language (README, `labels`): the page has no i18n.
           call('labels', [{ image: tRef.current('v2Reader.lightboxImage'), close: tRef.current('v2Reader.lightboxClose') }])
           ready.current = true
@@ -1184,11 +1203,6 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   }
   const toggleFlow = () => chooseFlow(flow === 'paginated' ? 'scrolled' : 'paginated')
 
-  /**
-   * The phone layout (#1664). The top bar has icons only, and the chapter under the book's title. The flow switch is
-   * in the settings; a selection has its own Highlight. The bottom bar has a progress line and two chevrons.
-   */
-  const phone = usePhone()
   const online = useOnline()
   // The screen stays on while a book is open.
   useEffect(() => (reading ? platform.keepAwake() : undefined), [reading])
@@ -1361,7 +1375,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               {status && currentEntry && <><span className="reader-footer__sep"> · </span><span className="reader-footer__chapter">{currentEntry.label}</span></>}
             </span>
           ) : <span className="reader-footer__counter" data-testid="v2-status">{statusLine}</span>}
-          {status && timePlace && <TimeLeft {...timePlace} />}
+          {status && timePlace && <TimeLeft {...timePlace} chapterOnly={!phone} />}
           {phone
             ? <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>
             : <button className="reader-top-bar__btn" onClick={() => hostMove('next')}>{t('v2Reader.next')}</button>}
