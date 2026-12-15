@@ -165,13 +165,11 @@ export async function showReadingBars(page: Page) {
 }
 
 /**
- * The reader switches the reading screen to scrolled mode: on a phone in the reading settings, on a wide screen
- * with the switch in the top bar.
+ * The reader switches the reading screen to scrolled mode in the reading settings (#1936: on every screen).
  */
 export async function chooseScrolledMode(page: Page) {
   await showReadingBars(page)
-  const inTheBar = page.getByRole('button', { name: 'Scrolled', exact: true })
-  if (!(await inTheBar.isVisible())) await topBar(page).click()
+  await topBar(page).click()
   await page.getByRole('button', { name: 'Scrolled', exact: true }).click()
   const close = page.getByRole('dialog', { name: 'Reading settings' }).getByRole('button', { name: 'Close' })
   if (await close.isVisible()) await close.click()
@@ -252,6 +250,14 @@ export async function openContents(page: Page) {
   await showReadingBars(page)
   await page.getByRole('button', { name: 'Contents' }).click()
   return page.getByRole('dialog', { name: 'Contents' })
+}
+
+/** #1936: the reader searches the book: Contents, then its Search tab, then the words. The results. */
+export async function searchTheBook(page: Page, words: string) {
+  const contents = await openContents(page)
+  await contents.getByRole('tab', { name: 'Search' }).click()
+  await contents.getByRole('searchbox', { name: 'Search in this book' }).fill(words)
+  return contents.getByTestId('v2-search-results')
 }
 
 /** The reader opens the list of their highlights: Contents, then its Highlights tab. */

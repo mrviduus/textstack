@@ -228,7 +228,8 @@ body:has(.reader-page) .site-header {
   top: 0;
   left: 0;
   bottom: 0;
-  width: 320px;
+  /* #1936: room for its four tabs (Contents, Highlights, Bookmarks, Search) and the close button. */
+  width: 380px;
   max-width: 85vw;
   background: var(--reader-bg);
   z-index: 201;
@@ -248,14 +249,21 @@ body:has(.reader-page) .site-header {
 
 .reader-toc-drawer__tabs {
   display: flex;
-  gap: 4px;
+  gap: 2px;
+  /* A narrow screen: the tabs scroll, the close button keeps its place. */
+  flex: 1;
+  min-width: 0;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .reader-toc-drawer__tab {
+  flex: none;
+  white-space: nowrap;
   background: none;
   border: none;
   color: var(--reader-secondary);
-  padding: 8px 12px;
+  padding: 8px 10px;
   cursor: pointer;
   font-size: 14px;
   border-radius: 4px;
@@ -415,18 +423,15 @@ body:has(.reader-page) .site-header {
 }
 
 /* Search drawer */
+/* #1936: the panel's content keeps the panel's column (a wrapper for Ctrl/Cmd+F only). */
+.reader-toc-drawer__keys { display: flex; flex-direction: column; flex: 1; min-height: 0; }
+
+/* #1936: the search, a tab of the Contents panel: it fills the panel under its tabs. */
 .reader-search-drawer {
-  position: fixed;
-  top: 0;
-  left: 0;
-  bottom: 0;
-  width: 360px;
-  max-width: 90vw;
-  background: var(--reader-bg);
-  z-index: 201;
   display: flex;
   flex-direction: column;
-  box-shadow: 2px 0 20px rgba(0, 0, 0, 0.2);
+  flex: 1;
+  min-height: 0;
 }
 
 .reader-search-drawer__header {
@@ -477,13 +482,6 @@ body:has(.reader-page) .site-header {
   color: var(--reader-text);
 }
 
-.reader-search-drawer__close {
-  background: none;
-  border: none;
-  color: var(--reader-text);
-  padding: 4px;
-  cursor: pointer;
-}
 
 .reader-search-drawer__nav {
   display: flex;
@@ -1429,7 +1427,6 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 
 /* The sheet has the title and the close button. */
 .reader-sheet .reader-toc-drawer__close,
-.reader-sheet .reader-search-drawer__close,
 .reader-sheet .reader-settings-drawer__header,
 .reader-sheet .reader-toc-drawer__header h3,
 .reader-sheet .reader-toc-drawer__header:not(:has([role="tablist"])) {

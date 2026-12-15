@@ -137,7 +137,6 @@ html.under-bars .v2-reader__reveal--bottom { height: calc(56px + var(--bars-bott
 html.under-bars .immersive-mode .v2-reader__finish,
 html.under-bars .immersive-mode .reader-card { margin-bottom: var(--bars-bottom); }
 html.under-bars .reader-toc-drawer,
-html.under-bars .reader-search-drawer,
 html.under-bars .reader-settings-drawer { padding-top: var(--bars-top); padding-bottom: var(--bars-bottom); }
 /* At a phone's width the drawers are sheets at the bottom of the screen (Sheet.tsx). */
 @media (max-width: 640px) {
