@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { buildChapterDiscussBrief, buildHandoffBrief, type Assistant, type HandoffBook } from '@textstack/shared'
 import { useAssistantLauncher } from '../../hooks/useAssistantLauncher'
 import { useTranslation } from '../../hooks/useTranslation'
@@ -17,11 +17,13 @@ interface Props {
   current: { slug: string; title: string; reviewed: boolean } | null
   /** #1885: an icon button in the reader's bar, with this accessible name, and the menu opening to the left. */
   iconLabel?: string
+  /** #1938: the bar button's icon (the connected assistant's logo); else the ✦ of the book page's button. */
+  icon?: ReactNode
   /** The menu opened or closed (the reader keeps its bars shown while it is open). */
   onOpenChange?: (open: boolean) => void
 }
 
-export function AssistantMenu({ book, current, iconLabel, onOpenChange }: Props) {
+export function AssistantMenu({ book, current, iconLabel, icon, onOpenChange }: Props) {
   const { t } = useTranslation()
   const launcher = useAssistantLauncher({ eager: false })
   const [open, setOpenState] = useState(false)
@@ -68,10 +70,12 @@ export function AssistantMenu({ book, current, iconLabel, onOpenChange }: Props)
     <span className="assistant-menu" ref={root}>
       {iconLabel ? (
         <button type="button" className="reader-top-bar__btn" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={iconLabel} title={iconLabel}>
-          {/* The ✦ of the book page's button, drawn inline as the other bar icons: the icon font does not load offline. */}
-          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-            <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" />
-          </svg>
+          {icon ?? (
+            // The ✦ of the book page's button, drawn inline as the other bar icons: the icon font does not load offline.
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+              <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" />
+            </svg>
+          )}
         </button>
       ) : (
         <button
