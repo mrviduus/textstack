@@ -23,4 +23,7 @@ describe('isReviewableChapter', () => {
     // PDF chapters often have no word count: hidden by title only.
     expect(isReviewableChapter({ title: 'Index', wordCount: null })).toBe(false)
   })
+  it('an Afterword is offered for review: back matter for the finish rule only (#1901)', () => {
+    expect(isReviewableChapter({ title: 'Afterword', wordCount: 5000 })).toBe(true)
+  })
 })

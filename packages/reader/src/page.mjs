@@ -31,6 +31,7 @@ import { checkFb2, comicName, fb2AsUtf8, imageType, isTextual, sniffFormat, zipF
 import { createLightbox, imageAt } from './lightbox.mjs'
 import { clipBook } from './clip.mjs'
 import { tapAction } from './tapZone.mjs'
+import { mainTextEnd } from './finishBook.mjs'
 import { MAX_CHAPTER_TEXT_BYTES, MAX_REQUEST, fileSummary, fitText, hasContents, placeOf, segmentsIn, startsIn, textBetween, tocEntries } from './chapters.mjs'
 import { MAX_RESULTS, SEARCH_FILL, readQuery, searchItems } from './search.mjs'
 import { PDF_SILENCE_MS } from './deadlines.mjs'
@@ -489,8 +490,8 @@ const navigate = (fn) => {
 }
 
 /**
- * The end of the book is on screen (#1266): the end of its last linear section, or for a fixed layout that
- * section's spread. Not the renderer's own `atEnd`, which applies the paged rule in scrolled flow too. A host
+ * The end of the book is on screen (#1266): the end of its main text (`mainTextEnd`, known once the chapters are)
+ * or of its last linear section, or for a fixed layout the last section's spread. Not the renderer's own `atEnd`, which applies the paged rule in scrolled flow too. A host
  * cannot tell this from `fraction` (scrolled flow reports the top of the viewport, a spread its current side).
  */
 function atBookEnd(index) {
@@ -498,7 +499,10 @@ function atBookEnd(index) {
     const last = view.book.sections.map((s) => s.linear !== 'no').lastIndexOf(true)
     if (last < 0) return false
     if (view.isFixedLayout) return arrivedAt(last)
-    return index === last && sectionEndShown()
+    // The end of the main text, or of the book (a jump to the end counts too). ponytail: a fixed layout (PDF) ends
+    // at its last page; read its outline's back matter if a long index ever asks for it.
+    const main = view.tsChapters?.mainEnd ?? last
+    return (index === main || index === last) && sectionEndShown()
   } catch { return false }
 }
 
@@ -573,9 +577,21 @@ function startChapters(v) {
       try { places.push(placeOf(await v.book.resolveHref(t.href), t.href, v.book.sections.length)) } catch { places.push(null) }
     }
     c.places = places
+    // Where the main text ends (finishBook.mjs): the book is finished there, its back matter left out.
+    const landmarks = []
+    for (const l of v.book.landmarks ?? []) {
+      if (v !== view) return
+      try { landmarks.push({ type: l.type, place: placeOf(await v.book.resolveHref(l.href), l.href, v.book.sections.length) }) } catch { /* leads nowhere */ }
+    }
+    c.mainEnd = mainTextEnd({ sections: v.book.sections, toc: toc.map((t, i) => ({ title: t.label, depth: t.depth, place: places[i] })), landmarks })
   })().catch((e) => log('error', `chapters: ${e?.stack ?? e}`))
-  // The place on screen was reported before this was known: its chapter end is said now, if it has one.
-  void c.ready.then(() => refineChapterEnd(v))
+  // The place on screen was reported before this was known: its chapter end is said now, if it has one, and whether
+  // it is the end of the main text.
+  void c.ready.then(() => {
+    refineChapterEnd(v)
+    const last = lastRelocate
+    if (v === view && last?.view === v && atBookEnd(last.detail.section?.current)) post({ type: 'at-end', atEnd: true })
+  })
 }
 
 /**

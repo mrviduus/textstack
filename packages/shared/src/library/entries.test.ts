@@ -13,7 +13,6 @@ import {
   parseOpenedAt,
   withOpened,
   MAX_OPENED_MARKS,
-  FINISHED_THRESHOLD,
   type LibraryEntry,
 } from './entries'
 import type { UserLibraryItem, UserBookDto, ReadingProgressDto } from '../types/api'
@@ -130,9 +129,11 @@ describe('matchesStatus', () => {
     expect(matchesStatus(S(), 'reading', progress({ 'ed-1': { percent: 0 } }))).toBe(false)
   })
 
-  it('treats the last 5% as finished', () => {
-    expect(matchesStatus(S(), 'finished', progress({ 'ed-1': { percent: FINISHED_THRESHOLD } }))).toBe(true)
-    expect(matchesStatus(S(), 'reading', progress({ 'ed-1': { percent: FINISHED_THRESHOLD } }))).toBe(false)
+  it('finished is the completion only: a book at 97% with none is still being read, for both kinds (#1901)', () => {
+    expect(matchesStatus(S(), 'finished', progress({ 'ed-1': { percent: 0.97 } }))).toBe(false)
+    expect(matchesStatus(S(), 'reading', progress({ 'ed-1': { percent: 0.97 } }))).toBe(true)
+    expect(matchesStatus(U({ progressPercent: 0.97 }), 'finished', noProgress)).toBe(false)
+    expect(matchesStatus(U({ progressPercent: 0.97 }), 'reading', noProgress)).toBe(true)
   })
 
   it('honours an explicit completedAt even at low progress', () => {
@@ -165,7 +166,7 @@ describe('countEntries', () => {
       U({ id: 'b', progressPercent: 0 }),
       U({ id: 'c', status: 'Failed' }),
     ]
-    const counts = countEntries(entries, progress({ 'ed-1': { percent: 0.6 }, 'ed-2': { percent: 1 } }))
+    const counts = countEntries(entries, progress({ 'ed-1': { percent: 0.6 }, 'ed-2': { percent: 1, completedAt: '2026-06-02T00:00:00Z' } }))
     expect(counts.all).toBe(5)
     expect(counts.reading).toBe(2)   // ed-1, upload a
     expect(counts.finished).toBe(1)  // ed-2

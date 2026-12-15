@@ -27,7 +27,7 @@ async function reader(o: { target?: SyncTarget; server?: ReadingState | null; de
   vi.spyOn(readerSyncApi, 'annotations').mockResolvedValue([])
   const put = vi.spyOn(readerSyncApi, 'putReadingState').mockImplementation(async (_b, w: ReadingStateWrite) =>
     (server = { ...state((w.expectedRevision ?? 0) + 1), currentLocator: w.currentLocator, bookFraction: w.bookFraction, clientRecordedAt: w.clientRecordedAt, completedAt: w.completedAt ?? null }))
-  const host = (book: HostBook | null) => <MemoryRouter><ReaderHost book={book} dev={o.dev} /></MemoryRouter>
+  const host = (book: HostBook | null) => <MemoryRouter><ReaderHost book={book} dev={o.dev} backUrl="/en/library" /></MemoryRouter>
   const view = render(host(null))
   const frame = (screen.getByTitle('Book text') as HTMLIFrameElement).contentWindow!
   vi.spyOn(frame, 'postMessage').mockImplementation((() => {}) as never)
@@ -57,6 +57,7 @@ async function reader(o: { target?: SyncTarget; server?: ReadingState | null; de
   return { put, relocate, click, openBook, pick, fromPage, setServer }
 }
 const block = () => screen.queryByTestId('v2-finish')
+const finished = () => screen.queryByTestId('v2-finished')
 
 describe('ReaderHost finish book (#1266)', () => {
   // #1267 review: under the image lightbox the block is hidden and inert (kept mounted); a notice stays a live region,
@@ -226,3 +227,90 @@ describe('ReaderHost finish book (#1266)', () => {
     expect(screen.getByRole('alert')).toHaveTextContent('Turn a page or scroll a little, then try again.')
   })
 })
+
+// #1901: the reader's own move to the end of the main text finishes the book by itself, once per open; a restore to
+// the end (a book marked unread stays there) does not, and a failed automatic write says nothing.
+describe('ReaderHost finishes the book by itself (#1901)', () => {
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+
+  it('movedToTheEnd_TheBookFinishes_ALinkBackToTheLibrary', async () => {
+    const { put, relocate } = await reader()
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
+    await settle()
+    expect(put.mock.calls.map((c) => c[1])).toEqual([expect.objectContaining({ expectedRevision: 4, completedAt: expect.any(String) })])
+    expect(finished()).toHaveTextContent('You finished this book.')
+    expect(screen.getByRole('link', { name: 'Back to library' })).toHaveAttribute('href', '/en/library')
+  })
+
+  it('restoredAtTheEnd_NoMove_NothingWritten_TheButtonOffered', async () => {
+    const { put, relocate } = await reader()
+    await relocate({ atEnd: true, moved: false })
+    await settle()
+    expect(put).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
+  })
+
+  it('aJumpToTheEnd_AFollowedNoteOrTheContents_NothingWritten', async () => {
+    const { put, relocate } = await reader()
+    await relocate({ atEnd: true, moved: true, cause: 'nav' })
+    await settle()
+    expect(put).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
+  })
+
+  it('aFinishedBookAtItsEnd_ThenResetElsewhere_NotFinishedAgainByItself', async () => {
+    const { put, relocate, fromPage, setServer } = await reader({ server: state(4, { completedAt: '2026-11-01T00:00:00.000Z' }) })
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
+    await settle()
+    expect(finished()).toBeInTheDocument()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const reset = state(9, { resetRevision: 9 })
+    setServer(reset)
+    put.mockImplementationOnce(async () => { throw Object.assign(new ApiError(409, 'reset'), { body: { code: 'reset', message: '', current: reset } }) })
+    const entry = JSON.stringify({ v: 1, book: { sha256: SHA, size: 8, name: T.name }, position: { cfi: cfi(8), quote: 'quote 8', index: 8, fraction: 0.9, at: Date.now() }, highlights: [] })
+    await fromPage({ type: 'store', key: SHA, json: entry })
+    await settle()
+    expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
+    expect(put.mock.calls.filter((c) => c[1].completedAt)).toHaveLength(0)
+  })
+
+  it('theEndKnownOnlyLater_AfterTheReadersMove_TheBookFinishes', async () => {
+    const { put, relocate, fromPage } = await reader()
+    await relocate({ atEnd: false, moved: true, cause: 'turn' })
+    await fromPage({ type: 'at-end', atEnd: 'yes' })
+    expect(block()).toBeNull()
+    await fromPage({ type: 'at-end', atEnd: true })
+    await settle()
+    expect(finished()).toBeInTheDocument()
+    expect(put).toHaveBeenCalledTimes(1)
+  })
+
+  it('theMovesPlaceNotSavedYet_TriesAgain_TheBookFinishesOnceItIs', async () => {
+    const { put, relocate, setServer } = await reader({ server: null })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
+    await settle()
+    expect(finished()).toBeNull()
+    // The page's save of the move lands on the server meanwhile.
+    setServer(state(4))
+    await act(async () => { await new Promise((r) => setTimeout(r, 1100)) })
+    expect(finished()).toBeInTheDocument()
+    expect(put.mock.calls.filter((c) => c[1].completedAt)).toHaveLength(1)
+  })
+
+  it('theAutomaticWriteFails_NothingSaid_TheButtonOffered_NoSecondTryOnTheNextVisit', async () => {
+    const { put, relocate } = await reader()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    put.mockRejectedValueOnce(new ApiError(0, 'offline'))
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
+    await settle()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
+    // Away and back: the block mounts again, the automatic finish does not run again in this open.
+    await relocate({ atEnd: false, moved: true, cause: 'turn', fraction: 0.5 })
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
+    await settle()
+    expect(put).toHaveBeenCalledTimes(1)
+  })
+})
+

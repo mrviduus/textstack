@@ -14,6 +14,9 @@ const SERVICE_TITLE = new RegExp(
   'i',
 )
 
+/** Front or back matter by its title (a Cover, an Index, Notes…): no chapter review there. */
+export const isServiceTitle = (title: string): boolean => SERVICE_TITLE.test(title.trim())
+
 /** Chapters under this many words are too thin to review. Null = unknown → allowed. */
 export const MIN_REVIEW_WORDS = 800
 
@@ -23,6 +26,6 @@ export const MIN_REVIEW_WORDS = 800
  * "✓ Reviewed →" — callers check that first.
  */
 export function isReviewableChapter(chapter: { title: string; wordCount?: number | null }): boolean {
-  if (SERVICE_TITLE.test(chapter.title.trim())) return false
+  if (isServiceTitle(chapter.title)) return false
   return chapter.wordCount == null || chapter.wordCount >= MIN_REVIEW_WORDS
 }
