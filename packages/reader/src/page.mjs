@@ -1719,6 +1719,8 @@ async function open(bytes, name, kind, mine) {
   const { book: b } = view
   session = { at: Date.now(), switched: false, timer: setTimeout(endSession, SESSION_MS) }
   readySeq = mine
+  // #1940: the book's format on <html>, for its look (a PDF's page in the theme: carrier.mjs).
+  document.documentElement.dataset.format = format
   post({
     // reflowable: false for a fixed-layout book (CBZ, a pre-paginated EPUB), where flow() changes nothing.
     // annotatable: false where highlights and the translation label are refused (CBZ, PDF).

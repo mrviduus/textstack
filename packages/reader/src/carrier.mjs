@@ -41,6 +41,9 @@ foliate-view{display:block;position:absolute;inset:var(--reader-safe-top,0px) va
 :root{--reader-edge-shadow:rgba(30,15,5,.5)}
 :root[data-reader-theme="sepia"]{--reader-edge-shadow:rgba(50,25,10,.6)}
 :root[data-reader-theme="dark"]{--reader-edge-shadow:rgba(0,0,0,.7)}
+/* #1940: a PDF's page in the theme: dark inverts it to the theme's grey (the hues kept), sepia lays it on the paper. */
+:root[data-format="pdf"][data-reader-theme="dark"] foliate-view::part(filter){filter:invert(.9) hue-rotate(180deg)}
+:root[data-format="pdf"][data-reader-theme="sepia"] foliate-view::part(filter){mix-blend-mode:multiply}
 /* The old reader's book-edge shading, outside the book document and transparent to touches. */
 body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;
 box-shadow:inset 80px 0 60px -60px var(--reader-edge-shadow),inset -80px 0 60px -60px var(--reader-edge-shadow)}
