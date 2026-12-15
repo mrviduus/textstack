@@ -944,47 +944,51 @@ async function land(target) {
  * The section it landed on, or -1 (refused, or did not land).
  */
 async function goToTarget(target, chosen) {
-    if (!view?.book) return -1
-    if (target === '') return (log('warn', 'goTo ignored: a quotation has no place'), -1)
-    if (target && typeof target === 'object' && !isPosition(target)) return (log('warn', 'goTo ignored: not a position'), -1)
-    // #1350: a PDF takes one CFI, a page bookmark's (its section's): gone to by its page.
-    const mark = format === 'pdf' && entry?.highlights.find((h) => placed.has(h.id) && h.cfi === target)
-    if (isPosition(target) ? !fits(target) : format === 'pdf' && !mark && String(target).startsWith('epubcfi(')) return (log('warn', 'goTo ignored: wrong position kind for this book'), -1)
-    if (isPdfPage(target) && target.page > view.book.sections.length) return (log('warn', 'goTo ignored: page not in this book'), -1)
-    const mine = viewSeq
-    hostMoving = true
-    let at = -1
-    try {
-      at = await asNav(() => land(mark ? pageOf(mark) : target))
-      // #1932: a landing foliate sent no relocate for (an image-only cover, by a range CFI): its place is still the one
-      // before. The start of that section (it has no text to place anything in) relocates.
-      if (at >= 0 && mine === viewSeq && !view.isFixedLayout && view.lastLocation?.section?.current !== at && !sectionHasText(at)) at = await asNav(() => land(at))
-    } finally { if (mine === viewSeq) hostMoving = !entry }
-    if (mine !== viewSeq || !entry) return -1
-    if (at < 0) return (log('warn', 'goTo: the target did not land, position kept'), -1)
-    // #1314: a jump to a bookmark's own CFI: that bookmark is the one here, wherever on the screen it landed.
-    const cfi = isPosition(target) ? target.cfi : target
-    const jumped = entry.highlights.find((h) => placed.has(h.id) && h.cfi === cfi)
-    // #1350: a page-based book's page here is the one landed on, a side of the spread shown before included.
-    if (marksPages()) landedPage = at
-    if (jumped) hereId = jumped.id
-    if (jumped || marksPages()) postBookmarks()
-    if (!chosen) {
-      if (isPosition(target)) entry = withPosition(entry, target)
-      return at
+  if (!view?.book) return -1
+  if (target === '') return (log('warn', 'goTo ignored: a quotation has no place'), -1)
+  if (target && typeof target === 'object' && !isPosition(target)) return (log('warn', 'goTo ignored: not a position'), -1)
+  // #1350: a PDF takes one CFI, a page bookmark's (its section's): gone to by its page.
+  const mark = format === 'pdf' && entry?.highlights.find((h) => placed.has(h.id) && h.cfi === target)
+  if (isPosition(target) ? !fits(target) : format === 'pdf' && !mark && String(target).startsWith('epubcfi(')) return (log('warn', 'goTo ignored: wrong position kind for this book'), -1)
+  if (isPdfPage(target) && target.page > view.book.sections.length) return (log('warn', 'goTo ignored: page not in this book'), -1)
+  const mine = viewSeq
+  hostMoving = true
+  let at = -1
+  try {
+    at = await asNav(() => land(mark ? pageOf(mark) : target))
+    // #1932: a landing foliate sent no relocate for (an image-only cover, by a range CFI): its place is still the one
+    // before. The start of that section (it has no text to place anything in) relocates.
+    if (at >= 0 && mine === viewSeq && !view.isFixedLayout && view.lastLocation?.section?.current !== at && !sectionHasText(at)) {
+      // The section was reached either way: a re-land that fails keeps that landing.
+      const again = await asNav(() => land(at))
+      if (again >= 0) at = again
     }
-    // A fixed layout's target on the spread already shown is rendered without a relocate, and the renderer's own
-    // index keeps the side it had (`goToSpread` re-renders only): `lastLocation` names the side shown before. The
-    // place is built from the section the target landed on (#1196 review).
-    const loc = view.lastLocation
-    const shown = view.isFixedLayout && loc ? { ...loc, cfi: view.getCFI(at), section: { ...loc.section, current: at } } : loc
-    const landed = positionOf(shown)
-    if (!landed) return (log('warn', 'goTo: nothing to save here (no text position)'), at)
-    // The save rule's previous place is the one saved: a turn back to the side shown before is a move.
-    if (shown !== loc) lastCfi = shown.cfi
-    entry = withPosition(entry, landed)
-    persist()
+  } finally { if (mine === viewSeq) hostMoving = !entry }
+  if (mine !== viewSeq || !entry) return -1
+  if (at < 0) return (log('warn', 'goTo: the target did not land, position kept'), -1)
+  // #1314: a jump to a bookmark's own CFI: that bookmark is the one here, wherever on the screen it landed.
+  const cfi = isPosition(target) ? target.cfi : target
+  const jumped = entry.highlights.find((h) => placed.has(h.id) && h.cfi === cfi)
+  // #1350: a page-based book's page here is the one landed on, a side of the spread shown before included.
+  if (marksPages()) landedPage = at
+  if (jumped) hereId = jumped.id
+  if (jumped || marksPages()) postBookmarks()
+  if (!chosen) {
+    if (isPosition(target)) entry = withPosition(entry, target)
     return at
+  }
+  // A fixed layout's target on the spread already shown is rendered without a relocate, and the renderer's own
+  // index keeps the side it had (`goToSpread` re-renders only): `lastLocation` names the side shown before. The
+  // place is built from the section the target landed on (#1196 review).
+  const loc = view.lastLocation
+  const shown = view.isFixedLayout && loc ? { ...loc, cfi: view.getCFI(at), section: { ...loc.section, current: at } } : loc
+  const landed = positionOf(shown)
+  if (!landed) return (log('warn', 'goTo: nothing to save here (no text position)'), at)
+  // The save rule's previous place is the one saved: a turn back to the side shown before is a move.
+  if (shown !== loc) lastCfi = shown.cfi
+  entry = withPosition(entry, landed)
+  persist()
+  return at
 }
 
 /** #1932: the section on screen has text (not an image-only cover). */
@@ -2202,8 +2206,11 @@ window.__fol = {
   // on is saved, built as a relocate's save is. Not arrived: nothing changes.
   // #1933: `id` (a host's jump): `goto-landed` says if it landed, whether foliate relocated or not.
   goTo: (target, chosen = false, id = null) => navigate(async () => {
-    const landedAt = await goToTarget(target, chosen)
-    if (isRequestId(id)) post({ type: 'goto-landed', id, ok: landedAt >= 0 })
+    let landedAt = -1
+    try { landedAt = await goToTarget(target, chosen) } finally {
+      // Always answered, a throw too: the host never waits for a jump that is over.
+      if (isRequestId(id)) post({ type: 'goto-landed', id, ok: landedAt >= 0 })
+    }
   }),
   // The target is read once the previous navigation has landed: two quick taps move two sections.
   section: (delta) => navigate(() => {

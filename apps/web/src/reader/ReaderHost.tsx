@@ -336,7 +336,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * #1933: the jump asked for last, until the page says it landed (`goto-landed`, by its id): only then the place it
    * left goes on Back's list and the notice offers it. A refused target moves nothing and offers nothing.
    */
-  const pendingJump = useRef<{ id: string; from: string | number | null; chapter: string; target: string | number | { fraction: number } } | null>(null)
+  const pendingJump = useRef<{
+    /** The ids of quick jumps in a row (one way back for all), the last one's target, if one landed, if a relocate came. */
+    ids: string[]; from: string | number | null; chapter: string; target: string | number | { fraction: number }; landed: boolean; relocated: boolean
+  } | null>(null)
   /** Back's and Forward's lists are a ref (read by the message handler): a change renders the buttons by this. */
   const [, setJumpsShown] = useState(0)
   const chapterNow = useRef('')
@@ -1031,8 +1034,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           setStatus(r.page !== null ? `${r.page} / ${r.pages}` : percentText(r.fraction))
           setPagesNow(r.page !== null && r.pages !== null ? { page: r.page, pages: r.pages } : null)
           here.current = fixedLayout.current ? r.index : r.cfi
-          // The reader reads on from where the jump landed: the notice has done its job.
-          if (r.cause === 'turn') setGoBack(null)
+          if (pendingJump.current) pendingJump.current.relocated = true
+          // The reader reads on from where the jump landed: the notice has done its job (and a jump never answered, too).
+          if (r.cause === 'turn') {
+            setGoBack(null)
+            pendingJump.current = null
+          }
           setAtEnd(r.atEnd)
           lastMoved.current = r.moved && r.cause === 'turn'
           // Untrusted, as the rest: only what readChapterEnd takes.
@@ -1102,16 +1109,19 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           // #1933: the jump asked for last landed (or not): the way back to the place it left.
           const l = readLanded(m)
           const jump = pendingJump.current
-          if (!l || !jump || l.id !== jump.id) return
-          pendingJump.current = null
-          if (!l.ok) return
+          if (!l || !jump || !jump.ids.includes(l.id)) return
+          const last = l.id === jump.ids[jump.ids.length - 1]
+          // The chain is over with its last jump's answer; any jump of it that landed moved the reader.
+          if (last) pendingJump.current = null
+          if (!l.ok || jump.landed) return
+          jump.landed = true
           if (jump.from !== null && jump.from !== jump.target) {
             const back = jumps.current.back
             if (back[back.length - 1] !== jump.from) jumps.current = { back: [...back, jump.from].slice(-50), forward: [] }
             setGoBack({ chapter: jump.chapter })
           }
-          // A place known by the target (a CFI, a section): right also where no relocate came (a spread already shown).
-          if (typeof jump.target !== 'object') here.current = jump.target
+          // No relocate came (a spread already shown): the place is the target. Else the relocate's place stands.
+          if (last && !jump.relocated && typeof jump.target !== 'object') here.current = jump.target
           setJumpsShown((n) => n + 1)
           return
         }
@@ -1337,7 +1347,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     // first one lands: the place they both left. An earlier jump's notice goes now.
     const earlier = pendingJump.current
     const id = crypto.randomUUID()
-    pendingJump.current = { id, from: earlier?.from ?? here.current, chapter: earlier?.chapter ?? chapterNow.current, target }
+    pendingJump.current = earlier && !earlier.landed
+      ? { ...earlier, ids: [...earlier.ids, id], target, relocated: false }
+      : { ids: [id], from: here.current, chapter: chapterNow.current, target, landed: false, relocated: false }
     setGoBack(null)
     hostMove('goTo', [target, true, id])
   }

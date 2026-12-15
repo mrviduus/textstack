@@ -127,4 +127,21 @@ describe('ReaderHost bottom bar', () => {
     expect(screen.queryByRole('button', { name: /^Go back/ })).toBeNull()
     expect(button('v2-back').disabled).toBe(true)
   })
+
+  it('twoQuickJumps_TheFirstLandsTheSecondIsRefused_TheWayBackStays', () => {
+    opened()
+    const type = (n: string) => {
+      fireEvent.click(screen.getByTestId('v2-page'))
+      fireEvent.change(screen.getByRole('textbox', { name: 'Go to page' }), { target: { value: n } })
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Go to page' }), { key: 'Enter' })
+    }
+    type('150')
+    type('200')
+    const [first, second] = posted.filter((m) => m.call === 'goTo').map((m) => m.args[2])
+    fromPage(at(150, 1, 'nav'))
+    fromPage({ type: 'goto-landed', id: first, ok: true })
+    fromPage({ type: 'goto-landed', id: second, ok: false })
+    expect(button('v2-back').disabled).toBe(false)
+    expect(screen.getByRole('button', { name: 'Go back · The Pond' })).toBeTruthy()
+  })
 })
