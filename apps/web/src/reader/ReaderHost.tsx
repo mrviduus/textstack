@@ -332,6 +332,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const here = useRef<string | number | null>(null)
   const jumps = useRef<{ back: (string | number)[]; forward: (string | number)[] }>({ back: [], forward: [] })
   const [goBack, setGoBack] = useState<{ chapter: string } | null>(null)
+  /** Back's and Forward's lists are a ref (read by the message handler): a change renders the buttons by this. */
+  const [, setJumpsShown] = useState(0)
   const chapterNow = useRef('')
   /** The place of the relocate `status` shows, for the time left (#1262). */
   const [timePlace, setTimePlace] = useState<TimePlace | null>(null)
@@ -1309,8 +1311,13 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    */
   const jumpTo = (target: string | number | { fraction: number }) => {
     const from = here.current
-    if (from !== null) jumps.current = { back: [...jumps.current.back, from].slice(-50), forward: [] }
-    setGoBack(from !== null ? { chapter: chapterNow.current } : null)
+    const back = jumps.current.back
+    // The place on screen again (two quick jumps before the first one lands): kept once.
+    if (from !== null && from !== target && back[back.length - 1] !== from) jumps.current = { back: [...back, from].slice(-50), forward: [] }
+    setJumpsShown((n) => n + 1)
+    setGoBack(from !== null && from !== target ? { chapter: chapterNow.current } : null)
+    // A place known at once (a CFI, a page index): the next jump before this one lands leaves it, not the old one.
+    if (typeof target !== 'object') here.current = target
     hostMove('goTo', [target, true])
   }
   /** #1930: a contents entry chosen in the dialog: a jump. */
@@ -1335,6 +1342,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     const other = from === null ? (dir === 'back' ? forward : back) : [...(dir === 'back' ? forward : back), from]
     jumps.current = dir === 'back' ? { back: rest, forward: other } : { back: other, forward: rest }
     setGoBack(null)
+    setJumpsShown((n) => n + 1)
     // The place is the target at once: a landing that sends no relocate (a book's cover) keeps Back and Forward right.
     here.current = target
     hostMove('goTo', [target, true])

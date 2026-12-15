@@ -19,10 +19,11 @@ export function PageBar({ pages, onGo }: { pages: Pages; onGo: (page: number) =>
   const [dragged, setDragged] = useState<number | null>(null)
   const shown = dragged ?? pages.page
   const go = (n: number) => {
-    if (Number.isInteger(n) && n >= 1 && n <= pages.pages && n !== pages.page) onGo(n)
+    if (Number.isInteger(n) && n >= 1 && n <= pages.pages) onGo(n)
   }
+  // A screen holds a few pages: the slider let go where it was moves nothing.
   const release = () => {
-    if (dragged !== null) go(dragged)
+    if (dragged !== null && dragged !== pages.page) go(dragged)
     setDragged(null)
   }
   return (
@@ -66,6 +67,8 @@ export function PageBar({ pages, onGo }: { pages: Pages; onGo: (page: number) =>
         aria-valuetext={t('v2Reader.pageOf', { page: shown, pages: pages.pages })}
         onChange={(e) => setDragged(Number(e.target.value))}
         onPointerUp={release}
+        // A touch the browser takes over (a pan) ends with no pointerup: the place it reached still counts.
+        onPointerCancel={release}
         onKeyUp={release}
         onBlur={() => setDragged(null)}
       />
