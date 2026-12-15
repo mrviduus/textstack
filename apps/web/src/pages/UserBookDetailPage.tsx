@@ -184,8 +184,10 @@ export function UserBookDetailPage() {
 
   const hasOriginalPdf = !!book.hasOriginalPdf
   // The chapters with a level and a start (the server's TOC); none on a book whose TOC is not synced yet.
-  const toc = book.chapters.flatMap(c => (c.slug && typeof c.fraction === 'number'
+  // A file with no contents of its own lists its sections ("Section 1"…): no map, the two lists.
+  const tocEntries = book.chapters.flatMap(c => (c.slug && typeof c.fraction === 'number'
     ? [{ key: c.slug, title: c.title, depth: c.depth ?? 0, fraction: c.fraction }] : []))
+  const toc = tocEntries.some(e => !e.key.startsWith('section-')) ? tocEntries : []
   const pages = bookPages(book)
   // The reader opens the file itself once its bytes are in (ADR-033).
   const canRead = !!book.hasFile

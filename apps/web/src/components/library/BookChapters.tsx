@@ -21,12 +21,17 @@ interface Props {
 export function BookChapters({ toc, at, frontier, finished, insights, checkpoints }: Props) {
   const { t } = useTranslation()
   const { chapters, wholeBook } = chapterMap({ toc, at, frontier, finished, insights, checkpoints })
+  const titleOf = new Map(toc.map(e => [e.key, e.title]))
   /** `key`: the chapter they are under; an insight about another one (a sub-chapter, or a chapter this file does not
    * have, in the whole book) names it. */
   const items = (i: BookInsight[], c: Checkpoint[], key: string | null) => (
     <ol className="book-insights__list book-map__items">
       {i.map(x => <InsightItem key={x.id} insight={x} scope={x.chapterSlug !== key ? insightChapterLabel(x) ?? undefined : undefined} />)}
-      {c.map(x => <li key={x.id} className="book-map__checkpoint"><CheckpointItem checkpoint={x} /></li>)}
+      {c.map(x => (
+        <li key={x.id} className="book-map__checkpoint">
+          <CheckpointItem checkpoint={x} scope={x.chapterKey !== key ? titleOf.get(x.chapterKey ?? '') : undefined} />
+        </li>
+      ))}
     </ol>
   )
 

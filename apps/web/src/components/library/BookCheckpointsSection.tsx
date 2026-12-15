@@ -43,12 +43,13 @@ export function BookCheckpointsSection({ checkpoints }: { checkpoints: Checkpoin
   )
 }
 
-/** One checkpoint, folded: its date and topic; open, its four sections. */
-export function CheckpointItem({ checkpoint: c }: { checkpoint: Checkpoint }) {
+/** One checkpoint, folded: its scope (another chapter than the one it is under, #1907), date and topic; open, its four sections. */
+export function CheckpointItem({ checkpoint: c, scope }: { checkpoint: Checkpoint; scope?: string }) {
   const { t } = useTranslation()
   return (
     <details className="book-insights__item book-checkpoint">
       <summary className="book-checkpoint__summary">
+        {scope && <span className="book-insights__scope">{scope}</span>}
         <time className="book-insights__date" dateTime={c.createdAt}>{insightDateLabel({ updatedAt: c.createdAt })}</time>
         <span className="book-insights__question">{c.topic}</span>
       </summary>
