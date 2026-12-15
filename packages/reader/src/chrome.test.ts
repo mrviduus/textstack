@@ -188,7 +188,7 @@ describe('v2 reader bars on relocate (host)', () => {
 describe('v2 reader relocate read for the chrome (hostile payloads)', () => {
   it('readRelocate_Valid_Kept', () => {
     expect(readRelocate({ type: 'relocate', fraction: 0.5, index: 3, sections: 9, toc: 'Ch 1', dir: 'rtl', moved: true, cause: 'turn', cfi: 'x' }))
-      .toEqual({ fraction: 0.5, index: 3, sections: 9, toc: 'Ch 1', tocIndex: null, dir: 'rtl', moved: true, cause: 'turn', atEnd: false, sectionEnd: null, words: null })
+      .toEqual({ fraction: 0.5, index: 3, sections: 9, toc: 'Ch 1', tocIndex: null, dir: 'rtl', moved: true, cause: 'turn', atEnd: false, sectionEnd: null, words: null, cfi: null, page: null, pages: null })
   })
 
   it.each([['turn', 'turn'], ['nav', 'nav'], ['layout', 'layout'], ['missing', undefined], ['another word', 'scroll'], ['another case', 'TURN'], ['a number', 1]])(
@@ -213,6 +213,13 @@ describe('v2 reader relocate read for the chrome (hostile payloads)', () => {
     ['a section end past 1', { sectionEnd: 1.01 }, { sectionEnd: null }],
     ['a section end NaN', { sectionEnd: NaN }, { sectionEnd: null }],
     ['words', { words: 80000 }, { words: 80000 }],
+    // #1930: the place's CFI and the bottom bar's pages.
+    ['a cfi', { cfi: 'epubcfi(/6/4!/4/2)' }, { cfi: 'epubcfi(/6/4!/4/2)' }],
+    ['a cfi of another kind', { cfi: 'javascript:x' }, { cfi: null }],
+    ['a page of the pages', { page: 41, pages: 270 }, { page: 41, pages: 270 }],
+    ['a page past the pages', { page: 271, pages: 270 }, { page: null, pages: null }],
+    ['a page 0', { page: 0, pages: 270 }, { page: null, pages: null }],
+    ['pages without a page', { pages: 270 }, { page: null, pages: null }],
     ['words zero', { words: 0 }, { words: null }],
     ['words fractional', { words: 10.5 }, { words: null }],
     ['words huge', { words: 1e12 }, { words: null }],

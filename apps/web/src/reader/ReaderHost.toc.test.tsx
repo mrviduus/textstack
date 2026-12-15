@@ -343,13 +343,14 @@ describe('ReaderHost section controls', () => {
     } finally { vi.unstubAllGlobals() }
   })
 
+  // #1930: « and » icons, always on the bar; the chapter's title in the name and the tooltip, disabled at an end.
+  const name = (b: HTMLElement | null) => (b as HTMLButtonElement).disabled ? 'disabled' : b!.getAttribute('aria-label')
+
   it('sections_InTheMiddle_NamedByTitleNeverByNumber_AndGoThereAsTheReadersChoice', () => {
     opened(TOC, 1)
-    expect(prev()!.textContent).toBe('‹ Part One')
-    expect(next()!.textContent).toBe('The Woods ›')
-    expect(prev()!.getAttribute('aria-label')).toBe('Previous chapter: Part One')
-    expect(next()!.getAttribute('aria-label')).toBe('Next chapter: The Woods')
-    expect(`${prev()!.textContent}${next()!.textContent}${prev()!.getAttribute('aria-label')}${next()!.getAttribute('aria-label')}`).not.toMatch(/\d/)
+    expect(name(prev())).toBe('Previous chapter: Part One')
+    expect(name(next())).toBe('Next chapter: The Woods')
+    expect(next()!.getAttribute('title')).toBe('The Woods')
     act(() => { fireEvent.click(next()!) })
     // The chosen entry is the place at once: the one before it is now The Pond.
     act(() => { fireEvent.click(prev()!) })
@@ -358,17 +359,17 @@ describe('ReaderHost section controls', () => {
 
   it('sections_AtTheEnds_OnlyTheOneThatExists', () => {
     opened(TOC, 0)
-    expect(prev()).toBeNull()
-    expect(next()!.textContent).toBe('The Pond ›')
+    expect(name(prev())).toBe('disabled')
+    expect(name(next())).toBe('Next chapter: The Pond')
     fromPage(relocate(3))
-    expect(prev()!.textContent).toBe('‹ The Woods')
-    expect(next()).toBeNull()
+    expect(name(prev())).toBe('Previous chapter: The Woods')
+    expect(name(next())).toBe('disabled')
   })
 
   it('sections_BeforeTheFirstEntry_TheFirstIsNext', () => {
     opened(TOC, null)
-    expect(prev()).toBeNull()
-    expect(next()!.textContent).toBe('Part One ›')
+    expect(name(prev())).toBe('disabled')
+    expect(name(next())).toBe('Next chapter: Part One')
   })
 
   it('sections_AMove_KeepsTheBars', () => {
@@ -376,7 +377,7 @@ describe('ReaderHost section controls', () => {
     act(() => { fireEvent.click(next()!) })
     fromPage(relocate(2, true))
     expect(bars()).toBe('shown')
-    expect(next()!.textContent).toBe('Part Two ›')
+    expect(name(next())).toBe('Next chapter: Part Two')
   })
 })
 

@@ -1,7 +1,7 @@
 // What the reader chrome needs from the page (#1263, #1264): where a tap landed, the book's reading direction,
 // the navigation keys pressed inside a section. The page side (`navKey`) and the hosts' readers, pure: the page
 // renders untrusted book content, so a host takes only what these return.
-import { MAX_SELECTION_PX } from './selection.mjs'
+import { MAX_SELECTION_PX, isCfi } from './selection.mjs'
 
 /** The keys a section may forward (`key` message), as sent. Closed list. */
 export const NAV_KEYS = ['ArrowLeft', 'ArrowRight', 'PageUp', 'PageDown', 'Space', 'Escape']
@@ -92,6 +92,9 @@ export function readRelocate(m) {
     atEnd: m.atEnd === true,
     sectionEnd: typeof m.sectionEnd === 'number' && m.sectionEnd >= 0 && m.sectionEnd <= 1 ? m.sectionEnd : null,
     words: Number.isInteger(m.words) && m.words > 0 && m.words <= MAX_BOOK_WORDS ? m.words : null,
+    // #1930: the place to come back to after a jump, and the pages of the bottom bar.
+    cfi: typeof m.cfi === 'string' && isCfi(m.cfi) ? m.cfi : null,
+    ...(count(m.pages) && m.pages > 0 && count(m.page) && m.page >= 1 && m.page <= m.pages ? { page: m.page, pages: m.pages } : { page: null, pages: null }),
   }
 }
 

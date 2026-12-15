@@ -366,6 +366,15 @@
     "stop": "Stop speech"
   },
   "v2Reader": {
+    "goToPage": "Go to page",
+    "pageOf": "Page {{page}} of {{pages}}",
+    "pageSlider": "Place in the book",
+    "jumpBack": "Back",
+    "jumpForward": "Forward",
+    "prevChapter": "Previous chapter",
+    "nextChapter": "Next chapter",
+    "goBackTo": "Go back · {{chapter}}",
+    "goBackClose": "Close",
     "prevSection": "Previous chapter: {{title}}",
     "nextSection": "Next chapter: {{title}}",
     "discussAssistant": "Discuss with your assistant",

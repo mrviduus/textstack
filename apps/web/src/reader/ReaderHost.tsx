@@ -34,6 +34,7 @@ import { useBookReviews } from '../hooks/useBookReviews'
 import { useCheckpoints } from '../components/library/BookCheckpointsSection'
 import { trackReadingSessionEnd } from '../lib/analytics'
 import { TocDrawer, type TocMarks } from './ReaderToc'
+import { PageBar, type Pages } from './PageBar'
 import { SearchDrawer } from './ReaderSearch'
 import { usePhone } from '../hooks/usePhone'
 import { platform } from '../platform'
@@ -83,6 +84,8 @@ export interface HostOpenedMessage {
 const storeKey = (sha256: string) => `v2reader:store:${sha256}`
 /** The reader's layout, a per-user setting (#1128): paginated unless the reader chose scrolled. */
 const FLOW_KEY = 'v2reader:flow'
+/** #1930: how long the "Go back" notice stays after a jump, if the reader does nothing. */
+const GO_BACK_MS = 12_000
 /** #1921: a fixed-layout book's zoom on this device, per book file (zoom.mjs `parseZoom` reads it back). */
 const zoomStoreKey = (sha256: string) => `v2reader:zoom:${sha256}`
 type Flow = 'paginated' | 'scrolled'
@@ -319,6 +322,17 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const fixedLayout = useRef(false)
   /** The percent read, of the last relocate shown ('' : none); the current contents entry's title is added where it is drawn. */
   const [status, setStatus] = useState('')
+  /** #1930: the reader's page and the book's pages (the bottom bar), null before the page says them. */
+  const [pagesNow, setPagesNow] = useState<Pages | null>(null)
+  /**
+   * #1930: the places a jump left (the reader's own: Contents, a search result, a highlight, the slider, a page typed)
+   * and the ones Back left, for the bar's Back and Forward; a fixed layout's by section index, else by CFI. The place
+   * shown now, from the last relocate. `goBack`: the "Go back" notice after a jump, with the chapter it left.
+   */
+  const here = useRef<string | number | null>(null)
+  const jumps = useRef<{ back: (string | number)[]; forward: (string | number)[] }>({ back: [], forward: [] })
+  const [goBack, setGoBack] = useState<{ chapter: string } | null>(null)
+  const chapterNow = useRef('')
   /** The place of the relocate `status` shows, for the time left (#1262). */
   const [timePlace, setTimePlace] = useState<TimePlace | null>(null)
   /** #1915: the open file's chapters with where each starts (the page's `describe`), for the Contents panel's marks. */
@@ -682,6 +696,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     // #1921: the next book's zoom comes with its `opened`.
     fixedLayout.current = false
     setZoom(null)
+    // #1930: the jumps and the pages were the previous book's.
+    here.current = null
+    jumps.current = { back: [], forward: [] }
+    setGoBack(null)
+    setPagesNow(null)
     pendingHighlight.current = highlightId ?? null
     const chapterIndex = /^toc-(\d+)$/.exec(chapter ?? '')?.[1]
     pendingChapter.current = chapterIndex ? { index: Number(chapterIndex), restored: false } : null
@@ -1001,7 +1020,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           setTimePlace({ fraction: r.fraction, sectionEnd: r.sectionEnd, words: r.words })
           // A jump of the reader's (Contents, search, a highlight) reads nothing on the way; the restore's landing counts.
           if (r.fraction !== null && (r.cause !== 'nav' || !jumped.current)) setReached((x) => Math.max(x ?? 0, r.fraction!))
-          setStatus(percentText(r.fraction))
+          setStatus(r.page !== null ? `${r.page} / ${r.pages}` : percentText(r.fraction))
+          setPagesNow(r.page !== null && r.pages !== null ? { page: r.page, pages: r.pages } : null)
+          here.current = fixedLayout.current ? r.index : r.cfi
+          // The reader reads on from where the jump landed: the notice has done its job.
+          if (r.cause === 'turn') setGoBack(null)
           setAtEnd(r.atEnd)
           lastMoved.current = r.moved && r.cause === 'turn'
           // Untrusted, as the rest: only what readChapterEnd takes.
@@ -1280,6 +1303,48 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setTocIndex(e.index)
     hostMove('goTo', [e.href, true])
   }
+  /**
+   * #1930: a jump of the reader's: the place it leaves goes on Back's list (Forward's empties), and the "Go back"
+   * notice names the chapter it left. The page saves where the jump lands, as any chosen goTo.
+   */
+  const jumpTo = (target: string | number | { fraction: number }) => {
+    const from = here.current
+    if (from !== null) jumps.current = { back: [...jumps.current.back, from].slice(-50), forward: [] }
+    setGoBack(from !== null ? { chapter: chapterNow.current } : null)
+    hostMove('goTo', [target, true])
+  }
+  /** #1930: a contents entry chosen in the dialog: a jump. */
+  const jumpToc = (e: TocEntry) => {
+    setTocIndex(e.index)
+    jumpTo(e.href)
+  }
+  /** #1930: a page of the bottom bar (typed, or the slider's): a PDF's page by its section, else its part of the text. */
+  const goToPage = (n: number) => {
+    const p = pagesNow
+    if (!p) return
+    jumpTo(fixedLayout.current ? n - 1 : { fraction: (n - 0.5) / p.pages })
+  }
+  /** #1930: Back and Forward over the jumps (the bar's arrows, the notice): each keeps the place it leaves for the other. */
+  const travel = (dir: 'back' | 'forward') => {
+    const { back, forward } = jumps.current
+    const list = dir === 'back' ? back : forward
+    const target = list[list.length - 1]
+    if (target === undefined) return
+    const from = here.current
+    const rest = list.slice(0, -1)
+    const other = from === null ? (dir === 'back' ? forward : back) : [...(dir === 'back' ? forward : back), from]
+    jumps.current = dir === 'back' ? { back: rest, forward: other } : { back: other, forward: rest }
+    setGoBack(null)
+    // The place is the target at once: a landing that sends no relocate (a book's cover) keeps Back and Forward right.
+    here.current = target
+    hostMove('goTo', [target, true])
+  }
+  // The notice is a hint, not a dialog: it goes by itself.
+  useEffect(() => {
+    if (!goBack) return
+    const id = setTimeout(() => setGoBack(null), GO_BACK_MS)
+    return () => clearTimeout(id)
+  }, [goBack])
   /** #1312: highlights are offered (the dev route always; the production route once the server's are in). */
   const offersHighlights = annotatable && (dev || highlightsReady)
   const offersRef = useRef(false)
@@ -1306,7 +1371,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     onDelete: () => call('removeHighlight', [tapped.id]),
   } : null
   /** A highlight or a bookmark chosen in its list, or a search result (#1315): the reader's choice, saved where it lands. */
-  const goHighlight = (h: { cfi: string }) => hostMove('goTo', [h.cfi, true])
+  const goHighlight = (h: { cfi: string }) => jumpTo(h.cfi)
   /**
    * #1314: bookmarks are the book's annotations, offered as highlights are (never before the server's are in: a write
    * would duplicate one). The button adds one at the place on screen, or removes the one there; the page answers a
@@ -1328,6 +1393,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   /** Never a section number (#1261): the percent, then the current entry's title when there is one. */
   const sections = tocAround(toc, tocIndex)
   const currentEntry = sections.current
+  chapterNow.current = currentEntry?.label.trim() ?? ''
   // Read at render: a relocate that changes it renders the host (its status) too.
   const rtl = pageDir.current === 'rtl'
   /** #1885: the chapter the reader is in, as a chapter end names one: what the bar's Discuss shares. */
@@ -1531,34 +1597,70 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       )}
       <footer ref={footer} className="reader-footer" onFocus={showBars} inert={lightboxOpen}>
         {phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
-        {/* A wide screen (#1261, back in #1919): the chapters before and after, by title, at the bar's two ends. The
-            phone's bar stays small: Contents goes to a chapter. */}
-        {/* A right-to-left book: the chapter before is on the right, as its side arrows go (#1912). */}
-        {reading && !phone && sections.prev && (
-          <button className={`reader-top-bar__btn v2-reader__section v2-reader__section--${rtl ? 'end' : 'start'}`} data-testid="v2-prev-section"
-            aria-label={t('v2Reader.prevSection', { title: sections.prev.label })} onClick={() => goToc(sections.prev!)}>
-            {!rtl && <span aria-hidden="true">‹ </span>}<span className="v2-reader__section-title">{sections.prev.label}</span>{rtl && <span aria-hidden="true"> ›</span>}
-          </button>
+        {/* A wide screen (#1930): « Back Forward | the page (a field on a click), the chapter, the slider | the time
+            left ». The chapters before and after by their titles in their names (#1919). A right-to-left book: the
+            chapter before is on the right, as its side arrows go. The phone's bar stays small: ‹ place › (Contents
+            goes to a chapter). */}
+        {reading && !phone && (
+          <div className={`v2-reader__bar-end v2-reader__bar-end--${rtl ? 'right' : 'left'}`}>
+            <button className="reader-top-bar__btn v2-reader__icon" data-testid="v2-prev-section" disabled={!sections.prev}
+              aria-label={sections.prev ? t('v2Reader.prevSection', { title: sections.prev.label }) : t('v2Reader.prevChapter')}
+              title={sections.prev?.label} onClick={() => sections.prev && goToc(sections.prev)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={rtl ? 'M6 17l5-5-5-5M13 17l5-5-5-5' : 'M18 17l-5-5 5-5M11 17l-5-5 5-5'} /></svg>
+            </button>
+            <button className="reader-top-bar__btn v2-reader__icon" data-testid="v2-back" disabled={!jumps.current.back.length}
+              aria-label={t('v2Reader.jumpBack')} title={t('v2Reader.jumpBack')} onClick={() => travel('back')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={rtl ? { transform: 'scaleX(-1)' } : undefined}><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 010 11H11" /></svg>
+            </button>
+            <button className="reader-top-bar__btn v2-reader__icon" data-testid="v2-forward" disabled={!jumps.current.forward.length}
+              aria-label={t('v2Reader.jumpForward')} title={t('v2Reader.jumpForward')} onClick={() => travel('forward')}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true" style={rtl ? undefined : { transform: 'scaleX(-1)' }}><path d="M9 14L4 9l5-5" /><path d="M4 9h10.5a5.5 5.5 0 010 11H11" /></svg>
+            </button>
+          </div>
         )}
         <div className="reader-footer__info v2-reader__footer">
           {phone && <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.prevPage')} onClick={() => hostMove('prev')}>‹</button>}
           {phone ? (
-            // The same text as on a wide screen; reader.css draws the chapter over the percent.
+            // The same text as on a wide screen; reader.css draws the chapter over the place.
             <span className="reader-footer__counter reader-footer__place" data-testid="v2-status">
               <span>{status}</span>
               {status && currentEntry && <><span className="reader-footer__sep"> · </span><span className="reader-footer__chapter">{currentEntry.label}</span></>}
             </span>
-          ) : <span className="reader-footer__counter" data-testid="v2-status">{statusLine}</span>}
+          ) : (
+            <span className="reader-footer__counter v2-reader__place" data-testid="v2-status">
+              {pagesNow && reading ? (
+                <>
+                  <PageBar pages={pagesNow} onGo={goToPage} />
+                  {currentEntry && <span className="v2-reader__place-chapter">{currentEntry.label}</span>}
+                </>
+              ) : statusLine}
+            </span>
+          )}
           {status && timePlace && <TimeLeft {...timePlace} book={phone ? 'none' : mouse ? 'tooltip' : 'line'} />}
           {phone && <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>}
         </div>
-        {reading && !phone && sections.next && (
-          <button className={`reader-top-bar__btn v2-reader__section v2-reader__section--${rtl ? 'start' : 'end'}`} data-testid="v2-next-section"
-            aria-label={t('v2Reader.nextSection', { title: sections.next.label })} onClick={() => goToc(sections.next!)}>
-            {rtl && <span aria-hidden="true">‹ </span>}<span className="v2-reader__section-title">{sections.next.label}</span>{!rtl && <span aria-hidden="true"> ›</span>}
-          </button>
+        {reading && !phone && (
+          <div className={`v2-reader__bar-end v2-reader__bar-end--${rtl ? 'left' : 'right'}`}>
+            <button className="reader-top-bar__btn v2-reader__icon" data-testid="v2-next-section" disabled={!sections.next}
+              aria-label={sections.next ? t('v2Reader.nextSection', { title: sections.next.label }) : t('v2Reader.nextChapter')}
+              title={sections.next?.label} onClick={() => sections.next && goToc(sections.next)}>
+              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d={rtl ? 'M18 17l-5-5 5-5M11 17l-5-5 5-5' : 'M6 17l5-5-5-5M13 17l5-5-5-5'} /></svg>
+            </button>
+          </div>
         )}
       </footer>
+      {/* #1930: after a jump, the way back to the chapter it left: the notice goes with a turn, its close button, or
+          after a while. */}
+      {reading && goBack && !lightboxOpen && (
+        <div className="v2-reader__go-back" role="status">
+          <button type="button" className="v2-reader__go-back-btn" onClick={() => travel('back')}>
+            {goBack.chapter ? t('v2Reader.goBackTo', { chapter: goBack.chapter }) : t('v2Reader.jumpBack')}
+          </button>
+          <button type="button" className="v2-reader__go-back-close" aria-label={t('v2Reader.goBackClose')} onClick={() => setGoBack(null)}>
+            <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true"><path d="M18 6L6 18M6 6l12 12" /></svg>
+          </button>
+        </div>
+      )}
       {/* A wide screen: the page turns from two big arrows at the screen's edges, not from the bottom bar (owner
           2026-12-15). Over the frame's margins; faint until the mouse is on one. */}
       {/* A right-to-left book goes forward to the left, as its keys and taps do. */}
@@ -1618,7 +1720,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         toc={toc}
         tocIndex={tocIndex}
         marks={tocMarks}
-        onGo={goToc}
+        onGo={jumpToc}
         onClose={() => setTocOpen(false)}
         highlights={offersHighlights ? { items: highlightList, noteOf: noteFor, onGo: goHighlight } : null}
         bookmarks={bookmarksTab}

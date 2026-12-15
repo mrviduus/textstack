@@ -196,7 +196,9 @@ const FOLIATE_SHA = '614a7495cacc721d6c93be96def17c4e9ca8e359'
 // (a trackpad pinch); a turn scrolls a zoomed page first (`scrolledFirst`).
 // +916 (#1921 review): a turn back opens a zoomed page at its bottom; a fit redrawn at another scale says its zoom again
 // (`saidZoom`: a resize, a relocate); a step never moves the other way; Ctrl + wheel only on a fixed layout's sections.
-const BUDGET = 365806
+// +521 (#1930): `relocate` carries the bottom bar's page and pages (`pagesOf`: a fixed layout's sections, else foliate's
+// locations).
+const BUDGET = 366327
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).

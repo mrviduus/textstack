@@ -849,16 +849,15 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   grid-row: 2;
 }
 
-/* A wide screen: the bottom bar is one row, as high as the top bar (56px): ‹ chapter | the place | chapter ›. The page
-   turns are the arrows at the screen's edges (owner 2026-12-15). The host keeps the text clear of both bars
-   (`textInsets`). */
+/* A wide screen (#1930): the bottom bar is one row, as high as the top bar (56px): « Back Forward | the page, the
+   chapter, the slider, the time left | ». The page turns are the arrows at the screen's edges (owner 2026-12-15). The
+   host keeps the text clear of both bars (`textInsets`). */
 /* The exact opposite of usePhone's query: a fractional width gets one of the two layouts. */
 @media not all and (max-width: 640px) {
   .v2-reader .reader-footer {
     display: grid;
-    /* The place never wider than half the bar: a long chapter title ends in an ellipsis, the chapter buttons stay. */
-    grid-template-columns: minmax(0, 1fr) minmax(0, 50%) minmax(0, 1fr);
-    column-gap: 12px;
+    grid-template-columns: auto minmax(0, 1fr) auto;
+    column-gap: 16px;
     align-items: center;
     /* The Android app (under the system bars): app-shell.css adds the navigation bar as padding. */
     height: calc(56px + var(--bars-bottom, 0px));
@@ -866,16 +865,42 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
     padding: 0 16px;
   }
 
-  .v2-reader .reader-footer > .reader-footer__info { grid-column: 2; grid-row: 1; justify-self: center; display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 0; }
-  /* #1919: the chapters before and after, one line each, at the two ends. */
-  /* The arrow stays; the title ends in an ellipsis. */
-  .v2-reader .reader-footer > .v2-reader__section { grid-row: 1; display: flex; max-width: 100%; min-width: 0; white-space: nowrap; }
-  .v2-reader .reader-footer .v2-reader__section-title { overflow: hidden; text-overflow: ellipsis; }
-  .v2-reader .reader-footer > .v2-reader__section--start { grid-column: 1; justify-self: start; }
-  .v2-reader .reader-footer > .v2-reader__section--end { grid-column: 3; justify-self: end; }
-  .v2-reader .reader-footer .v2-reader__time-left { font-size: 13px; }
+  .v2-reader .reader-footer > .reader-footer__info { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 12px; min-width: 0; padding: 0; }
+  .v2-reader .reader-footer > .v2-reader__bar-end { grid-row: 1; display: flex; align-items: center; gap: 4px; }
+  .v2-reader .reader-footer > .v2-reader__bar-end--left { grid-column: 1; }
+  .v2-reader .reader-footer > .v2-reader__bar-end--right { grid-column: 3; }
+  .v2-reader .reader-footer .v2-reader__icon { display: inline-flex; align-items: center; justify-content: center; width: 36px; height: 36px; padding: 0; }
+  .v2-reader .reader-footer .v2-reader__icon:disabled { opacity: 0.3; cursor: default; }
+  .v2-reader .reader-footer .v2-reader__time-left { flex: none; font-size: 13px; white-space: nowrap; }
   .v2-reader .reader-footer .v2-reader__time-left::before { content: '· '; }
 }
+
+/* #1930: the place: the page (a field on a click), the chapter, then the slider takes the rest. */
+.v2-reader__place, .v2-reader__footer .v2-reader__place { display: flex; align-items: center; gap: 12px; flex: 1; min-width: 0; overflow: visible; }
+.v2-reader__page-jump { flex: none; padding: 2px 6px; border: none; border-radius: 6px; background: none; color: inherit; font: inherit; font-variant-numeric: tabular-nums; cursor: text; }
+.v2-reader__page-jump:hover { background: var(--reader-border); }
+.v2-reader__page-input { flex: none; width: auto; padding: 2px 6px; border: 1px solid var(--reader-secondary); border-radius: 6px; background: var(--reader-bg); color: var(--reader-text); font: inherit; font-variant-numeric: tabular-nums; }
+.v2-reader__place-chapter { flex: 0 1 auto; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; order: 2; }
+.v2-reader__slider { flex: 1; min-width: 60px; order: 3; accent-color: var(--reader-text); cursor: pointer; }
+
+/* #1930: "Go back · the chapter" after a jump, over the bottom of the text, in the middle: above the bottom bar and
+   above the chapter's end offers (Discuss, Finish), which sit just over the bar (`--v2-finish-above`). */
+.v2-reader__go-back {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--cookie-banner-height, 0px) + var(--v2-finish-above, 56px) + 64px);
+  transform: translateX(-50%);
+  z-index: 52;
+  display: flex;
+  align-items: center;
+  max-width: min(90vw, 520px);
+  border-radius: 9999px;
+  background: var(--reader-text);
+  color: var(--reader-bg);
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.2);
+}
+.v2-reader__go-back-btn { min-width: 0; padding: 10px 6px 10px 18px; border: none; background: none; color: inherit; font: inherit; font-size: 14px; font-weight: 600; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; cursor: pointer; }
+.v2-reader__go-back-close { flex: none; display: inline-flex; padding: 10px 14px 10px 8px; border: none; background: none; color: inherit; cursor: pointer; opacity: 0.8; }
 
 /* The reading screen's one card (ReaderCard.tsx): a tapped word, a selection, a tapped highlight. At the bottom of the
    screen, above the bottom bar, no wider than the text. Non-modal: the book above it stays readable. */
