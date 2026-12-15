@@ -142,3 +142,8 @@ export function readLightbox(m) {
 export function takenWithoutBook(type) {
   return type !== 'tap' && type !== 'key' && type !== 'word' && type !== 'selection' && type !== 'highlight-tap'
 }
+
+/** #1933: a host's read of `goto-landed` (a jump of the host's, by its id, landed or not): `{ id, ok }`, or null. */
+export function readLanded(m) {
+  return m?.type === 'goto-landed' && typeof m.id === 'string' && m.id.length > 0 && m.id.length <= 64 && typeof m.ok === 'boolean' ? { id: m.id, ok: m.ok } : null
+}

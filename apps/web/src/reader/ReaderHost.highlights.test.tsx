@@ -50,7 +50,7 @@ describe('ReaderHost highlights', () => {
     expect(within(ul).getAllByRole('button').map((b) => b.textContent)).toEqual(['first in the book', 'later'])
     fireEvent.click(within(ul).getByText('later'))
     // The reader's choice: saved where it lands (`chosen`).
-    expect(calls('goTo')).toEqual([[item(ID1, 'later', 'blue', 4).cfi, true]])
+    expect(calls('goTo').map((a) => a.slice(0, 2))).toEqual([[item(ID1, 'later', 'blue', 4).cfi, true]])
     expect(screen.queryByTestId('v2-highlights-list')).toBeNull()
   })
 
@@ -140,7 +140,7 @@ describe('ReaderHost highlights', () => {
     expect(calls('goTo')).toEqual([])
     expect(shown).not.toHaveBeenCalled()
     list([item(ID2, 'not it'), item(ID1, 'it', 'pink', 6)])
-    expect(calls('goTo')).toEqual([[item(ID1, 'it', 'pink', 6).cfi, true]])
+    expect(calls('goTo').map((a) => a.slice(0, 2))).toEqual([[item(ID1, 'it', 'pink', 6).cfi, true]])
     expect(shown).toHaveBeenCalledTimes(1)
     list([item(ID1, 'it', 'blue', 6)])
     expect(calls('goTo')).toHaveLength(1)

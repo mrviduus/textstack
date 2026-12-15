@@ -8,7 +8,7 @@ import { createDeadlines, openedDeadlineMs, READY_DEADLINE_MS, type Overdue } fr
 import { readSelection } from '../../../../packages/reader/src/selection.mjs'
 import { readDescribed } from '../../../../packages/reader/src/describe.mjs'
 import { DESCRIBE_MS } from '../lib/describeBook'
-import { barsOnRelocate, createHostMoves, keyAction, NAV_KEYS, readDir, readKey, readLightbox, readRelocate, readTap, takenWithoutBook, type NavKey } from '../../../../packages/reader/src/chrome.mjs'
+import { barsOnRelocate, createHostMoves, keyAction, NAV_KEYS, readDir, readKey, readLanded, readLightbox, readRelocate, readTap, takenWithoutBook, type NavKey } from '../../../../packages/reader/src/chrome.mjs'
 import { popupStep, readLang, readWord, type Popup, type PopupEvent } from '../../../../packages/reader/src/wordPopup.mjs'
 import { savesWords } from '../../../../packages/reader/src/vocabSave.mjs'
 import { ttsLang } from '../../../../packages/reader/src/listen.mjs'
@@ -332,8 +332,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const here = useRef<string | number | null>(null)
   const jumps = useRef<{ back: (string | number)[]; forward: (string | number)[] }>({ back: [], forward: [] })
   const [goBack, setGoBack] = useState<{ chapter: string } | null>(null)
-  /** #1933: a jump asked for, until it lands (its `nav` relocate): only then the place it left goes on Back's list. */
-  const pendingJump = useRef<{ from: string | number; chapter: string } | null>(null)
+  /**
+   * #1933: the jump asked for last, until the page says it landed (`goto-landed`, by its id): only then the place it
+   * left goes on Back's list and the notice offers it. A refused target moves nothing and offers nothing.
+   */
+  const pendingJump = useRef<{ id: string; from: string | number | null; chapter: string; target: string | number | { fraction: number } } | null>(null)
   /** Back's and Forward's lists are a ref (read by the message handler): a change renders the buttons by this. */
   const [, setJumpsShown] = useState(0)
   const chapterNow = useRef('')
@@ -1027,21 +1030,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           if (r.fraction !== null && (r.cause !== 'nav' || !jumped.current)) setReached((x) => Math.max(x ?? 0, r.fraction!))
           setStatus(r.page !== null ? `${r.page} / ${r.pages}` : percentText(r.fraction))
           setPagesNow(r.page !== null && r.pages !== null ? { page: r.page, pages: r.pages } : null)
-          // #1933: a jump landed: the place it left goes on Back's list, and the notice offers it.
-          const landed = pendingJump.current
-          if (landed && r.cause === 'nav') {
-            pendingJump.current = null
-            const back = jumps.current.back
-            if (back[back.length - 1] !== landed.from) jumps.current = { back: [...back, landed.from].slice(-50), forward: [] }
-            setJumpsShown((n) => n + 1)
-            setGoBack({ chapter: landed.chapter })
-          }
           here.current = fixedLayout.current ? r.index : r.cfi
-          // The reader reads on from where the jump landed (or the page refused it): the notice has done its job.
-          if (r.cause === 'turn') {
-            setGoBack(null)
-            pendingJump.current = null
-          }
+          // The reader reads on from where the jump landed: the notice has done its job.
+          if (r.cause === 'turn') setGoBack(null)
           setAtEnd(r.atEnd)
           lastMoved.current = r.moved && r.cause === 'turn'
           // Untrusted, as the rest: only what readChapterEnd takes.
@@ -1105,6 +1096,23 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           if (!z || !openedSha.current) return
           setZoom(z)
           writeItem(zoomStoreKey(openedSha.current), String(z.zoom))
+          return
+        }
+        case 'goto-landed': {
+          // #1933: the jump asked for last landed (or not): the way back to the place it left.
+          const l = readLanded(m)
+          const jump = pendingJump.current
+          if (!l || !jump || l.id !== jump.id) return
+          pendingJump.current = null
+          if (!l.ok) return
+          if (jump.from !== null && jump.from !== jump.target) {
+            const back = jumps.current.back
+            if (back[back.length - 1] !== jump.from) jumps.current = { back: [...back, jump.from].slice(-50), forward: [] }
+            setGoBack({ chapter: jump.chapter })
+          }
+          // A place known by the target (a CFI, a section): right also where no relocate came (a spread already shown).
+          if (typeof jump.target !== 'object') here.current = jump.target
+          setJumpsShown((n) => n + 1)
           return
         }
         case 'lightbox': {
@@ -1325,11 +1333,13 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * notice names the chapter it left. The page saves where the jump lands, as any chosen goTo.
    */
   const jumpTo = (target: string | number | { fraction: number }) => {
-    const from = here.current
-    // #1933: the way back is offered once the jump lands (a target the page refuses moves nothing, and offers nothing).
-    // Two quick jumps before the first one lands: the place they both left, once.
-    pendingJump.current = from !== null && from !== target ? { from: pendingJump.current?.from ?? from, chapter: pendingJump.current?.chapter ?? chapterNow.current } : null
-    hostMove('goTo', [target, true])
+    // #1933: the way back is offered once the page says the jump landed (`goto-landed`). Two quick jumps before the
+    // first one lands: the place they both left. An earlier jump's notice goes now.
+    const earlier = pendingJump.current
+    const id = crypto.randomUUID()
+    pendingJump.current = { id, from: earlier?.from ?? here.current, chapter: earlier?.chapter ?? chapterNow.current, target }
+    setGoBack(null)
+    hostMove('goTo', [target, true, id])
   }
   /** #1930: a contents entry chosen in the dialog: a jump. */
   const jumpToc = (e: TocEntry) => {

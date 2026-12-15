@@ -121,7 +121,7 @@ describe('ReaderHost bookmarks', () => {
     expect(screen.getByTestId('v2-bookmarks-tab')).toHaveTextContent('Bookmarks (2)')
     fireEvent.click(within(ul).getByText('later'))
     // Chosen: the page saves where it lands.
-    expect(calls('goTo')).toEqual([[item(ID1, 'later', 6).cfi, true]])
+    expect(calls('goTo').map((a) => a.slice(0, 2))).toEqual([[item(ID1, 'later', 6).cfi, true]])
     expect(screen.queryByTestId('v2-bookmarks-list')).toBeNull()
   })
 

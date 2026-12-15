@@ -396,14 +396,21 @@ try {
   // itself; the page goes to the section's start, so the host sees the place (page 1). (A cover has no text: no
   // position is saved there, as before.)
   m = await open('frankenstein.epub')
-  const coverCfi = messages.slice(m.from).filter((x) => x.type === 'relocate').at(-1)?.cfi
+  const coverCfi = messages.slice(m.from).filter((x) => x.type === 'relocate' && x.index === 0).at(-1)?.cfi
   from = messages.length
   await call('window.__fol.goTo({ fraction: 0.5 }, true)')
-  await waitFor(from, (x) => x.type === 'relocate' && x.index > 5, 'the middle of the book').catch(() => null)
+  const middle = await waitFor(from, (x) => x.type === 'relocate' && x.index > 5, 'the middle of the book').catch(() => null)
   from = messages.length
-  await call(`window.__fol.goTo(${JSON.stringify(coverCfi)}, true)`)
+  // #1933: with the host's id, the page answers whether the jump landed.
+  await call(`window.__fol.goTo(${JSON.stringify(coverCfi)}, true, 'jump-1')`)
   const onCover = await waitFor(from, (x) => x.type === 'relocate' && x.index === 0, 'a relocate on the cover').catch(() => null)
-  check(onCover?.page === 1 && onCover.cause === 'nav', `back to an image-only cover by its CFI relocates there (page ${onCover?.page}, ${onCover?.cause})`)
+  const answer = await waitFor(from, (x) => x.type === 'goto-landed', 'the jump landed').catch(() => null)
+  check(!!coverCfi && !!middle && onCover?.page === 1 && onCover.cause === 'nav' && answer?.id === 'jump-1' && answer.ok === true,
+    `back to an image-only cover by its CFI relocates there and the jump says it landed (cover ${!!coverCfi}, middle ${middle?.index}, page ${onCover?.page}, ${onCover?.cause}, ${JSON.stringify(answer)})`)
+  from = messages.length
+  await call(`window.__fol.goTo('epubcfi(/6/9999!/4/2)', true, 'jump-2')`)
+  const notLanded = await waitFor(from, (x) => x.type === 'goto-landed', 'a refused jump').catch(() => null)
+  check(notLanded?.id === 'jump-2' && notLanded.ok === false, `a jump to no place says it did not land (${JSON.stringify(notLanded)})`)
   // #1557: the outline is read after `opened` and comes as `toc`, with the entry of the place on screen.
   m = await open('tsoutline.pdf')
   const tocMsg = await waitFor(m.from, (x) => x.type === 'toc', 'the outline').catch(() => null)

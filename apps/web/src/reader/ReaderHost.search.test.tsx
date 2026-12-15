@@ -168,7 +168,7 @@ describe('ReaderHost in-book search (#1315)', () => {
     type('whale')
     results(1, [hit(2), hit(4)], { done: true })
     act(() => { fireEvent.click(within(dialog()!).getAllByRole('button').find((b) => b.textContent?.includes('after 4'))!) })
-    expect(calls('goTo')).toEqual([[CFI(4), true]])
+    expect(calls('goTo').map((a) => a.slice(0, 2))).toEqual([[CFI(4), true]])
     expect(dialog()).toBeNull()
     // Opened again: the same search, nothing asked again; focus on the first result, not the field (no keyboard
     // over the list), and Tab stays in the dialog.

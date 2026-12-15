@@ -271,7 +271,7 @@ describe('ReaderHost, server sync', () => {
   // #1232: another device's newer place (the session decides by ADR-019; the host moves the page or asks).
   describe('newer place', () => {
     const THEIRS = { cfi: 'epubcfi(/6/10!/4/2/1:0)', quote: 'q', index: 4, fraction: 0.42, at: 1 }
-    const goTos = () => posted.filter((m) => m.call === 'goTo').map((m) => m.args)
+    const goTos = () => posted.filter((m) => m.call === 'goTo').map((m) => m.args.slice(0, 2))
     function reading() {
       const { open } = mount()
       fromPage({ type: 'ready' })

@@ -198,8 +198,9 @@ const FOLIATE_SHA = '614a7495cacc721d6c93be96def17c4e9ca8e359'
 // (`saidZoom`: a resize, a relocate); a step never moves the other way; Ctrl + wheel only on a fixed layout's sections.
 // +521 (#1930): `relocate` carries the bottom bar's page and pages (`pagesOf`: a fixed layout's sections, else foliate's
 // locations).
-// +227 (#1932): a chosen goTo that landed with no relocate (an image-only cover by a range CFI) goes to its section's start.
-const BUDGET = 366554
+// +902 (#1932, #1933): a chosen goTo that landed with no relocate in a section with no text (an image-only cover by a range
+// CFI) goes to the section's start; a goTo with the host's id answers `goto-landed` (`goToTarget`: where it landed).
+const BUDGET = 367229
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
