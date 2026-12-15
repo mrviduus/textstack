@@ -222,6 +222,10 @@ interface Props {
   openContents?: boolean
   /** The panel opened for `openContents`: the route drops the parameter, so a reload opens at the book. */
   onContentsShown?: () => void
+  /** #1923: `?chapter=toc-<n>` (a chapter on the book page): the book goes to that contents entry once its place is restored. */
+  chapter?: string | null
+  /** The jump to `chapter` was made (or cannot be): the route drops the parameter. */
+  onChapterShown?: () => void
 }
 
 /** The bars are 56px high and float over the book. The page's own text margin is 24px (page.mjs). */
@@ -243,7 +247,7 @@ export function textInsets(systemBars: BarInsets | null, phone: boolean): BarIns
   }
 }
 
-export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = '', readyDeadlineMs = READY_DEADLINE_MS, onReload, dev = false, backUrl, highlightId, onHighlightShown, openContents = false, onContentsShown }: Props) {
+export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = '', readyDeadlineMs = READY_DEADLINE_MS, onReload, dev = false, backUrl, highlightId, onHighlightShown, openContents = false, onContentsShown, chapter, onChapterShown }: Props) {
   const { t } = useTranslation()
   /** The latest `t`, for the message handler (made once). */
   const tRef = useRef(t)
@@ -499,6 +503,23 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const [, setNotesSeen] = useState(0)
   const pendingHighlight = useRef<string | null>(null)
   /**
+   * #1923: the contents entry a book-page link asked for (`toc-<n>`), until the place is restored (a jump before it
+   * would be undone) and the entry is known (a PDF's outline comes after `opened`).
+   */
+  const pendingChapter = useRef<{ index: number; restored: boolean } | null>(null)
+  const tocNow = useRef<TocEntry[]>([])
+  const onChapterShownRef = useRef(onChapterShown)
+  onChapterShownRef.current = onChapterShown
+  const chapterJump = () => {
+    const want = pendingChapter.current
+    if (!want?.restored) return
+    const entry = tocNow.current.find((e) => e.index === want.index)
+    if (!entry) return
+    pendingChapter.current = null
+    goToc(entry)
+    onChapterShownRef.current?.()
+  }
+  /**
    * #1312 review: the open highlight editor's draft (lifted here from the popup), the note it opened with and the session
    * of its book. Written by `flushDraft` whatever closes the editor: another popup, a tap in the book, a new open, leaving
    * the route (before the session's close), the tab hidden or closed (before the keepalive writes).
@@ -649,6 +670,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setBookmarks(null)
     openedSha.current = null
     pendingHighlight.current = highlightId ?? null
+    const chapterIndex = /^toc-(\d+)$/.exec(chapter ?? '')?.[1]
+    pendingChapter.current = chapterIndex ? { index: Number(chapterIndex), restored: false } : null
+    if (chapter && !chapterIndex) onChapterShown?.()
     // The previous book's session stays until `takeOpened`: no Finish block (and no click finishing that book)
     // from a relocate of it still on its way.
     setFinish(null)
@@ -782,6 +806,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       // Untrusted: only what readToc takes. Its place came with the relocate before this message.
       const entries = readToc(m)
       setToc(entries)
+      tocNow.current = entries
       if (contentsOnOpen.current && entries.length) {
         setTocOpen(true)
         onContentsShownRef.current?.()
@@ -837,7 +862,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           const u = readTocMessage(m, openedSha.current)
           if (!u) return
           setToc(u.toc)
+          tocNow.current = u.toc
           setTocIndex(u.tocIndex)
+          chapterJump()
           // `openContents` for a PDF (#1557): its contents are here now.
           if (contentsOnOpen.current && u.toc.length) {
             setTocOpen(true)
@@ -920,6 +947,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           // Only for the book taken last: a stale answer must not show another book as restored.
           if (!tracker.restored(m)) return
           setRestored(t('v2Reader.restore', { state: String(m.position) }))
+          if (pendingChapter.current) {
+            pendingChapter.current.restored = true
+            chapterJump()
+          }
           return
         case 'store': {
           // Keyed on the route: the production route never keeps reader data in this browser (the server only).
