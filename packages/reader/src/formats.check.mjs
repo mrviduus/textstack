@@ -34,6 +34,8 @@ const browser = await chromium.launch()
 const hostPage = (got, opts) => harnessPage(browser, { dir, messages: got, ...opts })
 try {
   writeFormatFixtures(dir)
+  // #1932: a book whose cover is an image-only section (the e2e book of the Android and web scenarios).
+  copyFileSync(resolve(here, '../../../apps/web/e2e/fixtures/frankenstein.epub'), resolve(dir, 'frankenstein.epub'))
   for (const f of ['tssynthetic-kf8.azw3', 'tssynthetic-combo.mobi']) copyFileSync(resolve(here, 'synthetic', f), resolve(dir, f))
   writeFileSync(resolve(dir, 'tsplain.txt'), 'plain text, no book')
   writeFileSync(resolve(dir, 'page.html'), readerPageHtml(randomBytes(18).toString('base64')))
@@ -390,6 +392,25 @@ try {
   await call('{ const v = document.querySelector("foliate-view"); for (let i = 1; i < 12; i++) v.goTo(i) }')
   check(await shown(() => !!document.querySelector('.textLayer')?.textContent.includes('Page 12. Sphinx'), m.stale) && pageErrors === errorsBefore,
     `a jump over 11 pages while they load draws the last one, no page error (${pageErrors - errorsBefore})`)
+  // #1932: a jump back to an image-only cover by its CFI (the bottom bar's Back): foliate sends no relocate there by
+  // itself; the page goes to the section's start, so the host sees the place (page 1). (A cover has no text: no
+  // position is saved there, as before.)
+  m = await open('frankenstein.epub')
+  const coverCfi = messages.slice(m.from).filter((x) => x.type === 'relocate' && x.index === 0).at(-1)?.cfi
+  from = messages.length
+  await call('window.__fol.goTo({ fraction: 0.5 }, true)')
+  const middle = await waitFor(from, (x) => x.type === 'relocate' && x.index > 5, 'the middle of the book').catch(() => null)
+  from = messages.length
+  // #1933: with the host's id, the page answers whether the jump landed.
+  await call(`window.__fol.goTo(${JSON.stringify(coverCfi)}, true, 'jump-1')`)
+  const onCover = await waitFor(from, (x) => x.type === 'relocate' && x.index === 0, 'a relocate on the cover').catch(() => null)
+  const answer = await waitFor(from, (x) => x.type === 'goto-landed', 'the jump landed').catch(() => null)
+  check(!!coverCfi && !!middle && onCover?.page === 1 && onCover.cause === 'nav' && answer?.id === 'jump-1' && answer.ok === true,
+    `back to an image-only cover by its CFI relocates there and the jump says it landed (cover ${!!coverCfi}, middle ${middle?.index}, page ${onCover?.page}, ${onCover?.cause}, ${JSON.stringify(answer)})`)
+  from = messages.length
+  await call(`window.__fol.goTo('epubcfi(/6/9999!/4/2)', true, 'jump-2')`)
+  const notLanded = await waitFor(from, (x) => x.type === 'goto-landed', 'a refused jump').catch(() => null)
+  check(notLanded?.id === 'jump-2' && notLanded.ok === false, `a jump to no place says it did not land (${JSON.stringify(notLanded)})`)
   // #1557: the outline is read after `opened` and comes as `toc`, with the entry of the place on screen.
   m = await open('tsoutline.pdf')
   const tocMsg = await waitFor(m.from, (x) => x.type === 'toc', 'the outline').catch(() => null)

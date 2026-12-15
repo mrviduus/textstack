@@ -2,7 +2,7 @@
 import { describe, expect, it } from 'vitest'
 import {
   HOST_MOVE_GRACE_MS, NAV_KEYS, readLightbox, createHostMoves, barsOnRelocate, keyAction, navKey,
-  readDir, readKey, readRelocate, readTap, takenWithoutBook,
+  readDir, readKey, readLanded, readRelocate, readTap, takenWithoutBook,
 } from './chrome.mjs'
 import { MAX_SELECTION_PX } from './selection.mjs'
 
@@ -257,5 +257,14 @@ describe('v2 reader lightbox message (#1265)', () => {
     expect(readLightbox({ type: 'lightbox', open: true })).toBe(true)
     expect(readLightbox({ type: 'lightbox', open: false })).toBe(false)
     for (const m of [null, {}, { type: 'lightbox' }, { type: 'lightbox', open: 'true' }, { type: 'lightbox', open: 1 }, { type: 'tap', open: true }]) expect(readLightbox(m)).toBeNull()
+  })
+})
+
+describe('goto-landed (#1933)', () => {
+  it('readLanded_AJumpsAnswer_ItsIdAndIfItLanded_ElseNull', () => {
+    expect(readLanded({ type: 'goto-landed', id: 'a1', ok: true })).toEqual({ id: 'a1', ok: true })
+    expect(readLanded({ type: 'goto-landed', id: 'a1', ok: false })).toEqual({ id: 'a1', ok: false })
+    for (const m of [{ type: 'goto-landed', id: '', ok: true }, { type: 'goto-landed', id: 'x'.repeat(65), ok: true }, { type: 'goto-landed', id: 'a1', ok: 'yes' }, { type: 'relocate', id: 'a1', ok: true }, null])
+      expect(readLanded(m)).toBeNull()
   })
 })

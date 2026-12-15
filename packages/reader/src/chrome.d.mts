@@ -19,3 +19,4 @@ export function barsOnRelocate(input: { moved: boolean; msSinceHostMove: number;
 export function createHostMoves(): { start(): void; onRelocate(now: number): number }
 export function takenWithoutBook(type: unknown): boolean
 export function readLightbox(m: unknown): boolean | null
+export function readLanded(m: unknown): { id: string; ok: boolean } | null

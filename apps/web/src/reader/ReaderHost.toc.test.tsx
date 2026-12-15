@@ -49,7 +49,7 @@ const openDrawer = () => act(() => {
 const dialog = () => screen.queryByRole('dialog', { name: 'Contents' })
 const entries = () => within(dialog()!).getAllByRole('button').filter((b) => b.hasAttribute('data-depth'))
 const current = () => entries().filter((b) => b.getAttribute('aria-current') === 'true').map((b) => b.textContent)
-const goTos = () => posted.filter((m) => m.call === 'goTo').map((m) => m.args)
+const goTos = () => posted.filter((m) => m.call === 'goTo').map((m) => m.args.slice(0, 2))
 const bars = () => document.querySelector('main')!.getAttribute('data-bars')
 
 describe('ReaderHost table of contents', () => {

@@ -26,7 +26,12 @@ function opened() {
   fromPage(at(41))
   posted = []
 }
-const goTos = () => posted.filter((m) => m.call === 'goTo').map((m) => m.args)
+const goTos = () => posted.filter((m) => m.call === 'goTo').map((m) => m.args.slice(0, 2))
+/** #1933: the page says the host's last jump landed (`ok`) or not. */
+const landed = (ok = true) => {
+  const id = posted.filter((m) => m.call === 'goTo').slice(-1)[0].args[2]
+  fromPage({ type: 'goto-landed', id, ok })
+}
 const button = (id: string) => screen.getByTestId(id) as HTMLButtonElement
 
 describe('ReaderHost bottom bar', () => {
@@ -45,6 +50,7 @@ describe('ReaderHost bottom bar', () => {
     fireEvent.keyDown(field, { key: 'Enter' })
     expect(goTos()).toEqual([[{ fraction: 149.5 / 300 }, true]])
     fromPage(at(150, 1, 'nav'))
+    landed()
     expect(button('v2-back').disabled).toBe(false)
     // The notice names the chapter the jump left.
     expect(screen.getByRole('button', { name: 'Go back · The Pond' })).toBeTruthy()
@@ -59,6 +65,7 @@ describe('ReaderHost bottom bar', () => {
     expect(goTos()).toEqual([])
     fireEvent.pointerUp(slider)
     fromPage(at(200, 1, 'nav'))
+    landed()
     posted = []
     fireEvent.click(button('v2-back'))
     expect(goTos()).toEqual([['epubcfi(/6/82!/4/2)', true]])
@@ -76,6 +83,7 @@ describe('ReaderHost bottom bar', () => {
     fireEvent.change(screen.getByRole('textbox', { name: 'Go to page' }), { target: { value: '150' } })
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Go to page' }), { key: 'Enter' })
     fromPage(at(150, 1, 'nav'))
+    landed()
     posted = []
     fireEvent.click(screen.getByRole('button', { name: 'Go back · The Pond' }))
     expect(goTos()).toEqual([['epubcfi(/6/82!/4/2)', true]])
@@ -85,6 +93,7 @@ describe('ReaderHost bottom bar', () => {
     fireEvent.change(screen.getByTestId('v2-slider'), { target: { value: '250' } })
     fireEvent.pointerUp(screen.getByTestId('v2-slider'))
     fromPage(at(250, 1, 'nav'))
+    landed()
     expect(screen.queryByRole('button', { name: /^Go back/ })).toBeTruthy()
     fromPage(at(251, 1, 'turn'))
     expect(screen.queryByRole('button', { name: /^Go back/ })).toBeNull()
@@ -100,5 +109,39 @@ describe('ReaderHost bottom bar', () => {
     fireEvent.keyDown(screen.getByRole('textbox', { name: 'Go to page' }), { key: 'Escape' })
     expect(goTos()).toEqual([])
     expect(screen.getByTestId('v2-page')).toBeTruthy()
+  })
+
+  it('jumpRefused_NoLanding_NoNoticeAndNoWayBack', () => {
+    // #1933: the page refuses the target (no relocate there): nothing to go back to.
+    opened()
+    fireEvent.click(screen.getByTestId('v2-page'))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Go to page' }), { target: { value: '150' } })
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Go to page' }), { key: 'Enter' })
+    expect(screen.queryByRole('button', { name: /^Go back/ })).toBeNull()
+    landed(false)
+    expect(screen.queryByRole('button', { name: /^Go back/ })).toBeNull()
+    expect(button('v2-back').disabled).toBe(true)
+    // Another move's landing (the open's restore, a link) is no jump of the host's.
+    fromPage(at(43, 0, 'nav'))
+    fromPage({ type: 'goto-landed', id: 'someone-else', ok: true })
+    expect(screen.queryByRole('button', { name: /^Go back/ })).toBeNull()
+    expect(button('v2-back').disabled).toBe(true)
+  })
+
+  it('twoQuickJumps_TheFirstLandsTheSecondIsRefused_TheWayBackStays', () => {
+    opened()
+    const type = (n: string) => {
+      fireEvent.click(screen.getByTestId('v2-page'))
+      fireEvent.change(screen.getByRole('textbox', { name: 'Go to page' }), { target: { value: n } })
+      fireEvent.keyDown(screen.getByRole('textbox', { name: 'Go to page' }), { key: 'Enter' })
+    }
+    type('150')
+    type('200')
+    const [first, second] = posted.filter((m) => m.call === 'goTo').map((m) => m.args[2])
+    fromPage(at(150, 1, 'nav'))
+    fromPage({ type: 'goto-landed', id: first, ok: true })
+    fromPage({ type: 'goto-landed', id: second, ok: false })
+    expect(button('v2-back').disabled).toBe(false)
+    expect(screen.getByRole('button', { name: 'Go back · The Pond' })).toBeTruthy()
   })
 })
