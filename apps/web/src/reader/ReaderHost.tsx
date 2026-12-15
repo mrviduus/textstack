@@ -35,7 +35,6 @@ import { useCheckpoints } from '../components/library/BookCheckpointsSection'
 import { trackReadingSessionEnd } from '../lib/analytics'
 import { TocDrawer, type TocMarks } from './ReaderToc'
 import { PageBar, type Pages } from './PageBar'
-import { SearchDrawer } from './ReaderSearch'
 import { usePhone } from '../hooks/usePhone'
 import { platform } from '../platform'
 import { NO_SEARCH, createSearchRenders, readSearchResults, searchOpened, searchReset, searchStart, searchTake, type Search } from '../../../../packages/reader/src/search.mjs'
@@ -434,7 +433,16 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   }
   /** Streamed results are put on screen at most once per SEARCH_RENDER_MS (search.mjs): not a render of the whole reader per section. */
   const [renderSearch] = useState(() => createSearchRenders(() => setSearchState(searchRef.current)))
-  const [searchOpen, setSearchOpen] = useState(false)
+  /** #1936: the Contents panel's tab to open on (Ctrl/Cmd+F: Search), null: the one chosen last. */
+  const [tocOpenOn, setTocOpenOn] = useState<'search' | null>(null)
+  /** #1936: opens the panel on Search, where the book on screen can be searched; false where it cannot. */
+  const openSearchRef = useRef<() => boolean>(() => false)
+  openSearchRef.current = () => {
+    if (!readingRef.current || !searchRef.current.searchable) return false
+    setTocOpenOn('search')
+    setTocOpen(true)
+    return true
+  }
   const [searchBook, setSearchBook] = useState(0)
   /**
    * The bars (#1263): hidden 3 s after `opened`, by a page turn (tap, key) and by the reader moving the place
@@ -680,7 +688,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setSectionIndex(null)
     setTocOpen(false)
     // The previous book's search ends with it: its hits go from the page (still showing that book if this open fails).
-    setSearchOpen(false)
+    setTocOpenOn(null)
     setSearchBook((n) => n + 1)
     if (searchRef.current.query) call('search', [null])
     setSearch(searchReset(searchRef.current))
@@ -1125,6 +1133,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           setJumpsShown((n) => n + 1)
           return
         }
+        case 'find':
+          // #1936: Ctrl/Cmd+F with the focus in the book (the page forwards it).
+          openSearchRef.current()
+          return
         case 'lightbox': {
           // #1265: an image tapped in the page (never a `tap` or `word`): what was open closes, the bars hide while it shows.
           const shown = readLightbox(m)
@@ -1207,6 +1219,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     const onKey = (e: KeyboardEvent) => {
       // #1921: Ctrl/Cmd + and − with the focus on the host zoom a fixed-layout book, not the browser (the page does
       // the same with the focus in the book).
+      // #1936: Ctrl/Cmd+F with the focus on the host: the book's search (the page's whole book, not the screen's text).
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f' && openSearchRef.current()) {
+        e.preventDefault()
+        return
+      }
       const z = fixedLayout.current && zoomKey(e)
       if (z) {
         e.preventDefault()
@@ -1452,7 +1469,6 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     writeItem(FLOW_KEY, next)
     if (ready.current) call('flow', [next])
   }
-  const toggleFlow = () => chooseFlow(flow === 'paginated' ? 'scrolled' : 'paginated')
 
   const online = useOnline()
   /** #1915: what the assistant worked out in this book, online only (the book page's lists). */
@@ -1511,21 +1527,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         </div>
         <div className="reader-top-bar__right">
           {toolbar}
-          {reading && (toc.length > 0 || offersHighlights || !!bookmarksTab) && (
-            <button className="reader-top-bar__btn" onClick={() => setTocOpen(true)} aria-label={phone ? t('v2Reader.contents') : undefined}>
-              {phone ? (
-                <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                  <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
-                </svg>
-              ) : t('v2Reader.contents')}
-            </button>
-          )}
-          {/* Not on the phone (owner 2026-12-15): its bar was too full. */}
-          {reading && search.searchable && !phone && (
-            <button className="reader-top-bar__btn" onClick={() => setSearchOpen(true)} aria-label={t('v2Reader.search')} title={t('v2Reader.search')}>
+          {/* #1936: icons only, a tooltip each. The Contents panel: the contents, highlights, bookmarks and the search. */}
+          {reading && (toc.length > 0 || offersHighlights || !!bookmarksTab || search.searchable) && (
+            <button className="reader-top-bar__btn" onClick={() => { setTocOpenOn(null); setTocOpen(true) }} aria-label={t('v2Reader.contents')} title={t('v2Reader.contents')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <circle cx="11" cy="11" r="8" />
-                <path d="M21 21l-4.35-4.35" />
+                <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
               </svg>
             </button>
           )}
@@ -1551,7 +1557,6 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               current={currentEntry ? { slug: chapterKey({ tocIndex: currentEntry.index, section: 0 }), title: currentEntry.label, reviewed: false } : null}
             />
           )}
-          {offersHighlights && !phone && <button className="reader-top-bar__btn" onClick={() => call('highlightSelection')}>{t('v2Reader.highlight')}</button>}
           {offersBookmark && (
             // One name, its state in aria-pressed (#1314 review): a toggle's label never changes with its state.
             <button className="reader-top-bar__btn" data-testid="v2-bookmark" aria-pressed={!!bookmarkHere} aria-label={t('reader.chrome.bookmark')} title={t('reader.chrome.bookmark')} disabled={!bookmarkEnabled} onClick={toggleBookmark}>
@@ -1561,7 +1566,6 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               </svg>
             </button>
           )}
-          {!phone && <button className="reader-top-bar__btn" onClick={toggleFlow} disabled={!reflowable}>{flow === 'paginated' ? t('v2Reader.scrolled') : t('v2Reader.paginated')}</button>}
           {/* #1859: a problem found while reading is reported from the book; the sheet opens over it. */}
           {capabilitiesFor(user ?? null).isAccount && (
             <button className="reader-top-bar__btn" onClick={() => setFeedbackOpen(true)} aria-label={t('profile.feedback.label')} title={t('profile.feedback.label')}>
@@ -1756,7 +1760,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       {feedbackOpen && <FeedbackDialog from="reading screen" onClose={() => setFeedbackOpen(false)} />}
       <ReaderSettingsDrawer open={settingsOpen} settings={settings} onUpdate={updateSettings} onClose={() => setSettingsOpen(false)} typography={reflowable} ttsSpeed={ttsSpeed} onTtsSpeed={updateTtsSpeed}
         zoom={!reflowable && zoom ? { ...zoom, onChange: (z) => call('zoom', [z]) } : undefined}
-        glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined} flow={phone ? { value: flow, onChange: chooseFlow } : undefined} />
+        glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined} flow={{ value: flow, onChange: chooseFlow }} />
       <TocDrawer
         open={contentsShown}
         toc={toc}
@@ -1766,9 +1770,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         onClose={() => setTocOpen(false)}
         highlights={offersHighlights ? { items: highlightList, noteOf: noteFor, onGo: goHighlight } : null}
         bookmarks={bookmarksTab}
+        search={reading && search.searchable ? { search, onQuery: askSearch, onGo: goHighlight } : null}
+        searchKey={searchBook}
+        openOn={tocOpenOn}
       />
       {/* Opened only from its button (a searchable book on screen); a new open closes it. */}
-      <SearchDrawer key={`search-${searchBook}`} open={searchOpen} search={search} onQuery={askSearch} onGo={goHighlight} onClose={() => setSearchOpen(false)} />
     </main>
   )
 }

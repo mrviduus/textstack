@@ -149,6 +149,23 @@ Step by step:
 pnpm e2e:android:debug specs/reading/scroll-back-shows-bars
 ```
 
+### Reader searches the book from the Contents panel and goes to a result
+
+Area: reading. Runs on: Android and web. Code: [specs/reading/search-the-book.spec.ts](../../apps/web/e2e/specs/reading/search-the-book.spec.ts).
+
+1. Given a reader with a book open at its first chapter
+2. When the reader opens Contents, its Search tab, and types a word of a later chapter
+3. Then the results list that chapter
+4. When the reader chooses the first result
+5. Then the book is at that chapter
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/search-the-book
+pnpm e2e:web:debug specs/reading/search-the-book
+```
+
 ### Reader turns the pages with the arrows at the edges of the screen
 
 Area: reading. Runs on: web. Code: [specs/reading/turn-pages-with-the-side-arrows.spec.ts](../../apps/web/e2e/specs/reading/turn-pages-with-the-side-arrows.spec.ts).

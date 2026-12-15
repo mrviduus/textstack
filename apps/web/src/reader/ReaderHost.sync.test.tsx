@@ -215,11 +215,20 @@ describe('ReaderHost, server sync', () => {
     sessions[0].answer('{"v":1}')
     await flushAll()
     expect(sessions[0].loadHighlights).toHaveBeenCalled()
-    expect(screen.queryByRole('button', { name: 'Highlight' })).toBeNull()
+    // #1936: highlighting offered = the Highlights tab of the Contents panel (the bar has no Highlight button).
+    const highlightsTab = () => {
+      const contents = screen.queryByRole('button', { name: 'Contents' })
+      if (contents && !screen.queryByRole('dialog', { name: 'Contents' })) act(() => { fireEvent.click(contents) })
+      const tab = screen.queryByRole('tab', { name: /^Highlights/ })
+      const close = screen.queryByRole('button', { name: 'Close contents' })
+      if (close) act(() => { fireEvent.click(close) })
+      return tab
+    }
+    expect(highlightsTab()).toBeNull()
     act(() => sessions[0].onHighlights([{ id: 'h' }]))
     expect(posted.filter((m) => m.call === 'restore' || m.call === 'addHighlights').map((m) => m.call)).toEqual(['restore', 'addHighlights'])
     expect(posted[posted.length - 1].args).toEqual([[{ id: 'h' }]])
-    expect(screen.getByRole('button', { name: 'Highlight' })).toBeInTheDocument()
+    expect(highlightsTab()).not.toBeNull()
   })
 
   it('readFails_NoRestore_AnAlertWithRetry_RetryRestores', async () => {

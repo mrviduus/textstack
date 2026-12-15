@@ -39,13 +39,19 @@ const results = (id: number, list: object[], o: object = {}) => {
   act(() => { vi.advanceTimersByTime(SEARCH_RENDER_MS) })
 }
 
-const searchButton = () => screen.queryByRole('button', { name: 'Search' })
-const dialog = () => screen.queryByRole('dialog', { name: 'Search in this book' })
+// #1936: the search is the Search tab of the Contents panel (the bar's list icon).
+const contentsButton = () => screen.queryByRole('button', { name: 'Contents' })
+const dialog = () => screen.queryByRole('dialog', { name: 'Contents' })
+/** The Search tab, the panel opened for it (null: no panel, or no tab: the book takes no search). */
+const searchTab = () => {
+  if (!dialog() && contentsButton()) act(() => { contentsButton()!.focus(); fireEvent.click(contentsButton()!) })
+  return dialog() ? within(dialog()!).queryByRole('tab', { name: 'Search' }) : null
+}
 const input = () => within(dialog()!).getByRole('searchbox', { name: 'Search in this book' }) as HTMLInputElement
-const openSearch = () => act(() => {
-  searchButton()!.focus()
-  fireEvent.click(searchButton()!)
-})
+const openSearch = () => {
+  const tab = searchTab()!
+  act(() => { fireEvent.click(tab) })
+}
 const type = (text: string) => act(() => {
   fireEvent.change(input(), { target: { value: text } })
   vi.advanceTimersByTime(SEARCH_DEBOUNCE_MS)
@@ -56,11 +62,11 @@ const status = () => within(dialog()!).getByRole('status').textContent
 describe('ReaderHost in-book search (#1315)', () => {
   it('opened_SearchableStrictlyTrue_OffersSearch_AnythingElse_None', () => {
     opened({ searchable: true })
-    expect(searchButton()).not.toBeNull()
+    expect(searchTab()).not.toBeNull()
     for (const o of [{}, { searchable: false }, { searchable: 'true' }, { searchable: 1 }]) {
       document.body.innerHTML = ''
       opened(o)
-      expect(searchButton()).toBeNull()
+      expect(searchTab()).toBeNull()
     }
   })
 
@@ -211,7 +217,7 @@ describe('ReaderHost in-book search (#1315)', () => {
     expect(calls('search')).toEqual([['whale', 1], [null]])
     expect(dialog()).toBeNull()
     // While the next book opens, the previous book's search is not offered.
-    expect(searchButton()).toBeNull()
+    expect(contentsButton()).toBeNull()
     fromPage({ type: 'opened', title: 'Walden', book: { sha256: 'bb', size: 8, name: '2/b.epub' }, searchable: true })
     // Closed with the book it searched: the next book does not open on a search drawer.
     expect(dialog()).toBeNull()
@@ -242,12 +248,33 @@ describe('ReaderHost in-book search (#1315)', () => {
     const reached = vi.fn()
     window.addEventListener('keydown', reached)
     act(() => { fireEvent.keyDown(input(), { key: 'ArrowRight' }) })
-    act(() => { fireEvent.keyDown(within(dialog()!).getByRole('button', { name: 'Close search' }), { key: 'PageDown' }) })
+    act(() => { fireEvent.keyDown(within(dialog()!).getByRole('button', { name: 'Close contents' }), { key: 'PageDown' }) })
     expect(posted.filter((m) => m.call === 'next' || m.call === 'prev')).toEqual([])
     act(() => { fireEvent.keyDown(input(), { key: 'Escape' }) })
     window.removeEventListener('keydown', reached)
     expect(reached).not.toHaveBeenCalled()
     expect(dialog()).toBeNull()
-    expect(document.activeElement).toBe(searchButton())
+    expect(document.activeElement).toBe(contentsButton())
+  })
+
+  it('ctrlF_OnTheHostOrFromTheBook_OpensTheSearchTab_NoBrowserFind', () => {
+    // #1936: Ctrl/Cmd+F is the book's search, the whole book (the browser's find sees one section).
+    opened()
+    const e = new KeyboardEvent('keydown', { key: 'f', metaKey: true, cancelable: true })
+    act(() => { dispatchEvent(e) })
+    expect(e.defaultPrevented).toBe(true)
+    expect(within(dialog()!).getByRole('tab', { name: 'Search' }).getAttribute('aria-selected')).toBe('true')
+    act(() => { fireEvent.keyDown(input(), { key: 'Escape' }) })
+    expect(dialog()).toBeNull()
+    fromPage({ type: 'find' })
+    expect(within(dialog()!).getByRole('tab', { name: 'Search' }).getAttribute('aria-selected')).toBe('true')
+  })
+
+  it('ctrlF_ABookThatTakesNoSearch_TheBrowsersFind', () => {
+    opened({ searchable: false })
+    const e = new KeyboardEvent('keydown', { key: 'f', ctrlKey: true, cancelable: true })
+    act(() => { dispatchEvent(e) })
+    expect(e.defaultPrevented).toBe(false)
+    expect(dialog()).toBeNull()
   })
 })

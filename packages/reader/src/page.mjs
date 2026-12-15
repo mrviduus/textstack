@@ -349,6 +349,11 @@ function tapAt(doc, e) {
  * from a section document, and from this one, where focus falls when foliate replaces the focused section.
  */
 function onKey(e) {
+  // #1936: Ctrl/Cmd+F is the book's search (the host's panel), not the browser's find on one section.
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key?.toLowerCase() === 'f' && textual && !view?.isFixedLayout) {
+    e.preventDefault()
+    return post({ type: 'find' })
+  }
   // #1921: Ctrl/Cmd + and − zoom a fixed-layout book, not the browser.
   const z = view?.isFixedLayout && zoomKey(e)
   if (z) {
