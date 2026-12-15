@@ -344,8 +344,27 @@ describe('ReaderHost discuss chapter (#1316)', () => {
   // opens the chat inside the click.
   // Review round 2, item 3: one decision from one source. A failed grants request is said as such, never read as
   // "none connected"; after the share, the chat opens from the grants that run found, never asked again.
+  it('barButton_TheConnectedAssistantsNameAndLogo_NoneConnected_TheNeutralName', async () => {
+    // #1938: the bar's Discuss button names the reader's assistant (its logo is drawn beside the name).
+    listOAuthGrants.mockReset().mockResolvedValue([{ id: 'g', clientName: 'ChatGPT' }])
+    const { relocate } = await reader()
+    await relocate({ tocIndex: 1 })
+    expect(screen.getByRole('button', { name: 'Discuss with ChatGPT' })).toBeTruthy()
+  })
+
+  it('barButton_NoAssistantConnected_DiscussWithYourAssistant', async () => {
+    listOAuthGrants.mockReset().mockResolvedValue([])
+    const { relocate } = await reader()
+    await relocate({ tocIndex: 1 })
+    expect(screen.getByRole('button', { name: 'Discuss with your assistant' })).toBeTruthy()
+  })
+
   it('grantsRequestFails_SaidOffline_NoConnectDialog_NothingShared_TheRetryAsksAgain', async () => {
-    listOAuthGrants.mockReset().mockRejectedValueOnce(Object.assign(new ApiError(0, 'down'), { isNetworkError: true })).mockResolvedValue([{ id: 'g', clientName: 'Claude' }])
+    // #1938: the bar's logo asks for the grants first (when the book opens); then the share's ask fails.
+    listOAuthGrants.mockReset()
+      .mockResolvedValueOnce([{ id: 'g', clientName: 'Claude' }])
+      .mockRejectedValueOnce(Object.assign(new ApiError(0, 'down'), { isNetworkError: true }))
+      .mockResolvedValue([{ id: 'g', clientName: 'Claude' }])
     const { share, relocate, click, asked, answer } = await reader()
     await relocate({ chapterEnd: { tocIndex: 1, section: 0, title: 'Beta' } })
     await click('v2-discuss-share')
@@ -355,7 +374,7 @@ describe('ReaderHost discuss chapter (#1316)', () => {
     await click('v2-discuss-share')
     await answer({ text: 'Beta begins.' })
     expect(share).toHaveBeenCalledTimes(1)
-    expect(listOAuthGrants).toHaveBeenCalledTimes(2)
+    expect(listOAuthGrants).toHaveBeenCalledTimes(3)
   })
 
   it('ready_TheChatOpensFromTheRunsGrants_InsideTheClick_NothingAskedAgain_EvenWhenTheServerNowFails', async () => {

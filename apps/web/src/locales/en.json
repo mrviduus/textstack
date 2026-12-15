@@ -366,6 +366,7 @@
     "stop": "Stop speech"
   },
   "v2Reader": {
+    "discussWith": "Discuss with {{assistant}}",
     "goToPage": "Go to page",
     "pageOf": "Page {{page}} of {{pages}}",
     "pageSlider": "Place in the book",

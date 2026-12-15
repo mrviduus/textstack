@@ -68,6 +68,16 @@ export function chooseChat(
   return { kind: 'pick' }
 }
 
+/**
+ * #1938: the assistant a bar button shows (its logo): the one connected; of two, the one chosen last, else the first;
+ * none connected: null (a neutral icon, and the tap offers to connect one).
+ */
+export function assistantShown(grants: readonly { clientName: string }[], remembered: Assistant | null): Assistant | null {
+  const connected = connectedAssistants(grants)
+  if (connected.length === 0) return null
+  return remembered && connected.includes(remembered) ? remembered : connected[0]
+}
+
 /** A stored preference back into a value, tolerating anything the storage hands us. */
 export function parseAssistant(value: unknown): Assistant | null {
   return value === 'claude' || value === 'chatgpt' ? value : null

@@ -611,6 +611,7 @@
   "v2Reader.goBackClose": "Close",
   "v2Reader.prevSection": "Previous chapter: {{title}}",
   "v2Reader.nextSection": "Next chapter: {{title}}",
+  "v2Reader.discussWith": "Discuss with {{assistant}}",
   "v2Reader.discussAssistant": "Discuss with your assistant",
   "v2Reader.cannotOpen": "Cannot open {{name}}: {{error}}",
   "v2Reader.libraryCorrupt": "The stored library ({{key}}) cannot be read: books are not added to it. Fix or remove it, then reload.",

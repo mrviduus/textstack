@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { capabilitiesFor, chapterMap, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, spineIndexOf, syncTocIfMissing, syncApi, tocForServer, type PagePosition, type FileDetails, type MapChapter } from '@textstack/shared'
+import { assistantShown, capabilitiesFor, chapterMap, parseAssistant, REVIEW_ASSISTANT_KEY, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, spineIndexOf, syncTocIfMissing, syncApi, tocForServer, type Assistant, type PagePosition, type FileDetails, type MapChapter } from '@textstack/shared'
 // Deep imports of packages/reader source: the page and its helpers live there (ADR-032).
 import { createOpenTracker, isBookKey, type Take } from '../../../../packages/reader/src/openTracker.mjs'
 import { READER_FRAME_PATH } from '../../../../packages/reader/src/framePath.mjs'
@@ -21,6 +21,7 @@ import { readBookmarkList, type BookmarkList } from '../../../../packages/reader
 import { chapterKey, offersDiscuss, readChapterEnd, readChapterText, type ChapterEnd } from '../../../../packages/reader/src/chapters.mjs'
 import { ChapterDiscuss, type DiscussState } from './assistant/ChapterDiscuss'
 import { BarDiscuss } from './assistant/BarDiscuss'
+import { AssistantLogo } from './assistant/AssistantLogo'
 import { NO_PLACE_YET, reader } from '../platform/reader'
 import { listOAuthGrants } from '../api/oauth'
 import { readToc, readTocMessage, tocAround, type TocEntry } from '../../../../packages/reader/src/toc.mjs'
@@ -1471,6 +1472,22 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   }
 
   const online = useOnline()
+  /**
+   * #1938: the assistant the bar's Discuss button shows (its logo, its name in the tooltip): the reader's connected one,
+   * asked once per book online; null: none connected, not asked yet, or the request failed (a neutral icon).
+   */
+  const [barAssistant, setBarAssistant] = useState<Assistant | null>(null)
+  const discussBookId = discussBook?.bookId ?? null
+  useEffect(() => {
+    if (!discussBookId || !online || isGuest) return
+    let live = true
+    listOAuthGrants()
+      .then((grants) => { if (live) setBarAssistant(assistantShown(grants, parseAssistant(readItem(REVIEW_ASSISTANT_KEY)))) })
+      .catch(() => {})
+    return () => { live = false }
+  }, [discussBookId, online, isGuest, accountId])
+  const assistantName = barAssistant === 'claude' ? 'Claude' : barAssistant === 'chatgpt' ? 'ChatGPT' : null
+  const discussLabel = assistantName ? t('v2Reader.discussWith', { assistant: assistantName }) : t('v2Reader.discussAssistant')
   /** #1915: what the assistant worked out in this book, online only (the book page's lists). */
   const discussedIn = online && discussBook ? discussBook.bookId : null
   const checkpoints = useCheckpoints(discussedIn)
@@ -1541,7 +1558,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               (a fixed layout: PDF, CBZ; front matter) opens a chat about the book, no text shared. */}
           {reading && discussBook && online && offersBarDiscuss && currentChapter && (
             <BarDiscuss
-              label={t('v2Reader.discussAssistant')}
+              label={discussLabel}
+              assistant={barAssistant}
               title={currentChapter.title ?? discussBook.title}
               state={discussStates[chapterKey(currentChapter)]}
               onShare={() => discussChapter(currentChapter, currentChapter.title)}
@@ -1551,7 +1569,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           )}
           {reading && discussBook && online && !offersBarDiscuss && (
             <AssistantMenu
-              iconLabel={t('v2Reader.discussAssistant')}
+              iconLabel={discussLabel}
+              icon={<AssistantLogo assistant={barAssistant} />}
               onOpenChange={(o) => { if (o) showBars() }}
               book={{ title: discussBook.title, author: discussBook.author, bookId: discussBook.bookId }}
               current={currentEntry ? { slug: chapterKey({ tocIndex: currentEntry.index, section: 0 }), title: currentEntry.label, reviewed: false } : null}

@@ -12,9 +12,10 @@ test.describe('Discuss from the reader', () => {
       await openNewBook(page)
       await expectBookOpen(page)
     })
-    const shared = await step('When the reader taps Discuss with your assistant in the bar, in the middle of the first chapter', async () => {
+    const shared = await step('When the reader taps the logo of their assistant in the bar, in the middle of the first chapter', async () => {
       const sent = page.waitForRequest((r) => r.method() === 'POST' && /\/me\/v2\/books\/[0-9a-f-]{36}\/shares$/.test(r.url()))
-      await page.getByRole('button', { name: 'Discuss with your assistant' }).click()
+      // #1938: the button names the connected assistant (its logo is drawn).
+      await page.getByRole('button', { name: /^Discuss with (Claude|ChatGPT)$/ }).click()
       return (await sent).postDataJSON() as { chapterTitle: string; chapterKey: string }
     })
     await step('Then the chapter the reader is in is shared', async () => {

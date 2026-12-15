@@ -1,5 +1,7 @@
 import { useEffect, useRef, useState } from 'react'
+import type { Assistant } from '@textstack/shared'
 import { ChapterDiscuss, type DiscussState } from './ChapterDiscuss'
+import { AssistantLogo } from './AssistantLogo'
 
 /**
  * #1885: "Discuss with your assistant" in the reader's bar, at any moment. A tap shares the chapter the reader is
@@ -7,8 +9,10 @@ import { ChapterDiscuss, type DiscussState } from './ChapterDiscuss'
  * chat" (a second tap, so no popup blocker eats the chat). Closes on Escape, a click outside, or a tap in the book
  * (the frame takes the focus: the window blurs). `onOpenChange` lets the reader keep its bars shown meanwhile.
  */
-export function BarDiscuss({ label, title, state, onShare, onDismiss, onOpenChange }: {
+export function BarDiscuss({ label, title, state, onShare, onDismiss, onOpenChange, assistant = null }: {
   label: string
+  /** #1938: the connected assistant whose logo the button shows; null: a neutral chat icon. */
+  assistant?: Assistant | null
   title: string
   state: DiscussState | undefined
   onShare: () => void
@@ -43,10 +47,7 @@ export function BarDiscuss({ label, title, state, onShare, onDismiss, onOpenChan
   return (
     <span className="assistant-menu" ref={root}>
       <button type="button" className="reader-top-bar__btn" onClick={tap} aria-expanded={open} aria-label={label} title={label}>
-        {/* The ✦ of the book page's assistant button, drawn inline as the other bar icons: the icon font does not load offline. */}
-        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-          <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" />
-        </svg>
+        <AssistantLogo assistant={assistant} />
       </button>
       {open && (
         <div className="assistant-menu__list assistant-menu__list--end reader-bar-discuss" role="group" aria-label={label}>

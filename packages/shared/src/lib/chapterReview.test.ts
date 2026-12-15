@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import {
+  assistantShown,
   buildChapterDiscussBrief, chooseChat, connectedAssistants, currentReviewChapter, nextChapterAfter, parseAssistant,
   resolveReviewHighlights, reviewsBySlug,
 } from './chapterReview'
@@ -112,5 +113,16 @@ describe('review helpers', () => {
     expect(resolveReviewHighlights(['AB', 'gone'], [{ id: 'ab', selectedText: 'quote' }])).toEqual([
       { id: 'AB', text: 'quote' }, { id: 'gone', text: null },
     ])
+  })
+})
+
+describe('assistantShown (#1938)', () => {
+  const g = (...names: string[]) => names.map((clientName) => ({ clientName }))
+  it('assistantShown_TheOneConnected_OfTwoTheOneChosenLast_NoneNull', () => {
+    expect(assistantShown(g('Claude'), null)).toBe('claude')
+    expect(assistantShown(g('ChatGPT'), 'claude')).toBe('chatgpt')
+    expect(assistantShown(g('Claude', 'ChatGPT'), 'chatgpt')).toBe('chatgpt')
+    expect(assistantShown(g('Claude', 'ChatGPT'), null)).toBe('claude')
+    expect(assistantShown(g(), 'claude')).toBeNull()
   })
 })
