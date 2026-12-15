@@ -849,22 +849,27 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   grid-row: 2;
 }
 
-/* A wide screen: the bottom bar is one row, as high as the top bar (56px), with the place alone in its middle: the
-   page turns are the arrows at the screen's edges, the chapters are in Contents (owner 2026-12-15). The host keeps the
-   text clear of both bars (`textInsets`). */
+/* A wide screen: the bottom bar is one row, as high as the top bar (56px): ‹ chapter | the place | chapter ›. The page
+   turns are the arrows at the screen's edges (owner 2026-12-15). The host keeps the text clear of both bars
+   (`textInsets`). */
 /* The exact opposite of usePhone's query: a fractional width gets one of the two layouts. */
 @media not all and (max-width: 640px) {
   .v2-reader .reader-footer {
-    display: flex;
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    column-gap: 12px;
     align-items: center;
-    justify-content: center;
     /* The Android app (under the system bars): app-shell.css adds the navigation bar as padding. */
     height: calc(56px + var(--bars-bottom, 0px));
     box-sizing: border-box;
     padding: 0 16px;
   }
 
-  .v2-reader .reader-footer > .reader-footer__info { display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; }
+  .v2-reader .reader-footer > .reader-footer__info { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; }
+  /* #1919: the chapters before and after, one line each, at the two ends. */
+  .v2-reader .reader-footer > .v2-reader__section { grid-row: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .v2-reader .reader-footer > .v2-reader__section--prev { grid-column: 1; justify-self: start; }
+  .v2-reader .reader-footer > .v2-reader__section--next { grid-column: 3; justify-self: end; }
   .v2-reader .reader-footer .v2-reader__time-left { font-size: 13px; }
   .v2-reader .reader-footer .v2-reader__time-left::before { content: '· '; }
 }
