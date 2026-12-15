@@ -9,9 +9,9 @@ namespace TextStack.Search.Ports;
 public interface IReaderBookIndex
 {
     /// <summary>
-    /// The books whose title has the words, one per title key: the start of the title first, then friends. A friend's
-    /// book matches any words of its title; a stranger's only the start of it, from 3 letters (privacy). Never a title
-    /// the reader has.
+    /// The books whose title has the words, one per title key: the start of the title first, then friends. Word by word
+    /// (#1925): each word of the query starts a word of the title, in any order. A stranger's title also starts with the
+    /// first word, of 3 letters or more (privacy). Never a title the reader has.
     /// </summary>
     Task<IReadOnlyList<ReaderBook>> FindAsync(Guid userId, string words, int limit, CancellationToken ct);
 }

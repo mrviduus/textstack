@@ -727,7 +727,7 @@ Area: library. Runs on: Android and web. Code: [specs/library/suggestions.spec.t
 
 1. Given Vasyl with an account has the book in the library
 2. And Mary with an account on another device is his friend
-3. When Mary types a part of the title in the search field
+3. When Mary types words of the title in another order, one of them not to its end
 4. Then the suggestions show the book under the books of other readers, with no Enter
 5. When Mary opens the book from the suggestions
 6. Then its card shows Vasyl with Ask to read
