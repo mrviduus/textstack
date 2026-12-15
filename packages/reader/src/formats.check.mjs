@@ -475,7 +475,7 @@ try {
     if (file === 'tsformat.epub') check(d.meta?.lang === 'en' && d.meta.description === 'A small book.', `its language is the primary subtag, its HTML description text (${d.meta?.lang}, ${d.meta?.description})`)
   }
   const outlined = await described('outline', bookAt('tsoutline.pdf'))
-  check(JSON.stringify(outlined.toc) === JSON.stringify([{ key: 'toc-0', title: 'Start', depth: 0, fraction: 0 }, { key: 'toc-1', title: 'Four', depth: 0, fraction: 0.6 }]),
+  check(JSON.stringify(outlined.toc) === JSON.stringify([{ key: 'toc-0', title: 'Start', depth: 0, fraction: 0, section: 0 }, { key: 'toc-1', title: 'Four', depth: 0, fraction: 0.6, section: 3 }]),
     `a PDF's outline is its contents, each entry where its page starts (${JSON.stringify(outlined.toc)})`)
   const bad = await described('bad', bookAt('tsplain.txt'))
   check(bad.meta === null && bad.cover === null && /not a book this reader opens/.test(bad.error) && !bad.disturbed, `a file that is no book is described with an error (${bad.error})`)
