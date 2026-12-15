@@ -126,4 +126,28 @@ describe('the shared V2 book client', () => {
     expect(put.body).toMatchObject({ expectedRevision: null, fileId: 'f1', currentLocator: start, bookFraction: 0, completedAt: expect.any(String) })
     expect(calls.some((c) => c.path.includes('/chapters'))).toBe(false)
   })
+
+  it('setDescription_AnotherDeviceWroteFirst_SavedOnTheServersRevisionTrimmed', async () => {
+    // #1917: the reader's words win over a stale revision, once; the book as saved is kept.
+    const books = new Map<string, Book>()
+    const calls = fakeApi({
+      'GET /me/v2/library/changes': feed(book('b1', 'f1', { revision: 3 })),
+      'PATCH /me/v2/books/b1': [conflict('stale_revision', { revision: 4 }), { status: 200, body: book('b1', 'f1', { revision: 5, description: 'A pond.' }) }],
+    }, API)
+    expect((await client({ books }).setDescription('b1', '  A pond.\u0000 ')).description).toBe('A pond.')
+    expect(calls.filter((c) => c.method === 'PATCH').map((c) => c.body)).toEqual([
+      { expectedRevision: 3, description: 'A pond.' },
+      { expectedRevision: 4, description: 'A pond.' },
+    ])
+    expect(books.get('b1')!.revision).toBe(5)
+  })
+
+  it('setDescription_Empty_ClearsIt', async () => {
+    const calls = fakeApi({
+      'GET /me/v2/library/changes': feed(book('b1', 'f1', { revision: 1 })),
+      'PATCH /me/v2/books/b1': [{ status: 200, body: book('b1', 'f1', { revision: 2, description: null }) }],
+    }, API)
+    await client().setDescription('b1', '   ')
+    expect(calls.find((c) => c.method === 'PATCH')!.body).toEqual({ expectedRevision: 1, description: null })
+  })
 })

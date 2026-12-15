@@ -59,7 +59,10 @@ public sealed partial class LibraryRepository
         WITH b AS (
             UPDATE reading.books SET
                 title = @Title, author = @Author, language = @Language, description = @Description, genre = @Genre,
-                published_year = @PublishedYear, tags = @Tags, revision = revision + 1, updated_at = now()
+                published_year = @PublishedYear, tags = @Tags, revision = revision + 1, updated_at = now(),
+                -- #1917: a description the reader (or the file's first open) changed is never looked up in Open
+                -- Library again: a cleared one stays cleared. SET reads the row as it was.
+                description_lookup_at = CASE WHEN description IS DISTINCT FROM @Description THEN 'infinity' ELSE description_lookup_at END
             WHERE user_id = @userId AND id = @bookId AND revision = @expectedRevision AND removed_at IS NULL
             RETURNING {BookColumns}
         )

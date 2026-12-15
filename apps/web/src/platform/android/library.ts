@@ -176,6 +176,8 @@ export const library: Platform['library'] = {
   deleteUserBook: (id) => deleteBook(id, async () => {}, () => syncSoon()),
   markUserBookComplete: (id) => web.markUserBookComplete(id),
   unmarkUserBookComplete: (id) => web.unmarkUserBookComplete(id),
+  // #1917: the server's book only (the description is not kept on the device): online, as the book page shows it.
+  setUserBookDescription: (id, text) => web.setUserBookDescription(id, text),
   bulkFinishUserBooks: (ids, isFinished) => web.bulkFinishUserBooks(ids, isFinished),
   // Device-first as one delete is; one pass pushes every removal. Finish and unfinish stay the server's (as in Expo).
   async bulkDeleteUserBooks(ids) {

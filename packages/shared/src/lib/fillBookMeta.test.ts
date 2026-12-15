@@ -41,11 +41,25 @@ describe('filling a book in on open', () => {
     expect(filled?.revision).toBe(2)
   })
 
-  it('anEditedBook_IsNeverTouched', async () => {
-    const calls = server(oldUpload({ revision: 2 }))
-    const describe = vi.fn(async () => ({ meta: MOBY, cover: JPEG }))
+  it('anEditedBookWithItsDetails_IsNeverTouched', async () => {
+    const calls = server(oldUpload({ revision: 2, author: 'Someone', hasCover: true, description: null }))
+    const describe = vi.fn(async () => ({ meta: { ...MOBY, description: 'From the file.' }, cover: JPEG }))
     expect(await fillBookMeta(SHA, describe)).toBeNull()
     expect(describe).not.toHaveBeenCalled()
+    expect(calls.map((c) => c.method)).toEqual(['GET'])
+  })
+
+  it('aDescriptionWrittenBeforeTheFirstOpen_TheEmptyAuthorAndCoverStillFilled_NeverTheTitleOrDescription', async () => {
+    // #1917: the reader's description took the book to revision 2 before the page ever read its file.
+    const calls = server(oldUpload({ revision: 2, description: 'Mine.' }))
+    await fillBookMeta(SHA, async () => ({ meta: { ...MOBY, description: 'From the file.' }, cover: JPEG }))
+    expect(calls.map((c) => c.method)).toEqual(['GET', 'PUT', 'PATCH'])
+    expect(calls[2].body).toEqual({ expectedRevision: 2, author: 'Herman Melville' })
+  })
+
+  it('anEditedBookTheFileAddsNothingTo_NoPatch', async () => {
+    const calls = server(oldUpload({ revision: 3, hasCover: true }))
+    await fillBookMeta(SHA, async () => ({ meta: { ...MOBY, author: '' }, cover: null }))
     expect(calls.map((c) => c.method)).toEqual(['GET'])
   })
 

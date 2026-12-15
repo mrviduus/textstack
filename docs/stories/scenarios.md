@@ -12,6 +12,23 @@ To run a scenario and see each step in the app, read [the tests guide](../guides
 
 [A reader brings a book and starts reading](index.md#story-1-a-reader-brings-a-book-and-starts-reading)
 
+### Reader writes the description of a book on its page and sees it after opening TextStack again
+
+Area: library. Runs on: Android and web. Code: [specs/library/describe-a-book.spec.ts](../../apps/web/e2e/specs/library/describe-a-book.spec.ts).
+
+1. Given a reader with an account and a book in the library
+2. When the reader opens the page of the book and writes its description
+3. Then the page of the book shows the description
+4. When the reader opens TextStack again and opens the page of the book
+5. Then the page of the book still shows the description
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/describe-a-book
+pnpm e2e:web:debug specs/library/describe-a-book
+```
+
 ### Reader finds a book in the library, marks it finished and deletes it
 
 Area: library. Runs on: Android and web. Code: [specs/library/find-and-delete-a-book.spec.ts](../../apps/web/e2e/specs/library/find-and-delete-a-book.spec.ts).

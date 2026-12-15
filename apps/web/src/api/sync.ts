@@ -101,6 +101,7 @@ const bookClient = createBooks({
 })
 export const {
   resetSince, whileCurrent, pullBooks, liveBook, bookChapters, removeBook, originalFileUrl, completeBook, uncompleteBook,
+  setDescription,
 } = bookClient
 const { rememberState, toProgress } = bookClient
 

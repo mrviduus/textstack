@@ -1,8 +1,10 @@
 /**
  * #1426: a book already in the library gets the details its upload left out (title, author, language, description,
- * cover), read from its file by the reader page when it is opened. Once only: a book still on revision 1 (never
- * edited) gets its cover, then one PATCH that takes it to revision 2; after that it is never filled again. Both
- * hosts call it beside the open, never in its way: it never throws.
+ * cover), read from its file by the reader page when it is opened. Once: a book still on revision 1 (never edited)
+ * gets its cover, then one PATCH that takes it to revision 2. An edited book (#1917: a description written before the
+ * first open) gets only what is still empty (author, language, cover), never over the reader's words. Both hosts
+ * call it beside the open, never in its way: it never throws.
+ * ponytail: an edited book whose file has no author asks the page each open; mark it done if that shows in a profile.
  */
 import * as syncApi from '../api/sync'
 import type { Book, PatchBook } from '../api/sync'
@@ -23,14 +25,15 @@ export async function fillBookMeta(sha256: string, describe: () => Promise<FileD
     const sha = sha256.toLowerCase()
     const book = await syncApi.findBySha256(sha)
     const file = book?.currentFile
-    if (!book || book.revision !== 1 || book.removedAt || file?.sha256.toLowerCase() !== sha) return null
-    const defaultTitle = fileNameTitles(file.originalName).includes(book.title)
-    if (!defaultTitle && book.author && book.language && book.description && book.hasCover) return null
+    if (!book || book.removedAt || file?.sha256.toLowerCase() !== sha) return null
+    const fresh = book.revision === 1
+    const defaultTitle = fresh && fileNameTitles(file.originalName).includes(book.title)
+    if (!defaultTitle && book.author && book.language && (book.description || !fresh) && book.hasCover) return null
     const { meta, cover } = (await describe()) ?? {}
     if (!meta) return null
     if (!book.hasCover && cover) await syncApi.putCover(book.id, jpegBytes(cover), 'image/jpeg')
     // Only what is missing; nothing missing but the cover is still one PATCH (an empty one bumps the revision): done for good.
-    const patch: PatchBook = { expectedRevision: 1 }
+    const patch: PatchBook = { expectedRevision: book.revision }
     // The file's words cleaned as at the upload (#1909): a NUL would fail the PATCH on every open.
     const title = clip(bookTitle(storable(meta.title ?? ''), file.originalName), 500)
     const author = storable(meta.author ?? '')
@@ -39,7 +42,9 @@ export async function fillBookMeta(sha256: string, describe: () => Promise<FileD
     if (defaultTitle && title !== book.title) patch.title = title
     if (!book.author && author) patch.author = author
     if (!book.language && language) patch.language = language
-    if (!book.description && description) patch.description = description
+    if (fresh && !book.description && description) patch.description = description
+    // An edited book: no PATCH with nothing in it (each would raise the revision).
+    if (!fresh && Object.keys(patch).length === 1) return null
     return await syncApi.patchBook(book.id, patch)
   } catch {
     return null

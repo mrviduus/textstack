@@ -3,7 +3,7 @@ import { trackBookUploaded } from '../lib/analytics'
 import { refreshToken } from './auth'
 import {
   syncSwitch, startSyncProbe, pullBooks, getShelfBooks, getBookDetail, removeBook, originalFileUrl,
-  readBookProgress, uploadBook, FileUploadError, completeBook, uncompleteBook, type MarkOutcome,
+  readBookProgress, uploadBook, FileUploadError, completeBook, uncompleteBook, setDescription, type MarkOutcome,
 } from './sync'
 
 export interface UserBook {
@@ -151,6 +151,11 @@ export function markUserBookComplete(id: string): Promise<MarkOutcome> {
 
 export function unmarkUserBookComplete(id: string): Promise<MarkOutcome> {
   return uncompleteBook(id)
+}
+
+/** #1917: the reader's own description ('' clears it): the description as saved. Online only (the server's book). */
+export async function setUserBookDescription(id: string, text: string): Promise<string | null> {
+  return (await setDescription(id, text)).description
 }
 
 export function getUserBookCoverUrl(coverPath: string | null | undefined): string | undefined {

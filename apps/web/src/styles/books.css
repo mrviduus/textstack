@@ -1233,6 +1233,17 @@
   line-height: 1.6;
 }
 
+/* #1917: the description's own words keep their line breaks; the edit is a quiet text button. */
+.book-description__text { margin: 0 0 8px; white-space: pre-line; }
+.book-description__edit { padding: 0; border: none; background: none; font: inherit; font-size: 14px; color: var(--color-brand, #C4704B); cursor: pointer; }
+.book-description__edit:hover { text-decoration: underline; }
+.book-description__input { display: block; width: 100%; box-sizing: border-box; padding: 10px 12px; border-radius: 8px; border: 1px solid var(--color-border, #e0d8c8); background: var(--color-bg, #fff); color: var(--color-text, #111); font: inherit; line-height: 1.6; resize: vertical; }
+.book-description__error { margin: 8px 0 0; font-size: 14px; color: var(--color-error, #b91c1c); }
+.book-description__buttons { display: flex; gap: 8px; margin-top: 8px; }
+.book-description__save, .book-description__cancel { padding: 8px 16px; border-radius: 9999px; font: inherit; font-size: 14px; cursor: pointer; border: 1px solid var(--color-border, #e0d8c8); background: var(--color-bg, #fff); color: var(--color-text, #111); }
+.book-description__save { border-color: var(--color-brand, #C4704B); background: var(--color-brand, #C4704B); color: #fff; }
+.book-description__save:disabled, .book-description__cancel:disabled { opacity: 0.6; cursor: default; }
+
 .user-book-detail__meta {
   display: flex;
   gap: 16px;
