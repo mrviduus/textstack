@@ -48,6 +48,19 @@ public class ChapterReadServiceTests
         else Assert.Equal((409, SyncCodes.ChapterNotFound, refusal), (result!.Status, SyncFakes.Error(result).Code, SyncFakes.Error(result).Message));
     }
 
+    // #1913: the spine file each entry starts in, so a client puts a highlight (its CFI) under its chapter; none from a
+    // TOC written before the reader sent it.
+    [Fact]
+    public async Task ListAsync_TocWithAndWithoutSections_EachEntryCarriesItsOwn()
+    {
+        (await _library.GetFileAsync(User, BookId, FileId, Ct))!.Toc =
+            """[{"key":"toc-0","title":"One","depth":0,"fraction":0,"section":2},{"key":"toc-1","title":"Two","depth":0,"fraction":0.5}]""";
+
+        var items = Assert.IsType<FileChaptersDto>((await Service.ListAsync(User, BookId, FileId, Ct)).Body).Items;
+
+        Assert.Equal([2, null], items.Select(c => c.Section));
+    }
+
     [Fact]
     public async Task ListAsync_FileNotAVersion_IsUnknownFile()
     {

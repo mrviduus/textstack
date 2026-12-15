@@ -6,12 +6,16 @@
 import * as syncApi from '../api/sync'
 import { clip, storable } from '../reader/textAnchor'
 
-/** One entry, in reading order: `key` by chapters.mjs `chapterKey`, `fraction` where it starts (0–1). */
+/**
+ * One entry, in reading order: `key` by chapters.mjs `chapterKey`, `fraction` where it starts (0–1), `section` (#1913)
+ * the spine file it starts in (what a highlight's CFI names).
+ */
 export interface FileTocEntry {
   key: string
   title: string
   depth: number
   fraction: number
+  section?: number
 }
 
 /** The server's caps (`PUT …/toc`). */
@@ -48,7 +52,8 @@ export function tocForServer(entries: unknown, maxBytes = MAX_TOC_BYTES): FileTo
     if (typeof key !== 'string' || !key || key.length > MAX_KEY || keys.has(key) || !title) continue
     if (typeof fraction !== 'number' || !(fraction >= 0 && fraction <= 1)) continue
     keys.add(key)
-    out.push({ key, title, depth: Number.isInteger(depth) && depth! > 0 ? Math.min(depth!, MAX_DEPTH) : 0, fraction })
+    const section = Number.isInteger(e?.section) && e!.section! >= 0 ? e!.section : undefined
+    out.push({ key, title, depth: Number.isInteger(depth) && depth! > 0 ? Math.min(depth!, MAX_DEPTH) : 0, fraction, ...(section === undefined ? {} : { section }) })
   }
   // `[` + entries joined by `,` + `]`.
   const sizes = out.map((e) => utf8Length(JSON.stringify(e)) + 1)
@@ -59,17 +64,31 @@ export function tocForServer(entries: unknown, maxBytes = MAX_TOC_BYTES): FileTo
   return out.filter((e, i) => e.depth <= depth && (size += sizes[i]) <= maxBytes)
 }
 
+/** Files whose server TOC was checked for sections in this session (#1913): one GET each. */
+const checkedSections = new Set<string>()
+
 /**
  * After an open of a synced book (never in its way): a file the library says has no TOC on the server
- * (`BookFile.hasToc === false`) gets the page's `toc()`, once, and only a book with entries; anything else sends
- * nothing. Never throws (404, 409, 400, offline: nothing sent): true when a TOC was sent.
+ * (`BookFile.hasToc === false`) gets the page's `toc()`, once, and only a book with entries. One that has a TOC from
+ * before the entries carried their `section` (#1913) gets it again, checked once per file in a session. Unknown
+ * (`undefined`) sends nothing. Never throws (404, 409, 400, offline: nothing sent): true when a TOC was sent.
  */
 export async function syncTocIfMissing(bookId: string, fileId: string, toc: () => Promise<unknown>, hasToc: boolean | undefined): Promise<boolean> {
-  if (hasToc !== false) return false
+  if (hasToc === undefined) return false
   try {
+    if (hasToc) {
+      if (checkedSections.has(fileId)) return false
+      const { items } = await syncApi.getChapters(bookId, fileId)
+      // Done when the server's TOC is fine, or once the new one is sent: a failed GET or PUT is tried on the next open.
+      if (!items.length || items.every((c) => c.section !== undefined)) {
+        checkedSections.add(fileId)
+        return false
+      }
+    }
     const entries = tocForServer(await toc())
     if (!entries.length) return false
     await syncApi.putFileToc(bookId, fileId, entries)
+    checkedSections.add(fileId)
     return true
   } catch {
     return false

@@ -112,7 +112,8 @@ export function sectionStarts(sections) {
 }
 
 /**
- * ADR-033 P3: the book's contents as the server keeps them, `[{ key, title, depth, fraction }]` in reading order. `toc`
+ * ADR-033 P3: the book's contents as the server keeps them, `[{ key, title, depth, fraction, section }]` in reading order
+ * (`section`, #1913: the spine file it starts in, what a highlight's CFI names). `toc`
  * is the page's flat list (`opened.toc`), read as hosts read it (`readToc`: label, depth); `resolveHref` foliate's.
  * Keys by `chapterKey`: an entry that leads somewhere is `toc-<its index>`, its title its label, its fraction where its
  * section starts (section precision: an anchor's place inside its file is not measured). A book with no contents (the
@@ -128,11 +129,11 @@ export async function tocEntries(toc, sections, resolveHref, fixedLayout = false
   if (hasContents(places)) {
     return readToc({ toc }).flatMap((e) => {
       const p = places[e.index]
-      return p ? [{ key: chapterKey({ tocIndex: e.index }), title: e.label, depth: e.depth, fraction: starts[p.sec] }] : []
+      return p ? [{ key: chapterKey({ tocIndex: e.index }), title: e.label, depth: e.depth, fraction: starts[p.sec], section: p.sec }] : []
     })
   }
   if (fixedLayout) return []
-  return sections.flatMap((s, i) => (s?.linear !== 'no' ? [{ key: chapterKey({ tocIndex: null, section: i }), title: `Section ${i + 1}`, depth: 0, fraction: starts[i] }] : []))
+  return sections.flatMap((s, i) => (s?.linear !== 'no' ? [{ key: chapterKey({ tocIndex: null, section: i }), title: `Section ${i + 1}`, depth: 0, fraction: starts[i], section: i }] : []))
 }
 
 const BLOCKS = new Set(['address', 'article', 'aside', 'blockquote', 'body', 'caption', 'dd', 'details', 'div', 'dl', 'dt',

@@ -43,8 +43,9 @@ public static class SyncValidation
         ?? (file.Toc is null ? null : Toc(file.Toc, prefix + "toc"));
 
     /// <summary>
-    /// A file's TOC as the reader writes it (ADR-033 P3), in reading order: <c>[{key, title, depth, fraction}]</c>,
-    /// keys unique (opaque, 1–200 characters), titles 1–500, depth 0–6, fraction 0–1. Fractions are not
+    /// A file's TOC as the reader writes it (ADR-033 P3), in reading order: <c>[{key, title, depth, fraction, section?}]</c>,
+    /// keys unique (opaque, 1–200 characters), titles 1–500, depth 0–6, fraction 0–1, <c>section</c> (#1913: the spine
+    /// file the entry starts in, which a highlight's CFI names) a whole number from 0. Fractions are not
     /// ordered: a nested entry may share or precede its parent's. The size first, on the raw text that is
     /// also what gets stored; only then the walk.
     /// </summary>
@@ -62,7 +63,8 @@ public static class SyncValidation
                     || !e.TryGetProperty("key", out var key) || !IsText(key, 1, MaxChapterKey) || !keys.Add(key.GetString()!)
                     || !e.TryGetProperty("title", out var title) || !IsText(title, 1, MaxTocTitle)
                     || !e.TryGetProperty("depth", out var depth) || depth.ValueKind != JsonValueKind.Number || !depth.TryGetInt32(out var d) || d is < 0 or > 6
-                    || !e.TryGetProperty("fraction", out var fraction) || fraction.ValueKind != JsonValueKind.Number || !fraction.TryGetDecimal(out var f) || f is < 0 or > 1)
+                    || !e.TryGetProperty("fraction", out var fraction) || fraction.ValueKind != JsonValueKind.Number || !fraction.TryGetDecimal(out var f) || f is < 0 or > 1
+                    || (e.TryGetProperty("section", out var section) && (section.ValueKind != JsonValueKind.Number || !section.TryGetInt32(out var sec) || sec < 0)))
                     return SyncResult.Invalid(field, shape);
             return Json(toc.RootElement, field);
         }

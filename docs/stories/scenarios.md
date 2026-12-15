@@ -256,6 +256,23 @@ pnpm e2e:android:debug specs/highlights/highlight-with-note
 pnpm e2e:web:debug specs/highlights/highlight-with-note
 ```
 
+### Reader finds a highlight under its chapter on the page of the book and opens it
+
+Area: highlights. Runs on: Android and web. Code: [specs/highlights/highlights-under-their-chapter.spec.ts](../../apps/web/e2e/specs/highlights/highlights-under-their-chapter.spec.ts).
+
+1. Given a reader who highlighted a word of the first chapter of a book
+2. When the reader opens the page of the book from the library
+3. Then the first chapter says that it has one highlight, and the other chapters have none
+4. When the reader opens the first chapter and the highlight
+5. Then the reading screen opens the book at the highlight
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/highlights-under-their-chapter
+pnpm e2e:web:debug specs/highlights/highlights-under-their-chapter
+```
+
 ### Reader writes a note, leaves the app before saving it, and finds the note after Android stops the app
 
 Area: highlights. Runs on: Android. Code: [specs/highlights/note-kept-when-app-stops.spec.ts](../../apps/web/e2e/specs/highlights/note-kept-when-app-stops.spec.ts).

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { chapterMap, type MapChapter } from './chapterMap'
+import { bookHighlights, chapterMap, type MapChapter } from './chapterMap'
 
 const TOC: MapChapter[] = [
   { key: 'toc-0', title: 'One', depth: 0, fraction: 0 },
@@ -51,12 +51,57 @@ describe('chapterMap: the book page as a map of the book (#1907)', () => {
       checkpoints: [{ chapterKey: 'toc-3' }, { chapterKey: 'section-9' }],
     })
     expect(m.chapters.map((c) => [c.insights.length, c.checkpoints.length])).toEqual([[1, 0], [1, 0], [0, 1]])
-    expect(m.wholeBook).toEqual({ insights: [{ chapterSlug: null }], checkpoints: [{ chapterKey: 'section-9' }] })
+    expect(m.wholeBook).toEqual({ insights: [{ chapterSlug: null }], checkpoints: [{ chapterKey: 'section-9' }], highlights: [] })
   })
 
   it('chapterMap_NoToc_EverythingIsTheWholeBook', () => {
     const m = chapterMap({ toc: [], at: 0.3, frontier: 0.3, finished: false, insights: [{ chapterSlug: 'toc-0' }], checkpoints: [] })
     expect(m.chapters).toEqual([])
     expect(m.wholeBook.insights).toHaveLength(1)
+  })
+})
+
+describe('chapterMap: the highlights under their chapter (#1913)', () => {
+  const SECTIONED: MapChapter[] = [
+    { key: 'toc-0', title: 'One', depth: 0, fraction: 0, section: 1 },
+    { key: 'toc-1', title: 'One, part A', depth: 1, fraction: 0.1, section: 2 },
+    { key: 'toc-2', title: 'Two', depth: 0, fraction: 0.4, section: 4 },
+    { key: 'toc-3', title: 'Three', depth: 0, fraction: 0.4, section: 4 },
+  ]
+  const h = (id: string, section: number | null, chapterKey: string | null = null) => ({ id, text: id, note: null, color: 'yellow', chapterKey, section })
+
+  it('chapterMap_AHighlightBySpineFile_UnderItsChapter_ASubChaptersUnderItsTop', () => {
+    const m = chapterMap({ toc: SECTIONED, at: null, frontier: null, finished: false, insights: [], checkpoints: [],
+      highlights: [h('a', 1), h('b', 2), h('c', 5), h('d', 4)] })
+    // 'c' (file 5): after Two and Three (both file 4), so in Three; 'd' (file 4): the first that starts there.
+    expect(m.chapters.map((c) => c.highlights.map((x) => x.id))).toEqual([['a', 'b'], ['d'], ['c']])
+  })
+
+  it('chapterMap_AnAssistantsHighlight_ByItsChapterKey_TheCoverBeforeAnyChapter_ToTheWholeBook', () => {
+    const m = chapterMap({ toc: SECTIONED, at: null, frontier: null, finished: false, insights: [], checkpoints: [],
+      highlights: [h('e', null, 'toc-3'), h('f', 0), h('g', null, 'gone')] })
+    expect(m.chapters.map((c) => c.highlights.map((x) => x.id))).toEqual([[], [], ['e']])
+    expect(m.wholeBook.highlights.map((x) => x.id)).toEqual(['f', 'g'])
+  })
+
+  it('chapterMap_ATocFromBeforeSections_HighlightsToTheWholeBook', () => {
+    const m = chapterMap({ toc: TOC, at: null, frontier: null, finished: false, insights: [], checkpoints: [], highlights: [h('a', 3)] })
+    expect(m.wholeBook.highlights.map((x) => x.id)).toEqual(['a'])
+  })
+})
+
+describe('bookHighlights: what the book page lists (#1913)', () => {
+  const a = (over: Record<string, unknown>) => ({
+    id: 'x', bookId: 'b1', fileId: 'f1', selectedText: 'words', noteText: null, color: 'green', createdAt: '2026-12-15T10:00:00Z',
+    deletedAt: null, revision: 1, locator: { version: 1, scheme: 'epub-cfi', value: 'epubcfi(/6/6!/4/2)' }, ...over,
+  }) as never
+
+  it('bookHighlights_ThisFilesLiveHighlights_NoBookmarks_OldestFirst', () => {
+    const list = bookHighlights([
+      a({ id: 'late', createdAt: '2026-12-15T11:00:00Z' }), a({ id: 'early' }), a({ id: 'gone', deletedAt: '2026-12-15T12:00:00Z' }),
+      a({ id: 'mark', color: 'bookmark' }), a({ id: 'other', fileId: 'f2' }), a({ id: 'otherBook', bookId: 'b2' }),
+      a({ id: 'mcp', locator: { version: 1, scheme: 'textstack-anchor-v1', value: { chapterKey: 'toc-2', exact: 'w' } } }),
+    ], 'b1', 'f1')
+    expect(list.map((x) => [x.id, x.section, x.chapterKey])).toEqual([['early', 2, null], ['mcp', null, 'toc-2'], ['late', 2, null]])
   })
 })

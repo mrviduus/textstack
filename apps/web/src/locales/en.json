@@ -466,6 +466,8 @@
       "unread": "Not read yet",
       "here": "You are here",
       "discussed": "Discussed",
+      "highlight": "highlight",
+      "highlights": "highlights",
       "wholeBook": "Whole book"
     },
     "checkpoints": {

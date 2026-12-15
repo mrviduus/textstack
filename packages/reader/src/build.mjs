@@ -189,7 +189,8 @@ const FOLIATE_SHA = 'c18e1898a8a3b4201b48ecff0b2dc5c6055a958e'
 // +2262 (#1901): where the main text ends (`mainTextEnd`: landmarks and back-matter titles), the book's end there, and
 // `at-end` when that is known only after the first screen.
 // +4976 (#1903): a quotation whose words the book has (its chapter first) becomes a highlight (`quoteFinder`: whole words), drawn and written back.
-const BUDGET = 362148
+// +30 (#1913): each TOC entry sent with its spine section.
+const BUDGET = 362178
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
