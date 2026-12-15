@@ -1259,7 +1259,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     : null
 
   /** Never a section number (#1261): the percent, then the current entry's title when there is one. */
-  const currentEntry = tocAround(toc, tocIndex).current
+  const sections = tocAround(toc, tocIndex)
+  const currentEntry = sections.current
   // Read at render: a relocate that changes it renders the host (its status) too.
   const rtl = pageDir.current === 'rtl'
   /** #1885: the chapter the reader is in, as a chapter end names one: what the bar's Discuss shares. */
@@ -1463,6 +1464,15 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       )}
       <footer ref={footer} className="reader-footer" onFocus={showBars} inert={lightboxOpen}>
         {phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
+        {/* A wide screen (#1261, back in #1919): the chapters before and after, by title, at the bar's two ends. The
+            phone's bar stays small: Contents goes to a chapter. */}
+        {/* A right-to-left book: the chapter before is on the right, as its side arrows go (#1912). */}
+        {reading && !phone && sections.prev && (
+          <button className={`reader-top-bar__btn v2-reader__section v2-reader__section--${rtl ? 'end' : 'start'}`} data-testid="v2-prev-section"
+            aria-label={t('v2Reader.prevSection', { title: sections.prev.label })} onClick={() => goToc(sections.prev!)}>
+            {!rtl && <span aria-hidden="true">‹ </span>}<span className="v2-reader__section-title">{sections.prev.label}</span>{rtl && <span aria-hidden="true"> ›</span>}
+          </button>
+        )}
         <div className="reader-footer__info v2-reader__footer">
           {phone && <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.prevPage')} onClick={() => hostMove('prev')}>‹</button>}
           {phone ? (
@@ -1475,6 +1485,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           {status && timePlace && <TimeLeft {...timePlace} book={phone ? 'none' : mouse ? 'tooltip' : 'line'} />}
           {phone && <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>}
         </div>
+        {reading && !phone && sections.next && (
+          <button className={`reader-top-bar__btn v2-reader__section v2-reader__section--${rtl ? 'start' : 'end'}`} data-testid="v2-next-section"
+            aria-label={t('v2Reader.nextSection', { title: sections.next.label })} onClick={() => goToc(sections.next!)}>
+            {rtl && <span aria-hidden="true">‹ </span>}<span className="v2-reader__section-title">{sections.next.label}</span>{!rtl && <span aria-hidden="true"> ›</span>}
+          </button>
+        )}
       </footer>
       {/* A wide screen: the page turns from two big arrows at the screen's edges, not from the bottom bar (owner
           2026-12-15). Over the frame's margins; faint until the mouse is on one. */}

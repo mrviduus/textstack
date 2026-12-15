@@ -1,9 +1,10 @@
 import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { openNewBook } from '../../support/library'
-import { expectBookOpen, pageText } from '../../support/readingScreen'
+import { expectBookOpen, pageText, showReadingBars } from '../../support/readingScreen'
 
-// A wide screen: the page turns from two big arrows at the screen's edges; the bottom bar shows only the place.
+// A wide screen: the page turns from two big arrows at the screen's edges; the bottom bar shows the place and the
+// chapters before and after (#1919).
 test.describe('Reading', () => {
   test('Reader turns the pages with the arrows at the edges of the screen', { tag: ['@story-1', '@web'] }, async ({ page, step }) => {
     await step('Given a reader with a book open on a wide screen', async () => {
@@ -13,8 +14,11 @@ test.describe('Reading', () => {
     })
     const next = page.getByRole('button', { name: 'Next page' })
     const previous = page.getByRole('button', { name: 'Previous page' })
-    await step('Then the bottom bar has no page or chapter buttons', async () => {
-      await expect(page.locator('footer').getByRole('button')).toHaveCount(0)
+    const footer = page.locator('footer')
+    await step('Then the bottom bar has no page buttons, and names the next chapter', async () => {
+      // On the first chapter: its one button is the next chapter.
+      await expect(footer.getByRole('button')).toHaveCount(1)
+      await expect(footer.getByRole('button', { name: 'Next chapter: The Woods' })).toBeVisible()
     })
     const first = await pageText(page)
     await step('When the reader clicks the arrow at the right edge', async () => {
@@ -28,6 +32,15 @@ test.describe('Reading', () => {
     })
     await step('Then the first page shows again', async () => {
       await expect.poll(() => pageText(page)).toBe(first)
+    })
+    await step('When the reader shows the bars and clicks the next chapter in the bottom bar', async () => {
+      // A turn with an arrow hid the bars.
+      await showReadingBars(page)
+      await footer.getByRole('button', { name: 'Next chapter: The Woods' }).click()
+    })
+    await step('Then the second chapter shows, and the bottom bar names the first chapter as the one before', async () => {
+      await expect(page.getByTestId('v2-status')).toContainText('The Woods')
+      await expect(footer.getByRole('button', { name: 'Previous chapter: The Pond' })).toBeVisible()
     })
   })
 })

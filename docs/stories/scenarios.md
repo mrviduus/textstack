@@ -123,11 +123,13 @@ pnpm e2e:android:debug specs/reading/scroll-back-shows-bars
 Area: reading. Runs on: web. Code: [specs/reading/turn-pages-with-the-side-arrows.spec.ts](../../apps/web/e2e/specs/reading/turn-pages-with-the-side-arrows.spec.ts).
 
 1. Given a reader with a book open on a wide screen
-2. Then the bottom bar has no page or chapter buttons
+2. Then the bottom bar has no page buttons, and names the next chapter
 3. When the reader clicks the arrow at the right edge
 4. Then the next page shows
 5. When the reader clicks the arrow at the left edge
 6. Then the first page shows again
+7. When the reader shows the bars and clicks the next chapter in the bottom bar
+8. Then the second chapter shows, and the bottom bar names the first chapter as the one before
 
 Step by step:
 

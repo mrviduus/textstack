@@ -328,3 +328,54 @@ describe('ReaderHost messages right after opened (#1204, #1557; the Android race
     expect(entries().map((b) => b.getAttribute('aria-label'))).toEqual(['Part One, Read', null, null, 'Part Two'])
   })
 })
+
+// #1919: back on a wide screen's bottom bar, beside the big side arrows (#1912).
+describe('ReaderHost section controls', () => {
+  const prev = () => screen.queryByTestId('v2-prev-section')
+  const next = () => screen.queryByTestId('v2-next-section')
+
+  it('sections_OnThePhone_None_TheBottomBarStaysSmall', () => {
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 640px'), addEventListener: () => {}, removeEventListener: () => {} }))
+    try {
+      opened(TOC, 1)
+      expect(prev()).toBeNull()
+      expect(next()).toBeNull()
+    } finally { vi.unstubAllGlobals() }
+  })
+
+  it('sections_InTheMiddle_NamedByTitleNeverByNumber_AndGoThereAsTheReadersChoice', () => {
+    opened(TOC, 1)
+    expect(prev()!.textContent).toBe('‹ Part One')
+    expect(next()!.textContent).toBe('The Woods ›')
+    expect(prev()!.getAttribute('aria-label')).toBe('Previous chapter: Part One')
+    expect(next()!.getAttribute('aria-label')).toBe('Next chapter: The Woods')
+    expect(`${prev()!.textContent}${next()!.textContent}${prev()!.getAttribute('aria-label')}${next()!.getAttribute('aria-label')}`).not.toMatch(/\d/)
+    act(() => { fireEvent.click(next()!) })
+    // The chosen entry is the place at once: the one before it is now The Pond.
+    act(() => { fireEvent.click(prev()!) })
+    expect(goTos()).toEqual([['c2.xhtml#woods', true], ['c1.xhtml', true]])
+  })
+
+  it('sections_AtTheEnds_OnlyTheOneThatExists', () => {
+    opened(TOC, 0)
+    expect(prev()).toBeNull()
+    expect(next()!.textContent).toBe('The Pond ›')
+    fromPage(relocate(3))
+    expect(prev()!.textContent).toBe('‹ The Woods')
+    expect(next()).toBeNull()
+  })
+
+  it('sections_BeforeTheFirstEntry_TheFirstIsNext', () => {
+    opened(TOC, null)
+    expect(prev()).toBeNull()
+    expect(next()!.textContent).toBe('Part One ›')
+  })
+
+  it('sections_AMove_KeepsTheBars', () => {
+    opened(TOC, 1)
+    act(() => { fireEvent.click(next()!) })
+    fromPage(relocate(2, true))
+    expect(bars()).toBe('shown')
+    expect(next()!.textContent).toBe('Part Two ›')
+  })
+})

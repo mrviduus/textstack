@@ -366,6 +366,8 @@
     "stop": "Stop speech"
   },
   "v2Reader": {
+    "prevSection": "Previous chapter: {{title}}",
+    "nextSection": "Next chapter: {{title}}",
     "discussAssistant": "Discuss with your assistant",
     "pick": "Pick a book",
     "loading": "Loading the book…",
