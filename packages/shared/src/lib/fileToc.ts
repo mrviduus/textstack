@@ -78,13 +78,15 @@ export async function syncTocIfMissing(bookId: string, fileId: string, toc: () =
   try {
     if (hasToc) {
       if (checkedSections.has(fileId)) return false
-      checkedSections.add(fileId)
       const { items } = await syncApi.getChapters(bookId, fileId)
+      // Checked once it answered: a failed GET is tried again on the next open.
+      checkedSections.add(fileId)
       if (!items.length || items.every((c) => c.section !== undefined)) return false
     }
     const entries = tocForServer(await toc())
     if (!entries.length) return false
     await syncApi.putFileToc(bookId, fileId, entries)
+    checkedSections.add(fileId)
     return true
   } catch {
     return false

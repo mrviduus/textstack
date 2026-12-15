@@ -57,7 +57,8 @@ describe('sending a TOC after an open', () => {
     expect(await syncTocIfMissing('b1', 'f1', toc, true)).toBe(false)
     expect(await syncTocIfMissing('b1', 'f1', toc, undefined)).toBe(false)
     expect(toc).toHaveBeenCalledTimes(1)
-    expect(calls).toEqual(['PUT /toc', 'GET /chapters'])
+    // Sent with its sections: not checked again.
+    expect(calls).toEqual(['PUT /toc'])
   })
 
   it('aServerTocFromBeforeSections_SentAgain_CheckedOncePerFile', async () => {

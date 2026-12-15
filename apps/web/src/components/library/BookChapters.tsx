@@ -22,7 +22,10 @@ interface Props {
   readerBase: string
 }
 
-/** #1913: the book's highlights in this file version; none while they load, or when the pull fails. */
+/**
+ * #1913: the book's highlights in this file version, as the server has them; none while they load, or when the pull
+ * fails (offline). ponytail: the whole annotations feed for one book; a per-book query if a large account makes it slow.
+ */
 export function useBookHighlights(target: { bookId: string; fileId: string } | null): BookHighlight[] {
   const [list, setList] = useState<BookHighlight[]>([])
   const key = target ? `${target.bookId}/${target.fileId}` : null

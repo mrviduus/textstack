@@ -59,9 +59,9 @@ public sealed record StorageQuotaDto(long Used, long Limit);
 
 /// <summary>
 /// An entry of a file's table of contents, from the reader's TOC (ADR-033). <see cref="ChapterNumber"/> orders, never displays.
-/// <see cref="Depth"/> and <see cref="Fraction"/> (where the entry starts in the book, 0–1).
+/// <see cref="Depth"/> and <see cref="Fraction"/> (where the entry starts in the book, 0–1). <see cref="Section"/> (#1913):
+/// the spine file it starts in, null for a TOC written before the reader sent it.
 /// </summary>
-/// <summary>A TOC entry; <c>Section</c> (#1913): the spine file it starts in, null for a TOC written before the reader sent it.</summary>
 public sealed record ChapterHeadingDto(
     string ChapterKey, int ChapterNumber, string Title, int Depth, decimal Fraction,
     [property: JsonIgnore(Condition = JsonIgnoreCondition.WhenWritingNull)] int? Section = null);

@@ -27,8 +27,10 @@ test.describe('Highlight with a note', () => {
       await pond.getByText('The Pond', { exact: true }).click()
       await pond.getByRole('link', { name: passage.word }).click()
     })
-    await step('Then the reading screen opens the book', async () => {
+    await step('Then the reading screen opens the book at the highlight', async () => {
       await expectBookOpen(page)
+      // The link's highlight parameter goes once the book jumped there (ReaderPage).
+      await expect(page).not.toHaveURL(/highlight=/)
     })
   })
 })

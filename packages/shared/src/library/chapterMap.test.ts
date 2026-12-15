@@ -73,7 +73,8 @@ describe('chapterMap: the highlights under their chapter (#1913)', () => {
   it('chapterMap_AHighlightBySpineFile_UnderItsChapter_ASubChaptersUnderItsTop', () => {
     const m = chapterMap({ toc: SECTIONED, at: null, frontier: null, finished: false, insights: [], checkpoints: [],
       highlights: [h('a', 1), h('b', 2), h('c', 5), h('d', 4)] })
-    expect(m.chapters.map((c) => c.highlights.map((x) => x.id))).toEqual([['a', 'b'], ['c', 'd'], []])
+    // 'c' (file 5): after Two and Three (both file 4), so in Three; 'd' (file 4): the first that starts there.
+    expect(m.chapters.map((c) => c.highlights.map((x) => x.id))).toEqual([['a', 'b'], ['d'], ['c']])
   })
 
   it('chapterMap_AnAssistantsHighlight_ByItsChapterKey_TheCoverBeforeAnyChapter_ToTheWholeBook', () => {

@@ -79,13 +79,16 @@ export function chapterMap<I extends { chapterSlug: string | null }, C extends {
   })
   const byKey = new Map(chapters.map((c) => [c.key, c]))
   const wholeBook = { insights: [] as I[], checkpoints: [] as C[], highlights: [] as BookHighlight[] }
-  /** The entry a spine file's highlight is under: the last that starts in an earlier file, else the first in its own. */
+  /**
+   * The entry a spine file's highlight is under: the first that starts in its own file, else the last that starts in an
+   * earlier one. ponytail: the spine file is the precision (a highlight's CFI against each entry's anchor would place it
+   * among several chapters of one file); a book with many chapters in one file counts them all under the first.
+   */
   const entryOfSection = (sec: number) => {
+    const own = o.toc.find((e) => e.section === sec)
+    if (own) return own.key
     let found: MapChapter | undefined
-    for (const e of o.toc) {
-      if (e.section === undefined || e.section > sec) continue
-      if (!found || e.section > found.section!) found = e
-    }
+    for (const e of o.toc) if (e.section !== undefined && e.section < sec && (!found || e.section >= found.section!)) found = e
     return found?.key
   }
   for (const h of o.highlights ?? []) {
