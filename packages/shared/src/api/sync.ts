@@ -333,6 +333,10 @@ export interface ChapterHeading {
   chapterKey: string
   chapterNumber: number
   title: string
+  /** 0 for a top-level chapter (#1907). */
+  depth?: number
+  /** Where it starts in the book, 0–1 (#1907). */
+  fraction?: number
 }
 
 /** A file's chapters: the reader's TOC, empty until a reader syncs it. */

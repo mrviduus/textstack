@@ -10,7 +10,10 @@ vi.mock('../../../hooks/useTranslation', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
 }))
 
-import { BookCheckpointsSection } from '../BookCheckpointsSection'
+import { BookCheckpointsSection, useCheckpoints } from '../BookCheckpointsSection'
+
+/** The section as the book page uses it: the checkpoints from the hook. */
+const Section = ({ bookId }: { bookId: string }) => <BookCheckpointsSection checkpoints={useCheckpoints(bookId)} />
 
 const checkpoint = (over: Record<string, unknown> = {}) => ({
   id: 'c1', bookId: 'b1', chapterKey: null, topic: 'Who controls the past', readerThoughts: ['The records change daily.'],
@@ -23,14 +26,14 @@ afterEach(() => { cleanup(); listCheckpoints.mockReset() })
 describe('BookCheckpointsSection', () => {
   it('shows nothing when the assistant saved no checkpoint into the book', async () => {
     listCheckpoints.mockResolvedValue([])
-    const { container } = render(<BookCheckpointsSection bookId="b1" />)
+    const { container } = render(<Section bookId="b1" />)
     await vi.waitFor(() => expect(listCheckpoints).toHaveBeenCalledWith('b1'))
     expect(container.querySelector('section')).toBeNull()
   })
 
   it('shows each checkpoint with its date and topic, and only the sections that have text', async () => {
     listCheckpoints.mockResolvedValue([checkpoint()])
-    render(<BookCheckpointsSection bookId="b1" />)
+    render(<Section bookId="b1" />)
     expect(await screen.findByText('Who controls the past')).toBeInTheDocument()
     expect(screen.getByText('2026-12-07')).toBeInTheDocument()
     expect(screen.getByText('library.checkpoints.readerThoughts')).toBeInTheDocument()
@@ -40,7 +43,7 @@ describe('BookCheckpointsSection', () => {
 
   it('shows nothing when the list fails to load', async () => {
     listCheckpoints.mockRejectedValue(new Error('offline'))
-    const { container } = render(<BookCheckpointsSection bookId="b1" />)
+    const { container } = render(<Section bookId="b1" />)
     await vi.waitFor(() => expect(listCheckpoints).toHaveBeenCalled())
     expect(container.querySelector('section')).toBeNull()
   })

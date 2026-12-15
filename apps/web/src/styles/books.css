@@ -3204,6 +3204,29 @@ html.dark .book-hero__read-btn--secondary {
 .book-insights__body pre { overflow-x: auto; padding: 12px; border-radius: 8px; background: var(--color-bg-secondary, #f1f5f9); }
 .book-insights__body blockquote { margin: 8px 0; padding-left: 12px; border-left: 3px solid var(--color-border, #e0d8c8); color: var(--color-text-secondary, #666); }
 
+/* #1907: the book's chapters, each with its mark (read, here, unread), "Discussed", and what was worked out there. */
+.book-map__list { list-style: none; margin: 12px 0 0; padding: 0; }
+.book-map__item { border-top: 1px solid var(--color-border, #e0d8c8); }
+.book-map__item:first-child { border-top: 0; }
+.book-map__row { display: flex; align-items: center; gap: 10px; min-height: 44px; padding: 6px 0; font-size: 15px; }
+summary.book-map__row { cursor: pointer; list-style: none; }
+summary.book-map__row::-webkit-details-marker { display: none; }
+/* The arrow of a chapter with something under it: right when closed, down when open. */
+summary.book-map__row::after { content: ''; flex: none; width: 7px; height: 7px; margin: 0 4px; border-right: 2px solid currentColor; border-bottom: 2px solid currentColor; transform: rotate(-45deg); opacity: 0.5; transition: transform 0.15s; }
+details[open] > summary.book-map__row::after { transform: rotate(45deg); }
+.book-map__title { flex: 1; min-width: 0; }
+.book-map__item[data-mark="unread"] .book-map__title { color: var(--color-text-secondary, #666); }
+.book-map__mark { flex: none; width: 10px; height: 10px; border-radius: 50%; border: 2px solid var(--color-border, #c9bfae); }
+.book-map__mark--read { border-color: var(--color-success, #16a34a); background: var(--color-success, #16a34a); }
+.book-map__mark--here { border-color: var(--color-brand, #C4704B); background: var(--color-brand, #C4704B); }
+.book-map__here { font-size: 12px; font-weight: 600; color: var(--color-brand, #C4704B); }
+.book-map__discussed { flex: none; padding: 2px 8px; border-radius: 9999px; font-size: 12px; background: var(--color-bg-secondary, #f5f0e8); color: var(--color-text-secondary, #666); }
+.book-map__items { margin: 4px 0 16px; }
+.book-map__checkpoint { list-style: none; }
+.book-map__whole { margin-top: 16px; padding-top: 16px; border-top: 1px solid var(--color-border, #e0d8c8); }
+.book-map__whole .book-map__items { margin-top: 12px; }
+.book-map__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+
 /* "✦ Assistant ▾" beside Continue Reading — Discuss this book / Review current chapter, handed
    off to the reader's own Claude or ChatGPT (useAssistantLauncher). */
 .assistant-menu { position: relative; display: inline-flex; }

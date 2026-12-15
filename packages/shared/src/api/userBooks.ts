@@ -20,11 +20,17 @@ export interface UserBookDetailResponse {
     wordCount: number | null
     /** 1-based PDF page where this chapter starts. Null for EPUBs / unknown. */
     sourceStartPage?: number | null
+    /** #1907: the TOC level (0: top) and where it starts in the book (0–1), when the server's TOC has them. */
+    depth?: number
+    fraction?: number
   }[]
   toc: { title: string; chapterNumber: number | null; children: any[] | null }[] | null
   createdAt: string
   updatedAt: string
   completedAt: string | null
+  /** #1907: where the reader is, and the furthest they got, in the current file (0–1); null or absent when not known. */
+  atFraction?: number | null
+  frontierFraction?: number | null
   /** True when the original upload is a PDF that can be rendered in the opt-in
    *  "Original layout" view. Absent on older payloads → false. */
   hasOriginalPdf?: boolean

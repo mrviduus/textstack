@@ -464,6 +464,14 @@
     "searchIncomplete": "Part of this book could not be searched."
   },
   "library": {
+    "bookChapters": {
+      "title": "Chapters",
+      "read": "Read",
+      "unread": "Not read yet",
+      "here": "You are here",
+      "discussed": "Discussed",
+      "wholeBook": "Whole book"
+    },
     "checkpoints": {
       "title": "Your conversations",
       "lead": "What you and your assistant worked through, saved stage by stage. Newest first.",
