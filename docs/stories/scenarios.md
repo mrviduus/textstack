@@ -121,14 +121,15 @@ Step by step:
 pnpm e2e:android:debug specs/library/sync-on-return
 ```
 
-### Reader highlights a passage on the phone, taps the sync status on the reading screen, and sees that it synced
+### Reader highlights a passage on the phone, taps the sync status in the library, and sees that it synced
 
 Area: library. Runs on: Android. Code: [specs/library/sync-status.spec.ts](../../apps/web/e2e/specs/library/sync-status.spec.ts).
 
 1. Given a reader with an account and a book open on the reading screen of the phone
 2. And the reader highlights a passage
-3. When the reader shows the reading bars and taps the sync status
-4. Then the sync status says that the phone synced just now
+3. Then the bar of the reading screen shows no sync status and no search
+4. When the reader goes back to the library and taps the sync status
+5. Then the sync status says that the phone synced just now
 
 Step by step:
 
