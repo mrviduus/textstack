@@ -32,7 +32,8 @@ export interface PageEntryBook { sha256: string; size: number; name?: string }
  * text and colour, never drawn, never written back (the server's row stays as it is). It rides the entry a host builds
  * for `restore` (Android) or the web host's `addHighlights` list; the page keeps it out of its stores.
  */
-export interface PageQuotation { id: string; quotation: true; selectedText: string; color?: string; at?: number }
+/** `chapterKey`: the chapter its anchor names (#1903), where the page looks for its words. */
+export interface PageQuotation { id: string; quotation: true; selectedText: string; color?: string; at?: number; chapterKey?: string }
 export const isQuotation = (q: unknown): q is PageQuotation => {
   const x = q as Partial<PageQuotation> | null | undefined
   return x?.quotation === true && typeof x.id === 'string' && x.id.length > 0 && typeof x.selectedText === 'string' && x.selectedText.trim().length > 0

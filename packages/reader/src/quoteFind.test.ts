@@ -18,3 +18,15 @@ describe('quoteFinder: an assistant quotation in the book text (#1903)', () => {
     expect(find('   ')).toBeNull()
   })
 })
+
+describe('quoteFinder: only whole words and whole characters (#1903 review)', () => {
+  it('quoteFinder_AWordInsideALongerOne_SkippedForTheWholeWord', () => {
+    const find = quoteFinder(['The heart of the art.'])
+    expect(find('art')).toEqual({ startIndex: 0, startOffset: 17, endIndex: 0, endOffset: 20 })
+  })
+
+  it('quoteFinder_EndsOnOneDotOfAnEllipsis_NotFound', () => {
+    expect(quoteFinder(['He paused… then went on.'])('He paused.')).toBeNull()
+    expect(quoteFinder(['He paused… then went on.'])('He paused...')).toEqual({ startIndex: 0, startOffset: 0, endIndex: 0, endOffset: 10 })
+  })
+})

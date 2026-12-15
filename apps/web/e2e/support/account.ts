@@ -192,7 +192,7 @@ async function bookOf(api: Awaited<ReturnType<typeof asReader>>, title: string) 
 
 /**
  * The reader's assistant highlights these words of the book with this title, with a note, through the API as the MCP
- * server does (`save_my_highlight`): the words only, on the book's first chapter, no place in the text. The book's
+ * server does (`save_my_highlight`): the words only, on the book's second chapter, no place in the text. The book's
  * chapters must be known (the reader opened it once). Returns the highlight's id.
  */
 export async function assistantSavesHighlight(reader: Reader, title: string, text: string, note: string): Promise<string> {
@@ -201,7 +201,7 @@ export async function assistantSavesHighlight(reader: Reader, title: string, tex
   let chapterKey = ''
   await expect.poll(async () => {
     const r = await api.get(`${API_URL}/me/v2/books/${bookId}/files/${fileId}/chapters`)
-    chapterKey = r.ok() ? ((await r.json()) as { items: { chapterKey: string }[] }).items[0]?.chapterKey ?? '' : ''
+    chapterKey = r.ok() ? ((await r.json()) as { items: { chapterKey: string }[] }).items[1]?.chapterKey ?? '' : ''
     return chapterKey
   }, { message: 'the chapters of the book are known', timeout: 30_000 }).not.toBe('')
   const id = crypto.randomUUID()

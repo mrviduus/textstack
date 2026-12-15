@@ -1758,43 +1758,68 @@ async function restoreInto(json, stale) {
  */
 let quoteRun = Promise.resolve()
 const placeQuotes = () => (quoteRun = quoteRun.then(placeQuotesNow).catch((e) => log('warn', `quotations not placed: ${e}`)))
+/**
+ * The sections of the chapter a quotation's anchor names (`chapterKey`, `chapters.mjs`): `section-<i>`, or `toc-<n>`
+ * from its entry's section up to the next entry's; null when not known here (the whole book is read).
+ */
+function chapterSections(c, key) {
+  const m = /^(toc|section)-(\d+)$/.exec(key ?? '')
+  if (!m) return null
+  const n = Number(m[2])
+  if (m[1] === 'section') return [n]
+  const start = c?.places?.[n]?.sec
+  if (start == null) return null
+  const next = c.places.slice(n + 1).map((p) => p?.sec).filter((sec) => sec != null && sec > start)
+  const end = next.length ? Math.min(...next) : start + 1
+  return Array.from({ length: end - start }, (_, i) => start + i)
+}
 async function placeQuotesNow() {
   const v = view
   const mine = viewSeq
   if (!quotes.length || !textual || !annotatable || !entry) return
-  // ponytail: every section read until all are found, on each open while one is not found (words the book lacks);
-  // read only its chapter (the anchor's chapterKey) if a big book makes this slow.
-  let placedAny = false
-  const sections = v.book.sections
-  for (let i = 0; i < sections.length && quotes.length; i++) {
-    let doc
-    try {
-      doc = await sections[i].createDocument()
-    } catch {
-      continue
+  await v.tsChapters?.ready
+  if (mine !== viewSeq || !entry) return
+  const { sections } = v.book
+  /** Each section read once in a run: its text nodes and their finder (null: it could not be read). */
+  const read = new Map()
+  const finderOf = (i) => {
+    if (!read.has(i)) {
+      read.set(i, sections[i].createDocument().then((doc) => {
+        const nodes = textNodes(doc.body ?? doc)
+        return { doc, nodes, find: quoteFinder(nodes.map((n) => n.data)) }
+      }, () => null))
     }
-    if (mine !== viewSeq || !entry) return
-    const nodes = textNodes(doc.body ?? doc)
-    const find = quoteFinder(nodes.map((n) => n.data))
-    for (const q of quotes) {
-      const r = find(q.selectedText)
-      if (!r || entry.highlights.some((x) => x.id === q.id)) continue
-      const range = doc.createRange()
-      range.setStart(nodes[r.startIndex], r.startOffset)
-      range.setEnd(nodes[r.endIndex], r.endOffset)
-      const loc = rangeToLocator(doc.body, range, String(i))
-      const color = isHighlightColor(q.color) ? q.color : 'yellow'
+    return read.get(i)
+  }
+  let placedAny = false
+  for (const q of quotes) {
+    // Another colour (a `quote`, a `bookmark`, another client's) stays listed: a write would change it.
+    if (!isHighlightColor(q.color)) continue
+    // ponytail: a quotation with no chapter known here reads the whole book, on each open while its words are not
+    // found; keep the ids not found per book if that is ever slow.
+    for (const i of chapterSections(v.tsChapters, q.chapterKey) ?? sections.map((_, i) => i)) {
+      const s = sections[i] ? await finderOf(i) : null
+      if (mine !== viewSeq || !entry) return
+      // Removed by the reader meanwhile, or placed already.
+      if (!quotes.some((x) => x.id === q.id) || entry.highlights.some((x) => x.id === q.id)) break
+      const r = s?.find(q.selectedText)
+      if (!r) continue
+      const range = s.doc.createRange()
+      range.setStart(s.nodes[r.startIndex], r.startOffset)
+      range.setEnd(s.nodes[r.endIndex], r.endOffset)
+      const loc = rangeToLocator(s.doc.body ?? s.doc, range, String(i))
       const h = {
         id: q.id, cfi: v.getCFI(i, range), index: i, quote: quoteOf(q.selectedText), selectedText: q.selectedText,
-        prefix: loc?.text?.before ?? '', suffix: loc?.text?.after ?? '', color, at: q.at,
+        prefix: loc?.text?.before ?? '', suffix: loc?.text?.after ?? '', color: q.color, at: q.at,
       }
       entry = withHighlight(entry, h)
-      annotate({ value: h.cfi, index: i, hl: { id: h.id, color } })
+      annotate({ value: h.cfi, index: i, hl: { id: h.id, color: h.color } })
       placedAny = true
+      break
     }
-    quotes = quotes.filter((q) => !entry.highlights.some((x) => x.id === q.id))
   }
   if (!placedAny) return
+  quotes = quotes.filter((q) => !entry.highlights.some((x) => x.id === q.id))
   persist()
   postList()
 }

@@ -205,7 +205,11 @@ export function annotationHighlight(a: Annotation): PageHighlight | null {
 
 /** #1195: a pulled live `textstack-anchor-v1` annotation as the page's quotation (listed, never drawn); null for any other. */
 export function annotationQuotation(a: Annotation): PageQuotation | null {
-  const q: PageQuotation = { id: a.id, quotation: true, selectedText: a.selectedText, color: a.color, at: Date.parse(a.createdAt) }
+  const key = (a.locator?.value as { chapterKey?: unknown } | null | undefined)?.chapterKey
+  const q: PageQuotation = {
+    id: a.id, quotation: true, selectedText: a.selectedText, color: a.color, at: Date.parse(a.createdAt),
+    ...(typeof key === 'string' ? { chapterKey: key } : {}),
+  }
   return a.locator?.scheme === 'textstack-anchor-v1' && !a.deletedAt && isQuotation(q) ? q : null
 }
 
