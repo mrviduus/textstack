@@ -400,6 +400,22 @@ try {
   await call('window.__fol.goTo({ page: 4 })')
   const onFour = await waitFor(from, (x) => x.type === 'relocate' && x.index === 3, 'relocate to page 4').catch(() => null)
   check(onFour?.tocIndex === 1, `and the place's entry follows it (page 4: ${onFour?.tocIndex})`)
+  // #1921: a PDF's zoom. Fit width is never smaller than the whole page (larger on a wide window); a step in is a quarter more;
+  // Ctrl + = in the page zooms the book; a turn at a zoom taller than the screen scrolls the page first, no relocate.
+  const zoomTo = async (expr) => { const at = messages.length; await call(expr); return waitFor(at, (x) => x.type === 'zoom', `zoom after ${expr}`).catch(() => null) }
+  const fitPage = await zoomTo('window.__fol.zoom("fit-page")')
+  const fitWidth = await zoomTo('window.__fol.zoom("fit-width")')
+  const stepIn = await zoomTo('window.__fol.zoom("in")')
+  const keyIn = await zoomTo('document.dispatchEvent(new KeyboardEvent("keydown", { key: "=", ctrlKey: true, cancelable: true }))')
+  check(fitPage?.zoom === 'fit-page' && fitWidth?.zoom === 'fit-width' && fitWidth.percent >= fitPage.percent
+    && Math.abs(stepIn?.percent - fitWidth.percent * 1.25) <= 1 && keyIn?.percent > stepIn.percent,
+    `a PDF zooms: whole page ${fitPage?.percent}%, width ${fitWidth?.percent}%, in ${stepIn?.percent}%, Ctrl + = ${keyIn?.percent}%`)
+  from = messages.length
+  await call('window.__fol.next()')
+  const scrolledTop = await page.evaluate(() => document.querySelector('foliate-view')?.renderer?.scrollTop ?? 0)
+  await new Promise((r) => setTimeout(r, 300))
+  check(scrolledTop > 0 && !messages.slice(from).some((x) => x.type === 'relocate'), `a turn on a zoomed page scrolls it first, no relocate (scrollTop ${scrolledTop})`)
+  await zoomTo('window.__fol.zoom("fit-page")')
   // #1350: a PDF bookmark marks the page on screen (page 4, from the check above), labelled by its outline entry and page, once per page; it is found
   // again on reopen and a jump to its CFI (its page's section) lands on that page.
   check(m.bookmarkable === true, 'a PDF is bookmarkable')

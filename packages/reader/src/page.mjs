@@ -20,6 +20,7 @@ import { openableHref, rectInPage, sentenceOf, sentenceOfRange, trimRange } from
 import { MAX_SELECTION_CFI, selectionMessage } from './selection.mjs'
 import { SPOKEN_FILL } from './listen.mjs'
 import { navKey } from './chrome.mjs'
+import { isZoom, zoomKey, zoomScale, zoomStep } from './zoom.mjs'
 import { HIGHLIGHT_FILL, colorOf, highlightList, isHighlightColor, sameRangeHighlight } from './highlights.mjs'
 import { atTop, bookmarkList, firstLine, bookmarkRange, bookmarkText, isBookmark, pageBookmarkOn, pageBookmarkText, startsWithin } from './bookmarks.mjs'
 import { BOOKMARK_COLOR } from '../../shared/src/reader/pageStore'
@@ -348,12 +349,64 @@ function tapAt(doc, e) {
  * from a section document, and from this one, where focus falls when foliate replaces the focused section.
  */
 function onKey(e) {
+  // #1921: Ctrl/Cmd + and − zoom a fixed-layout book, not the browser.
+  const z = view?.isFixedLayout && zoomKey(e)
+  if (z) {
+    e.preventDefault()
+    return setZoom(z)
+  }
   const m = navKey(e)
   if (!m) return
   e.preventDefault()   // the host moves the view, not the frame by itself
   post(m)
 }
 document.addEventListener('keydown', onKey)
+
+/**
+ * #1921: a fixed-layout book's zoom (zoom.mjs): a fit, a scale, or one step 'in' or 'out' from the scale shown. Says
+ * the zoom and the scale shown (`zoom`): the host keeps it for the book. Nothing for a reflowable book.
+ */
+function setZoom(z) {
+  const r = view?.isFixedLayout && view.renderer
+  if (!r) return
+  const next = z === 'in' || z === 'out' ? zoomStep(r.scale ?? 1, z === 'in' ? 1 : -1) : z
+  if (!isZoom(next)) return log('warn', `zoom ignored: ${String(z).slice(0, 20)}`)
+  r.setAttribute('zoom', String(next))
+  post({ type: 'zoom', zoom: next, percent: Math.round((r.scale ?? 1) * 100) })
+}
+
+/**
+ * #1921: Ctrl + wheel, which is also how a trackpad pinch arrives, zooms a fixed-layout book. The deltas of one
+ * gesture are summed and applied each 120 ms: each zoom draws the page again.
+ */
+let wheelDelta = 0
+let wheelTimer = null
+function onZoomWheel(e) {
+  if (!e.ctrlKey || !view?.isFixedLayout) return
+  e.preventDefault()
+  wheelDelta += e.deltaY
+  wheelTimer ??= setTimeout(() => {
+    const d = wheelDelta
+    wheelDelta = 0
+    wheelTimer = null
+    const r = view?.isFixedLayout && view.renderer
+    if (r) setZoom(zoomScale((r.scale ?? 1) * Math.exp(-d / 200)))
+  }, 120)
+}
+document.addEventListener('wheel', onZoomWheel, { passive: false })
+
+/**
+ * #1921: a zoomed page taller than the screen: a turn (a key, an arrow, an edge tap) shows the rest of it first, then
+ * the next page. True when it scrolled.
+ */
+function scrolledFirst(dir) {
+  const r = view?.isFixedLayout && view.renderer
+  if (!r) return false
+  const room = dir > 0 ? r.scrollHeight - r.clientHeight - r.scrollTop : r.scrollTop
+  if (room <= 1) return false
+  r.scrollBy({ top: dir * Math.min(room, r.clientHeight * 0.9) })
+  return true
+}
 
 /** A press while a selection is sent ends it, in every shown section, at once; its click is no tap. */
 function onPress() {
@@ -376,6 +429,7 @@ function onLoad({ detail: { doc, index } }) {
   for (const type of ['pointerdown', 'wheel', 'keydown', 'touchstart']) doc.addEventListener(type, onInput, { capture: true, passive: true })
   doc.addEventListener('pointermove', onMove, { passive: true })
   doc.addEventListener('keydown', onKey)
+  doc.addEventListener('wheel', onZoomWheel, { passive: false })
   // Images only: every tap is a chrome toggle, and nothing is kept for a highlight.
   if (!textual) return doc.addEventListener('click', (e) => post(tapAt(doc, e)))
   sectionIndex.set(doc, index)
@@ -2110,8 +2164,10 @@ window.__fol = {
     if (i >= 0 && i < view.book.sections.length) return asNav(() => view.goTo(i))
   }),
   // A turn is the reader acting, when it runs (behind a navigation queued before it).
-  next: () => navigate(() => { readerActed = true; return view?.next() }),
-  prev: () => navigate(() => { readerActed = true; return view?.prev() }),
+  next: () => (scrolledFirst(1) ? undefined : navigate(() => { readerActed = true; return view?.next() })),
+  prev: () => (scrolledFirst(-1) ? undefined : navigate(() => { readerActed = true; return view?.prev() })),
+  // #1921: a fixed-layout book's zoom (`setZoom`); nothing for a reflowable one.
+  zoom: (z) => setZoom(z),
   // Test-only (formats.check.mjs; the build has no test mode): a navigation of the view on screen that lands after
   // `ms`, or never.
   __testHoldNav: (ms) => void asNav(() => new Promise((done) => { if (ms) setTimeout(done, ms) })),

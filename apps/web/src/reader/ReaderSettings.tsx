@@ -5,6 +5,7 @@ import {
   type FontFamily, type Settings, type TextAlign, type Theme,
 } from '../../../../packages/reader/src/settings.mjs'
 import { TTS_SPEEDS, TTS_SPEED_KEY, readSpeed } from '../../../../packages/reader/src/listen.mjs'
+import { ZOOM_MAX, ZOOM_MIN, type Zoom } from '../../../../packages/reader/src/zoom.mjs'
 import { useTranslation } from '../hooks/useTranslation'
 import { readItem, writeItem } from '../lib/safeLocalStorage'
 import { readGlosses, withGlosses } from '../../../../packages/reader/src/wordMarks.mjs'
@@ -69,10 +70,12 @@ interface Props {
   glosses?: { on: boolean; onChange: (on: boolean) => void }
   /** Paginated or scrolled, and its change: on a phone, where the top bar has no room for the switch. */
   flow?: { value: 'paginated' | 'scrolled'; onChange: (flow: 'paginated' | 'scrolled') => void }
+  /** #1921: a fixed-layout book's zoom (a fit or a scale), the scale shown in percent, and its change. */
+  zoom?: { zoom: Zoom; percent: number; onChange: (zoom: Zoom | 'in' | 'out') => void }
 }
 
 /** The settings panel: the legacy reader's drawer (reader.css) with the five V2 settings. */
-export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typography, ttsSpeed, onTtsSpeed, glosses, flow }: Props) {
+export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typography, ttsSpeed, onTtsSpeed, glosses, flow, zoom }: Props) {
   const { t } = useTranslation()
   return (
     <ReaderPanel open={open} onClose={onClose} label={t('v2Reader.settings')} className="reader-settings-drawer" testId="v2-settings">
@@ -102,6 +105,25 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
             ))}
           </div>
         </div>
+
+        {zoom && (
+          // #1921: the page's size on screen. − and + step from the scale shown; a fit follows the window.
+          <div className="reader-settings-drawer__section" data-testid="v2-zoom">
+            <label>{t('v2Reader.pageSize')}</label>
+            <div className="reader-settings-drawer__options">
+              {(['fit-page', 'fit-width'] as const).map((fit) => (
+                <button key={fit} className={zoom.zoom === fit ? 'active' : ''} aria-pressed={zoom.zoom === fit} onClick={() => zoom.onChange(fit)}>
+                  {t(fit === 'fit-page' ? 'v2Reader.fitPage' : 'v2Reader.fitWidth')}
+                </button>
+              ))}
+            </div>
+            <div className="reader-settings-drawer__font-size">
+              <button onClick={() => zoom.onChange('out')} disabled={zoom.percent <= ZOOM_MIN * 100} aria-label={t('v2Reader.zoomOut')} className="v2-reader__font-step" data-glyph="−" />
+              <span data-testid="v2-zoom-percent">{zoom.percent}%</span>
+              <button onClick={() => zoom.onChange('in')} disabled={zoom.percent >= ZOOM_MAX * 100} aria-label={t('v2Reader.zoomIn')} className="v2-reader__font-step" data-glyph="+" />
+            </div>
+          </div>
+        )}
 
         {/* A fieldset disables every control in it at once. */}
         <fieldset className="v2-reader__typography" disabled={!typography} data-testid="v2-settings-typography">

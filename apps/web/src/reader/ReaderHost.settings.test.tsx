@@ -100,6 +100,39 @@ describe('ReaderHost settings', () => {
     expect(sent()).toEqual([{ ...DEFAULTS, theme: 'sepia' }])
   })
 
+  it('fixedLayout_OpensAtTheZoomKeptForThisBook_ThePagesZoomShownAndKept', () => {
+    // #1921: kept per book file on this device.
+    localStorage.setItem('v2reader:zoom:aa', 'fit-width')
+    opened(false)
+    expect(posted.filter((m) => m.call === 'zoom').map((m) => m.args)).toEqual([['fit-width']])
+    fromPage({ type: 'zoom', zoom: 1.5, percent: 150 })
+    const panel = openPanel()
+    expect(panel.getByTestId('v2-zoom-percent').textContent).toBe('150%')
+    expect(localStorage.getItem('v2reader:zoom:aa')).toBe('1.5')
+    posted = []
+    fireEvent.click(panel.getByRole('button', { name: 'Zoom in' }))
+    fireEvent.click(panel.getByRole('button', { name: 'Page width' }))
+    expect(posted.filter((m) => m.call === 'zoom').map((m) => m.args)).toEqual([['in'], ['fit-width']])
+  })
+
+  it('fixedLayout_CtrlPlusOnTheHost_ZoomsTheBookNotTheBrowser', () => {
+    opened(false)
+    posted = []
+    const e = new KeyboardEvent('keydown', { key: '=', metaKey: true, cancelable: true })
+    act(() => { dispatchEvent(e) })
+    expect(e.defaultPrevented).toBe(true)
+    expect(posted.filter((m) => m.call === 'zoom').map((m) => m.args)).toEqual([['in']])
+  })
+
+  it('reflowable_NoZoomAndCtrlPlusIsTheBrowsers', () => {
+    opened()
+    expect(posted.some((m) => m.call === 'zoom')).toBe(false)
+    const e = new KeyboardEvent('keydown', { key: '=', metaKey: true, cancelable: true })
+    act(() => { dispatchEvent(e) })
+    expect(e.defaultPrevented).toBe(false)
+    expect(openPanel().queryByTestId('v2-zoom')).toBeNull()
+  })
+
   it('reflowable_TypographyEnabled', () => {
     opened()
     expect((openPanel().getByTestId('v2-settings-typography') as HTMLFieldSetElement).disabled).toBe(false)

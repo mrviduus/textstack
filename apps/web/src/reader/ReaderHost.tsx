@@ -24,6 +24,7 @@ import { BarDiscuss } from './assistant/BarDiscuss'
 import { NO_PLACE_YET, reader } from '../platform/reader'
 import { listOAuthGrants } from '../api/oauth'
 import { readToc, readTocMessage, tocAround, type TocEntry } from '../../../../packages/reader/src/toc.mjs'
+import { parseZoom, readZoom, zoomKey, type Zoom } from '../../../../packages/reader/src/zoom.mjs'
 import { createSessionTracker, SESSION_HEARTBEAT_MS, type EndedSession } from '../../../../packages/reader/src/sessionTracker.mjs'
 import { useAuth } from '../context/AuthContext'
 import { FeedbackDialog } from '../components/FeedbackDialog'
@@ -82,6 +83,8 @@ export interface HostOpenedMessage {
 const storeKey = (sha256: string) => `v2reader:store:${sha256}`
 /** The reader's layout, a per-user setting (#1128): paginated unless the reader chose scrolled. */
 const FLOW_KEY = 'v2reader:flow'
+/** #1921: a fixed-layout book's zoom on this device, per book file (zoom.mjs `parseZoom` reads it back). */
+const zoomStoreKey = (sha256: string) => `v2reader:zoom:${sha256}`
 type Flow = 'paginated' | 'scrolled'
 /** The save line per sync status ('saved' shows none). */
 const SAVE_MESSAGE = { unsaved: 'v2Reader.unsaved', reopen: 'v2Reader.reopen', noHighlights: 'v2Reader.noHighlights' } as const
@@ -307,6 +310,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const [annotatable, setAnnotatable] = useState(true)
   /** False for a fixed-layout book (CBZ): flow changes nothing there. */
   const [reflowable, setReflowable] = useState(true)
+  /** #1921: a fixed-layout book's zoom as the page said it (null: none yet, or a reflowable book); kept per book file. */
+  const [zoom, setZoom] = useState<{ zoom: Zoom; percent: number } | null>(null)
+  const fixedLayout = useRef(false)
   /** The percent read, of the last relocate shown ('' : none); the current contents entry's title is added where it is drawn. */
   const [status, setStatus] = useState('')
   /** The place of the relocate `status` shows, for the time left (#1262). */
@@ -778,6 +784,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       }
       setAnnotatable(m.annotatable !== false)
       setReflowable(m.reflowable !== false)
+      // #1921: a fixed-layout book opens at the zoom the reader left it at (this device), else the whole page.
+      fixedLayout.current = m.reflowable === false
+      setZoom(null)
+      if (fixedLayout.current) call('zoom', [parseZoom(readItem(zoomStoreKey(m.book.sha256))) ?? 'fit-page'])
       setSearch(searchOpened(searchRef.current, m))
       // Untrusted: only what readToc takes. Its place came with the relocate before this message.
       const entries = readToc(m)
@@ -1008,6 +1018,14 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         case 'selection-cleared':
           onPopupEvent({ type: 'selection-cleared' })
           return
+        case 'zoom': {
+          // #1921: the zoom the page applied (its call, Ctrl/Cmd ±, a pinch): shown in the settings, kept for the book.
+          const z = readZoom(m)
+          if (!z || !openedSha.current) return
+          setZoom(z)
+          writeItem(zoomStoreKey(openedSha.current), String(z.zoom))
+          return
+        }
         case 'lightbox': {
           // #1265: an image tapped in the page (never a `tap` or `word`): what was open closes, the bars hide while it shows.
           const shown = readLightbox(m)
@@ -1088,6 +1106,14 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
 
   useEffect(() => {
     const onKey = (e: KeyboardEvent) => {
+      // #1921: Ctrl/Cmd + and − with the focus on the host zoom a fixed-layout book, not the browser (the page does
+      // the same with the focus in the book).
+      const z = fixedLayout.current && zoomKey(e)
+      if (z) {
+        e.preventDefault()
+        call('zoom', [z])
+        return
+      }
       if (onNavKey(hostNavKey(e), e.target instanceof Element && !!e.target.closest('.reader-card'))) e.preventDefault()
     }
     addEventListener('keydown', onKey)
@@ -1544,6 +1570,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       )}
       {feedbackOpen && <FeedbackDialog from="reading screen" onClose={() => setFeedbackOpen(false)} />}
       <ReaderSettingsDrawer open={settingsOpen} settings={settings} onUpdate={updateSettings} onClose={() => setSettingsOpen(false)} typography={reflowable} ttsSpeed={ttsSpeed} onTtsSpeed={updateTtsSpeed}
+        zoom={!reflowable && zoom ? { ...zoom, onChange: (z) => call('zoom', [z]) } : undefined}
         glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined} flow={phone ? { value: flow, onChange: chooseFlow } : undefined} />
       <TocDrawer
         open={contentsShown}

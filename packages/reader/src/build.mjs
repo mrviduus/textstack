@@ -44,7 +44,9 @@ const FOLIATE_REPO = process.env.FOLIATE_REPO || 'https://github.com/mrviduus/fo
 // #1585 (branch pdf-cap-1585, on #1333's): pdf.js's worker caps what one stream decodes to at 384 MiB (a local patch to
 // vendor/pdfjs/pdf.worker.mjs, re-applied on a pdf.js update), so a page bomb is `book-stopped` before Android kills the WebView,
 // a stream past it refused at once after; an image over 80 M px skipped (`maxImageSize`).
-const FOLIATE_SHA = 'c18e1898a8a3b4201b48ecff0b2dc5c6055a958e'
+// #1921 (on #1585's): fixed layout: safe centring (a zoomed page wider than the screen pans to its left edge), the scale
+// of the last render exposed (`scale`), a new spread at its top-left, a fit measured inside the scrollbar; pdf: a page's canvas capped at 2^23 pixels, stretched.
+const FOLIATE_SHA = '614a7495cacc721d6c93be96def17c4e9ca8e359'
 // Unminified characters of the bundled script: a tripwire at the committed size, not a ceiling. Any
 // growth fails --check until the PR that grows the page raises it (ADR-029 Decision 3). Not
 // the retired reader engine's 64 KB budget.
@@ -190,7 +192,9 @@ const FOLIATE_SHA = 'c18e1898a8a3b4201b48ecff0b2dc5c6055a958e'
 // `at-end` when that is known only after the first screen.
 // +4976 (#1903): a quotation whose words the book has (its chapter first) becomes a highlight (`quoteFinder`: whole words), drawn and written back.
 // +30 (#1913): each TOC entry sent with its spine section.
-const BUDGET = 362178
+// +2712 (#1921): a fixed-layout book's zoom (`setZoom`, zoom.mjs): the host's call, Ctrl/Cmd + and −, Ctrl + wheel
+// (a trackpad pinch); a turn scrolls a zoomed page first (`scrolledFirst`).
+const BUDGET = 364890
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
@@ -207,12 +211,13 @@ const BUDGET = 362178
 // pdfworker +659 (#1585 pin): pdf.js caps what one stream decodes to (384 MiB), a stream past it refused at once after.
 // pdf +55 (#1585): the fork's maxImageSize (80 M px); the polyfilled stream iterator cancels its stream when a loop
 // leaves early, as the spec's does.
+// pdf +165 (#1921): a page's canvas capped at 2^23 pixels (`MAX_CANVAS_PIXELS`), stretched to its size.
 // pdfwasm (#1204) = OpenJPEG's openjpeg.wasm (250009 bytes) as base64 + its two BSD notices, run only for a JPEG 2000 image.
 // pdfcmaps (#1128 S5) = pdf.js's 168 predefined cMaps as base64, run only when a PDF names one.
 // dyslexic (#1260) = OpenDyslexic-Regular.woff2 (115280 bytes, the file the web app serves) as base64 + its OFL
 // notice, run only when the reader picks that family. Not a reader; it rides the same carrier.
 // serif: Literata's four full Latin/Cyrillic faces and OFL notice, plus the Latin-only brand font's four (English in TextStack).
-const FORMAT_BUDGET = { mobi: 52048, fb2: 11417, cbz: 2030, pdf: 478984, pdfworker: 1234937, pdfwasm: 336968, pdfcmaps: 1559883, dyslexic: 158436, serif: 880055, sans: 525327 }
+const FORMAT_BUDGET = { mobi: 52048, fb2: 11417, cbz: 2030, pdf: 479149, pdfworker: 1234937, pdfwasm: 336968, pdfcmaps: 1559883, dyslexic: 158436, serif: 880055, sans: 525327 }
 
 const here = dirname(fileURLToPath(import.meta.url))
 const out = resolve(here, 'readerPage.generated.ts')
