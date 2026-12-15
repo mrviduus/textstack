@@ -32,35 +32,40 @@ export function BookInsightsSection({ insights }: Props) {
 
       <ol className="book-insights__list">
         {insights.map(insight => (
-          <li key={insight.id} className="book-insights__item">
-            {/* Which chapter, decided once in the shared package — never the
-                number, and falling back to the slug when a re-ingest left the
-                title unresolvable. See insightScope.ts for why both matter. */}
-            <div className="book-insights__head">
-              <div className="book-insights__scope">
-                {insightChapterLabel(insight) ?? t('library.insights.wholeBook')}
-              </div>
-              {/* When it was last written. A конспект is read months later, and without a date it
-                  cannot answer "is this what I thought then, or what I think now". */}
-              {insightDateLabel(insight) && (
-                <time className="book-insights__date" dateTime={insight.updatedAt}>
-                  {insightDateLabel(insight)}
-                </time>
-              )}
-            </div>
-
-            {insight.question && (
-              <div className="book-insights__question">{insight.question}</div>
-            )}
-
-            {/* react-markdown does not parse raw HTML (no rehype-raw), so assistant
-                output cannot inject markup. No dangerouslySetInnerHTML anywhere. */}
-            <div className="book-insights__body">
-              <ReactMarkdown remarkPlugins={[remarkGfm]}>{insight.text}</ReactMarkdown>
-            </div>
-          </li>
+          <InsightItem key={insight.id} insight={insight} scope={insightChapterLabel(insight) ?? t('library.insights.wholeBook')} />
         ))}
       </ol>
     </section>
+  )
+}
+
+/** One insight: its scope (the chapter, or none inside a chapter of the book page's list, #1907), date, question and text. */
+export function InsightItem({ insight, scope }: { insight: BookInsight; scope?: string }) {
+  return (
+    <li className="book-insights__item">
+      {/* Which chapter, decided once in the shared package — never the
+          number, and falling back to the slug when a re-ingest left the
+          title unresolvable. See insightScope.ts for why both matter. */}
+      <div className="book-insights__head">
+        {scope && <div className="book-insights__scope">{scope}</div>}
+        {/* When it was last written. A note like this is read months later, and without a date it
+            cannot answer "is this what I thought then, or what I think now". */}
+        {insightDateLabel(insight) && (
+          <time className="book-insights__date" dateTime={insight.updatedAt}>
+            {insightDateLabel(insight)}
+          </time>
+        )}
+      </div>
+
+      {insight.question && (
+        <div className="book-insights__question">{insight.question}</div>
+      )}
+
+      {/* react-markdown does not parse raw HTML (no rehype-raw), so assistant
+          output cannot inject markup. No dangerouslySetInnerHTML anywhere. */}
+      <div className="book-insights__body">
+        <ReactMarkdown remarkPlugins={[remarkGfm]}>{insight.text}</ReactMarkdown>
+      </div>
+    </li>
   )
 }

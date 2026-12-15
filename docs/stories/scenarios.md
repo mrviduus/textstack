@@ -311,15 +311,17 @@ pnpm e2e:android:debug specs/assistant/discuss-from-the-reader
 pnpm e2e:web:debug specs/assistant/discuss-from-the-reader
 ```
 
-### Reader sees the checkpoints of their assistant on the page of the book
+### Reader sees the chapters of the book, where they are, and the conversations of each chapter
 
 Area: assistant. Runs on: Android and web. Code: [specs/assistant/see-checkpoints.spec.ts](../../apps/web/e2e/specs/assistant/see-checkpoints.spec.ts).
 
-1. Given a reader with a book, and an assistant that saved two checkpoints into it
+1. Given a reader who read the first pages of a book, and an assistant that saved a checkpoint on its second chapter and one on the whole book
 2. When the reader opens the page of the book from the library
-3. Then the page shows the checkpoints, newest first
-4. When the reader opens the newest checkpoint
-5. Then it shows the thoughts, the suggestions, the conclusions and the open questions
+3. Then the page lists the chapters, and says that the reader is in the first one
+4. And the second chapter says that it was discussed
+5. When the reader opens the second chapter and its checkpoint
+6. Then it shows the conclusions and the open questions of that conversation
+7. And the checkpoint about the whole book is in the Whole book part
 
 Step by step:
 

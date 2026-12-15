@@ -154,6 +154,8 @@ export async function expectSignInRefused(page: Page) {
 /** A checkpoint as the assistant saves it over MCP (`save_checkpoint`): a topic and four sections of short texts. */
 export interface CheckpointText {
   topic: string
+  /** The book's chapter it is about, by its place in the TOC (0: the first); none: the whole book. */
+  chapter?: number
   readerThoughts?: string[]
   assistantSuggestions?: string[]
   conclusions?: string[]
@@ -171,10 +173,16 @@ export async function assistantSavesCheckpoint(reader: Reader, title: string, ch
   const { items } = (await response.json()) as { items: { id: string; title: string }[] }
   const book = items.find((b) => b.title === title)
   expect(book, `the account has no book "${title}"`).toBeTruthy()
+  const { chapter, ...text } = checkpoint
+  let chapterKey: string | null = null
+  if (chapter !== undefined) {
+    const { bookId, fileId } = await bookOf(api, title)
+    chapterKey = await chapterKeyOf(api, bookId, fileId, chapter)
+  }
   await ok(api.post(`${API_URL}/me/v2/books/${book!.id}/checkpoints`, {
     data: {
       operationId: crypto.randomUUID(), language: 'en', readerThoughts: [], assistantSuggestions: [], conclusions: [],
-      openQuestions: [], ...checkpoint,
+      openQuestions: [], chapterKey, ...text,
     },
   }), 'POST /me/v2/books/checkpoints')
   await api.dispose()
@@ -190,6 +198,17 @@ async function bookOf(api: Awaited<ReturnType<typeof asReader>>, title: string) 
   return { bookId: book!.id, fileId: book!.currentFile!.id }
 }
 
+/** The key of the book's chapter at this place in its TOC (0: the first), once a reader's open has synced the TOC. */
+async function chapterKeyOf(api: Awaited<ReturnType<typeof asReader>>, bookId: string, fileId: string, index: number) {
+  let key = ''
+  await expect.poll(async () => {
+    const r = await api.get(`${API_URL}/me/v2/books/${bookId}/files/${fileId}/chapters`)
+    key = r.ok() ? ((await r.json()) as { items: { chapterKey: string }[] }).items[index]?.chapterKey ?? '' : ''
+    return key
+  }, { message: 'the chapters of the book are known', timeout: 30_000 }).not.toBe('')
+  return key
+}
+
 /**
  * The reader's assistant highlights these words of the book with this title, with a note, through the API as the MCP
  * server does (`save_my_highlight`): the words only, on the book's second chapter, no place in the text. The book's
@@ -198,12 +217,7 @@ async function bookOf(api: Awaited<ReturnType<typeof asReader>>, title: string) 
 export async function assistantSavesHighlight(reader: Reader, title: string, text: string, note: string): Promise<string> {
   const api = await asReader(reader)
   const { bookId, fileId } = await bookOf(api, title)
-  let chapterKey = ''
-  await expect.poll(async () => {
-    const r = await api.get(`${API_URL}/me/v2/books/${bookId}/files/${fileId}/chapters`)
-    chapterKey = r.ok() ? ((await r.json()) as { items: { chapterKey: string }[] }).items[1]?.chapterKey ?? '' : ''
-    return chapterKey
-  }, { message: 'the chapters of the book are known', timeout: 30_000 }).not.toBe('')
+  const chapterKey = await chapterKeyOf(api, bookId, fileId, 1)
   const id = crypto.randomUUID()
   await ok(api.put(`${API_URL}/me/v2/annotations/${id}`, {
     data: {

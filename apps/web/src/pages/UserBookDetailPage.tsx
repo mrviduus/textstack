@@ -7,7 +7,8 @@ import { platform } from '../platform'
 import { SeoHead } from '../components/SeoHead'
 import { stringToColor } from '../utils/colors'
 import { BookInsightsSection } from '../components/library/BookInsightsSection'
-import { BookCheckpointsSection } from '../components/library/BookCheckpointsSection'
+import { BookCheckpointsSection, useCheckpoints } from '../components/library/BookCheckpointsSection'
+import { BookChapters } from '../components/library/BookChapters'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { currentReviewChapter, bookPages, plural } from '@textstack/shared'
 import { useBookReviews } from '../hooks/useBookReviews'
@@ -42,6 +43,7 @@ export function UserBookDetailPage() {
   const [pendingDelete, setPendingDelete] = useState(false)
   const pendingTimeoutRef = useRef<number | null>(null)
   const { reviews, insights } = useBookReviews(isAuthenticated && book?.hasFile ? { userBookId: book.id } : null)
+  const checkpoints = useCheckpoints(isAuthenticated && book ? book.id : null)
 
   // The server's position is the truth (the library card already shows it); localStorage only
   // knows what THIS browser read, so on any other device a 44%-read book said "Start Reading" and
@@ -181,6 +183,9 @@ export function UserBookDetailPage() {
   }
 
   const hasOriginalPdf = !!book.hasOriginalPdf
+  // The chapters with a level and a start (the server's TOC); none on a book whose TOC is not synced yet.
+  const toc = book.chapters.flatMap(c => (c.slug && typeof c.fraction === 'number'
+    ? [{ key: c.slug, title: c.title, depth: c.depth ?? 0, fraction: c.fraction }] : []))
   const pages = bookPages(book)
   // The reader opens the file itself once its bytes are in (ADR-033).
   const canRead = !!book.hasFile
@@ -347,11 +352,23 @@ export function UserBookDetailPage() {
         </div>
       </div>
 
-      {/* Coming back to a book, what you already worked out. */}
-      {canRead && book && (
-        <BookInsightsSection insights={insights} />
+      {/* #1907: a book with chapters is a map of them, what you worked out folded under each; else the two lists. */}
+      {toc.length > 0 ? (
+        <BookChapters
+          toc={toc}
+          at={serverProgress?.percent ?? null}
+          frontier={book.frontierFraction ?? null}
+          finished={!!book.completedAt}
+          insights={canRead ? insights : []}
+          checkpoints={checkpoints}
+        />
+      ) : (
+        <>
+          {/* Coming back to a book, what you already worked out. */}
+          {canRead && <BookInsightsSection insights={insights} />}
+          <BookCheckpointsSection checkpoints={checkpoints} />
+        </>
       )}
-      {isAuthenticated && book && <BookCheckpointsSection bookId={book.id} />}
 
     </div>
     </>

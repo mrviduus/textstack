@@ -1,4 +1,10 @@
 {
+  "library.bookChapters.title": "Chapters",
+  "library.bookChapters.read": "Read",
+  "library.bookChapters.unread": "Not read yet",
+  "library.bookChapters.here": "You are here",
+  "library.bookChapters.discussed": "Discussed",
+  "library.bookChapters.wholeBook": "Whole book",
   "library.checkpoints.title": "Your conversations",
   "library.checkpoints.lead": "What you and your assistant worked through, saved stage by stage. Newest first.",
   "library.checkpoints.readerThoughts": "Your thoughts",

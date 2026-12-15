@@ -159,10 +159,12 @@ export async function getBookDetail(id: string): Promise<UserBookDetail> {
     totalWordCount: null,
     publishedYear: b.publishedYear,
     // The chapter key is the chapter's id and slug on V2: highlights and vocabulary name it.
-    chapters: toc.items.map((c) => ({ id: c.chapterKey, chapterNumber: c.chapterNumber, slug: c.chapterKey, title: c.title, wordCount: null })),
+    chapters: toc.items.map((c) => ({ id: c.chapterKey, chapterNumber: c.chapterNumber, slug: c.chapterKey, title: c.title, wordCount: null, depth: c.depth, fraction: c.fraction })),
     toc: null,
     updatedAt: b.updatedAt,
     completedAt: state?.completedAt ?? null,
+    // #1907: the chapter marks on the book page.
+    frontierFraction: state?.fileId === b.currentFile?.id ? state?.frontierFraction ?? null : null,
     pageCount: b.currentFile?.pageCount ?? null,
     hasFile: !!b.currentFile?.hasContent,
   }
