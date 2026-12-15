@@ -112,6 +112,17 @@ describe('the shared V2 upload', () => {
       expect([...(calls.at(-1)!.body as Uint8Array)].slice(0, 3)).toEqual([0xff, 0xd8, 0xff])
     })
 
+    it('aFileWhoseWordsHoldANulOrALoneSurrogate_StillImports_TheWordsCleaned', async () => {
+      const calls: { method: string; path: string; body: unknown }[] = []
+      record(calls)
+      const meta = { title: 'Moby\u0000Dick', author: 'Herman \uD835Melville', lang: 'en', description: '\u0000' }
+      const toc = [{ key: 'toc-0', title: 'Loom\u0000ings', depth: 0, fraction: 0.02 }]
+      await uploadFile({ name: 'moby.epub', size: 3 }, 3, { ...io(async () => {}), describe: async () => ({ meta, cover: null, toc }) })
+      const imported = calls.find((c) => c.method === 'PUT' && /\/books\/[^/]+$/.test(c.path))!
+      expect(imported.body).toMatchObject({ title: 'MobyDick', author: 'Herman \uFFFDMelville', file: { toc: [{ title: 'Loomings' }] } })
+      expect(imported.body).not.toHaveProperty('description')
+    })
+
     it('describeFailsOrHasNothing_StillUploads_UnderTheCleanedFileName', async () => {
       for (const describe of [async () => { throw new Error('no page') }, async () => null, async () => ({ meta: null, cover: null })]) {
         const calls: { method: string; path: string; body: unknown }[] = []

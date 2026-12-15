@@ -64,3 +64,18 @@ describe('sending a TOC after an open', () => {
     await expect(syncTocIfMissing('b1', 'f1', page, false)).resolves.toBe(false)
   })
 })
+
+describe('tocForServer: text the server can store (#1909)', () => {
+  it('tocForServer_ATitleWithANulAndALoneSurrogate_Cleaned', () => {
+    const toc = tocForServer([{ key: 'toc-0', title: 'Chap\u0000ter \uD835 One', depth: 0, fraction: 0 }])
+    expect(toc).toEqual([{ key: 'toc-0', title: 'Chapter � One', depth: 0, fraction: 0 }])
+  })
+
+  it('tocForServer_AWholeSurrogatePair_Kept', () => {
+    expect(tocForServer([{ key: 'toc-0', title: 'Math 𝐀', depth: 0, fraction: 0 }])[0].title).toBe('Math 𝐀')
+  })
+
+  it('tocForServer_ATitleOfOnlyNuls_Dropped', () => {
+    expect(tocForServer([{ key: 'toc-0', title: '\u0000\u0000', depth: 0, fraction: 0 }])).toEqual([])
+  })
+})
