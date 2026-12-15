@@ -234,7 +234,7 @@ interface Props {
   onChapterShown?: () => void
 }
 
-/** The bars are 56px high and float over the book. The page's own text margin is 24px (page.mjs). */
+/** The bars are 56px high and float over the book, a phone's top bar too. The page's own text margin is 24px (page.mjs). */
 const WIDE_BAR_CLEARANCE = 56 - 24
 /** The side arrows (#1911) take 8px + 56px at each edge: the text keeps clear of them. */
 const WIDE_SIDE_CLEARANCE = 64 - 24
@@ -242,12 +242,14 @@ const NO_INSETS: BarInsets = { top: 0, right: 0, bottom: 0, left: 0 }
 
 /**
  * Where the text keeps clear of (the page's `insets`): the system bars in the Android app, and on a wide screen
- * also the top and bottom bars and the side arrows. The bars come and go, the insets do not: the book never re-lays out under them.
+ * also the top and bottom bars and the side arrows; on a phone (#1943) the top bar too: its first line never hides
+ * under it. The phone's bottom bar stays over the text (owner's choice: a compact bar). The bars come and go, the
+ * insets do not: the book never re-lays out under them.
  * The paginated flow only: the scrolled flow's text runs under the bars (carrier.mjs).
  */
 export function textInsets(systemBars: BarInsets | null, phone: boolean): BarInsets {
   const bars = systemBars ?? NO_INSETS
-  return phone ? bars : {
+  return phone ? { ...bars, top: bars.top + WIDE_BAR_CLEARANCE } : {
     top: bars.top + WIDE_BAR_CLEARANCE, bottom: bars.bottom + WIDE_BAR_CLEARANCE,
     left: bars.left + WIDE_SIDE_CLEARANCE, right: bars.right + WIDE_SIDE_CLEARANCE,
   }
