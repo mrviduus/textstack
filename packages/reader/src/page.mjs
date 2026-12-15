@@ -2160,7 +2160,12 @@ window.__fol = {
     const mine = viewSeq
     hostMoving = true
     let at = -1
-    try { at = await asNav(() => land(mark ? pageOf(mark) : target)) } finally { if (mine === viewSeq) hostMoving = !entry }
+    try {
+      at = await asNav(() => land(mark ? pageOf(mark) : target))
+      // #1932: a landing foliate sent no relocate for (an image-only cover, by a range CFI): its place is still the one
+      // before. The start of the section it landed on relocates, and the place saved below is right.
+      if (at >= 0 && mine === viewSeq && !view.isFixedLayout && view.lastLocation?.section?.current !== at) at = await asNav(() => land(at))
+    } finally { if (mine === viewSeq) hostMoving = !entry }
     if (mine !== viewSeq || !entry) return
     if (at < 0) return log('warn', 'goTo: the target did not land, position kept')
     // #1314: a jump to a bookmark's own CFI: that bookmark is the one here, wherever on the screen it landed.

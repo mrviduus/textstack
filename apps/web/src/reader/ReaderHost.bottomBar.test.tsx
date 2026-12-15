@@ -101,4 +101,19 @@ describe('ReaderHost bottom bar', () => {
     expect(goTos()).toEqual([])
     expect(screen.getByTestId('v2-page')).toBeTruthy()
   })
+
+  it('jumpRefused_NoLanding_NoNoticeAndNoWayBack', () => {
+    // #1933: the page refuses the target (no relocate there): nothing to go back to.
+    opened()
+    fireEvent.click(screen.getByTestId('v2-page'))
+    fireEvent.change(screen.getByRole('textbox', { name: 'Go to page' }), { target: { value: '150' } })
+    fireEvent.keyDown(screen.getByRole('textbox', { name: 'Go to page' }), { key: 'Enter' })
+    expect(screen.queryByRole('button', { name: /^Go back/ })).toBeNull()
+    expect(button('v2-back').disabled).toBe(true)
+    // The reader turns on: a later landing is no jump of this one.
+    fromPage(at(42, 0, 'turn'))
+    fromPage(at(43, 0, 'nav'))
+    expect(screen.queryByRole('button', { name: /^Go back/ })).toBeNull()
+    expect(button('v2-back').disabled).toBe(true)
+  })
 })

@@ -332,6 +332,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const here = useRef<string | number | null>(null)
   const jumps = useRef<{ back: (string | number)[]; forward: (string | number)[] }>({ back: [], forward: [] })
   const [goBack, setGoBack] = useState<{ chapter: string } | null>(null)
+  /** #1933: a jump asked for, until it lands (its `nav` relocate): only then the place it left goes on Back's list. */
+  const pendingJump = useRef<{ from: string | number; chapter: string } | null>(null)
   /** Back's and Forward's lists are a ref (read by the message handler): a change renders the buttons by this. */
   const [, setJumpsShown] = useState(0)
   const chapterNow = useRef('')
@@ -701,6 +703,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     // #1930: the jumps and the pages were the previous book's.
     here.current = null
     jumps.current = { back: [], forward: [] }
+    pendingJump.current = null
     setGoBack(null)
     setPagesNow(null)
     pendingHighlight.current = highlightId ?? null
@@ -1024,9 +1027,21 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           if (r.fraction !== null && (r.cause !== 'nav' || !jumped.current)) setReached((x) => Math.max(x ?? 0, r.fraction!))
           setStatus(r.page !== null ? `${r.page} / ${r.pages}` : percentText(r.fraction))
           setPagesNow(r.page !== null && r.pages !== null ? { page: r.page, pages: r.pages } : null)
+          // #1933: a jump landed: the place it left goes on Back's list, and the notice offers it.
+          const landed = pendingJump.current
+          if (landed && r.cause === 'nav') {
+            pendingJump.current = null
+            const back = jumps.current.back
+            if (back[back.length - 1] !== landed.from) jumps.current = { back: [...back, landed.from].slice(-50), forward: [] }
+            setJumpsShown((n) => n + 1)
+            setGoBack({ chapter: landed.chapter })
+          }
           here.current = fixedLayout.current ? r.index : r.cfi
-          // The reader reads on from where the jump landed: the notice has done its job.
-          if (r.cause === 'turn') setGoBack(null)
+          // The reader reads on from where the jump landed (or the page refused it): the notice has done its job.
+          if (r.cause === 'turn') {
+            setGoBack(null)
+            pendingJump.current = null
+          }
           setAtEnd(r.atEnd)
           lastMoved.current = r.moved && r.cause === 'turn'
           // Untrusted, as the rest: only what readChapterEnd takes.
@@ -1311,13 +1326,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    */
   const jumpTo = (target: string | number | { fraction: number }) => {
     const from = here.current
-    const back = jumps.current.back
-    // The place on screen again (two quick jumps before the first one lands): kept once.
-    if (from !== null && from !== target && back[back.length - 1] !== from) jumps.current = { back: [...back, from].slice(-50), forward: [] }
-    setJumpsShown((n) => n + 1)
-    setGoBack(from !== null && from !== target ? { chapter: chapterNow.current } : null)
-    // A place known at once (a CFI, a page index): the next jump before this one lands leaves it, not the old one.
-    if (typeof target !== 'object') here.current = target
+    // #1933: the way back is offered once the jump lands (a target the page refuses moves nothing, and offers nothing).
+    // Two quick jumps before the first one lands: the place they both left, once.
+    pendingJump.current = from !== null && from !== target ? { from: pendingJump.current?.from ?? from, chapter: pendingJump.current?.chapter ?? chapterNow.current } : null
     hostMove('goTo', [target, true])
   }
   /** #1930: a contents entry chosen in the dialog: a jump. */
@@ -1341,6 +1352,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     const rest = list.slice(0, -1)
     const other = from === null ? (dir === 'back' ? forward : back) : [...(dir === 'back' ? forward : back), from]
     jumps.current = dir === 'back' ? { back: rest, forward: other } : { back: other, forward: rest }
+    pendingJump.current = null
     setGoBack(null)
     setJumpsShown((n) => n + 1)
     // The place is the target at once: a landing that sends no relocate (a book's cover) keeps Back and Forward right.
