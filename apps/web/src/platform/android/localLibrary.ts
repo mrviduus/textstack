@@ -1050,8 +1050,8 @@ export function createLocalLibrary(db: Db) {
           if (row && !row.note_known) await run('UPDATE annotations SET note = ?, note_known = 1 WHERE id = ? AND note_dirty = 0', [a.noteText ?? null, a.id])
           continue
         }
-        // #1195: a legacy anchor annotation is kept as a quotation (listed, never drawn; syncableText refuses it, so it is
-        // never queued nor written back).
+        // #1195: an anchor annotation is kept as a quotation (listed; syncableText refuses it, so it is not queued). The page
+        // makes it a highlight when the book has its words (#1903): that form is then queued and written back.
         const h = annotationHighlight(a) ?? annotationQuotation(a)
         if (!h) continue
         if (row) await run('UPDATE annotations SET highlight = ?, file_id = ?, revision = ?, note = ?, note_dirty = 0, note_known = 1 WHERE id = ?', [JSON.stringify(h), a.fileId, a.revision, a.noteText ?? null, a.id])
