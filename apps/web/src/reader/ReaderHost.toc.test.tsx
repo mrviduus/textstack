@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReaderHost, type HostBook } from './ReaderHost'
 
-// #1261: the table of contents and the section controls of the V2 reader on the web, through a fake frame as
+// #1261: the table of contents of the V2 reader on the web, through a fake frame as
 // ReaderHost.chrome.test.tsx.
 
 const frame = () => screen.getByTitle('Book text') as HTMLIFrameElement

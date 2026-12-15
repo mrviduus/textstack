@@ -243,16 +243,11 @@ describe('ReaderHost bars and tap zones', () => {
     expect(bars()).toBe('hidden')
   })
 
-  it('aBarButtonOrTheTakenOfferMoved_ItsRelocatesKeepTheBars', () => {
+  it('aSideArrow_TurnsAsAKeyDoes_TheBarsHide', () => {
     opened()
-    act(() => { screen.getByRole('button', { name: 'Next page' }).click() })
-    vi.setSystemTime(Date.now() + 5000) // the landing comes late: still the button's
-    fromPage(relocate(0.2, true))
-    fromPage(relocate(0.2, true))
     expect(bars()).toBe('shown')
+    act(() => { screen.getByRole('button', { name: 'Next page' }).click() })
     expect(posted.map((m) => m.call)).toEqual(['next'])
-    vi.setSystemTime(Date.now() + 2000)
-    fromPage(relocate(0.3, true)) // the reader's own move, past the grace
     expect(bars()).toBe('hidden')
   })
 

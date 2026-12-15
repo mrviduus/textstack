@@ -137,7 +137,7 @@ type HostKeyEvent = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'altKey
 /**
  * A keydown on the host's own document as a navigation key (#1263), or null. The page's `navKey` takes keys on
  * its document body only; here a focused bar control keeps only the keys it uses itself, so after a click on
- * Next › the arrows still turn: Space on a button or link, every key in a field. Inside a dialog, Escape only.
+ * a bar button the arrows still turn: Space on a button or link, every key in a field. Inside a dialog, Escape only.
  * Escape always (the bars). No
  * Ctrl/Alt/Meta, no Shift+arrow (it extends a selection), as `navKey`.
  */
@@ -538,6 +538,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       hideBars()
     }
     return !!action
+  }
+  /** A side arrow (#1911): a turn as a key's, not a bar's: the bars hide. */
+  const sideTurn = (name: 'prev' | 'next') => {
+    if (!readingRef.current) return
+    call(name)
+    hideBars()
   }
   /** A bar button or the taken offer moving the book: the bars stay. */
   const hostMove = (name: string, args: unknown[] = []) => {
@@ -1177,7 +1183,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     sendMarks()
   }, [glosses])
   /**
-   * A contents entry the reader chose (the dialog, the section controls). Chosen: the page saves where it lands
+   * A contents entry the reader chose (the dialog). Chosen: the page saves where it lands
    * (README, `goTo`). It is the current one at once: a jump within the view on screen may send no relocate.
    */
   const goToc = (e: TocEntry) => {
@@ -1426,10 +1432,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       {/* A right-to-left book goes forward to the left, as its keys and taps do. */}
       {!phone && reading && !lightboxOpen && (
         <>
-          <button className="v2-reader__side v2-reader__side--prev" aria-label={t(rtl ? 'reader.chrome.nextPage' : 'reader.chrome.prevPage')} onClick={() => hostMove(rtl ? 'next' : 'prev')}>
+          <button className="v2-reader__side v2-reader__side--prev" aria-label={t(rtl ? 'reader.chrome.nextPage' : 'reader.chrome.prevPage')} onClick={() => sideTurn(rtl ? 'next' : 'prev')}>
             <svg width="28" height="56" viewBox="0 0 28 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 4L6 28l16 24" /></svg>
           </button>
-          <button className="v2-reader__side v2-reader__side--next" aria-label={t(rtl ? 'reader.chrome.prevPage' : 'reader.chrome.nextPage')} onClick={() => hostMove(rtl ? 'prev' : 'next')}>
+          <button className="v2-reader__side v2-reader__side--next" aria-label={t(rtl ? 'reader.chrome.prevPage' : 'reader.chrome.nextPage')} onClick={() => sideTurn(rtl ? 'prev' : 'next')}>
             <svg width="28" height="56" viewBox="0 0 28 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4l16 24L6 52" /></svg>
           </button>
         </>
