@@ -84,6 +84,12 @@ public class ReaderBookIndexTests(PostgresFixture db)
         // A symbol in a title word: the query is split by the title's rule ("$100" stays one word on both sides).
         await db.NewBookAsync(friend, $"The $100 Startup {id}");
         Assert.Equal($"The $100 Startup {id}", Assert.Single(await _index.FindAsync(anya, $"$100 startup {id}", 5, Ct)).Title);
+        // A stranger's title that starts with a quote: its first word is still the start.
+        await db.NewBookAsync(stranger, $"'Salem's Lot {id}");
+        Assert.Equal($"'Salem's Lot {id}", Assert.Single(await _index.FindAsync(anya, $"salem {id}", 5, Ct)).Title);
+        // A backtick in a title is a mark, as TitleKey folds it.
+        await db.NewBookAsync(friend, $"Ender`s Game {id}");
+        Assert.Equal($"Ender`s Game {id}", Assert.Single(await _index.FindAsync(anya, $"ender's game {id}", 5, Ct)).Title);
         // Only marks: no word, no match.
         Assert.Empty(await _index.FindAsync(anya, "— …", 5, Ct));
     }
