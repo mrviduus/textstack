@@ -1677,6 +1677,9 @@ async function open(bytes, name, kind, mine) {
     else log('warn', `link not opened, not http(s): ${String(e.detail.a.getAttribute('href')).slice(0, 80)}`)
   })
   format = made.format
+  // #1940: the book's format on <html>, for its look (a PDF's page in the theme: carrier.mjs), from the swap on: the
+  // next book never opens under the previous one's rules.
+  document.documentElement.dataset.format = format
   textual = isTextual(format)
   annotatable = textual && format !== 'pdf'
   // A book's <meta http-equiv="refresh"> is dropped before its section renders. Parsed every time,
@@ -1719,8 +1722,6 @@ async function open(bytes, name, kind, mine) {
   const { book: b } = view
   session = { at: Date.now(), switched: false, timer: setTimeout(endSession, SESSION_MS) }
   readySeq = mine
-  // #1940: the book's format on <html>, for its look (a PDF's page in the theme: carrier.mjs).
-  document.documentElement.dataset.format = format
   post({
     // reflowable: false for a fixed-layout book (CBZ, a pre-paginated EPUB), where flow() changes nothing.
     // annotatable: false where highlights and the translation label are refused (CBZ, PDF).

@@ -396,6 +396,8 @@ try {
   // itself; the page goes to the section's start, so the host sees the place (page 1). (A cover has no text: no
   // position is saved there, as before.)
   m = await open('frankenstein.epub')
+  // #1940: opened after a PDF, an EPUB is marked as itself: no PDF theme rule takes its pages.
+  check(await page.evaluate(() => document.documentElement.dataset.format) === 'epub', `an EPUB after a PDF is marked epub (${await page.evaluate(() => document.documentElement.dataset.format)})`)
   const coverCfi = messages.slice(m.from).filter((x) => x.type === 'relocate' && x.index === 0).at(-1)?.cfi
   from = messages.length
   await call('window.__fol.goTo({ fraction: 0.5 }, true)')
