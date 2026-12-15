@@ -311,6 +311,9 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         var listed = await CallAsync(client, "list_my_book_highlights", Args(("bookId", StubBackend.UserBookId)));
         AssertOk(listed);
         Assert.Equal(chapterId, Json(listed).GetProperty("highlights")[0].GetProperty("chapterId").GetString());
+        // #1928: the reader's own highlight (a CFI) has its chapter too, by its spine file: the second chapter.
+        var second = Json(await CallAsync(client, "get_my_book", Args(("bookId", StubBackend.UserBookId)))).GetProperty("chapters")[1].GetProperty("chapterId").GetString();
+        Assert.Equal(second, Json(listed).GetProperty("highlights")[1].GetProperty("chapterId").GetString());
 
         var saved = await CallAsync(client, "save_insight", Args(
             ("bookId", StubBackend.UserBookId), ("chapterSlug", "replication"), ("text", "Quorums are about overlap, not majorities."), ("question", "why w + r > n?")));
