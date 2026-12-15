@@ -177,7 +177,7 @@ describe('ReaderHost bars and tap zones', () => {
     press('ArrowRight', { metaKey: true })
     press(' ', { ctrlKey: true })
     press('ArrowRight', { shiftKey: true })
-    press(' ', {}, screen.getByRole('button', { name: 'Next ›' }))
+    press(' ', {}, screen.getByRole('button', { name: 'Next page' }))
     const input = document.body.appendChild(document.createElement('input'))
     press('ArrowRight', {}, input)
     press(' ', {}, input)
@@ -187,7 +187,7 @@ describe('ReaderHost bars and tap zones', () => {
 
   it('aFocusedBarButton_ArrowsAndPageKeysStillTurn_EscShowsFromAField', () => {
     opened()
-    const next = screen.getByRole('button', { name: 'Next ›' })
+    const next = screen.getByRole('button', { name: 'Next page' })
     press('ArrowRight', {}, next)
     press('PageDown', {}, next)
     expect(turns()).toEqual(['next', 'next'])
@@ -200,9 +200,10 @@ describe('ReaderHost bars and tap zones', () => {
 
   it('barsHiding_MoveFocusOutOfThem_ToTheReader', () => {
     opened()
-    const next = screen.getByRole('button', { name: 'Next ›' })
-    act(() => { next.focus() })
-    press('ArrowRight', {}, next)
+    // A bar's button (the page turns are at the screen's edges on a wide screen).
+    const settings = screen.getByRole('button', { name: 'Reading settings' })
+    act(() => { settings.focus() })
+    press('ArrowRight', {}, settings)
     expect(bars()).toBe('hidden')
     expect(document.activeElement).toBe(document.querySelector('main'))
   })
@@ -244,7 +245,7 @@ describe('ReaderHost bars and tap zones', () => {
 
   it('aBarButtonOrTheTakenOfferMoved_ItsRelocatesKeepTheBars', () => {
     opened()
-    act(() => { screen.getByRole('button', { name: 'Next ›' }).click() })
+    act(() => { screen.getByRole('button', { name: 'Next page' }).click() })
     vi.setSystemTime(Date.now() + 5000) // the landing comes late: still the button's
     fromPage(relocate(0.2, true))
     fromPage(relocate(0.2, true))
@@ -286,7 +287,7 @@ describe('ReaderHost bars and tap zones', () => {
     opened()
     fromPage(tap(WIDTH / 2))
     expect(bars()).toBe('hidden')
-    act(() => { screen.getByRole('button', { name: 'Next ›' }).focus() })
+    act(() => { screen.getByRole('button', { name: 'Reading settings' }).focus() })
     expect(bars()).toBe('shown')
   })
 

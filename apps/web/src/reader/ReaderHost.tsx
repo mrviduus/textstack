@@ -30,7 +30,7 @@ import { FeedbackDialog } from '../components/FeedbackDialog'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { useOnline } from '../hooks/useOnline'
 import { trackReadingSessionEnd } from '../lib/analytics'
-import { SectionNav, TocDrawer } from './ReaderToc'
+import { TocDrawer } from './ReaderToc'
 import { SearchDrawer } from './ReaderSearch'
 import { usePhone } from '../hooks/usePhone'
 import { platform } from '../platform'
@@ -1401,12 +1401,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       )}
       <footer ref={footer} className="reader-footer" onFocus={showBars} inert={lightboxOpen}>
         {phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
-        {/* The phone: the bar stays small (Contents in the top bar goes to a chapter). */}
-        {reading && !phone && <SectionNav toc={toc} tocIndex={tocIndex} onGo={goToc} />}
         <div className="reader-footer__info v2-reader__footer">
-          {phone
-            ? <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.prevPage')} onClick={() => hostMove('prev')}>‹</button>
-            : <button className="reader-top-bar__btn" onClick={() => hostMove('prev')}>{t('v2Reader.prev')}</button>}
+          {phone && <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.prevPage')} onClick={() => hostMove('prev')}>‹</button>}
           {phone ? (
             // The same text as on a wide screen; reader.css draws the chapter over the percent.
             <span className="reader-footer__counter reader-footer__place" data-testid="v2-status">
@@ -1415,11 +1411,21 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             </span>
           ) : <span className="reader-footer__counter" data-testid="v2-status">{statusLine}</span>}
           {status && timePlace && <TimeLeft {...timePlace} book={phone ? 'none' : mouse ? 'tooltip' : 'line'} />}
-          {phone
-            ? <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>
-            : <button className="reader-top-bar__btn" onClick={() => hostMove('next')}>{t('v2Reader.next')}</button>}
+          {phone && <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>}
         </div>
       </footer>
+      {/* A wide screen: the page turns from two big arrows at the screen's edges, not from the bottom bar (owner
+          2026-12-15). Over the frame's margins; faint until the mouse is on one. */}
+      {!phone && reading && (
+        <>
+          <button className="v2-reader__side v2-reader__side--prev" aria-label={t('reader.chrome.prevPage')} inert={lightboxOpen} onClick={() => hostMove('prev')}>
+            <svg width="28" height="56" viewBox="0 0 28 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 4L6 28l16 24" /></svg>
+          </button>
+          <button className="v2-reader__side v2-reader__side--next" aria-label={t('reader.chrome.nextPage')} inert={lightboxOpen} onClick={() => hostMove('next')}>
+            <svg width="28" height="56" viewBox="0 0 28 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4l16 24L6 52" /></svg>
+          </button>
+        </>
+      )}
       {/* Over the frame, above the bottom bar (or the screen's edge with the bars hidden), out of flow: showing it
           must never resize the frame, or foliate re-lays out, `atEnd` turns false, the block hides, and it loops. */}
       {(finishShown || discussEnd) && (

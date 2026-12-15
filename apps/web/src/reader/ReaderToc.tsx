@@ -148,24 +148,3 @@ export function TocDrawer({ open, toc, tocIndex, onGo, onClose, highlights, book
     </ReaderPanel>
   )
 }
-
-/** The entries before and after the reader's place, by title (#1261): never a number. None on a book with no contents. */
-export function SectionNav({ toc, tocIndex, onGo }: Props) {
-  const { t } = useTranslation()
-  const { prev, next } = tocAround(toc, tocIndex)
-  if (!prev && !next) return null
-  return (
-    <div className="v2-reader__sections">
-      {prev && (
-        <button className="reader-top-bar__btn" data-testid="v2-prev-section" aria-label={t('v2Reader.prevSection', { title: prev.label })} onClick={() => onGo(prev)}>
-          ‹ {prev.label}
-        </button>
-      )}
-      {next && (
-        <button className="reader-top-bar__btn v2-reader__section-next" data-testid="v2-next-section" aria-label={t('v2Reader.nextSection', { title: next.label })} onClick={() => onGo(next)}>
-          {next.label} ›
-        </button>
-      )}
-    </div>
-  )
-}
