@@ -43,18 +43,20 @@ export type ChapterMark = 'read' | 'here' | 'unread'
 
 export interface ChapterRow<I, C> {
   key: string; title: string; mark: ChapterMark; insights: I[]; checkpoints: C[]; highlights: BookHighlight[]
-  /** #1926: the part the chapter is in (a heading above it), or null. */
-  part: string | null
+  /** #1926: the part the chapter is in (a heading above it: its entry's key and title), or null. */
+  part: Part | null
 }
 
 /**
  * #1926: a part of a book by its title: a heading over its chapters. A part word, then its number: digits, a Roman
  * number or an ordinal word ("Part I", "Book 2: …", "Volume One"; the same words in Russian, matched as data). A title
- * that only starts with the word ("Section headers", "Book reviews") is no part. Not \b: it knows no Cyrillic letters.
+ * that only starts with the word ("Book reviews") is no part; nor is a section ("Section 1.2" is a technical book's
+ * chapter part). Not \b: it knows no Cyrillic letters.
  */
-const ORDINAL = '(\\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|' +
+// A Roman number by its own rules (so "Mill" or "Civil" is no number).
+const ORDINAL = '(\\d+|(?=[ivxlcdm])m{0,3}(?:cm|cd|d?c{0,3})(?:xc|xl|l?x{0,3})(?:ix|iv|v?i{0,3})|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|' +
   'перв\\S*|втор\\S*|трет\\S*|четв[её]рт\\S*|пят\\S*|шест\\S*|седьм\\S*|восьм\\S*|девят\\S*|десят\\S*)'
-const PART = new RegExp(`^\\s*(part|book|volume|section|часть|книга|том|раздел)\\s+${ORDINAL}(?=[\\s:.,\\-–—]|$)`, 'i')
+const PART = new RegExp(`^\\s*(part|book|volume|часть|книга|том|раздел)\\s+${ORDINAL}(?=[\\s:.,\\-–—]|$)`, 'i')
 
 /**
  * #1926: the rows of the map, each entry's row, and each row's part. The top level of the TOC, but:
@@ -64,7 +66,10 @@ const PART = new RegExp(`^\\s*(part|book|volume|section|часть|книга|т
  *   the inner part's chapters, under the inner part's title).
  * An entry under a row is that row's. A wrapper's or a part's own key is its first chapter's row.
  */
-export function chapterRows(toc: MapChapter[]): { rows: (MapChapter & { part: string | null })[]; rowOf: Map<string, string> } {
+/** #1926: a part of the book, over its chapters: its TOC entry's key (two parts may share a title) and title. */
+export interface Part { key: string; title: string }
+
+export function chapterRows(toc: MapChapter[]): { rows: (MapChapter & { part: Part | null })[]; rowOf: Map<string, string> } {
   interface Node { e: MapChapter; kids: Node[] }
   const roots: Node[] = []
   const stack: Node[] = []
@@ -75,36 +80,40 @@ export function chapterRows(toc: MapChapter[]): { rows: (MapChapter & { part: st
     stack.push(n)
   }
   const size = (n: Node): number => n.kids.reduce((a, k) => a + 1 + size(k), 0)
-  const walk = (ns: Node[]): Node[] => ns.flatMap((n) => [n, ...walk(n.kids)])
-  const rows: (MapChapter & { part: string | null })[] = []
+  const rows: (MapChapter & { part: Part | null })[] = []
   const rowOf = new Map<string, string>()
   const own = (n: Node, row: string) => {
     rowOf.set(n.e.key, row)
     for (const k of n.kids) own(k, row)
   }
   /** The first chapter's row under a wrapper or a part: where its own key's items go. */
-  const firstRow = (n: Node): Node => (n.kids.length ? (PART.test(n.e.title) || unwrapped.has(n) ? firstRow(n.kids[0]) : n) : n)
+  const firstRow = (n: Node): Node => (n.kids.length && (headed.has(n) || unwrapped.has(n)) ? firstRow(n.kids[0]) : n)
   const unwrapped = new Set<Node>()
   let top = roots
   for (;;) {
     const wrapper = top[top.length - 1]
     const all = top.reduce((a, n) => a + 1 + size(n), 0)
     // A part is a heading, never a wrapper.
-    if (!wrapper || size(wrapper) < 2 || top.some((n) => n !== wrapper && n.kids.length > 0)
+    // Only after front matter (a cover, a title page: two entries at most): a long last entry (an index of letters) is
+    // back matter, not a wrapper.
+    if (!wrapper || size(wrapper) < 2 || top.length > 3 || top.some((n) => n !== wrapper && n.kids.length > 0)
       || size(wrapper) * 2 < all || PART.test(wrapper.e.title)) break
     unwrapped.add(wrapper)
     top = [...top.slice(0, -1), ...wrapper.kids]
   }
-  const add = (n: Node, part: string | null) => {
+  const headed = new Set<Node>()
+  const add = (n: Node, part: Part | null) => {
     if (PART.test(n.e.title) && n.kids.length > 0) {
-      for (const k of n.kids) add(k, n.e.title)
+      headed.add(n)
+      for (const k of n.kids) add(k, { key: n.e.key, title: n.e.title })
       return
     }
     rows.push({ ...n.e, part })
     own(n, n.e.key)
   }
   for (const n of top) add(n, null)
-  for (const n of [...unwrapped, ...walk(roots)]) if ((unwrapped.has(n) || PART.test(n.e.title)) && n.kids.length) rowOf.set(n.e.key, firstRow(n).e.key)
+  // A wrapper's or a heading's own key: its first chapter's row. Only those: an entry under a row is that row's.
+  for (const n of [...unwrapped, ...headed]) rowOf.set(n.e.key, firstRow(n).e.key)
   return { rows, rowOf }
 }
 

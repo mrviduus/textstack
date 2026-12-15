@@ -3253,6 +3253,8 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
 .book-map__part-title { margin: 16px 0 4px; font-size: 12px; font-weight: 600; letter-spacing: 0.04em; text-transform: uppercase; color: var(--color-text-secondary, #666); }
 .book-map__part:first-child .book-map__part-title { margin-top: 0; }
 .book-map__part-end { margin: 12px 0; border-top: 1px solid var(--color-border, #e0d8c8); }
+/* The row under a part's title, or under the end line: no line of its own over it. */
+.book-map__part + .book-map__item, .book-map__part-end + .book-map__item { border-top: 0; }
 .book-map__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* "✦ Assistant ▾" beside Continue Reading — Discuss this book / Review current chapter, handed

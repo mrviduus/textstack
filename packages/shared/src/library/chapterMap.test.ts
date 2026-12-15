@@ -113,7 +113,7 @@ describe('bookHighlights: what the book page lists (#1913)', () => {
 
 describe('chapterRows: the rows of a nested TOC (#1926)', () => {
   const e = (key: string, title: string, depth: number, fraction: number): MapChapter => ({ key, title, depth, fraction })
-  const rows = (toc: MapChapter[]) => chapterRows(toc).rows.map((r) => [r.title, r.part])
+  const rows = (toc: MapChapter[]) => chapterRows(toc).rows.map((r) => [r.title, r.part?.title ?? null])
 
   it('chapterRows_BookTitleWrapsPartsOfChapters_PartsAreHeadingsChaptersRows', () => {
     // A PDF's outline: the cover, then the book's title over everything (2 top entries, 83 in all).
@@ -147,6 +147,16 @@ describe('chapterRows: the rows of a nested TOC (#1926)', () => {
       .toEqual([['Chapter 1', 'Part 1'], ['Chapter 2', 'Part 2']])
   })
 
+  it('chapterRows_ReviewCases_AnIndexIsNoWrapper_ASectionInAChapterStaysItsRow_NoFalseRomanNumber', () => {
+    const chapters = Array.from({ length: 10 }, (_, i) => e(`toc-${i}`, `Chapter ${i + 1}`, 0, i * 0.08))
+    const index = [e('toc-10', 'Index', 0, 0.9), ...Array.from({ length: 26 }, (_, i) => e(`toc-${11 + i}`, String.fromCharCode(65 + i), 1, 0.9 + i * 0.003))]
+    expect(rows([...chapters, ...index]).length).toBe(11)
+    const { rowOf } = chapterRows([e('toc-0', 'Ch1', 0, 0), e('toc-1', 'Part 2', 1, 0.1), e('toc-2', '1.1', 2, 0.2), e('toc-3', 'Ch2', 0, 0.5), e('toc-4', '2.1', 1, 0.6)])
+    expect(rowOf.get('toc-1')).toBe('toc-0')
+    expect(rows([e('toc-0', 'Book Mill', 0, 0), e('toc-1', 'm1', 1, 0.1), e('toc-2', 'Part Civil War', 0, 0.5), e('toc-3', 'c1', 1, 0.6)]))
+      .toEqual([['Book Mill', null], ['Part Civil War', null]])
+  })
+
   it('chapterRows_ChaptersWithSections_Unchanged', () => {
     // Each chapter holds its own sections: no one entry holds the larger half, no part by title.
     const toc = [e('toc-0', 'Chapter 1', 0, 0), e('toc-1', '1.1', 1, 0.1), e('toc-2', 'Chapter 2', 0, 0.5), e('toc-3', '2.1', 1, 0.6)]
@@ -161,6 +171,6 @@ describe('chapterRows: the rows of a nested TOC (#1926)', () => {
   it('chapterMap_NestedToc_MarksAndHighlightsOnTheChapterRows', () => {
     const toc = [e('toc-0', 'Walden', 0, 0), e('toc-1', 'Part 1', 1, 0), e('toc-2', 'One', 2, 0), e('toc-3', 'Two', 2, 0.5)]
     const map = chapterMap({ toc, at: 0.6, frontier: 0.6, finished: false, insights: [], checkpoints: [] })
-    expect(map.chapters.map((c) => [c.title, c.mark, c.part])).toEqual([['One', 'read', 'Part 1'], ['Two', 'here', 'Part 1']])
+    expect(map.chapters.map((c) => [c.title, c.mark, c.part?.title ?? null])).toEqual([['One', 'read', 'Part 1'], ['Two', 'here', 'Part 1']])
   })
 })
