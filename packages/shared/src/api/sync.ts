@@ -337,6 +337,8 @@ export interface ChapterHeading {
   depth?: number
   /** Where it starts in the book, 0–1 (#1907). */
   fraction?: number
+  /** The spine file it starts in (#1913); absent on a TOC written before the reader sent it. */
+  section?: number
 }
 
 /** A file's chapters: the reader's TOC, empty until a reader syncs it. */
@@ -538,7 +540,7 @@ export const bookCoverUrl = (b: Pick<Book, 'id' | 'hasCover' | 'coverVersion' | 
 
 export const getChapters = (bookId: string, fileId: string) => authFetch<FileChapters>(`${file(bookId, fileId)}/chapters`)
 /** ADR-033 P3: the file's TOC (shared `tocForServer`'s entries), overwritten; 204. */
-export const putFileToc = (bookId: string, fileId: string, toc: { key: string; title: string; depth: number; fraction: number }[]) =>
+export const putFileToc = (bookId: string, fileId: string, toc: { key: string; title: string; depth: number; fraction: number; section?: number }[]) =>
   authFetch<void>(`${file(bookId, fileId)}/toc`, jsonBody('PUT', toc))
 
 /** null: the book has no reading state yet (the next write is a first write). */

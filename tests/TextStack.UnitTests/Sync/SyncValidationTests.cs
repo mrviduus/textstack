@@ -83,6 +83,7 @@ public class SyncValidationTests
     // Reading order, not fraction order: a nested entry may share or precede its parent's fraction.
     [Theory]
     [InlineData(true, "[]")]
+    [InlineData(true, "[{\"key\":\"toc-0\",\"title\":\"One\",\"depth\":0,\"fraction\":0,\"section\":3}]")]
     [InlineData(true, "[" + Entry + ",{\"key\":\"section-3\",\"title\":\"Two\",\"depth\":6,\"fraction\":0,\"extra\":true}]")]
     [InlineData(false, "{}")]
     [InlineData(false, "[\"One\"]")]
@@ -97,6 +98,10 @@ public class SyncValidationTests
         TocEntry(title: "\"\""), TocEntry(title: $"\"{new string('t', 501)}\""), TocEntry(title: "\"\\ud800\""),
         TocEntry(depth: "-1"), TocEntry(depth: "7"), TocEntry(depth: "1.5"),
         TocEntry(fraction: "-0.1"), TocEntry(fraction: "1.01"), TocEntry(fraction: "\"0.5\""),
+        // #1913: a section is a spine index.
+        """{"key":"k","title":"T","depth":0,"fraction":0,"section":-1}""",
+        """{"key":"k","title":"T","depth":0,"fraction":0,"section":1.5}""",
+        """{"key":"k","title":"T","depth":0,"fraction":0,"section":"2"}""",
         """{"title":"Two","depth":1,"fraction":0.5}""",
     };
 

@@ -8,7 +8,7 @@ import { SeoHead } from '../components/SeoHead'
 import { stringToColor } from '../utils/colors'
 import { BookInsightsSection } from '../components/library/BookInsightsSection'
 import { BookCheckpointsSection, useCheckpoints } from '../components/library/BookCheckpointsSection'
-import { BookChapters } from '../components/library/BookChapters'
+import { BookChapters, useBookHighlights } from '../components/library/BookChapters'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { currentReviewChapter, bookPages, plural } from '@textstack/shared'
 import { useBookReviews } from '../hooks/useBookReviews'
@@ -44,6 +44,7 @@ export function UserBookDetailPage() {
   const pendingTimeoutRef = useRef<number | null>(null)
   const { reviews, insights } = useBookReviews(isAuthenticated && book?.hasFile ? { userBookId: book.id } : null)
   const checkpoints = useCheckpoints(isAuthenticated && book ? book.id : null)
+  const highlights = useBookHighlights(isAuthenticated && book?.fileId ? { bookId: book.id, fileId: book.fileId } : null)
 
   // The server's position is the truth (the library card already shows it); localStorage only
   // knows what THIS browser read, so on any other device a 44%-read book said "Start Reading" and
@@ -186,7 +187,7 @@ export function UserBookDetailPage() {
   // The chapters with a level and a start (the server's TOC); none on a book whose TOC is not synced yet.
   // A file with no contents of its own lists its sections ("Section 1"…): no map, the two lists.
   const tocEntries = book.chapters.flatMap(c => (c.slug && typeof c.fraction === 'number'
-    ? [{ key: c.slug, title: c.title, depth: c.depth ?? 0, fraction: c.fraction }] : []))
+    ? [{ key: c.slug, title: c.title, depth: c.depth ?? 0, fraction: c.fraction, section: c.section }] : []))
   const toc = tocEntries.some(e => !e.key.startsWith('section-')) ? tocEntries : []
   const pages = bookPages(book)
   // The reader opens the file itself once its bytes are in (ADR-033).
@@ -363,6 +364,8 @@ export function UserBookDetailPage() {
           finished={!!book.completedAt}
           insights={canRead ? insights : []}
           checkpoints={checkpoints}
+          highlights={highlights}
+          readerBase={readerBase}
         />
       ) : (
         <>

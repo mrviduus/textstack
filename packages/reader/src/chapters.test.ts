@@ -198,18 +198,18 @@ describe('tocEntries', () => {
       { label: 'Chapter 2', href: 's2', depth: 1 },
     ]
     expect(await tocEntries(toc, sections, (h) => (h === 'nowhere' ? null : resolve(h)))).toEqual([
-      { key: 'toc-0', title: 'Part One', depth: 0, fraction: 0.1 },
-      { key: 'toc-1', title: 'Chapter 1', depth: 1, fraction: 0.1 },
-      { key: 'toc-3', title: 'Chapter 2', depth: 1, fraction: 0.4 },
+      { key: 'toc-0', title: 'Part One', depth: 0, fraction: 0.1, section: 1 },
+      { key: 'toc-1', title: 'Chapter 1', depth: 1, fraction: 0.1, section: 1 },
+      { key: 'toc-3', title: 'Chapter 2', depth: 1, fraction: 0.4, section: 2 },
     ])
   })
 
   it('aBookWithNoContents_HasItsLinearSectionsAsChapters_AFixedLayoutNone', async () => {
     const dead = [{ label: 'Broken', href: 'x', depth: 0 }]
     expect(await tocEntries(dead, sections, () => null)).toEqual([
-      { key: 'section-0', title: 'Section 1', depth: 0, fraction: 0 },
-      { key: 'section-1', title: 'Section 2', depth: 0, fraction: 0.1 },
-      { key: 'section-2', title: 'Section 3', depth: 0, fraction: 0.4 },
+      { key: 'section-0', title: 'Section 1', depth: 0, fraction: 0, section: 0 },
+      { key: 'section-1', title: 'Section 2', depth: 0, fraction: 0.1, section: 1 },
+      { key: 'section-2', title: 'Section 3', depth: 0, fraction: 0.4, section: 2 },
     ])
     expect(await tocEntries([], sections, resolve, true)).toEqual([])
   })

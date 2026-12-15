@@ -34,11 +34,12 @@ describe('fitting a TOC to the server', () => {
 })
 
 /** The server: every PUT 204, or `fail` thrown. */
-function server(fail?: Error) {
+function server(fail?: Error, chapters: object[] = []) {
   const calls: string[] = []
   vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
-    calls.push(`${init.method ?? 'GET'} ${url.replace(/^.*\/files\/f1/, '')}`)
+    calls.push(`${init.method ?? 'GET'} ${url.replace(/^.*\/files\/f\d/, '')}`)
     if (fail) throw fail
+    if (url.endsWith('/chapters')) return { ok: true, status: 200, text: async () => JSON.stringify({ items: chapters }) }
     return { ok: true, status: 204, text: async () => '' }
   }))
   return calls
@@ -49,14 +50,27 @@ describe('sending a TOC after an open', () => {
   afterEach(() => vi.unstubAllGlobals())
   const page = async () => [entry('toc-0', 0)]
 
-  it('aFileWithNoServerToc_GetsItOnce_OneWithIt_Nothing', async () => {
-    const calls = server()
+  it('aFileWithNoServerToc_GetsItOnce_OneWithSections_Nothing', async () => {
+    const calls = server(undefined, [{ chapterKey: 'toc-0', chapterNumber: 0, title: 'One', depth: 0, fraction: 0, section: 1 }])
     const toc = vi.fn(page)
     expect(await syncTocIfMissing('b1', 'f1', toc, false)).toBe(true)
     expect(await syncTocIfMissing('b1', 'f1', toc, true)).toBe(false)
     expect(await syncTocIfMissing('b1', 'f1', toc, undefined)).toBe(false)
     expect(toc).toHaveBeenCalledTimes(1)
-    expect(calls).toEqual(['PUT /toc'])
+    expect(calls).toEqual(['PUT /toc', 'GET /chapters'])
+  })
+
+  it('aServerTocFromBeforeSections_SentAgain_CheckedOncePerFile', async () => {
+    const calls = server(undefined, [{ chapterKey: 'toc-0', chapterNumber: 0, title: 'One', depth: 0, fraction: 0 }])
+    const toc = vi.fn(async () => [{ ...entry('toc-0', 0), section: 1 }])
+    expect(await syncTocIfMissing('b1', 'f2', toc, true)).toBe(true)
+    expect(await syncTocIfMissing('b1', 'f2', toc, true)).toBe(false)
+    expect(calls).toEqual(['GET /chapters', 'PUT /toc'])
+  })
+
+  it('tocForServer_KeepsAWholeSection_DropsABrokenOne', () => {
+    expect(tocForServer([{ ...entry('a', 0), section: 2 }, { ...entry('b', 0), section: -1 }, { ...entry('c', 0), section: 1.5 }]))
+      .toEqual([{ ...entry('a', 0), section: 2 }, entry('b', 0), entry('c', 0)])
   })
 
   it('anOfflineOrFailingServer_IsSwallowed', async () => {

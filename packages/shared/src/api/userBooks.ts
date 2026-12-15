@@ -23,6 +23,8 @@ export interface UserBookDetailResponse {
     /** #1907: the TOC level (0: top) and where it starts in the book (0–1), when the server's TOC has them. */
     depth?: number
     fraction?: number
+    /** #1913: the spine file it starts in. */
+    section?: number
   }[]
   toc: { title: string; chapterNumber: number | null; children: any[] | null }[] | null
   createdAt: string

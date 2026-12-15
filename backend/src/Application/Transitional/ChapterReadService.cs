@@ -42,7 +42,8 @@ public sealed class ChapterReadService(IBookAccess library) : IChapterLookup
         using var written = JsonDocument.Parse(file.Toc);
         return written.RootElement.EnumerateArray()
             .Select((e, i) => new ChapterHeadingDto(e.GetProperty("key").GetString()!, i, e.GetProperty("title").GetString()!,
-                e.GetProperty("depth").GetInt32(), e.GetProperty("fraction").GetDecimal()))
+                e.GetProperty("depth").GetInt32(), e.GetProperty("fraction").GetDecimal(),
+                e.TryGetProperty("section", out var section) ? section.GetInt32() : null))
             .ToList();
     }
 }
