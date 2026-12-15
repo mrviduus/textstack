@@ -131,9 +131,9 @@ public sealed class StubBackend : IAsyncDisposable
         {
             await RecordAsync("v2_chapters", ctx);
             var book = Books.Single(b => b.Id == (string)ctx.Request.RouteValues["bookId"]!);
-            // The reader's TOC: each entry's depth and where it starts in the book.
+            // The reader's TOC: each entry's depth, where it starts in the book, and its spine file (#1913: one each here).
             var items = book.Chapters.Select((c, i) =>
-                $$"""{ "chapterKey": "{{c.Key}}", "chapterNumber": {{i}}, "title": "{{c.Title}}", "depth": {{c.Depth}}, "fraction": {{c.Fraction.ToString(System.Globalization.CultureInfo.InvariantCulture)}} }""");
+                $$"""{ "chapterKey": "{{c.Key}}", "chapterNumber": {{i}}, "title": "{{c.Title}}", "depth": {{c.Depth}}, "fraction": {{c.Fraction.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, "section": {{i}} }""");
             await WriteJsonAsync(ctx, $$"""{ "items": [{{string.Join(",", items)}}] }""");
         });
         // A metadata edit (tag_my_books); the body is recorded, the answer is the book.
@@ -145,7 +145,8 @@ public sealed class StubBackend : IAsyncDisposable
         _app.MapGet("/me/v2/annotations/changes", async ctx =>
         {
             await RecordAsync("v2_annotations", ctx);
-            await WriteJsonAsync(ctx, $$"""{ "items": [{{Annotation("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "a quorum of replicas")}}], "cursor": null, "hasMore": false }""");
+            // The assistant's highlight (a chapter key) and the reader's (#1928: a CFI in the second spine file).
+            await WriteJsonAsync(ctx, $$"""{ "items": [{{Annotation("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb", "a quorum of replicas")}}, {{ReaderAnnotation}}], "cursor": null, "hasMore": false }""");
         });
         _app.MapPut("/me/v2/annotations/{id}", async ctx =>
         {
@@ -473,6 +474,16 @@ public sealed class StubBackend : IAsyncDisposable
           "id": "{{id}}", "bookId": "{{UserBookId}}", "fileId": "{{UserFileId}}", "selectedText": "{{text}}", "noteText": null,
           "locator": { "version": 1, "scheme": "textstack-anchor-v1", "value": { "chapterKey": "replication", "exact": "{{text}}" } },
           "color": "blue", "createdAt": "2026-01-01T00:00:00Z", "updatedAt": "2026-01-01T00:00:00Z", "deletedAt": null, "revision": 1
+        }
+        """;
+
+    /// <summary>#1928: a highlight made in the reading screen: a CFI in spine file 1 (the second chapter, Partitioning).</summary>
+    private static string ReaderAnnotation =>
+        $$"""
+        {
+          "id": "cccccccc-cccc-cccc-cccc-cccccccccccc", "bookId": "{{UserBookId}}", "fileId": "{{UserFileId}}", "selectedText": "hash partitioning", "noteText": null,
+          "locator": { "version": 1, "scheme": "epub-cfi", "value": "epubcfi(/6/4!/4/2,/1:0,/1:17)" },
+          "color": "yellow", "createdAt": "2026-01-02T00:00:00Z", "updatedAt": "2026-01-02T00:00:00Z", "deletedAt": null, "revision": 1
         }
         """;
 
