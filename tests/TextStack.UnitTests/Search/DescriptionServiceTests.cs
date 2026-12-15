@@ -56,6 +56,26 @@ public class DescriptionServiceTests
     }
 
     [Fact]
+    public async Task FillNextAsync_ATranslationsSubtitleAndTheCatalogHasTheMainTitle_DescriptionSaved()
+    {
+        // #1917: the second, looser look: the title without its subtitle, the same author.
+        var book = Book("Sapiens: Eine kurze Geschichte der Menschheit", "Yuval Noah Harari");
+        var store = new FakeStore(book);
+        var catalog = new FakeCatalog([new("OL1W", "Sapiens", "Yuval Noah Harari", null, 2014, "A Brief History of Humankind")], "Humankind.");
+
+        Assert.Equal(1, await new DescriptionService(catalog, store).FillNextAsync(5, Ct));
+        Assert.Equal("Humankind.", store.Saved[book.BookId]);
+    }
+
+    [Theory]
+    [InlineData("Sapiens: A Brief History", "Sapiens")]
+    [InlineData("Dune", null)]
+    [InlineData("Dune: Book 2", null)]
+    [InlineData(": Notes", null)]
+    public void MainTitle_ASubtitleWithNoNumber_TheTitleBeforeIt(string title, string? main) =>
+        Assert.Equal(main, DescriptionService.MainTitle(title));
+
+    [Fact]
     public async Task FillNextAsync_SameTitleAnotherAuthor_NoDescription()
     {
         var store = new FakeStore(Book("Dune", "Frank Herbert"));
@@ -125,6 +145,8 @@ public class DescriptionServiceTests
     [InlineData("Alex Xu, Sahn Lam", "alex  xu", true)]
     [InlineData("Ann and Bob Smith", "Bob Smith", true)]
     [InlineData("Herbert, Frank", "Frank Herbert", true)]
+    [InlineData("J. R. R. Tolkien", "J.R.R. Tolkien", true)]
+    [InlineData("Ann Smith,", ".", false)]
     [InlineData(null, "Anyone", false)]
     [InlineData("Frank Herbert", null, false)]
     [InlineData("Frank Herbert", "Brian Herbert", false)]

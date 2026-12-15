@@ -10,6 +10,8 @@ import { BookInsightsSection } from '../components/library/BookInsightsSection'
 import { BookCheckpointsSection, useCheckpoints } from '../components/library/BookCheckpointsSection'
 import { BookChapters, useBookHighlights } from '../components/library/BookChapters'
 import { AssistantMenu } from '../components/library/AssistantMenu'
+import { BookDescription } from '../components/library/BookDescription'
+import { useOnline } from '../hooks/useOnline'
 import { currentReviewChapter, bookPages, plural } from '@textstack/shared'
 import { useBookReviews } from '../hooks/useBookReviews'
 import { emitDataChanges } from '../lib/dataEvents'
@@ -28,6 +30,7 @@ export function UserBookDetailPage() {
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
   const { isAuthenticated } = useAuth()
+  const online = useOnline()
   // Android opens a book of the device with no session.
   const canView = isAuthenticated || platform.library.withoutSession
   const { language } = useLanguage()
@@ -236,9 +239,15 @@ export function UserBookDetailPage() {
             <p className="user-book-detail__author">{t('library.grants.from', { name: book.sharedBy.name })}</p>
           )}
 
-          {book.description && (
-            <p className="user-book-detail__description">{book.description}</p>
-          )}
+          <BookDescription
+            text={book.description}
+            canEdit={isAuthenticated && online}
+            onSave={async (text) => {
+              const description = await platform.library.setUserBookDescription(book.id, text)
+              setBook((b) => (b && b.id === book.id ? { ...b, description } : b))
+              return description
+            }}
+          />
 
           <div className="user-book-detail__meta">
             <span>Language: {book.language}</span>

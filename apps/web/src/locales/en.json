@@ -460,6 +460,14 @@
     "searchIncomplete": "Part of this book could not be searched."
   },
   "library": {
+    "bookDescription": {
+      "add": "Add a description",
+      "edit": "Edit the description",
+      "label": "Description",
+      "save": "Save",
+      "cancel": "Cancel",
+      "failed": "The description was not saved. Check the connection and try again."
+    },
     "bookChapters": {
       "title": "Chapters",
       "read": "Read",

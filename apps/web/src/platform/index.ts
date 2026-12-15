@@ -154,7 +154,7 @@ export interface Platform {
   library: Pick<typeof userBooks,
     | 'getUserBooks' | 'getUserBook' | 'getUserBookProgress' | 'getUserTags'
     | 'uploadUserBook' | 'deleteUserBook' | 'markUserBookComplete' | 'unmarkUserBookComplete'
-    | 'bulkFinishUserBooks' | 'bulkDeleteUserBooks' | 'getUserBookCoverUrl' | 'getUserBookFileUrl'> & {
+    | 'bulkFinishUserBooks' | 'bulkDeleteUserBooks' | 'getUserBookCoverUrl' | 'getUserBookFileUrl' | 'setUserBookDescription'> & {
     /**
      * True on Android: the library is on the device, so the list and a book's page answer with no session
      * (the books stay readable after a sign-out). False on the web: the server needs a session.

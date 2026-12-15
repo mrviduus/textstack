@@ -9,6 +9,7 @@ import { ApiError } from './client'
 import { resumeChapterOf } from './sync'
 import type { Book, FileChapters, Locator, ReadingState, UserBookProgressDto } from './sync'
 import { locatorToPlace } from '../reader/locators'
+import { storable } from '../reader/textAnchor'
 
 /** 'dropped': the store was reset meanwhile, the caller shows no change. */
 export type MarkOutcome = 'done' | 'dropped'
@@ -174,8 +175,28 @@ export function createBooks({ books, chapters, epoch, keepState, forgetState, pu
     return (await rememberState(syncApi.resetReadingState(bookId, state.revision), reset)) ? 'done' : 'dropped'
   }
 
+  /**
+   * #1917: the reader's own description of the book ('' clears it); the book as saved, kept in the store. A revision
+   * another device wrote first: once more on the server's revision (the reader's words win).
+   */
+  async function setDescription(bookId: string, text: string): Promise<Book> {
+    // A textarea's words, made storable as the upload's are (#1909).
+    const description = storable(text).trim() || null
+    const patch = (revision: number) => syncApi.patchBook(bookId, { expectedRevision: revision, description })
+    let saved: Book
+    try {
+      saved = await patch((await liveBook(bookId)).revision)
+    } catch (e) {
+      const err = syncApi.syncErrorOf(e)
+      if (err?.code !== 'stale_revision' || typeof err.revision !== 'number') throw e
+      saved = await patch(err.revision)
+    }
+    books.set(saved.id, saved)
+    return saved
+  }
+
   return {
     resetSince, whileCurrent, rememberState, pullBooks, liveBook, bookChapters, forgetBook, removeBook, originalFileUrl,
-    toProgress, completeBook, uncompleteBook,
+    toProgress, completeBook, uncompleteBook, setDescription,
   }
 }
