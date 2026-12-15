@@ -124,7 +124,7 @@ describe('ReaderHost settings', () => {
     expect(posted.filter((m) => m.call === 'zoom').map((m) => m.args)).toEqual([['in']])
   })
 
-  it('reflowable_NoZoomAndCtrlPlusIsTheBrowsers', () => {
+  it('reflowable_CtrlPlusOnTheHost_NoZoomTheBrowsersKey', () => {
     opened()
     expect(posted.some((m) => m.call === 'zoom')).toBe(false)
     const e = new KeyboardEvent('keydown', { key: '=', metaKey: true, cancelable: true })

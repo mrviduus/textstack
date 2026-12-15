@@ -370,10 +370,24 @@ function setZoom(z) {
   const r = view?.isFixedLayout && view.renderer
   if (!r) return
   const next = z === 'in' || z === 'out' ? zoomStep(r.scale ?? 1, z === 'in' ? 1 : -1) : z
+  if (next === null) return
   if (!isZoom(next)) return log('warn', `zoom ignored: ${String(z).slice(0, 20)}`)
+  zoomNow = next
   r.setAttribute('zoom', String(next))
-  post({ type: 'zoom', zoom: next, percent: Math.round((r.scale ?? 1) * 100) })
+  saidZoom()
 }
+/** The zoom set last; and the scale said last, so a fit redrawn at another scale (a resize, a page of another size) is said again. */
+let zoomNow = 'fit-page'
+let saidPercent = 0
+function saidZoom(always = true) {
+  const r = view?.isFixedLayout && view.renderer
+  if (!r) return
+  const percent = Math.round((r.scale ?? 1) * 100)
+  if (!always && percent === saidPercent) return
+  saidPercent = percent
+  post({ type: 'zoom', zoom: zoomNow, percent })
+}
+addEventListener('resize', () => setTimeout(() => saidZoom(false), 100))
 
 /**
  * #1921: Ctrl + wheel, which is also how a trackpad pinch arrives, zooms a fixed-layout book. The deltas of one
@@ -397,7 +411,8 @@ document.addEventListener('wheel', onZoomWheel, { passive: false })
 
 /**
  * #1921: a zoomed page taller than the screen: a turn (a key, an arrow, an edge tap) shows the rest of it first, then
- * the next page. True when it scrolled.
+ * the next page. True when it scrolled. ponytail: up and down only; a page wider than the screen (a zoom past Page
+ * width) is panned sideways by hand.
  */
 function scrolledFirst(dir) {
   const r = view?.isFixedLayout && view.renderer
@@ -429,7 +444,8 @@ function onLoad({ detail: { doc, index } }) {
   for (const type of ['pointerdown', 'wheel', 'keydown', 'touchstart']) doc.addEventListener(type, onInput, { capture: true, passive: true })
   doc.addEventListener('pointermove', onMove, { passive: true })
   doc.addEventListener('keydown', onKey)
-  doc.addEventListener('wheel', onZoomWheel, { passive: false })
+  // Not on a reflowable book: a listener that is not passive makes each scroll wait for the page.
+  if (view?.isFixedLayout) doc.addEventListener('wheel', onZoomWheel, { passive: false })
   // Images only: every tap is a chrome toggle, and nothing is kept for a highlight.
   if (!textual) return doc.addEventListener('click', (e) => post(tapAt(doc, e)))
   sectionIndex.set(doc, index)
@@ -1538,6 +1554,7 @@ async function open(bytes, name, kind, mine) {
     const moved = d.reason !== 'anchor' && d.cfi !== lastCfi && !hostMoving
     const cause = causeOf(d)
     lastCfi = d.cfi
+    if (view.isFixedLayout) saidZoom(false)
     post({ type: 'relocate', index: d.section?.current, sections: d.section?.total, fraction: d.fraction, toc: d.tocItem?.label ?? null, tocIndex: d.tocItem?.id ?? null, cfi: d.cfi, dir: pagedDir(), moved, cause, atEnd: atBookEnd(d.section?.current), chapterEnd: chapterEndFor(d), ...lengthAt(d.section?.current) })
     // A selection moved (or left the screen) with the view, a font or flow change's re-layout included: sent
     // again, or cleared.
@@ -2165,7 +2182,14 @@ window.__fol = {
   }),
   // A turn is the reader acting, when it runs (behind a navigation queued before it).
   next: () => (scrolledFirst(1) ? undefined : navigate(() => { readerActed = true; return view?.next() })),
-  prev: () => (scrolledFirst(-1) ? undefined : navigate(() => { readerActed = true; return view?.prev() })),
+  // A zoomed page turned back to opens at its bottom: going back reads it from its end.
+  prev: () => (scrolledFirst(-1) ? undefined : navigate(async () => {
+    readerActed = true
+    const done = await view?.prev()
+    const r = view?.isFixedLayout && view.renderer
+    if (r && r.scrollHeight > r.clientHeight + 1) r.scrollTop = r.scrollHeight
+    return done
+  })),
   // #1921: a fixed-layout book's zoom (`setZoom`); nothing for a reflowable one.
   zoom: (z) => setZoom(z),
   // Test-only (formats.check.mjs; the build has no test mode): a navigation of the view on screen that lands after

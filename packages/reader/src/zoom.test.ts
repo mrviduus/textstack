@@ -8,6 +8,10 @@ describe('zoom', () => {
     expect(zoomStep(1, -1)).toBe(0.8)
     expect(zoomStep(3.9, 1)).toBe(4)
     expect(zoomStep(0.3, -1)).toBe(0.25)
+    // A fit beyond the range: a step never moves the other way.
+    expect(zoomStep(0.2, -1)).toBeNull()
+    expect(zoomStep(5, 1)).toBeNull()
+    expect(zoomStep(0.2, 1)).toBe(0.25)
   })
 
   it('zoomKey_CtrlOrCmdWithPlusMinusOrZero_ElseNotOurs', () => {

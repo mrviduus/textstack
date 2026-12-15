@@ -654,6 +654,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setHighlightList([])
     setBookmarks(null)
     openedSha.current = null
+    // #1921: the next book's zoom comes with its `opened`.
+    fixedLayout.current = false
+    setZoom(null)
     pendingHighlight.current = highlightId ?? null
     // The previous book's session stays until `takeOpened`: no Finish block (and no click finishing that book)
     // from a relocate of it still on its way.

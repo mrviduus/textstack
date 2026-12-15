@@ -13,8 +13,14 @@ export const isZoom = (z) => z === 'fit-page' || z === 'fit-width' || (typeof z 
 /** A scale kept in range, two decimals. */
 export const zoomScale = (s) => Math.min(ZOOM_MAX, Math.max(ZOOM_MIN, Math.round(s * 100) / 100))
 
-/** The scale one step in (`dir` 1) or out (-1) from the scale shown. */
-export const zoomStep = (scale, dir) => zoomScale(scale * ZOOM_STEP ** dir)
+/**
+ * The scale one step in (`dir` 1) or out (-1) from the scale shown; null when the range stops it (a fit beyond the
+ * range: a step must never move the other way).
+ */
+export function zoomStep(scale, dir) {
+  const next = zoomScale(scale * ZOOM_STEP ** dir)
+  return (dir > 0 ? next > scale : next < scale) ? next : null
+}
 
 /** The zoom of a keydown: Ctrl or Cmd with + or = (in), − (out), 0 (fit page); else null (the key is not ours). */
 export function zoomKey(e) {
@@ -26,7 +32,7 @@ export function zoomKey(e) {
 
 /** A host's read of `zoom`: `{ zoom, percent }` (the scale shown, in percent), or null. Never throws. */
 export function readZoom(m) {
-  if (m?.type !== 'zoom' || !isZoom(m.zoom) || !Number.isInteger(m.percent) || m.percent < 1 || m.percent > 1000) return null
+  if (m?.type !== 'zoom' || !isZoom(m.zoom) || !Number.isInteger(m.percent) || m.percent < 1 || m.percent > 10000) return null
   return { zoom: m.zoom, percent: m.percent }
 }
 
