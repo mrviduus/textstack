@@ -396,6 +396,8 @@ try {
   // itself; the page goes to the section's start, so the host sees the place (page 1). (A cover has no text: no
   // position is saved there, as before.)
   m = await open('frankenstein.epub')
+  // #1940: opened after a PDF, an EPUB is marked as itself: no PDF theme rule takes its pages.
+  check(await page.evaluate(() => document.documentElement.dataset.format) === 'epub', `an EPUB after a PDF is marked epub (${await page.evaluate(() => document.documentElement.dataset.format)})`)
   const coverCfi = messages.slice(m.from).filter((x) => x.type === 'relocate' && x.index === 0).at(-1)?.cfi
   from = messages.length
   await call('window.__fol.goTo({ fraction: 0.5 }, true)')
@@ -423,6 +425,8 @@ try {
   check(onFour?.tocIndex === 1, `and the place's entry follows it (page 4: ${onFour?.tocIndex})`)
   // #1921: a PDF's zoom. Fit width is never smaller than the whole page (larger on a wide window); a step in is a quarter more;
   // Ctrl + = in the page zooms the book; a turn at a zoom taller than the screen scrolls the page first, no relocate.
+  // #1940: a PDF says its format on <html>: the page's theme rules (carrier.mjs) take its frame, a reflowable book's never.
+  check(await page.evaluate(() => document.documentElement.dataset.format) === 'pdf', 'a PDF marks its format for its page in the theme')
   const zoomTo = async (expr) => { const at = messages.length; await call(expr); return waitFor(at, (x) => x.type === 'zoom', `zoom after ${expr}`).catch(() => null) }
   const fitPage = await zoomTo('window.__fol.zoom("fit-page")')
   const fitWidth = await zoomTo('window.__fol.zoom("fit-width")')

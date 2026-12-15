@@ -1677,6 +1677,9 @@ async function open(bytes, name, kind, mine) {
     else log('warn', `link not opened, not http(s): ${String(e.detail.a.getAttribute('href')).slice(0, 80)}`)
   })
   format = made.format
+  // #1940: the book's format on <html>, for its look (a PDF's page in the theme: carrier.mjs), from the swap on: the
+  // next book never opens under the previous one's rules.
+  document.documentElement.dataset.format = format
   textual = isTextual(format)
   annotatable = textual && format !== 'pdf'
   // A book's <meta http-equiv="refresh"> is dropped before its section renders. Parsed every time,
