@@ -267,7 +267,7 @@ export function LibraryPage() {
                 onViewModeChange={setViewMode}
                 t={t}
               />
-              {isAuthenticated && <SyncStatus variant="line" />}
+              {isAuthenticated && <SyncStatus />}
 
               {(totalRaw > 0 || wishlist.length > 0 || status === 'wantToRead') && (
                 <LibraryStatusTabs

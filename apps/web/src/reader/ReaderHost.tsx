@@ -38,7 +38,6 @@ import { NO_SEARCH, createSearchRenders, readSearchResults, searchOpened, search
 import { useImmersiveMode } from './hooks/useImmersiveMode'
 import { useUnderBars, type BarInsets } from './hooks/useUnderBars'
 import { TimeLeft, percentText, type TimePlace } from './TimeLeft'
-import { SyncStatus } from '../components/SyncStatus'
 import { useTranslation } from '../hooks/useTranslation'
 import { readItem, writeItem } from '../lib/safeLocalStorage'
 import { useGlosses, usePageSettings, ReaderSettingsDrawer } from './ReaderSettings'
@@ -1283,7 +1282,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               ) : t('v2Reader.contents')}
             </button>
           )}
-          {reading && search.searchable && (
+          {/* Not on the phone (owner 2026-12-15): its bar was too full. */}
+          {reading && search.searchable && !phone && (
             <button className="reader-top-bar__btn" onClick={() => setSearchOpen(true)} aria-label={t('v2Reader.search')} title={t('v2Reader.search')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <circle cx="11" cy="11" r="8" />
@@ -1324,8 +1324,6 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             </button>
           )}
           {!phone && <button className="reader-top-bar__btn" onClick={toggleFlow} disabled={!reflowable}>{flow === 'paginated' ? t('v2Reader.scrolled') : t('v2Reader.paginated')}</button>}
-          {/* #1872: the sync status, Android only (SyncStatus renders nothing without `platform.sync`). */}
-          {isAuthenticated && <SyncStatus variant="icon" />}
           {/* #1859: a problem found while reading is reported from the book; the sheet opens over it. */}
           {capabilitiesFor(user ?? null).isAccount && (
             <button className="reader-top-bar__btn" onClick={() => setFeedbackOpen(true)} aria-label={t('profile.feedback.label')} title={t('profile.feedback.label')}>

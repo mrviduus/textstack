@@ -32,10 +32,10 @@ function stateOf(s: Status, online: boolean): State {
 /**
  * What is synced and what is not (#1861, #1872), Android only (`platform.sync`). The app syncs by itself: when it
  * shows again, when it goes to the background, when the network comes back, and now and then while it is open. A tap
- * starts a pass at once. `line`: a cloud and the text (the Library). `icon`: the cloud only, the text is its name
- * (the top bar of the reading screen).
+ * starts a pass at once: a cloud and the text, on the Library. The reading screen shows none (owner 2026-12-15: its bar
+ * was too full on the phone).
  */
-export function SyncStatus({ variant }: { variant: 'line' | 'icon' }) {
+export function SyncStatus() {
   const { t } = useTranslation()
   const online = useOnline()
   const [status, setStatus] = useState<Status | null>(null)
@@ -64,24 +64,14 @@ export function SyncStatus({ variant }: { variant: 'line' | 'icon' }) {
   // no second tap.
   const idle = state !== 'off' && state !== 'refused' && state !== 'offline' && state !== 'running'
   const mark = MARK[state]
-  const icon = (
-    <svg className={`sync-status__icon sync-status__icon--${state}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-      <path d="M17.5 19H9a7 7 0 116.71-9h1.79a4.5 4.5 0 110 9z" />
-      {mark && <path d={mark} />}
-    </svg>
-  )
   const run = () => { void platform.sync?.run().catch(() => {}) }
 
-  if (variant === 'icon') {
-    return (
-      <button className={`reader-top-bar__btn sync-status sync-status--${state}`} data-state={state} aria-label={text} title={text} aria-disabled={!idle} onClick={idle ? run : undefined}>
-        {icon}
-      </button>
-    )
-  }
   return (
     <button className={`library-sync sync-status sync-status--${state}`} data-state={state} aria-disabled={!idle} onClick={idle ? run : undefined}>
-      {icon}
+      <svg className={`sync-status__icon sync-status__icon--${state}`} width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+        <path d="M17.5 19H9a7 7 0 116.71-9h1.79a4.5 4.5 0 110 9z" />
+        {mark && <path d={mark} />}
+      </svg>
       <span role="status">{text}</span>
     </button>
   )
