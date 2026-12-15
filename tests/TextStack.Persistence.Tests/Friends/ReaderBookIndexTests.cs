@@ -58,6 +58,30 @@ public class ReaderBookIndexTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task FindAsync_QueryOneLetterShortOfATitleWord_FoundWordByWordInAnyOrder()
+    {
+        // #1925: "Sport" is the start of "Sports"; the words need not be next to each other, nor in order.
+        var id = Guid.NewGuid().ToString("N")[..8];
+        var (anya, friend, stranger) = (await ReaderAsync(), await ReaderAsync(), await ReaderAsync());
+        await MakeFriendsAsync(friend, anya);
+        await db.NewBookAsync(friend, $"The Logic Of Sports Betting {id}");
+        await db.NewBookAsync(stranger, $"The Logic Of Sports Betting {id}");
+
+        var found = Assert.Single(await _index.FindAsync(anya, $"The Logic of Sport Betting {id}", 5, Ct));
+        Assert.Equal((2, 1), (found.Readers, found.Friends));
+        // The friend's by any words in any order. A word inside a title word is no match.
+        Assert.Single(await _index.FindAsync(anya, $"betting {id} logic", 5, Ct));
+        Assert.Empty(await _index.FindAsync(anya, $"ogic {id}", 5, Ct));
+        // Not only Latin letters: a word of a Cyrillic title, any case.
+        await db.NewBookAsync(friend, $"Альбер Камю — Падение {id}");
+        Assert.Equal($"Альбер Камю — Падение {id}", Assert.Single(await _index.FindAsync(anya, $"ПАДЕН {id}", 5, Ct)).Title);
+        // A stranger's only from the start of the title: the first word starts it.
+        await db.NewBookAsync(stranger, $"The Quiet Pond {id}");
+        Assert.Empty(await _index.FindAsync(anya, $"pond {id} quiet", 5, Ct));
+        Assert.Equal($"The Quiet Pond {id}", Assert.Single(await _index.FindAsync(anya, $"the pon {id}", 5, Ct)).Title);
+    }
+
+    [Fact]
     public async Task FindAsync_StrangersBook_OnlyByTheStartFromThreeLetters()
     {
         // Privacy (#1876): short or inner words never list the library of a stranger who shows on cards.
