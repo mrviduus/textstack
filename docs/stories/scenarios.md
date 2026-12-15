@@ -264,7 +264,7 @@ Area: highlights. Runs on: Android and web. Code: [specs/highlights/highlights-u
 2. When the reader opens the page of the book from the library
 3. Then the first chapter says that it has one highlight, and the other chapters have none
 4. When the reader opens the first chapter and the highlight
-5. Then the reading screen opens the book
+5. Then the reading screen opens the book at the highlight
 
 Step by step:
 
