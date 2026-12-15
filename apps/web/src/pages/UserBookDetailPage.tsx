@@ -44,7 +44,7 @@ export function UserBookDetailPage() {
   const pendingTimeoutRef = useRef<number | null>(null)
   const { reviews, insights } = useBookReviews(isAuthenticated && book?.hasFile ? { userBookId: book.id } : null)
   const checkpoints = useCheckpoints(isAuthenticated && book ? book.id : null)
-  const highlights = useBookHighlights(isAuthenticated && book?.fileId ? { bookId: book.id, fileId: book.fileId } : null)
+  const highlights = useBookHighlights(isAuthenticated && book?.hasFile && book.fileId ? { bookId: book.id, fileId: book.fileId } : null)
 
   // The server's position is the truth (the library card already shows it); localStorage only
   // knows what THIS browser read, so on any other device a 44%-read book said "Start Reading" and

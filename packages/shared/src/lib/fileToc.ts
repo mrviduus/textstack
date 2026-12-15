@@ -64,24 +64,26 @@ export function tocForServer(entries: unknown, maxBytes = MAX_TOC_BYTES): FileTo
   return out.filter((e, i) => e.depth <= depth && (size += sizes[i]) <= maxBytes)
 }
 
+/** Files whose server TOC was checked for sections in this session (#1913): one GET each. */
+const checkedSections = new Set<string>()
+
 /**
  * After an open of a synced book (never in its way): a file the library says has no TOC on the server
  * (`BookFile.hasToc === false`) gets the page's `toc()`, once, and only a book with entries. One that has a TOC from
  * before the entries carried their `section` (#1913) gets it again, checked once per file in a session. Unknown
  * (`undefined`) sends nothing. Never throws (404, 409, 400, offline: nothing sent): true when a TOC was sent.
  */
-/** Files whose server TOC was checked for sections in this session (#1913): one GET each. */
-const checkedSections = new Set<string>()
-
 export async function syncTocIfMissing(bookId: string, fileId: string, toc: () => Promise<unknown>, hasToc: boolean | undefined): Promise<boolean> {
   if (hasToc === undefined) return false
   try {
     if (hasToc) {
       if (checkedSections.has(fileId)) return false
       const { items } = await syncApi.getChapters(bookId, fileId)
-      // Checked once it answered: a failed GET is tried again on the next open.
-      checkedSections.add(fileId)
-      if (!items.length || items.every((c) => c.section !== undefined)) return false
+      // Done when the server's TOC is fine, or once the new one is sent: a failed GET or PUT is tried on the next open.
+      if (!items.length || items.every((c) => c.section !== undefined)) {
+        checkedSections.add(fileId)
+        return false
+      }
     }
     const entries = tocForServer(await toc())
     if (!entries.length) return false
