@@ -261,10 +261,12 @@ pnpm e2e:web:debug specs/highlights/highlight-with-note
 Area: highlights. Runs on: Android and web. Code: [specs/highlights/highlights-under-their-chapter.spec.ts](../../apps/web/e2e/specs/highlights/highlights-under-their-chapter.spec.ts).
 
 1. Given a reader who highlighted a word of the first chapter of a book
-2. When the reader opens the page of the book from the library
-3. Then the first chapter says that it has one highlight, and the other chapters have none
-4. When the reader opens the first chapter and the highlight
-5. Then the reading screen opens the book at the highlight
+2. When the reader opens the Contents panel
+3. Then the first chapter there says that it has one highlight, and the second chapter has none
+4. When the reader opens the page of the book from the library
+5. Then the first chapter says that it has one highlight, and the other chapters have none
+6. When the reader opens the first chapter and the highlight
+7. Then the reading screen opens the book at the highlight
 
 Step by step:
 

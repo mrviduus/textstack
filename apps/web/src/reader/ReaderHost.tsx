@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { capabilitiesFor, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, syncTocIfMissing, syncApi, type PagePosition, type FileDetails } from '@textstack/shared'
+import { capabilitiesFor, chapterMap, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, spineIndexOf, syncTocIfMissing, syncApi, tocForServer, type PagePosition, type FileDetails, type MapChapter } from '@textstack/shared'
 // Deep imports of packages/reader source: the page and its helpers live there (ADR-032).
 import { createOpenTracker, isBookKey, type Take } from '../../../../packages/reader/src/openTracker.mjs'
 import { READER_FRAME_PATH } from '../../../../packages/reader/src/framePath.mjs'
@@ -29,8 +29,10 @@ import { useAuth } from '../context/AuthContext'
 import { FeedbackDialog } from '../components/FeedbackDialog'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { useOnline } from '../hooks/useOnline'
+import { useBookReviews } from '../hooks/useBookReviews'
+import { useCheckpoints } from '../components/library/BookCheckpointsSection'
 import { trackReadingSessionEnd } from '../lib/analytics'
-import { TocDrawer } from './ReaderToc'
+import { TocDrawer, type TocMarks } from './ReaderToc'
 import { SearchDrawer } from './ReaderSearch'
 import { usePhone } from '../hooks/usePhone'
 import { platform } from '../platform'
@@ -309,6 +311,13 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const [status, setStatus] = useState('')
   /** The place of the relocate `status` shows, for the time left (#1262). */
   const [timePlace, setTimePlace] = useState<TimePlace | null>(null)
+  /** #1915: the open file's chapters with where each starts (the page's `describe`), for the Contents panel's marks. */
+  const [chapterStarts, setChapterStarts] = useState<MapChapter[]>([])
+  /**
+   * #1915: the furthest place of this open. ponytail: not the server's frontier (both sync paths would carry it); a
+   * reader who went back before this open sees the chapters after that place unread until they get there again.
+   */
+  const [reached, setReached] = useState<number | null>(null)
   const [restored, setRestored] = useState('')
   const [error, setError] = useState<string | null>(null)
   /** A deadline the frame missed (deadlines.mjs); a late answer clears it. */
@@ -623,6 +632,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     // the new one): its chapter end, the server book its share would name, its shares and operation ids.
     setChapterEnd(null)
     setDiscussBook(null)
+    setChapterStarts([])
+    setReached(null)
     setDiscussStates({})
     discuss.reset()
     discussLocks.reset()
@@ -692,6 +703,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       setBookmarkable(m.bookmarkable === true)
       devNotes.current = new Map()
       const target = current.sync
+      let details: Promise<FileDetails | null> | null = null
+      const describe = () => (details ??= describeOpen(current))
+      // #1915: the chapters' starts and spine files, for the Contents panel's marks. From the page: offline too.
+      void describe().then((d) => { if (opening.current === current) setChapterStarts(tocForServer(d?.toc)) })
       // Bytes that are not the server file's record no session either (below: nothing of that book's is saved).
       endSession(sessions.bind(!dev && target && target.sha256.toLowerCase() === m.book.sha256 ? target.bookId : null, Date.now()))
       // A language that does not read (`deu`) saves nothing: the fallback `en` would file its words under English cards.
@@ -747,10 +762,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         retryRead.current = read
         read()
         // #1426: a book uploaded before the page read files gets its details, once; ADR-033 P3: a file the server has
-        // no TOC for gets the page's. Beside the open, never in its way; one `describe` serves both.
+        // no TOC for gets the page's. Beside the open, never in its way; one `describe` serves both (and the marks).
         if (authenticated.current && navigator.onLine) {
-          let details: Promise<FileDetails | null> | null = null
-          const describe = () => (details ??= describeOpen(current))
           void fillBookMeta(m.book.sha256, describe)
           void syncTocIfMissing(target.bookId, target.fileId, async () => (await describe())?.toc, target.hasToc)
         }
@@ -927,6 +940,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           setTocIndex(r.tocIndex)
           setSectionIndex(r.index)
           setTimePlace({ fraction: r.fraction, sectionEnd: r.sectionEnd, words: r.words })
+          if (r.fraction !== null) setReached((x) => Math.max(x ?? 0, r.fraction!))
           setStatus(percentText(r.fraction))
           setAtEnd(r.atEnd)
           lastMoved.current = r.moved && r.cause === 'turn'
@@ -1256,6 +1270,19 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const toggleFlow = () => chooseFlow(flow === 'paginated' ? 'scrolled' : 'paginated')
 
   const online = useOnline()
+  /** #1915: what the assistant worked out in this book, online only (the book page's lists). */
+  const discussedIn = online && discussBook ? discussBook.bookId : null
+  const checkpoints = useCheckpoints(discussedIn)
+  const { insights } = useBookReviews(discussedIn ? { userBookId: discussedIn } : null)
+  /** #1915: the Contents panel's marks of each top-level chapter, by its entry's index (the book page's map). */
+  const tocMarks: TocMarks = new Map(chapterMap({
+    toc: chapterStarts, at: timePlace?.fraction ?? null, frontier: reached, finished: !!finish?.completedAt, insights, checkpoints,
+    // A quotation (#1195) names no spine file: in no chapter here.
+    highlights: highlightList.map((h) => ({ id: h.id, text: h.text, note: null, color: h.color ?? 'yellow', chapterKey: null, section: h.quotation ? null : spineIndexOf(h.cfi) })),
+  }).chapters.flatMap((c) => {
+    const index = /^toc-(\d+)$/.exec(c.key)?.[1]
+    return index ? [[Number(index), { read: c.mark === 'read', discussed: c.insights.length + c.checkpoints.length > 0, highlights: c.highlights.length }] as const] : []
+  }))
   // The screen stays on while a book is open.
   useEffect(() => (reading ? platform.keepAwake() : undefined), [reading])
   // The Android Back key closes what is open over the book first. An open panel takes Back itself (ReaderPanel).
@@ -1484,6 +1511,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         open={tocOpen && reading}
         toc={toc}
         tocIndex={tocIndex}
+        marks={tocMarks}
         onGo={goToc}
         onClose={() => setTocOpen(false)}
         highlights={offersHighlights ? { items: highlightList, noteOf: noteFor, onGo: goHighlight } : null}
