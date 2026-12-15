@@ -1293,6 +1293,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       current,
     }).then((state) => {
       if (state?.phase === 'failed') console.warn('[v2] chapter not shared:', state.reason)
+      // #1938: the grants this share read (an assistant connected from its dialog): the bar's logo follows.
+      if (state?.phase === 'ready' && current()) setBarGrants(state.grants)
       set(state)
     }).finally(release)
   }
@@ -1476,16 +1478,20 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * #1938: the assistant the bar's Discuss button shows (its logo, its name in the tooltip): the reader's connected one,
    * asked once per book online; null: none connected, not asked yet, or the request failed (a neutral icon).
    */
-  const [barAssistant, setBarAssistant] = useState<Assistant | null>(null)
+  const [barGrants, setBarGrants] = useState<readonly { clientName: string }[]>([])
   const discussBookId = discussBook?.bookId ?? null
   useEffect(() => {
+    // Another book, account or connection: the previous one's assistant goes at once (a failed ask keeps none).
+    setBarGrants([])
     if (!discussBookId || !online || isGuest) return
     let live = true
     listOAuthGrants()
-      .then((grants) => { if (live) setBarAssistant(assistantShown(grants, parseAssistant(readItem(REVIEW_ASSISTANT_KEY)))) })
+      .then((grants) => { if (live) setBarGrants(grants) })
       .catch(() => {})
     return () => { live = false }
   }, [discussBookId, online, isGuest, accountId])
+  // Worked out each render: a choice made in a share's menu (remembered) shows at once.
+  const barAssistant: Assistant | null = assistantShown(barGrants, parseAssistant(readItem(REVIEW_ASSISTANT_KEY)))
   const assistantName = barAssistant === 'claude' ? 'Claude' : barAssistant === 'chatgpt' ? 'ChatGPT' : null
   const discussLabel = assistantName ? t('v2Reader.discussWith', { assistant: assistantName }) : t('v2Reader.discussAssistant')
   /** #1915: what the assistant worked out in this book, online only (the book page's lists). */
