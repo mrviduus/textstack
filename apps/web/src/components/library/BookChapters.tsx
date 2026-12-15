@@ -87,7 +87,11 @@ export function BookChapters({ toc, at, frontier, finished, insights, checkpoint
           const head = (
             <>
               <span className={`book-map__mark book-map__mark--${c.mark}`} aria-hidden="true" />
-              <span className="book-map__title">{c.title}</span>
+              {/* #1923: the title opens the reader at the chapter; the rest of the row opens its items. A chapter of a
+                  book with no contents (`section-<n>`) is no entry of the reader's: plain text. */}
+              {c.key.startsWith('toc-')
+                ? <Link className="book-map__title book-map__title-link" to={`${readerBase}/read?chapter=${c.key}`}>{c.title}</Link>
+                : <span className="book-map__title">{c.title}</span>}
               {/* The mark in words: what a screen reader says, and on the reader's place, what everyone sees. */}
               {c.mark === 'here'
                 ? <span className="book-map__here">{t('library.bookChapters.here')}</span>

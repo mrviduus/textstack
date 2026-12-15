@@ -379,3 +379,41 @@ describe('ReaderHost section controls', () => {
     expect(next()!.textContent).toBe('Part Two ›')
   })
 })
+
+// #1923: a chapter on the book page opens the reader there (`?chapter=toc-<n>`), after the saved place is restored.
+describe('ReaderHost chapter link', () => {
+  it('chapter_TocEntryAsked_GoesThereOnceThePlaceIsRestored_ThenSaysSo', () => {
+    const shown = vi.fn()
+    render(<MemoryRouter><ReaderHost book={{ bytes: new ArrayBuffer(8), name: 'a.epub' }} idleHeading="idle" chapter="toc-2" onChapterShown={shown} /></MemoryRouter>)
+    vi.spyOn(frame().contentWindow!, 'postMessage').mockImplementation(((m: { call: string; args: unknown[] }) => { posted.push(m) }) as never)
+    fromPage({ type: 'ready' })
+    fromPage({ type: 'opened', title: 'Walden', toc: TOC, book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
+    // Not before the restore: it would undo the jump.
+    expect(goTos()).toEqual([])
+    fromPage({ type: 'restored', key: 'aa', position: 'restored' })
+    expect(goTos()).toEqual([['c2.xhtml#woods', true]])
+    expect(shown).toHaveBeenCalledTimes(1)
+  })
+
+  it('chapter_NoSuchEntryInTheContents_DroppedAndNoJump', () => {
+    const shown = vi.fn()
+    render(<MemoryRouter><ReaderHost book={{ bytes: new ArrayBuffer(8), name: 'a.epub' }} idleHeading="idle" chapter="toc-12" onChapterShown={shown} /></MemoryRouter>)
+    vi.spyOn(frame().contentWindow!, 'postMessage').mockImplementation(((m: { call: string; args: unknown[] }) => { posted.push(m) }) as never)
+    fromPage({ type: 'ready' })
+    fromPage({ type: 'opened', title: 'Walden', toc: TOC, book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
+    fromPage({ type: 'restored', key: 'aa', position: 'restored' })
+    expect(goTos()).toEqual([])
+    expect(shown).toHaveBeenCalledTimes(1)
+  })
+
+  it('chapter_NotAnEntryKey_DroppedAndNoJump', () => {
+    const shown = vi.fn()
+    render(<MemoryRouter><ReaderHost book={{ bytes: new ArrayBuffer(8), name: 'a.epub' }} idleHeading="idle" chapter="section-3" onChapterShown={shown} /></MemoryRouter>)
+    vi.spyOn(frame().contentWindow!, 'postMessage').mockImplementation(((m: { call: string; args: unknown[] }) => { posted.push(m) }) as never)
+    fromPage({ type: 'ready' })
+    fromPage({ type: 'opened', title: 'Walden', toc: TOC, book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
+    fromPage({ type: 'restored', key: 'aa', position: 'restored' })
+    expect(goTos()).toEqual([])
+    expect(shown).toHaveBeenCalledTimes(1)
+  })
+})

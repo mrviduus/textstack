@@ -43,7 +43,8 @@ test.describe('Discuss a chapter', () => {
       await expect(row('The Village')).not.toContainText('Discussed')
     })
     await step('When the reader opens the second chapter and its checkpoint', async () => {
-      await row('The Woods').getByText('The Woods', { exact: true }).click()
+      // The row's mark opens its conversations; its title opens the reading screen (#1923).
+      await row('The Woods').getByText('Discussed').click()
       await row('The Woods').getByText(ABOUT_THE_WOODS.topic).click()
     })
     await step('Then it shows the thoughts, the suggestions, the conclusions and the open questions of that conversation', async () => {

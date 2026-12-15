@@ -32,7 +32,8 @@ test.describe('Highlight with a note', () => {
       await expect(chapters.getByRole('listitem').filter({ hasText: 'The Woods' }).first()).not.toContainText('highlight')
     })
     await step('When the reader opens the first chapter and the highlight', async () => {
-      await pond.getByText('The Pond', { exact: true }).click()
+      // The row's count opens its highlights; its title opens the reading screen (#1923).
+      await pond.getByText('1 highlight').click()
       await pond.getByRole('link', { name: passage.word }).click()
     })
     await step('Then the reading screen opens the book at the highlight', async () => {

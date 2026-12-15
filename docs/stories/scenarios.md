@@ -52,6 +52,21 @@ pnpm e2e:android:debug specs/library/find-and-delete-a-book
 pnpm e2e:web:debug specs/library/find-and-delete-a-book
 ```
 
+### Reader opens a chapter from the page of the book
+
+Area: library. Runs on: Android and web. Code: [specs/library/open-a-chapter-from-the-book-page.spec.ts](../../apps/web/e2e/specs/library/open-a-chapter-from-the-book-page.spec.ts).
+
+1. Given a reader who opened a book at its first chapter
+2. When the reader opens the page of the book and clicks the title of the second chapter
+3. Then the reading screen opens the book at the second chapter
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/open-a-chapter-from-the-book-page
+pnpm e2e:web:debug specs/library/open-a-chapter-from-the-book-page
+```
+
 ### Guest adds a book and reads the first page
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/add-a-book.spec.ts](../../apps/web/e2e/specs/reading/add-a-book.spec.ts).
