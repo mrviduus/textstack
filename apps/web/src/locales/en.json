@@ -402,6 +402,7 @@
     "finishBook": "Finish book",
     "finishing": "Saving…",
     "finished": "You finished this book.",
+    "backToLibrary": "Back to library",
     "finishFailed": "Could not mark the book as finished. Check your connection and try again.",
     "finishNoPlace": "Your place in this book is not saved yet. Turn a page or scroll a little, then try again.",
     "discuss": "Discuss this chapter",

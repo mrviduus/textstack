@@ -914,6 +914,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           // #1316: the chapter end of the place last reported, known only now. Not after a failed open, as its relocate.
           if (tracker.showsPosition()) setChapterEnd(readChapterEnd(m))
           return
+        case 'at-end':
+          // The end of the main text, known only now (page.mjs `mainTextEnd`) for the place last reported.
+          if (tracker.showsPosition() && m.atEnd === true) setAtEnd(true)
+          return
         case 'chapter-text': {
           // #1316: the page's answer to this host's own request (an id it made); anything else is dropped.
           discuss.answer(readChapterText(m))
@@ -1391,7 +1395,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           {discussEnd && (
             <ChapterDiscuss key={chapterKey(discussEnd)} title={discussEnd.title} state={discussStates[chapterKey(discussEnd)]} onShare={() => discussChapter(discussEnd, discussEnd.title)} onDismiss={() => dismissDiscuss(chapterKey(discussEnd))} />
           )}
-          {finishShown && finish && <FinishBook finished={!!finish.completedAt} onFinish={finishBook} />}
+          {finishShown && finish && <FinishBook finished={!!finish.completedAt} onFinish={finishBook} library={backUrl} />}
         </div>
       )}
       {reading && (

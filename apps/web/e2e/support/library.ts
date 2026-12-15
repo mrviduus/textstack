@@ -14,6 +14,8 @@ const epub = (name: string) => ({
 const FILE = epub('v2-sync.epub')
 /** A book with a cover picture. */
 export const BOOK_WITH_COVER = { title: 'Frankenstein; Or, The Modern Prometheus', file: epub('frankenstein.epub') }
+/** A book whose main text is one short chapter (The Pond), then a long Afterword and an Index: its back matter. */
+export const BOOK_WITH_AFTERWORD = { title: 'E2E Afterword', file: epub('afterword.epub') }
 
 /** The first screen of a new reader: the home page on the web, the empty library in the Android app. */
 export async function expectFirstRun(page: Page) {
@@ -43,11 +45,11 @@ export async function expectCover(page: Page, title: string) {
     { message: `the cover of "${title}"`, timeout: 30_000 }).toBe(true)
 }
 
-export const bookInLibrary = (page: Page) => page.getByRole('link', { name: BOOK.title, exact: true })
+export const bookInLibrary = (page: Page, title = BOOK.title) => page.getByRole('link', { name: title, exact: true })
 
 /** Opens the book on the reading screen, from the library, from the page of the book, or after an add. */
-export async function openBook(page: Page) {
-  const inLibrary = bookInLibrary(page)
+export async function openBook(page: Page, title = BOOK.title) {
+  const inLibrary = bookInLibrary(page, title)
   const read = page.getByRole('link', { name: /^(Start|Continue) Reading$/ })
   const bookText = page.getByTitle('Book text')
   await expect(inLibrary.or(read).or(bookText).first()).toBeVisible({ timeout: 30_000 })

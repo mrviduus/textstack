@@ -53,6 +53,22 @@ pnpm e2e:android:debug specs/reading/add-a-book
 pnpm e2e:web:debug specs/reading/add-a-book
 ```
 
+### Reader reads to the end of the last chapter, and the book is finished without its afterword and index
+
+Area: reading. Runs on: Android and web. Code: [specs/reading/finished-at-the-end-of-the-main-text.spec.ts](../../apps/web/e2e/specs/reading/finished-at-the-end-of-the-main-text.spec.ts).
+
+1. Given a reader with an account and a book whose last chapter is followed by an afterword and an index
+2. When the reader turns the pages of the book to the end of its last chapter
+3. Then the reading screen says that the reader finished the book
+4. And the Finished tab of the library shows the book
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/finished-at-the-end-of-the-main-text
+pnpm e2e:web:debug specs/reading/finished-at-the-end-of-the-main-text
+```
+
 ### Reader turns pages, closes TextStack and continues from the same reading position
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/reading-position.spec.ts](../../apps/web/e2e/specs/reading/reading-position.spec.ts).

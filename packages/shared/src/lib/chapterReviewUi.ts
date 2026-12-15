@@ -8,11 +8,14 @@ const SERVICE_TITLE = new RegExp(
     [
       'cover', 'title page', 'copyright(?: page)?', 'contents', 'table of contents', 'index',
       'about the authors?', 'acknowledge?ments?', 'dedication', 'colophon', 'also by\\b.*',
-      'glossary', 'bibliography', 'references', 'notes', 'endnotes',
+      'glossary', 'bibliography', 'references', 'notes', 'endnotes', 'afterword',
     ].join('|') +
     ')\\s*[.:]?$',
   'i',
 )
+
+/** Front or back matter by its title (a Cover, an Index, an Afterword…): not the book's main text. */
+export const isServiceTitle = (title: string): boolean => SERVICE_TITLE.test(title.trim())
 
 /** Chapters under this many words are too thin to review. Null = unknown → allowed. */
 export const MIN_REVIEW_WORDS = 800
@@ -23,6 +26,6 @@ export const MIN_REVIEW_WORDS = 800
  * "✓ Reviewed →" — callers check that first.
  */
 export function isReviewableChapter(chapter: { title: string; wordCount?: number | null }): boolean {
-  if (SERVICE_TITLE.test(chapter.title.trim())) return false
+  if (isServiceTitle(chapter.title)) return false
   return chapter.wordCount == null || chapter.wordCount >= MIN_REVIEW_WORDS
 }

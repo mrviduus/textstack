@@ -181,8 +181,9 @@ export function matchesStatus(
     if (!isReady(e.book.status)) return false
     const p = e.book.progressPercent ?? 0
     switch (status) {
-      case 'reading': return !e.book.completedAt && p > 0 && p < FINISHED_THRESHOLD
-      case 'finished': return e.book.completedAt != null || p >= FINISHED_THRESHOLD
+      // Finished = the server's completion: the end of the main text reached (#1266), or marked by hand.
+      case 'reading': return !e.book.completedAt && p > 0
+      case 'finished': return e.book.completedAt != null
       case 'notStarted': return !e.book.completedAt && p === 0
     }
     return false

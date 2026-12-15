@@ -175,7 +175,8 @@ function pickCatalog(
 
 function pickUserBook(ub: UserBookDto, local: UserBookProgressLite | undefined, openedAtMs = 0): ContinueReadingPick | null {
   if (ub.status.toLowerCase() !== 'ready') return null
-  if (!ub.progressPercent || ub.progressPercent >= 1) return null
+  // A finished book leaves the list: its completion, not a fraction (the back matter is rarely read).
+  if (!ub.progressPercent || ub.completedAt || ub.progressPercent >= 1) return null
   if (!ub.progressUpdatedAt) return null
   const ubMs = parseEpochMs(ub.progressUpdatedAt)
   if (!Number.isFinite(ubMs) || ubMs <= 0) return null

@@ -833,6 +833,7 @@
   "v2Reader.finishBook": "Finish book",
   "v2Reader.finishing": "Saving…",
   "v2Reader.finished": "You finished this book.",
+  "v2Reader.backToLibrary": "Back to library",
   "v2Reader.finishFailed": "Could not mark the book as finished. Check your connection and try again.",
   "v2Reader.finishNoPlace": "Your place in this book is not saved yet. Turn a page or scroll a little, then try again.",
   "v2Reader.discuss": "Discuss this chapter",
