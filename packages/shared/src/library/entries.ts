@@ -34,10 +34,6 @@ export type LibraryEntryStatus = 'all' | 'reading' | 'finished' | 'notStarted' |
 
 export type LibraryEntrySort = 'recent' | 'added' | 'title' | 'author' | 'progress'
 
-/** Progress at or above this counts as finished — the last few percent of a
- *  book are front/back matter often never scrolled through. */
-export const FINISHED_THRESHOLD = 0.95
-
 const collator = new Intl.Collator(undefined, { sensitivity: 'base', numeric: true })
 
 function timeOf(s: string | null | undefined): number {
@@ -192,9 +188,7 @@ export function matchesStatus(
   // A catalog book cannot fail — nothing about it is processed for this user.
   if (status === 'failed') return false
   const p = entryProgress(e, progressMap)
-  // `completedAt` is the recorded answer; the threshold is the fallback for rows
-  // written before editions had a completion field.
-  const finished = progressMap[e.item.editionId]?.completedAt != null || p >= FINISHED_THRESHOLD
+  const finished = progressMap[e.item.editionId]?.completedAt != null
   switch (status) {
     case 'reading': return !finished && p > 0
     case 'finished': return finished

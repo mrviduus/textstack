@@ -5,9 +5,8 @@ import { MemoryRouter } from 'react-router-dom'
 import { readerSyncApi, type SyncTarget } from '../lib/readerSync'
 import { ReaderHost, type HostBook } from './ReaderHost'
 
-// #1266 in the host, on the real session (the server faked): the end-of-book block follows the page's `atEnd` (the end
-// of the main text), the book finishes by itself there through the host; if that fails, "Finish book" is offered, and
-// a failed click is said with a retry. A finished book says so.
+// #1266 in the host, on the real session (the server faked): the end-of-book block follows the page's `atEnd`,
+// "Finish book" writes the completion through the host, a failure is said with a retry, a finished book says so.
 
 const SHA = 'a'.repeat(64)
 const T: SyncTarget = { bookId: 'b1', fileId: 'f1', format: 'epub', sha256: SHA, size: 8, name: 'b1.epub' }
@@ -57,7 +56,7 @@ async function reader(o: { target?: SyncTarget; server?: ReadingState | null; de
   const setServer = (st: ReadingState | null) => { server = st }
   return { put, relocate, click, openBook, pick, fromPage, setServer }
 }
-const block = () => screen.queryByTestId('v2-finish-block')
+const block = () => screen.queryByTestId('v2-finish')
 const finished = () => screen.queryByTestId('v2-finished')
 
 describe('ReaderHost finish book (#1266)', () => {
@@ -91,35 +90,22 @@ describe('ReaderHost finish book (#1266)', () => {
     await relocate({ fraction: 1 })
     expect(block()).toBeNull()
     await relocate({ atEnd: true })
-    expect(block()).not.toBeNull()
+    expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
     await relocate({ atEnd: false, fraction: 0.5 })
     expect(block()).toBeNull()
   })
 
-  it('atEnd_TheBookFinishesByItself_CompletionWrittenWithTheRealFraction_ALinkBackToTheLibrary', async () => {
-    const { put, relocate } = await reader()
+  it('finish_Clicked_CompletionWrittenOnTheServerWithTheRealFractionAndTheBookSaysFinished', async () => {
+    const { put, relocate, click } = await reader()
     await relocate({ atEnd: true })
+    await click('Finish book')
     expect(put.mock.calls.map((c) => c[1])).toEqual([expect.objectContaining({ expectedRevision: 4, bookFraction: 0.97, completedAt: expect.any(String), clientRecordedAt: AT })])
-    expect(finished()).toHaveTextContent('You finished this book.')
-    expect(screen.queryByRole('button', { name: 'Finish book' })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Back to library' })).toHaveAttribute('href', '/en/library')
-  })
-
-  it('atEnd_KnownOnlyAfterTheContentsAreRead_SaidLater_TheBookFinishes', async () => {
-    const { put, relocate, fromPage } = await reader()
-    await relocate({ atEnd: false })
+    expect(screen.getByTestId('v2-finished')).toHaveTextContent('You finished this book.')
     expect(block()).toBeNull()
-    await fromPage({ type: 'at-end', atEnd: 'yes' })
-    expect(block()).toBeNull()
-    await fromPage({ type: 'at-end', atEnd: true })
-    expect(finished()).toBeInTheDocument()
-    expect(put).toHaveBeenCalledTimes(1)
   })
 
   it('finish_TwoClicksAtOnce_OneWrite', async () => {
     const { put, relocate } = await reader()
-    vi.spyOn(console, 'warn').mockImplementation(() => {})
-    put.mockRejectedValueOnce(new ApiError(0, 'offline'))
     await relocate({ atEnd: true })
     await act(async () => {
       const b = screen.getByRole('button', { name: 'Finish book' })
@@ -127,21 +113,19 @@ describe('ReaderHost finish book (#1266)', () => {
       b.click()
       await new Promise((r) => setTimeout(r, 0))
     })
-    // The automatic write, then one for both clicks.
-    expect(put).toHaveBeenCalledTimes(2)
+    expect(put).toHaveBeenCalledTimes(1)
   })
 
-  it('finish_Offline_TheAutomaticWriteSilent_AClickSaysWhyThenRetryLands', async () => {
+  it('finish_Offline_ErrorSaidThenRetryLands', async () => {
     const { put, relocate, click } = await reader()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    put.mockRejectedValueOnce(new ApiError(0, 'offline')).mockRejectedValueOnce(new ApiError(0, 'offline'))
+    put.mockRejectedValueOnce(new ApiError(0, 'offline'))
     await relocate({ atEnd: true })
-    expect(screen.queryByRole('alert')).toBeNull()
     await click('Finish book')
     expect(screen.getByRole('alert')).toHaveTextContent('Could not mark the book as finished')
     expect(screen.queryByTestId('v2-finished')).toBeNull()
     await click('Retry')
-    expect(put).toHaveBeenCalledTimes(3)
+    expect(put).toHaveBeenCalledTimes(2)
     expect(screen.getByTestId('v2-finished')).toBeInTheDocument()
     expect(screen.queryByRole('alert')).toBeNull()
   })
@@ -151,7 +135,7 @@ describe('ReaderHost finish book (#1266)', () => {
     expect(screen.queryByTestId('v2-finished')).toBeNull()
     await relocate({ atEnd: true })
     expect(screen.getByTestId('v2-finished')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: 'Finish book' })).toBeNull()
+    expect(block()).toBeNull()
     expect(put).not.toHaveBeenCalled()
   })
 
@@ -203,7 +187,7 @@ describe('ReaderHost finish book (#1266)', () => {
     const { relocate } = await reader()
     await relocate({ atEnd: true })
     const b = screen.getByTestId('v2-finish-block')
-    expect(b).toContainElement(finished())
+    expect(b).toContainElement(block())
     // Not in the states box (in layout above the frame): its own fixed strip over the frame.
     expect(b.closest('.v2-reader__notices')).toBeNull()
     expect(b.parentElement).toBe(document.querySelector('main.v2-reader'))
@@ -219,9 +203,10 @@ describe('ReaderHost finish book (#1266)', () => {
     expect(block()).not.toBeNull()
   })
 
-  it('finished_ThenAResetElsewhere_ButtonBackWithoutReopening_NoSecondAutomaticWrite', async () => {
-    const { put, relocate, fromPage, setServer } = await reader()
+  it('finished_ThenAResetElsewhere_ButtonBackWithoutReopening', async () => {
+    const { put, relocate, click, fromPage, setServer } = await reader()
     await relocate({ atEnd: true })
+    await click('Finish book')
     expect(screen.getByTestId('v2-finished')).toBeInTheDocument()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     const reset = state(9, { resetRevision: 9 })
@@ -232,16 +217,76 @@ describe('ReaderHost finish book (#1266)', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 0)) })
     expect(screen.queryByTestId('v2-finished')).toBeNull()
     expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
-    // The automatic write and the store's (refused): no automatic finish of a book reset elsewhere.
-    expect(put.mock.calls.filter((c) => c[1].completedAt)).toHaveLength(1)
   })
 
-  it('finish_NoPlaceSavedYet_TheAutomaticWriteSilent_AClickSaysWhatToDo', async () => {
+  it('finish_NoPlaceSavedYet_SaysWhatToDo', async () => {
     const { relocate, click } = await reader({ server: null })
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     await relocate({ atEnd: true })
-    expect(screen.queryByRole('alert')).toBeNull()
     await click('Finish book')
     expect(screen.getByRole('alert')).toHaveTextContent('Turn a page or scroll a little, then try again.')
   })
 })
+
+// #1901: the reader's own move to the end of the main text finishes the book by itself, once per open; a restore to
+// the end (a book marked unread stays there) does not, and a failed automatic write says nothing.
+describe('ReaderHost finishes the book by itself (#1901)', () => {
+  const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
+
+  it('movedToTheEnd_TheBookFinishes_ALinkBackToTheLibrary', async () => {
+    const { put, relocate } = await reader()
+    await relocate({ atEnd: true, moved: true })
+    await settle()
+    expect(put.mock.calls.map((c) => c[1])).toEqual([expect.objectContaining({ expectedRevision: 4, completedAt: expect.any(String) })])
+    expect(finished()).toHaveTextContent('You finished this book.')
+    expect(screen.getByRole('link', { name: 'Back to library' })).toHaveAttribute('href', '/en/library')
+  })
+
+  it('restoredAtTheEnd_NoMove_NothingWritten_TheButtonOffered', async () => {
+    const { put, relocate } = await reader()
+    await relocate({ atEnd: true, moved: false })
+    await settle()
+    expect(put).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
+  })
+
+  it('theEndKnownOnlyLater_AfterTheReadersMove_TheBookFinishes', async () => {
+    const { put, relocate, fromPage } = await reader()
+    await relocate({ atEnd: false, moved: true })
+    await fromPage({ type: 'at-end', atEnd: 'yes' })
+    expect(block()).toBeNull()
+    await fromPage({ type: 'at-end', atEnd: true })
+    await settle()
+    expect(finished()).toBeInTheDocument()
+    expect(put).toHaveBeenCalledTimes(1)
+  })
+
+  it('theMovesPlaceNotSavedYet_TriesAgain_TheBookFinishesOnceItIs', async () => {
+    const { put, relocate, setServer } = await reader({ server: null })
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    await relocate({ atEnd: true, moved: true })
+    await settle()
+    expect(finished()).toBeNull()
+    // The page's save of the move lands on the server meanwhile.
+    setServer(state(4))
+    await act(async () => { await new Promise((r) => setTimeout(r, 1100)) })
+    expect(finished()).toBeInTheDocument()
+    expect(put.mock.calls.filter((c) => c[1].completedAt)).toHaveLength(1)
+  })
+
+  it('theAutomaticWriteFails_NothingSaid_TheButtonOffered_NoSecondTryOnTheNextVisit', async () => {
+    const { put, relocate } = await reader()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    put.mockRejectedValueOnce(new ApiError(0, 'offline'))
+    await relocate({ atEnd: true, moved: true })
+    await settle()
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
+    // Away and back: the block mounts again, the automatic finish does not run again in this open.
+    await relocate({ atEnd: false, moved: true, fraction: 0.5 })
+    await relocate({ atEnd: true, moved: true })
+    await settle()
+    expect(put).toHaveBeenCalledTimes(1)
+  })
+})
+

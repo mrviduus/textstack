@@ -21,7 +21,7 @@ import { readBookmarkList, type BookmarkList } from '../../../../packages/reader
 import { chapterKey, offersDiscuss, readChapterEnd, readChapterText, type ChapterEnd } from '../../../../packages/reader/src/chapters.mjs'
 import { ChapterDiscuss, type DiscussState } from './assistant/ChapterDiscuss'
 import { BarDiscuss } from './assistant/BarDiscuss'
-import { reader } from '../platform/reader'
+import { NO_PLACE_YET, reader } from '../platform/reader'
 import { listOAuthGrants } from '../api/oauth'
 import { readToc, readTocMessage, tocAround, type TocEntry } from '../../../../packages/reader/src/toc.mjs'
 import { createSessionTracker, SESSION_HEARTBEAT_MS, type EndedSession } from '../../../../packages/reader/src/sessionTracker.mjs'
@@ -108,6 +108,8 @@ export { READY_DEADLINE_MS }
  * answer is dropped. `bytes` until the page has been handed them (it may not be `ready` yet).
  */
 type Opening = { name: string; originalName: string; bytes?: ArrayBuffer; sync?: SyncTarget }
+/** #1901: the wait before the automatic finish tries again while the move's place is not saved yet (the page saves 400 ms after a move). */
+const AUTO_FINISH_RETRY_MS = 1000
 
 /**
  * The back arrow leaves the reader as the Back key does: one step back in the app's history. So the reader is not
@@ -329,6 +331,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * completion (undefined: no session, or its reading state not read yet: no block; null: not finished).
    */
   const [atEnd, setAtEnd] = useState(false)
+  /**
+   * #1901: the reader's own move (the page's `moved`) brought the last place reported, and the automatic finish was
+   * tried in this open. A restore to the end (a book marked unread stays there) finishes nothing by itself.
+   */
+  const lastMoved = useRef(false)
+  const autoFinished = useRef(false)
   const [finish, setFinish] = useState<{ format: string; completedAt?: string | null } | null>(null)
   /**
    * Discuss this chapter (#1316): the chapter whose end is on screen (`relocate.chapterEnd`, the page's own test),
@@ -598,6 +606,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setPopup(null)
     setRestored('')
     setAtEnd(false)
+    lastMoved.current = false
+    autoFinished.current = false
     // #1316 review: nothing of the previous book's Discuss outlives the start of an open (the guard already holds
     // the new one): its chapter end, the server book its share would name, its shares and operation ids.
     setChapterEnd(null)
@@ -634,6 +644,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     // A fresh frame has no book on screen.
     setReading(false)
     setAtEnd(false)
+    lastMoved.current = false
+    autoFinished.current = false
     setChapterEnd(null)
     setPopup(null)
     showBars()
@@ -906,6 +918,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           setTimePlace({ fraction: r.fraction, sectionEnd: r.sectionEnd, words: r.words })
           setStatus(percentText(r.fraction))
           setAtEnd(r.atEnd)
+          lastMoved.current = r.moved
           // Untrusted, as the rest: only what readChapterEnd takes.
           setChapterEnd(readChapterEnd(m))
           return
@@ -1126,6 +1139,20 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     const completedAt = await s.complete()
     if (sync.current === s) setFinish({ format: s.target.format, completedAt })
   }
+
+  // #1901: the end of the main text, reached by the reader's own move, finishes the book by itself, once per open.
+  // The move's own place is saved a moment later (the page's `store`, then the server's write): with no place there
+  // yet, it tries again, a few times. A failure says nothing: the block's button stays for a retry.
+  useEffect(() => {
+    if (!finishShown || finish?.completedAt !== null || !lastMoved.current || autoFinished.current) return
+    autoFinished.current = true
+    const s = sync.current
+    const attempt = (left: number) => finishBook().catch((e: unknown) => {
+      if (left > 0 && sync.current === s && e instanceof Error && e.message === NO_PLACE_YET) setTimeout(() => attempt(left - 1), AUTO_FINISH_RETRY_MS)
+      else console.warn('[v2] automatic finish failed:', e)
+    })
+    attempt(3)
+  }, [finishShown, finish?.completedAt])
 
   // Applied live: the page re-lays the book out where it is (README, `settings`).
   useEffect(() => {

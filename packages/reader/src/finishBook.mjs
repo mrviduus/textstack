@@ -14,6 +14,9 @@ export function showsFinishBook({ atEnd, format }) {
 const BACK_MATTER = new Set(['backmatter', 'index', 'glossary', 'bibliography', 'acknowledgements', 'acknowledgments',
   'colophon', 'notes', 'rearnotes', 'endnotes', 'afterword'])
 
+/** The service titles, and an Afterword: after the main text, though a reader may still discuss it (#1901). */
+const backMatterTitle = (title) => isServiceTitle(title) || /^\s*afterword\s*$/i.test(title)
+
 /**
  * The last section of the book's main text: the book is finished when its end is on screen. Back matter after it
  * (an Index, Notes, an Afterword) does not count, as on a Kindle. `sections` are foliate's (`linear`). `toc` is the
@@ -27,7 +30,7 @@ export function mainTextEnd({ sections, toc = [], landmarks = [] }) {
   const lastLinear = sections.map((_, i) => linear(i)).lastIndexOf(true)
   const top = toc.filter((e) => e.depth === 0)
   let i = top.length
-  while (i > 0 && isServiceTitle(top[i - 1].title ?? '')) i--
+  while (i > 0 && backMatterTitle(top[i - 1].title ?? '')) i--
   // Back matter never starts before the last main chapter: a landmark that says so is wrong.
   const after = i > 0 ? top[i - 1].place?.sec ?? -1 : 0
   const starts = [

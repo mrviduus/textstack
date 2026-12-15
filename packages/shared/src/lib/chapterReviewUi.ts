@@ -8,13 +8,13 @@ const SERVICE_TITLE = new RegExp(
     [
       'cover', 'title page', 'copyright(?: page)?', 'contents', 'table of contents', 'index',
       'about the authors?', 'acknowledge?ments?', 'dedication', 'colophon', 'also by\\b.*',
-      'glossary', 'bibliography', 'references', 'notes', 'endnotes', 'afterword',
+      'glossary', 'bibliography', 'references', 'notes', 'endnotes',
     ].join('|') +
     ')\\s*[.:]?$',
   'i',
 )
 
-/** Front or back matter by its title (a Cover, an Index, an Afterword…): not the book's main text. */
+/** Front or back matter by its title (a Cover, an Index, Notes…): no chapter review there. */
 export const isServiceTitle = (title: string): boolean => SERVICE_TITLE.test(title.trim())
 
 /** Chapters under this many words are too thin to review. Null = unknown → allowed. */
