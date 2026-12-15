@@ -130,8 +130,21 @@ describe('chapterRows: the rows of a nested TOC (#1926)', () => {
       ['Market Making', 'PART II: MARKETS'],
     ])
     const { rowOf } = chapterRows(toc)
-    // A section belongs to its chapter; a part to its first chapter; the unwrapped title to no row (the whole book).
-    expect([rowOf.get('toc-5'), rowOf.get('toc-3'), rowOf.get('toc-1')]).toEqual(['toc-4', 'toc-4', undefined])
+    // A section belongs to its chapter; a part, and the unwrapped title, to their first chapter.
+    expect([rowOf.get('toc-5'), rowOf.get('toc-3'), rowOf.get('toc-1')]).toEqual(['toc-4', 'toc-4', 'toc-2'])
+  })
+
+  it('chapterRows_OneChapterWithManySectionsInTheMiddle_NoWrapper', () => {
+    // The wrapper is the last top entry only (after a cover): a long chapter in the middle stays a chapter.
+    const toc = [e('toc-0', 'Ch1', 0, 0), e('toc-1', 'Ch2', 0, 0.2), ...Array.from({ length: 10 }, (_, i) => e(`toc-${i + 2}`, `2.${i + 1}`, 1, 0.2 + i * 0.03)), e('toc-12', 'Ch3', 0, 0.6)]
+    expect(rows(toc)).toEqual([['Ch1', null], ['Ch2', null], ['Ch3', null]])
+  })
+
+  it('chapterRows_TitlesThatOnlyStartWithAPartWord_NoParts_APartInAPart_ItsChapters', () => {
+    expect(rows([e('toc-0', 'Section headers', 0, 0), e('toc-1', 'h1', 1, 0.1), e('toc-2', 'Book reviews', 0, 0.5), e('toc-3', 'r1', 1, 0.6)]))
+      .toEqual([['Section headers', null], ['Book reviews', null]])
+    expect(rows([e('toc-0', 'Book One', 0, 0), e('toc-1', 'Part 1', 1, 0), e('toc-2', 'Chapter 1', 2, 0.1), e('toc-3', 'Part 2', 1, 0.5), e('toc-4', 'Chapter 2', 2, 0.6)]))
+      .toEqual([['Chapter 1', 'Part 1'], ['Chapter 2', 'Part 2']])
   })
 
   it('chapterRows_ChaptersWithSections_Unchanged', () => {

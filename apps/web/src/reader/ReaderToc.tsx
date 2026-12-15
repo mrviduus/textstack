@@ -12,7 +12,7 @@ interface Props {
   toc: TocEntry[]
   tocIndex: number | null
   onGo: (entry: TocEntry) => void
-  /** #1915: the marks of each top-level chapter, by its entry's index; an entry with none shows none. */
+  /** #1915: the marks of each chapter row (`chapterRows`, #1926), by its entry's index; an entry with none shows none. */
   marks?: TocMarks
 }
 

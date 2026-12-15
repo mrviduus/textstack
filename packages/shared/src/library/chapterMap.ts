@@ -1,5 +1,5 @@
 /**
- * #1907: the book page as a map of the book. Each top-level chapter of the file's TOC with where the reader is in it,
+ * #1907: the book page as a map of the book. Each chapter of the file's TOC (`chapterRows`) with where the reader is in it,
  * what the assistant worked out there (insights, checkpoints) and the reader's highlights (#1913). What names no
  * chapter of the list (the whole book, or a chapter key this file does not have) goes to the whole book. Platform-free,
  * pure.
@@ -47,16 +47,22 @@ export interface ChapterRow<I, C> {
   part: string | null
 }
 
-/** #1926: a part of a book by its title ("Part I", "Book 2: …", "Часть первая"): a heading over its chapters. */
-// Not \b: it knows no Cyrillic letters. The word, then a space, a mark, a digit or the end.
-const PART = /^\s*(part|book|volume|section|часть|книга|том|раздел)(?=[\s:.\-–—\d]|$)/i
+/**
+ * #1926: a part of a book by its title: a heading over its chapters. A part word, then its number: digits, a Roman
+ * number or an ordinal word ("Part I", "Book 2: …", "Volume One"; the same words in Russian, matched as data). A title
+ * that only starts with the word ("Section headers", "Book reviews") is no part. Not \b: it knows no Cyrillic letters.
+ */
+const ORDINAL = '(\\d+|[ivxlcdm]+|one|two|three|four|five|six|seven|eight|nine|ten|first|second|third|fourth|fifth|sixth|seventh|eighth|ninth|tenth|' +
+  'перв\\S*|втор\\S*|трет\\S*|четв[её]рт\\S*|пят\\S*|шест\\S*|седьм\\S*|восьм\\S*|девят\\S*|десят\\S*)'
+const PART = new RegExp(`^\\s*(part|book|volume|section|часть|книга|том|раздел)\\s+${ORDINAL}(?=[\\s:.,\\-–—]|$)`, 'i')
 
 /**
  * #1926: the rows of the map, each entry's row, and each row's part. The top level of the TOC, but:
- * - a wrapper unwrapped: when one top entry holds the larger half of the TOC (often the book's own title over its
- *   parts), its children are the top level in its place, beside the entries around it (a cover);
- * - a part (by its title) with entries under it is a heading: its children are the rows.
- * An entry under a row is that row's. An unwrapped wrapper's own key belongs to no row (the whole book).
+ * - a wrapper unwrapped: when the last top entry is the only one with entries under it (two or more) and holds the
+ *   larger half of the TOC (the book's own title over its parts, after a cover), its children are the top level;
+ * - a part (by its title, `PART`) with entries under it is a heading: its children are the rows (a part in a part:
+ *   the inner part's chapters, under the inner part's title).
+ * An entry under a row is that row's. A wrapper's or a part's own key is its first chapter's row.
  */
 export function chapterRows(toc: MapChapter[]): { rows: (MapChapter & { part: string | null })[]; rowOf: Map<string, string> } {
   interface Node { e: MapChapter; kids: Node[] }
@@ -69,33 +75,36 @@ export function chapterRows(toc: MapChapter[]): { rows: (MapChapter & { part: st
     stack.push(n)
   }
   const size = (n: Node): number => n.kids.reduce((a, k) => a + 1 + size(k), 0)
-  let top = roots
-  for (;;) {
-    const wrappers = top.filter((n) => n.kids.length > 0)
-    const all = top.reduce((a, n) => a + 1 + size(n), 0)
-    // A part is a heading, never a wrapper.
-    if (wrappers.length !== 1 || size(wrappers[0]) * 2 < all || PART.test(wrappers[0].e.title)) break
-    top = top.flatMap((n) => (n === wrappers[0] ? n.kids : [n]))
-  }
+  const walk = (ns: Node[]): Node[] => ns.flatMap((n) => [n, ...walk(n.kids)])
   const rows: (MapChapter & { part: string | null })[] = []
   const rowOf = new Map<string, string>()
   const own = (n: Node, row: string) => {
     rowOf.set(n.e.key, row)
     for (const k of n.kids) own(k, row)
   }
-  for (const n of top) {
-    if (PART.test(n.e.title) && n.kids.length > 0) {
-      for (const k of n.kids) {
-        rows.push({ ...k.e, part: n.e.title })
-        own(k, k.e.key)
-      }
-      // The part's own key (an insight about the part): its first chapter's row.
-      rowOf.set(n.e.key, n.kids[0].e.key)
-    } else {
-      rows.push({ ...n.e, part: null })
-      own(n, n.e.key)
-    }
+  /** The first chapter's row under a wrapper or a part: where its own key's items go. */
+  const firstRow = (n: Node): Node => (n.kids.length ? (PART.test(n.e.title) || unwrapped.has(n) ? firstRow(n.kids[0]) : n) : n)
+  const unwrapped = new Set<Node>()
+  let top = roots
+  for (;;) {
+    const wrapper = top[top.length - 1]
+    const all = top.reduce((a, n) => a + 1 + size(n), 0)
+    // A part is a heading, never a wrapper.
+    if (!wrapper || size(wrapper) < 2 || top.some((n) => n !== wrapper && n.kids.length > 0)
+      || size(wrapper) * 2 < all || PART.test(wrapper.e.title)) break
+    unwrapped.add(wrapper)
+    top = [...top.slice(0, -1), ...wrapper.kids]
   }
+  const add = (n: Node, part: string | null) => {
+    if (PART.test(n.e.title) && n.kids.length > 0) {
+      for (const k of n.kids) add(k, n.e.title)
+      return
+    }
+    rows.push({ ...n.e, part })
+    own(n, n.e.key)
+  }
+  for (const n of top) add(n, null)
+  for (const n of [...unwrapped, ...walk(roots)]) if ((unwrapped.has(n) || PART.test(n.e.title)) && n.kids.length) rowOf.set(n.e.key, firstRow(n).e.key)
   return { rows, rowOf }
 }
 

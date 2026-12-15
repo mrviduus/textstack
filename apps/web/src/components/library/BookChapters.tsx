@@ -82,9 +82,15 @@ export function BookChapters({ toc, at, frontier, finished, insights, checkpoint
       <h2 className="book-insights__title" id="book-chapters-title">{t('library.bookChapters.title')}</h2>
       <ol className="book-map__list">
         {chapters.map((c, i) => {
-          // #1926: a part's title over its first chapter (a book of parts; the book's own title unwrapped).
-          const partHead = c.part && c.part !== chapters[i - 1]?.part
-            ? <li key={`part-${c.key}`} className="book-map__part">{c.part}</li>
+          // #1926: a part's title over its first chapter (a book of parts; the book's own title unwrapped); a line after
+          // a part's last chapter when chapters of no part follow (an epilogue is not in the last part).
+          const before = chapters[i - 1]?.part ?? null
+          const partHead = c.part !== before
+            ? (
+              <li key={`part-${c.key}`} role="presentation" className={c.part ? 'book-map__part' : 'book-map__part-end'}>
+                {c.part && <h3 className="book-map__part-title">{c.part}</h3>}
+              </li>
+            )
             : null
           const discussed = c.insights.length + c.checkpoints.length > 0
           const open = discussed || c.highlights.length > 0

@@ -1472,7 +1472,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       else setChapterStarts(tocForServer(d.toc))
     })
   }, [contentsShown])
-  /** #1915: the Contents panel's marks of each top-level chapter, by its entry's index (the book page's map). */
+  /** #1915: the Contents panel's marks of each chapter row (`chapterRows`, #1926), by its entry's index (the book page's map). */
   const tocMarks: TocMarks = useMemo(() => new Map(chapterMap({
     toc: chapterStarts, at: timePlace?.fraction ?? null, frontier: reached, finished: !!finish?.completedAt, insights, checkpoints,
     // A quotation (#1195) names no spine file: in no chapter here.
