@@ -26,6 +26,7 @@ and its build only.
 | `selection.mjs` (+ `.d.mts`) | Pure, page and the host (#1268): the `selection` message's builder (`selectionMessage`) and the host's validator (`readSelection`), with the caps they share; the text cap and its cut are `packages/shared`'s (`MAX_SELECTED_TEXT`, `clip`). The format check bundles it with esbuild first: plain node does not resolve `packages/shared`'s extensionless imports. |
 | `describe.mjs` (+ `.d.mts`) | #1426, page and the host (bundled, it imports packages/shared): the page's `bookMeta` (foliate's metadata as `{ title, author, lang, description }`: a language map's value in the UI language else its first, every author joined with ", ", the language's primary subtag, the description's HTML parsed inert by DOMParser and kept as text; caps 500 / 500 / 35 / 4000) and `coverJpeg` (the cover blob through `createImageBitmap` onto a canvas, long side ≤ 800 px, JPEG q0.85, q0.6 once if over 1.5 MB, else none); the host's validator `readDescribed`, in `readSelection`'s style (the same caps; a cover only as a `data:image/jpeg;base64,` URL of at most 2 MB decoded). |
 | `chrome.mjs` (+ `.d.mts`) | Pure, page and the host (#1263, #1264): `navKey` (the page: which keydown becomes a `key` message, a closed list), the host's readers `readTap`, `readDir`, `readKey` in `readSelection`'s style, and `keyAction` (what a key does: `prev`, `next`, `bars`), the one rule the host follows; the host decision `hidesBarsOnRelocate` (Host responsibilities, "Bars and tap zones"). |
+| `zoom.mjs` (+ `.d.mts`) | Pure, page and the host (#1921): a fixed-layout book's zoom, foliate's `zoom` attribute ('fit-page', 'fit-width' or a scale 0.25–4): `zoomStep` (− and + from the scale shown, ×1.25), `zoomKey` (Ctrl/Cmd + − 0), the host's reader `readZoom` of `zoom` (the zoom and the scale shown in percent) and `parseZoom` (the host's stored value, per book file). The page also zooms on Ctrl + wheel (a trackpad pinch), and a turn on a zoomed page scrolls it first. |
 | `fonts.mjs` (+ `.d.mts`) | Applies the selected reading font to section text; preserves emphasis and code faces. |
 | `settings.mjs` (+ `.d.mts`) | Pure, page and the host (#1260): the reading settings (size, family, line height, alignment, theme): defaults, the closed lists, `readChosen` / `readSettings` / `parseChosen` / `choose` (what a host stores and sends) and `settingsCss` (the section stylesheet the page injects). See "Reading settings". |
 | `saveScheduler.mjs` | The debounced `store` message: key and payload are fixed when the save is asked for, so a save can never land on the next book; `flush()` writes a pending one at once (the swap) and returns the latest `store` (#1286); `forget()` at the swap drops it. |
@@ -73,7 +74,7 @@ pnpm -C apps/web check:reader-formats   # CI: every format opens as Formats says
 node packages/reader/src/build.mjs --repro   # + .vendor/readerPage.repro.html (test only)
 ```
 
-- **foliate-js fork** `https://github.com/mrviduus/foliate-js` @ `772af5050b11a7f3d767412242e6613463da9efd`
+- **foliate-js fork** `https://github.com/mrviduus/foliate-js` @ `614a7495cacc721d6c93be96def17c4e9ca8e359`
   (branch `textstack-pin` = upstream `78914aef` 2026-05-01 + our commits, ADR-032), cloned into the gitignored
   `.vendor/`. Every build checks out the pin and resets the tree (`git checkout -- .`); an untracked file in
   that tree fails the build by name (delete `.vendor/` to rebuild from the pin). A bump is a PR that re-runs
@@ -101,6 +102,9 @@ node packages/reader/src/build.mjs --repro   # + .vendor/readerPage.repro.html (
   or more text nodes; #1203 (PDF): `b454e48` the link service's `getAnchorUrl` and other no-ops, `ef55599`
   `render()` replaces its layers, `c622201` the last four pages kept and older ones released, `3093e34` a failed
   load destroys its own task, `772af50` `TOCProgress` resolves entries in parallel.
+- **Fork commits of #1921** (zoom): `75d00f8` fixed layout: safe centring (a page wider than the box pans to its
+  left edge), the scale of the last render (`scale`), a new spread at its top-left; pdf: a page's canvas at most
+  2^23 pixels, stretched to its size; `614a749` fixed layout: a fit measures the box inside the scrollbar's room.
 - esbuild comes from `apps/web` (no new dependency). Target `chrome90`, not the engine bundle's es2017: foliate
   uses private methods, static blocks and `\p{}` regexes. view.js's own format imports, PDF and TTS are
   stubbed out of the page; MOBI/FB2/CBZ/PDF come in as format readers (Formats). The fork's `search.js` is in the
