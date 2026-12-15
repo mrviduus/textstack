@@ -314,10 +314,13 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   /** #1915: the open file's chapters with where each starts (the page's `describe`), for the Contents panel's marks. */
   const [chapterStarts, setChapterStarts] = useState<MapChapter[]>([])
   /**
-   * #1915: the furthest place of this open. ponytail: not the server's frontier (both sync paths would carry it); a
-   * reader who went back before this open sees the chapters after that place unread until they get there again.
+   * #1915: the furthest place of this open, jumps not counted. ponytail: not the server's frontier (both sync paths
+   * would carry it): a reader who went back before this open sees the chapters after that place unread until they get
+   * there again; pages turned after a jump make the chapters skipped read.
    */
   const [reached, setReached] = useState<number | null>(null)
+  /** #1915: the open's `describe`, until the Contents panel first opens and takes the chapters' starts from it. */
+  const marksDescribe = useRef<(() => Promise<FileDetails | null>) | null>(null)
   const [restored, setRestored] = useState('')
   const [error, setError] = useState<string | null>(null)
   /** A deadline the frame missed (deadlines.mjs); a late answer clears it. */
@@ -634,6 +637,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setDiscussBook(null)
     setChapterStarts([])
     setReached(null)
+    marksDescribe.current = null
     setDiscussStates({})
     discuss.reset()
     discussLocks.reset()
@@ -705,8 +709,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       const target = current.sync
       let details: Promise<FileDetails | null> | null = null
       const describe = () => (details ??= describeOpen(current))
-      // #1915: the chapters' starts and spine files, for the Contents panel's marks. From the page: offline too.
-      void describe().then((d) => { if (opening.current === current) setChapterStarts(tocForServer(d?.toc)) })
+      // #1915: asked when the Contents panel first opens (the page's work: the cover, each entry's href).
+      marksDescribe.current = describe
       // Bytes that are not the server file's record no session either (below: nothing of that book's is saved).
       endSession(sessions.bind(!dev && target && target.sha256.toLowerCase() === m.book.sha256 ? target.bookId : null, Date.now()))
       // A language that does not read (`deu`) saves nothing: the fallback `en` would file its words under English cards.
@@ -940,7 +944,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           setTocIndex(r.tocIndex)
           setSectionIndex(r.index)
           setTimePlace({ fraction: r.fraction, sectionEnd: r.sectionEnd, words: r.words })
-          if (r.fraction !== null) setReached((x) => Math.max(x ?? 0, r.fraction!))
+          // A jump (Contents, search, a link) reads nothing on the way; the open's first place (a restore) counts.
+          if (r.fraction !== null) setReached((x) => (x === null || r.cause !== 'nav' ? Math.max(x ?? 0, r.fraction!) : x))
           setStatus(percentText(r.fraction))
           setAtEnd(r.atEnd)
           lastMoved.current = r.moved && r.cause === 'turn'
@@ -1274,15 +1279,23 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const discussedIn = online && discussBook ? discussBook.bookId : null
   const checkpoints = useCheckpoints(discussedIn)
   const { insights } = useBookReviews(discussedIn ? { userBookId: discussedIn } : null)
+  const contentsShown = tocOpen && reading
+  useEffect(() => {
+    const describe = marksDescribe.current
+    if (!contentsShown || !describe) return
+    marksDescribe.current = null
+    const open = opening.current
+    void describe().then((d) => { if (opening.current === open) setChapterStarts(tocForServer(d?.toc)) })
+  }, [contentsShown])
   /** #1915: the Contents panel's marks of each top-level chapter, by its entry's index (the book page's map). */
-  const tocMarks: TocMarks = new Map(chapterMap({
+  const tocMarks: TocMarks = useMemo(() => new Map(chapterMap({
     toc: chapterStarts, at: timePlace?.fraction ?? null, frontier: reached, finished: !!finish?.completedAt, insights, checkpoints,
     // A quotation (#1195) names no spine file: in no chapter here.
     highlights: highlightList.map((h) => ({ id: h.id, text: h.text, note: null, color: h.color ?? 'yellow', chapterKey: null, section: h.quotation ? null : spineIndexOf(h.cfi) })),
   }).chapters.flatMap((c) => {
     const index = /^toc-(\d+)$/.exec(c.key)?.[1]
     return index ? [[Number(index), { read: c.mark === 'read', discussed: c.insights.length + c.checkpoints.length > 0, highlights: c.highlights.length }] as const] : []
-  }))
+  })), [chapterStarts, timePlace?.fraction, reached, finish?.completedAt, insights, checkpoints, highlightList])
   // The screen stays on while a book is open.
   useEffect(() => (reading ? platform.keepAwake() : undefined), [reading])
   // The Android Back key closes what is open over the book first. An open panel takes Back itself (ReaderPanel).
@@ -1508,7 +1521,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       <ReaderSettingsDrawer open={settingsOpen} settings={settings} onUpdate={updateSettings} onClose={() => setSettingsOpen(false)} typography={reflowable} ttsSpeed={ttsSpeed} onTtsSpeed={updateTtsSpeed}
         glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined} flow={phone ? { value: flow, onChange: chooseFlow } : undefined} />
       <TocDrawer
-        open={tocOpen && reading}
+        open={contentsShown}
         toc={toc}
         tocIndex={tocIndex}
         marks={tocMarks}

@@ -125,7 +125,7 @@ describe('ReaderHost table of contents', () => {
     opened(TOC, 1)
     openDrawer()
     for (const key of ['ArrowRight', 'ArrowLeft', 'PageDown', ' ']) act(() => { fireEvent.keyDown(document.activeElement!, { key }) })
-    expect(posted).toEqual([])
+    expect(posted.filter((m) => m.call !== 'describe')).toEqual([])
     act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }) })
     expect(dialog()).toBeNull()
     expect(document.activeElement).toBe(contents())
@@ -297,15 +297,28 @@ describe('ReaderHost messages right after opened (#1204, #1557; the Android race
     fromPage({ type: 'ready' })
     fromPage({ type: 'opened', title: 'Walden', toc: TOC, book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
     fromPage({ ...relocate(3), fraction: 0.7 })
+    // A highlight in The Woods' file: under Part One, its top-level chapter.
+    fromPage({ type: 'highlight-list', key: 'aa', highlights: [{ id: 'h1', cfi: 'epubcfi(/6/6!/4/2,/1:0,/1:5)', text: 'quiet', color: 'green' }] })
+    // The page is asked where the chapters start only when the panel opens.
+    expect(posted.filter((m) => m.call === 'describe')).toEqual([])
+    openDrawer()
     const id = posted.find((m) => m.call === 'describe')!.args[0]
     // The page's contents for the server: where each entry starts, in which spine file.
     const starts = [[0, 0], [0.1, 1], [0.3, 2], [0.6, 3]].map(([fraction, section], i) => ({ key: `toc-${i}`, title: TOC[i].label, depth: TOC[i].depth, fraction, section }))
     await act(async () => { fromPage({ type: 'described', id, meta: { title: 'Walden', author: '', lang: 'en', description: '' }, cover: null, toc: starts }) })
-    // A highlight in The Woods' file: under Part One, its top-level chapter.
-    fromPage({ type: 'highlight-list', key: 'aa', highlights: [{ id: 'h1', cfi: 'epubcfi(/6/6!/4/2,/1:0,/1:5)', text: 'quiet', color: 'green' }] })
-    openDrawer()
     expect(entries().map((b) => b.textContent)).toEqual(['Part One1 highlight', 'The Pond', 'The Woods', 'Part Two'])
     expect(within(entries()[0]).getByRole('img', { name: 'Read' })).toBeTruthy()
     expect(within(entries()[3]).queryByRole('img', { name: 'Read' })).toBeNull()
+  })
+
+  it('reached_AJumpFromContents_MarksNoChapterOnTheWayRead', async () => {
+    opened(TOC, 0)
+    fromPage({ ...relocate(0), fraction: 0.05, cause: 'turn' })
+    fromPage({ ...relocate(3), fraction: 0.7, cause: 'nav' })
+    openDrawer()
+    const id = posted.find((m) => m.call === 'describe')!.args[0]
+    const starts = [[0, 0], [0.1, 1], [0.3, 2], [0.6, 3]].map(([fraction, section], i) => ({ key: `toc-${i}`, title: TOC[i].label, depth: TOC[i].depth, fraction, section }))
+    await act(async () => { fromPage({ type: 'described', id, meta: { title: 'Walden', author: '', lang: 'en', description: '' }, cover: null, toc: starts }) })
+    expect(within(dialog()!).queryAllByRole('img', { name: 'Read' })).toEqual([])
   })
 })
