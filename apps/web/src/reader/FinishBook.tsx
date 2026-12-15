@@ -18,7 +18,7 @@ export function FinishBook({ finished, onFinish, library }: { finished: boolean;
   if (finished) {
     return (
       <span role="status" data-testid="v2-finished">
-        {t('v2Reader.finished')}{library && <> <Link to={library}>{t('v2Reader.backToLibrary')}</Link></>}
+        {t('v2Reader.finished')}{library && <> <Link to={library} replace>{t('v2Reader.backToLibrary')}</Link></>}
       </span>
     )
   }

@@ -598,8 +598,9 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
   - Not on a CBZ, a PDF or a fixed-layout EPUB (the page reads no chapter text there).
 - **Finish book (#1266):** host UI, never injected into the book. The block shows while `relocate.atEnd`
   is true (`showsFinishBook`; never guessed from the fraction), on every format: a CBZ's completion travels on its
-  `page-name` position (#1188). `atEnd` is the end of the main text (#1901, as on a Kindle): the block finishes the
-  book by itself when it shows, once; if that write fails, nothing is said and the button is offered. A finished book
+  `page-name` position (#1188). `atEnd` is the end of the main text (#1901, as on a Kindle). When the reader's own
+  turn (`cause` `turn`) brings it on screen, the host finishes the book by itself, once per open; a restore or a
+  jump to the end does not. If that write fails, nothing is said and the button is offered. A finished book
   shows the finished label and a link back to the library instead of the button, and keeps its real fraction.
   `atEnd` is cleared where an open starts, never on `opened`: a book one screen long sends its only relocate (its
   end) before `opened`. The block is out of flow over the book (fixed above the bottom bar, its height

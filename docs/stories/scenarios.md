@@ -59,7 +59,7 @@ Area: reading. Runs on: Android and web. Code: [specs/reading/finished-at-the-en
 
 1. Given a reader with an account and a book whose last chapter is followed by an afterword and an index
 2. When the reader turns the pages of the book to the end of its last chapter
-3. Then the reading screen says that the reader finished the book
+3. Then the reading screen says that the reader finished the book, still in its last chapter
 4. And the Finished tab of the library shows the book
 
 Step by step:

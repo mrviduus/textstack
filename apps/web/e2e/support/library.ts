@@ -14,7 +14,7 @@ const epub = (name: string) => ({
 const FILE = epub('v2-sync.epub')
 /** A book with a cover picture. */
 export const BOOK_WITH_COVER = { title: 'Frankenstein; Or, The Modern Prometheus', file: epub('frankenstein.epub') }
-/** A book whose main text is one short chapter (The Pond), then a long Afterword and an Index: its back matter. */
+/** A book whose main text is one chapter (The Pond, a few screens), then a long Afterword and an Index: its back matter. */
 export const BOOK_WITH_AFTERWORD = { title: 'E2E Afterword', file: epub('afterword.epub') }
 
 /** The first screen of a new reader: the home page on the web, the empty library in the Android app. */

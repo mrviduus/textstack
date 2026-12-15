@@ -332,8 +332,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    */
   const [atEnd, setAtEnd] = useState(false)
   /**
-   * #1901: the reader's own move (the page's `moved`) brought the last place reported, and the automatic finish was
-   * tried in this open. A restore to the end (a book marked unread stays there) finishes nothing by itself.
+   * #1901: the reader's own turn (a page turn, a swipe, a scroll: `cause` `turn`) brought the last place reported, and
+   * the automatic finish was armed in this open. A restore to the end (a book marked unread stays there) and a jump (a
+   * followed note, the contents, a search) finish nothing by themselves.
    */
   const lastMoved = useRef(false)
   const autoFinished = useRef(false)
@@ -918,7 +919,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           setTimePlace({ fraction: r.fraction, sectionEnd: r.sectionEnd, words: r.words })
           setStatus(percentText(r.fraction))
           setAtEnd(r.atEnd)
-          lastMoved.current = r.moved
+          lastMoved.current = r.moved && r.cause === 'turn'
           // Untrusted, as the rest: only what readChapterEnd takes.
           setChapterEnd(readChapterEnd(m))
           return
@@ -1144,13 +1145,20 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   // The move's own place is saved a moment later (the page's `store`, then the server's write): with no place there
   // yet, it tries again, a few times. A failure says nothing: the block's button stays for a retry.
   useEffect(() => {
-    if (!finishShown || finish?.completedAt !== null || !lastMoved.current || autoFinished.current) return
+    if (!finishShown || !lastMoved.current || autoFinished.current) return
+    // Armed once per open, a finished book too: a reset elsewhere later is never undone by itself.
     autoFinished.current = true
+    if (finish?.completedAt !== null) return
     const s = sync.current
-    const attempt = (left: number) => finishBook().catch((e: unknown) => {
-      if (left > 0 && sync.current === s && e instanceof Error && e.message === NO_PLACE_YET) setTimeout(() => attempt(left - 1), AUTO_FINISH_RETRY_MS)
-      else console.warn('[v2] automatic finish failed:', e)
-    })
+    const attempt = (left: number): void => {
+      // Only for the book it was armed for: another open meanwhile takes `sync.current`.
+      if (sync.current !== s) return
+      finishBook().catch((e: unknown) => {
+        if (left > 0 && e instanceof Error && e.message === NO_PLACE_YET) setTimeout(() => attempt(left - 1), AUTO_FINISH_RETRY_MS)
+        else console.warn('[v2] automatic finish failed:', e)
+      })
+    }
+    // Not cancelled when the block hides: the reader turned on, past the end the book was armed at.
     attempt(3)
   }, [finishShown, finish?.completedAt])
 

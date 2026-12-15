@@ -64,6 +64,11 @@ describe('mainTextEnd: the book is finished at the end of its main text, as on a
     expect(mainTextEnd({ sections: sections(5), toc, landmarks: [{ type: ['index'], place: at(2) }] })).toBe(4)
   })
 
+  it('mainTextEnd_TheLastChaptersPlaceUnknown_AnEarlierChapterStillGuards', async () => {
+    const toc = [entry('One', 1), entry('Two', 5), { title: 'Three', depth: 0, place: null }]
+    expect(mainTextEnd({ sections: sections(8), toc, landmarks: [{ type: ['notes'], place: at(3) }] })).toBe(7)
+  })
+
   it('mainTextEnd_SubEntriesOfTheIndex_DoNotHideIt', () => {
     const toc = [entry('One', 0), entry('Index', 2), entry('A', 2, 1), entry('B', 3, 1)]
     expect(mainTextEnd({ sections: sections(4), toc })).toBe(1)

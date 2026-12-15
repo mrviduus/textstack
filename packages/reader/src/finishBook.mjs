@@ -32,7 +32,7 @@ export function mainTextEnd({ sections, toc = [], landmarks = [] }) {
   let i = top.length
   while (i > 0 && backMatterTitle(top[i - 1].title ?? '')) i--
   // Back matter never starts before the last main chapter: a landmark that says so is wrong.
-  const after = i > 0 ? top[i - 1].place?.sec ?? -1 : 0
+  const after = top.slice(0, i).reduce((at, e) => Math.max(at, e.place?.sec ?? 0), 0)
   const starts = [
     ...landmarks.filter((l) => l.type?.some((t) => BACK_MATTER.has(t))).map((l) => l.place),
     ...(i > 0 ? top.slice(i).map((e) => e.place) : []),

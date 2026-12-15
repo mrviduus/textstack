@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { BOOK_WITH_AFTERWORD, addBook, backToLibrary, bookInLibrary, openBook } from '../../support/library'
-import { turnPage } from '../../support/readingScreen'
+import { pageText, turnPage } from '../../support/readingScreen'
 
 test.describe('Finished book', () => {
   test('Reader reads to the end of the last chapter, and the book is finished without its afterword and index', { tag: ['@story-1'] }, async ({ page, step }) => {
@@ -17,8 +17,9 @@ test.describe('Finished book', () => {
         await expect(page.getByText('You finished this book.')).toBeVisible({ timeout: 3000 })
       }).toPass({ timeout: 60_000 })
     })
-    await step('Then the reading screen says that the reader finished the book', async () => {
+    await step('Then the reading screen says that the reader finished the book, still in its last chapter', async () => {
       await expect(page.getByText('You finished this book.')).toBeVisible()
+      expect(await pageText(page)).toContain('The Pond')
     })
     await step('And the Finished tab of the library shows the book', async () => {
       await backToLibrary(page)

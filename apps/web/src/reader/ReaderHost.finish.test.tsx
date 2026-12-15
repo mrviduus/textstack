@@ -235,7 +235,7 @@ describe('ReaderHost finishes the book by itself (#1901)', () => {
 
   it('movedToTheEnd_TheBookFinishes_ALinkBackToTheLibrary', async () => {
     const { put, relocate } = await reader()
-    await relocate({ atEnd: true, moved: true })
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
     await settle()
     expect(put.mock.calls.map((c) => c[1])).toEqual([expect.objectContaining({ expectedRevision: 4, completedAt: expect.any(String) })])
     expect(finished()).toHaveTextContent('You finished this book.')
@@ -250,9 +250,33 @@ describe('ReaderHost finishes the book by itself (#1901)', () => {
     expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
   })
 
+  it('aJumpToTheEnd_AFollowedNoteOrTheContents_NothingWritten', async () => {
+    const { put, relocate } = await reader()
+    await relocate({ atEnd: true, moved: true, cause: 'nav' })
+    await settle()
+    expect(put).not.toHaveBeenCalled()
+    expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
+  })
+
+  it('aFinishedBookAtItsEnd_ThenResetElsewhere_NotFinishedAgainByItself', async () => {
+    const { put, relocate, fromPage, setServer } = await reader({ server: state(4, { completedAt: '2026-11-01T00:00:00.000Z' }) })
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
+    await settle()
+    expect(finished()).toBeInTheDocument()
+    vi.spyOn(console, 'warn').mockImplementation(() => {})
+    const reset = state(9, { resetRevision: 9 })
+    setServer(reset)
+    put.mockImplementationOnce(async () => { throw Object.assign(new ApiError(409, 'reset'), { body: { code: 'reset', message: '', current: reset } }) })
+    const entry = JSON.stringify({ v: 1, book: { sha256: SHA, size: 8, name: T.name }, position: { cfi: cfi(8), quote: 'quote 8', index: 8, fraction: 0.9, at: Date.now() }, highlights: [] })
+    await fromPage({ type: 'store', key: SHA, json: entry })
+    await settle()
+    expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
+    expect(put.mock.calls.filter((c) => c[1].completedAt)).toHaveLength(0)
+  })
+
   it('theEndKnownOnlyLater_AfterTheReadersMove_TheBookFinishes', async () => {
     const { put, relocate, fromPage } = await reader()
-    await relocate({ atEnd: false, moved: true })
+    await relocate({ atEnd: false, moved: true, cause: 'turn' })
     await fromPage({ type: 'at-end', atEnd: 'yes' })
     expect(block()).toBeNull()
     await fromPage({ type: 'at-end', atEnd: true })
@@ -264,7 +288,7 @@ describe('ReaderHost finishes the book by itself (#1901)', () => {
   it('theMovesPlaceNotSavedYet_TriesAgain_TheBookFinishesOnceItIs', async () => {
     const { put, relocate, setServer } = await reader({ server: null })
     vi.spyOn(console, 'warn').mockImplementation(() => {})
-    await relocate({ atEnd: true, moved: true })
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
     await settle()
     expect(finished()).toBeNull()
     // The page's save of the move lands on the server meanwhile.
@@ -278,13 +302,13 @@ describe('ReaderHost finishes the book by itself (#1901)', () => {
     const { put, relocate } = await reader()
     vi.spyOn(console, 'warn').mockImplementation(() => {})
     put.mockRejectedValueOnce(new ApiError(0, 'offline'))
-    await relocate({ atEnd: true, moved: true })
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
     await settle()
     expect(screen.queryByRole('alert')).toBeNull()
     expect(screen.getByRole('button', { name: 'Finish book' })).toBeEnabled()
     // Away and back: the block mounts again, the automatic finish does not run again in this open.
-    await relocate({ atEnd: false, moved: true, fraction: 0.5 })
-    await relocate({ atEnd: true, moved: true })
+    await relocate({ atEnd: false, moved: true, cause: 'turn', fraction: 0.5 })
+    await relocate({ atEnd: true, moved: true, cause: 'turn' })
     await settle()
     expect(put).toHaveBeenCalledTimes(1)
   })
