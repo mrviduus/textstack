@@ -220,6 +220,7 @@ export async function expectHighlightPlacedInAccount(reader: Reader, id: string,
   const api = await asReader(reader)
   await expect.poll(async () => {
     const r = await api.get(`${API_URL}/me/v2/annotations/changes`)
+    expect(r.ok(), `GET /me/v2/annotations/changes: ${r.status()}`).toBeTruthy()
     const { items } = (await r.json()) as { items: { id: string; noteText: string | null; locator: { scheme: string } | null }[] }
     const a = items.find((x) => x.id === id)
     return a && `${a.locator?.scheme} ${a.noteText}`

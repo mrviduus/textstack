@@ -203,7 +203,7 @@ export function annotationHighlight(a: Annotation): PageHighlight | null {
   }
 }
 
-/** #1195: a pulled live `textstack-anchor-v1` annotation as the page's quotation (listed, never drawn); null for any other. */
+/** #1195: a pulled live `textstack-anchor-v1` annotation as the page's quotation (listed; the page makes it a highlight when the book has its words, #1903); null for any other. */
 export function annotationQuotation(a: Annotation): PageQuotation | null {
   const key = (a.locator?.value as { chapterKey?: unknown } | null | undefined)?.chapterKey
   const q: PageQuotation = {

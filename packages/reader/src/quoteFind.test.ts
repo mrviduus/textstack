@@ -30,3 +30,17 @@ describe('quoteFinder: only whole words and whole characters (#1903 review)', ()
     expect(quoteFinder(['He paused… then went on.'])('He paused...')).toEqual({ startIndex: 0, startOffset: 0, endIndex: 0, endOffset: 10 })
   })
 })
+
+describe('quoteFinder: block edges and scripts without spaces (#1903 review 2)', () => {
+  it('quoteFinder_AQuoteAtTheStartOfABlock_FoundThoughNoSpaceBeforeIt', () => {
+    expect(quoteFinder(['Chapter', 'One fine day'])('One fine day')).toEqual({ startIndex: 1, startOffset: 0, endIndex: 1, endOffset: 12 })
+  })
+
+  it('quoteFinder_ChineseText_FoundInsideASentence', () => {
+    expect(quoteFinder(['我们今天去公园散步'])('去公园')).toEqual({ startIndex: 0, startOffset: 4, endIndex: 0, endOffset: 7 })
+  })
+
+  it('quoteFinder_ASoftHyphenInsideAWord_StillOneWord', () => {
+    expect(quoteFinder(['hyphen\u00ADation is'])('ation is')).toBeNull()
+  })
+})

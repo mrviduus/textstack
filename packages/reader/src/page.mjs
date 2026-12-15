@@ -98,7 +98,7 @@ let spokenCfi = null
 /** This file's identity and its entry. No save until the stored one is restored. */
 let book = null
 let entry = null
-/** #1195: the open book's quotations (legacy anchor annotations): listed, never drawn, never in a `store`. */
+/** #1195: the open book's quotations (anchor annotations: an assistant's, the earlier reader's): listed, never in a `store`; one whose words the book has becomes a highlight (#1903). */
 let quotes = []
 /**
  * The host is moving the view: from `open` until its restore has run, and during a host `goTo` (a sync
@@ -1703,7 +1703,8 @@ async function addHighlightsNow(list) {
   for (const raw of Array.isArray(list) ? list : []) {
     if (!entry || !(annotatable || marksPages()) || mine !== viewSeq) return
     if (isQuotation(raw)) {
-      if (!quotes.some((q) => q.id === raw.id)) quotes = [...quotes, raw]
+      // One placed already (#1903) is a highlight now: a store read before its write lists it again.
+      if (!quotes.some((q) => q.id === raw.id) && !entry.highlights.some((h) => h.id === raw.id)) quotes = [...quotes, raw]
       result.push({ id: raw.id, status: 'listed' })
       continue
     }
@@ -1760,9 +1761,10 @@ let quoteRun = Promise.resolve()
 const placeQuotes = () => (quoteRun = quoteRun.then(placeQuotesNow).catch((e) => log('warn', `quotations not placed: ${e}`)))
 /**
  * The sections of the chapter a quotation's anchor names (`chapterKey`, `chapters.mjs`): `section-<i>`, or `toc-<n>`
- * from its entry's section up to the next entry's; null when not known here (the whole book is read).
+ * from its entry's section up to the next entry's (the last entry: to the book's end, `count` sections); null when not
+ * known here.
  */
-function chapterSections(c, key) {
+function chapterSections(c, key, count) {
   const m = /^(toc|section)-(\d+)$/.exec(key ?? '')
   if (!m) return null
   const n = Number(m[2])
@@ -1770,7 +1772,7 @@ function chapterSections(c, key) {
   const start = c?.places?.[n]?.sec
   if (start == null) return null
   const next = c.places.slice(n + 1).map((p) => p?.sec).filter((sec) => sec != null && sec > start)
-  const end = next.length ? Math.min(...next) : start + 1
+  const end = next.length ? Math.min(...next) : count
   return Array.from({ length: end - start }, (_, i) => start + i)
 }
 async function placeQuotesNow() {
@@ -1780,25 +1782,21 @@ async function placeQuotesNow() {
   await v.tsChapters?.ready
   if (mine !== viewSeq || !entry) return
   const { sections } = v.book
-  /** Each section read once in a run: its text nodes and their finder (null: it could not be read). */
-  const read = new Map()
-  const finderOf = (i) => {
-    if (!read.has(i)) {
-      read.set(i, sections[i].createDocument().then((doc) => {
-        const nodes = textNodes(doc.body ?? doc)
-        return { doc, nodes, find: quoteFinder(nodes.map((n) => n.data)) }
-      }, () => null))
-    }
-    return read.get(i)
-  }
+  /** A section's text nodes and their finder; null when it cannot be read. Not kept: a big book stays out of memory. */
+  const readSection = (i) => sections[i].createDocument().then((doc) => {
+    const nodes = textNodes(doc.body ?? doc)
+    return { doc, nodes, find: quoteFinder(nodes.map((n) => n.data)) }
+  }, () => null)
   let placedAny = false
   for (const q of quotes) {
     // Another colour (a `quote`, a `bookmark`, another client's) stays listed: a write would change it.
     if (!isHighlightColor(q.color)) continue
-    // ponytail: a quotation with no chapter known here reads the whole book, on each open while its words are not
-    // found; keep the ids not found per book if that is ever slow.
-    for (const i of chapterSections(v.tsChapters, q.chapterKey) ?? sections.map((_, i) => i)) {
-      const s = sections[i] ? await finderOf(i) : null
+    // The chapter the anchor names first, then the rest of the book (an assistant can name the wrong chapter).
+    // ponytail: words the book does not have read the whole book on each open; keep the ids not found per book if
+    // that is ever slow.
+    const first = chapterSections(v.tsChapters, q.chapterKey, sections.length) ?? []
+    for (const i of [...first, ...sections.keys()].filter((i, k, all) => all.indexOf(i) === k)) {
+      const s = sections[i] ? await readSection(i) : null
       if (mine !== viewSeq || !entry) return
       // Removed by the reader meanwhile, or placed already.
       if (!quotes.some((x) => x.id === q.id) || entry.highlights.some((x) => x.id === q.id)) break
@@ -1807,9 +1805,12 @@ async function placeQuotesNow() {
       const range = s.doc.createRange()
       range.setStart(s.nodes[r.startIndex], r.startOffset)
       range.setEnd(s.nodes[r.endIndex], r.endOffset)
+      const cfi = v.getCFI(i, range)
+      // A highlight of the reader's own on the same words: the quotation stays listed, never drawn over it.
+      if (sameRangeHighlight(entry.highlights, cfi, listedIds())) break
       const loc = rangeToLocator(s.doc.body ?? s.doc, range, String(i))
       const h = {
-        id: q.id, cfi: v.getCFI(i, range), index: i, quote: quoteOf(q.selectedText), selectedText: q.selectedText,
+        id: q.id, cfi, index: i, quote: quoteOf(q.selectedText), selectedText: q.selectedText,
         prefix: loc?.text?.before ?? '', suffix: loc?.text?.after ?? '', color: q.color, at: q.at,
       }
       entry = withHighlight(entry, h)

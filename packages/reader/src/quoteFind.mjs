@@ -2,6 +2,8 @@
 import { foldText } from './store.mjs'
 
 const WORD = /[\p{L}\p{N}]/u
+/** Scripts written without spaces between words: no whole-word rule there. */
+const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
 
 /**
  * A finder over one section's text nodes (`strs`, their strings in order): `text` → the first place its words stand,
@@ -21,6 +23,17 @@ export function quoteFinder(strs) {
       at.push({ p, first: j === 0, last: j === f.length - 1 })
     }
   }
+  /** Where each node starts in `text`. */
+  const starts = []
+  strs.reduce((p, str) => (starts.push(p), p + str.length), 0)
+  /** The character next to `p` in the same text node (a soft hyphen passed over), or '' at the node's edge: a block's edge is a word's. */
+  const near = (p, step) => {
+    const i = starts.findLastIndex((x) => x <= p)
+    let q = p + step
+    while (text[q] === '\u00AD') q += step
+    return q >= starts[i] && q < starts[i] + strs[i].length ? text[q] : ''
+  }
+  const wordEdge = (c, p, step) => !WORD.test(c) || NO_SPACES.test(c) || !WORD.test(near(p, step))
   /** A place in `text` as a text-node index and offset; an end offset may be the node's length. */
   const nodeAt = (p, end) => {
     let i = 0
@@ -34,8 +47,7 @@ export function quoteFinder(strs) {
       const a = at[k]
       const b = at[k + want.length - 1]
       if (!a.first || !b.last) continue
-      if (WORD.test(want[0]) && WORD.test(text[a.p - 1] ?? '')) continue
-      if (WORD.test(want[want.length - 1]) && WORD.test(text[b.p + 1] ?? '')) continue
+      if (!wordEdge(want[0], a.p, -1) || !wordEdge(want[want.length - 1], b.p, 1)) continue
       const [startIndex, startOffset] = nodeAt(a.p, false)
       const [endIndex, endOffset] = nodeAt(b.p + 1, true)
       return { startIndex, startOffset, endIndex, endOffset }

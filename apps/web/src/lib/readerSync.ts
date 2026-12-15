@@ -492,7 +492,8 @@ export function createReaderSync(t: SyncTarget, o: {
           keep(a)
           const h = held.get(a.id)!.highlight
           if (h && !a.deletedAt && a.fileId === t.fileId) drawn.push(h)
-          // #1195: a legacy anchor annotation is listed as a quotation; held with no page form, so never written back.
+          // #1195: an anchor annotation is listed as a quotation, held with no page form. The page makes it a highlight
+          // when the book has its words (#1903): that form is then written back, with a place.
           const q = a.fileId === t.fileId && annotationQuotation(a)
           if (q) drawn.push(q)
         }
