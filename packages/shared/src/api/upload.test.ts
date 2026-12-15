@@ -126,7 +126,7 @@ describe('the shared V2 upload', () => {
     it('aTitleOfOnlyNuls_ImportsUnderTheFileName', async () => {
       const calls: { method: string; path: string; body: unknown }[] = []
       record(calls)
-      await uploadFile({ name: 'moby.epub', size: 3 }, 3, { ...io(async () => {}), describe: async () => ({ meta: { title: '\u0000\u0000' }, cover: null }) })
+      await uploadFile({ name: 'moby.epub', size: 3 }, 3, { ...io(async () => {}), describe: async () => ({ meta: { title: '\u0000\u0000', author: '', lang: '', description: '' }, cover: null }) })
       const imported = calls.find((c) => c.method === 'PUT' && /\/books\/[^/]+$/.test(c.path))!
       expect(imported.body).toMatchObject({ title: 'moby' })
     })
