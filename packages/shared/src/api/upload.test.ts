@@ -123,6 +123,14 @@ describe('the shared V2 upload', () => {
       expect(imported.body).not.toHaveProperty('description')
     })
 
+    it('aTitleOfOnlyNuls_ImportsUnderTheFileName', async () => {
+      const calls: { method: string; path: string; body: unknown }[] = []
+      record(calls)
+      await uploadFile({ name: 'moby.epub', size: 3 }, 3, { ...io(async () => {}), describe: async () => ({ meta: { title: '\u0000\u0000' }, cover: null }) })
+      const imported = calls.find((c) => c.method === 'PUT' && /\/books\/[^/]+$/.test(c.path))!
+      expect(imported.body).toMatchObject({ title: 'moby' })
+    })
+
     it('describeFailsOrHasNothing_StillUploads_UnderTheCleanedFileName', async () => {
       for (const describe of [async () => { throw new Error('no page') }, async () => null, async () => ({ meta: null, cover: null })]) {
         const calls: { method: string; path: string; body: unknown }[] = []

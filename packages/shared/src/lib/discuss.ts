@@ -6,7 +6,7 @@
  */
 import { MAX_BRIEF_CHARS } from './assistantHandoff'
 import { connectedAssistants } from './chapterReview'
-import { clip } from '../reader/textAnchor'
+import { clip, storable } from '../reader/textAnchor'
 import { spineIndexOf } from '../reader/localSync'
 import { ApiError, isOfflineError } from '../api/client'
 import { syncErrorOf, type Share, type ShareWrite } from '../api/sync'
@@ -182,7 +182,7 @@ export async function shareChapterForDiscuss(chapter: DiscussChapter, deps: Disc
       operationId: deps.operationId,
       fileId: chapter.fileId,
       chapterKey: chapter.chapterKey,
-      chapterTitle: chapter.chapterTitle ? clip(chapter.chapterTitle, MAX_CHAPTER_TITLE) : null,
+      chapterTitle: chapter.chapterTitle ? clip(storable(chapter.chapterTitle), MAX_CHAPTER_TITLE) || null : null,
       chapterText: text,
       notes: chapter.notes?.(text) ?? [],
       language: chapter.language && chapter.language.length <= MAX_LANGUAGE ? chapter.language : null,

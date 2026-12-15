@@ -42,7 +42,8 @@ export function tocForServer(entries: unknown, maxBytes = MAX_TOC_BYTES): FileTo
   for (const e of entries as Partial<FileTocEntry>[]) {
     const { depth, fraction } = e ?? {}
     // A title from the file can hold a NUL or a lone surrogate (a PDF outline): cleaned, or the server refuses the TOC.
-    const key = typeof e?.key === 'string' ? storable(e.key) : undefined
+    // A key is the reader's (`toc-N`): one the server cannot store is skipped, never rewritten (it would name another).
+    const key = typeof e?.key === 'string' && storable(e.key) === e.key ? e.key : undefined
     const title = typeof e?.title === 'string' ? clip(storable(e.title).trim(), MAX_TITLE) : ''
     if (typeof key !== 'string' || !key || key.length > MAX_KEY || keys.has(key) || !title) continue
     if (typeof fraction !== 'number' || !(fraction >= 0 && fraction <= 1)) continue

@@ -122,7 +122,7 @@ export async function uploadFile(file: { name: string; size: number; format?: Cl
       const meta = details?.meta
       const toc = tocForServer(details?.toc)
       // The file's own words are cleaned (`storable`): one NUL in them would fail the whole import.
-      const title = clip(storable(bookTitle(meta?.title, file.name)), 500)
+      const title = clip(bookTitle(storable(meta?.title ?? ''), storable(file.name)), 500)
       try {
         await syncApi.importBook(bookId, {
           title,

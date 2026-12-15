@@ -75,6 +75,10 @@ describe('tocForServer: text the server can store (#1909)', () => {
     expect(tocForServer([{ key: 'toc-0', title: 'Math 𝐀', depth: 0, fraction: 0 }])[0].title).toBe('Math 𝐀')
   })
 
+  it('tocForServer_AKeyTheServerCannotStore_Skipped_NeverRewritten', () => {
+    expect(tocForServer([{ key: 'toc\u00000', title: 'One', depth: 0, fraction: 0 }])).toEqual([])
+  })
+
   it('tocForServer_ATitleOfOnlyNuls_Dropped', () => {
     expect(tocForServer([{ key: 'toc-0', title: '\u0000\u0000', depth: 0, fraction: 0 }])).toEqual([])
   })

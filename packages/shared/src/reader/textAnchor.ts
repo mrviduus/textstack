@@ -176,7 +176,6 @@ function findFuzzyMatch(fullText: string, exact: string): number | null {
   return bestIndex === -1 ? null : bestIndex
 }
 
-/** `text` cut to `max` UTF-16 units, never between the halves of a surrogate pair (the server refuses a lone one). */
 /**
  * Text the server can store (#1909): no NUL (Postgres refuses U+0000) and no half of a surrogate pair (no UTF-8 form;
  * it becomes U+FFFD). A book's own text (its title, its TOC) can hold either, and the server refuses the whole write.
@@ -185,6 +184,7 @@ export function storable(text: string): string {
   return text.replace(/\u0000/g, '').replace(/[\uD800-\uDBFF](?![\uDC00-\uDFFF])|(?<![\uD800-\uDBFF])[\uDC00-\uDFFF]/g, '\uFFFD')
 }
 
+/** `text` cut to `max` UTF-16 units, never between the halves of a surrogate pair (the server refuses a lone one). */
 export function clip(text: string, max: number): string {
   return text.length <= max ? text : text.slice(0, notInSurrogatePair(text, max, -1))
 }
