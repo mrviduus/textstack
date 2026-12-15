@@ -297,7 +297,7 @@ describe('ReaderHost messages right after opened (#1204, #1557; the Android race
     fromPage({ type: 'ready' })
     fromPage({ type: 'opened', title: 'Walden', toc: TOC, book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
     fromPage({ ...relocate(3), fraction: 0.7 })
-    // A highlight in The Woods' file: under Part One, its top-level chapter.
+    // A highlight in The Woods' file: under The Woods, a chapter of Part One.
     fromPage({ type: 'highlight-list', key: 'aa', highlights: [{ id: 'h1', cfi: 'epubcfi(/6/6!/4/2,/1:0,/1:5)', text: 'quiet', color: 'green' }] })
     // The page is asked where the chapters start only when the panel opens.
     expect(posted.filter((m) => m.call === 'describe')).toEqual([])
@@ -306,8 +306,9 @@ describe('ReaderHost messages right after opened (#1204, #1557; the Android race
     // The page's contents for the server: where each entry starts, in which spine file.
     const starts = [[0, 0], [0.1, 1], [0.3, 2], [0.6, 3]].map(([fraction, section], i) => ({ key: `toc-${i}`, title: TOC[i].label, depth: TOC[i].depth, fraction, section }))
     await act(async () => { fromPage({ type: 'described', id, meta: { title: 'Walden', author: '', lang: 'en', description: '' }, cover: null, toc: starts }) })
-    expect(entries().map((b) => b.textContent)).toEqual(['Part One1 highlight', 'The Pond', 'The Woods', 'Part Two'])
-    expect(entries().map((b) => b.getAttribute('aria-label'))).toEqual(['Part One, 1 highlight, Read', null, null, 'Part Two'])
+    // #1926: Part One is a part (by its title): the marks are its chapters'.
+    expect(entries().map((b) => b.textContent)).toEqual(['Part One', 'The Pond', 'The Woods1 highlight', 'Part Two'])
+    expect(entries().map((b) => b.getAttribute('aria-label'))).toEqual([null, 'The Pond, Read', 'The Woods, 1 highlight, Read', 'Part Two'])
   })
 
   it('reached_TheRestoreCountsAJumpFromContentsDoesNot', async () => {
@@ -325,7 +326,7 @@ describe('ReaderHost messages right after opened (#1204, #1557; the Android race
     const id = posted.find((m) => m.call === 'describe')!.args[0]
     const starts = [[0, 0], [0.1, 1], [0.3, 2], [0.6, 3]].map(([fraction, section], i) => ({ key: `toc-${i}`, title: TOC[i].label, depth: TOC[i].depth, fraction, section }))
     await act(async () => { fromPage({ type: 'described', id, meta: { title: 'Walden', author: '', lang: 'en', description: '' }, cover: null, toc: starts }) })
-    expect(entries().map((b) => b.getAttribute('aria-label'))).toEqual(['Part One, Read', null, null, 'Part Two'])
+    expect(entries().map((b) => b.getAttribute('aria-label'))).toEqual([null, 'The Pond, Read', 'The Woods, Read', 'Part Two'])
   })
 })
 

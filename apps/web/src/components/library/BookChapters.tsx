@@ -81,7 +81,17 @@ export function BookChapters({ toc, at, frontier, finished, insights, checkpoint
     <section className="book-insights book-map" aria-labelledby="book-chapters-title">
       <h2 className="book-insights__title" id="book-chapters-title">{t('library.bookChapters.title')}</h2>
       <ol className="book-map__list">
-        {chapters.map(c => {
+        {chapters.map((c, i) => {
+          // #1926: a part's title over its first chapter (a book of parts; the book's own title unwrapped); a line after
+          // a part's last chapter when chapters of no part follow (an epilogue is not in the last part).
+          const before = chapters[i - 1]?.part?.key ?? null
+          const partHead = (c.part?.key ?? null) !== before
+            ? (
+              <li key={`part-${c.key}`} role="presentation" className={c.part ? 'book-map__part' : 'book-map__part-end'}>
+                {c.part && <h3 className="book-map__part-title">{c.part.title}</h3>}
+              </li>
+            )
+            : null
           const discussed = c.insights.length + c.checkpoints.length > 0
           const open = discussed || c.highlights.length > 0
           const head = (
@@ -100,7 +110,7 @@ export function BookChapters({ toc, at, frontier, finished, insights, checkpoint
               {discussed && <span className="book-map__discussed">{t('library.bookChapters.discussed')}</span>}
             </>
           )
-          return (
+          return [partHead,
             <li key={c.key} className="book-map__item" data-mark={c.mark}>
               {open ? (
                 <details>
@@ -110,8 +120,8 @@ export function BookChapters({ toc, at, frontier, finished, insights, checkpoint
               ) : (
                 <div className="book-map__row">{head}</div>
               )}
-            </li>
-          )
+            </li>,
+          ]
         })}
       </ol>
       {wholeBook.insights.length + wholeBook.checkpoints.length + wholeBook.highlights.length > 0 && (

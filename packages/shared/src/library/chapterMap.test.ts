@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookHighlights, chapterMap, type MapChapter } from './chapterMap'
+import { bookHighlights, chapterMap, chapterRows, type MapChapter } from './chapterMap'
 
 const TOC: MapChapter[] = [
   { key: 'toc-0', title: 'One', depth: 0, fraction: 0 },
@@ -108,5 +108,69 @@ describe('bookHighlights: what the book page lists (#1913)', () => {
       a({ id: 'mcp', locator: { version: 1, scheme: 'textstack-anchor-v1', value: { chapterKey: 'toc-2', exact: 'w' } } }),
     ], 'b1', 'f1')
     expect(list.map((x) => [x.id, x.section, x.chapterKey])).toEqual([['early', 2, null], ['mcp', null, 'toc-2'], ['late', 2, null]])
+  })
+})
+
+describe('chapterRows: the rows of a nested TOC (#1926)', () => {
+  const e = (key: string, title: string, depth: number, fraction: number): MapChapter => ({ key, title, depth, fraction })
+  const rows = (toc: MapChapter[]) => chapterRows(toc).rows.map((r) => [r.title, r.part?.title ?? null])
+
+  it('chapterRows_BookTitleWrapsPartsOfChapters_PartsAreHeadingsChaptersRows', () => {
+    // A PDF's outline: the cover, then the book's title over everything (2 top entries, 83 in all).
+    const toc = [
+      e('toc-0', 'Cover', 0, 0), e('toc-1', 'The Logic Of Sports Betting', 0, 0.01),
+      e('toc-2', 'Introduction', 1, 0.02),
+      e('toc-3', 'PART I: BETS AND BOOKS', 1, 0.05), e('toc-4', 'Sports Betting Is A Multiplayer Game', 2, 0.06), e('toc-5', 'How Odds Are Listed', 3, 0.07),
+      e('toc-6', 'Break-even Percentages', 2, 0.09),
+      e('toc-7', 'PART II: MARKETS', 1, 0.3), e('toc-8', 'Market Making', 2, 0.31),
+    ]
+    expect(rows(toc)).toEqual([
+      ['Cover', null], ['Introduction', null],
+      ['Sports Betting Is A Multiplayer Game', 'PART I: BETS AND BOOKS'], ['Break-even Percentages', 'PART I: BETS AND BOOKS'],
+      ['Market Making', 'PART II: MARKETS'],
+    ])
+    const { rowOf } = chapterRows(toc)
+    // A section belongs to its chapter; a part, and the unwrapped title, to their first chapter.
+    expect([rowOf.get('toc-5'), rowOf.get('toc-3'), rowOf.get('toc-1')]).toEqual(['toc-4', 'toc-4', 'toc-2'])
+  })
+
+  it('chapterRows_OneChapterWithManySectionsInTheMiddle_NoWrapper', () => {
+    // The wrapper is the last top entry only (after a cover): a long chapter in the middle stays a chapter.
+    const toc = [e('toc-0', 'Ch1', 0, 0), e('toc-1', 'Ch2', 0, 0.2), ...Array.from({ length: 10 }, (_, i) => e(`toc-${i + 2}`, `2.${i + 1}`, 1, 0.2 + i * 0.03)), e('toc-12', 'Ch3', 0, 0.6)]
+    expect(rows(toc)).toEqual([['Ch1', null], ['Ch2', null], ['Ch3', null]])
+  })
+
+  it('chapterRows_TitlesThatOnlyStartWithAPartWord_NoParts_APartInAPart_ItsChapters', () => {
+    expect(rows([e('toc-0', 'Section headers', 0, 0), e('toc-1', 'h1', 1, 0.1), e('toc-2', 'Book reviews', 0, 0.5), e('toc-3', 'r1', 1, 0.6)]))
+      .toEqual([['Section headers', null], ['Book reviews', null]])
+    expect(rows([e('toc-0', 'Book One', 0, 0), e('toc-1', 'Part 1', 1, 0), e('toc-2', 'Chapter 1', 2, 0.1), e('toc-3', 'Part 2', 1, 0.5), e('toc-4', 'Chapter 2', 2, 0.6)]))
+      .toEqual([['Chapter 1', 'Part 1'], ['Chapter 2', 'Part 2']])
+  })
+
+  it('chapterRows_ReviewCases_AnIndexIsNoWrapper_ASectionInAChapterStaysItsRow_NoFalseRomanNumber', () => {
+    const chapters = Array.from({ length: 10 }, (_, i) => e(`toc-${i}`, `Chapter ${i + 1}`, 0, i * 0.08))
+    const index = [e('toc-10', 'Index', 0, 0.9), ...Array.from({ length: 26 }, (_, i) => e(`toc-${11 + i}`, String.fromCharCode(65 + i), 1, 0.9 + i * 0.003))]
+    expect(rows([...chapters, ...index]).length).toBe(11)
+    const { rowOf } = chapterRows([e('toc-0', 'Ch1', 0, 0), e('toc-1', 'Part 2', 1, 0.1), e('toc-2', '1.1', 2, 0.2), e('toc-3', 'Ch2', 0, 0.5), e('toc-4', '2.1', 1, 0.6)])
+    expect(rowOf.get('toc-1')).toBe('toc-0')
+    expect(rows([e('toc-0', 'Book Mill', 0, 0), e('toc-1', 'm1', 1, 0.1), e('toc-2', 'Part Civil War', 0, 0.5), e('toc-3', 'c1', 1, 0.6)]))
+      .toEqual([['Book Mill', null], ['Part Civil War', null]])
+  })
+
+  it('chapterRows_ChaptersWithSections_Unchanged', () => {
+    // Each chapter holds its own sections: no one entry holds the larger half, no part by title.
+    const toc = [e('toc-0', 'Chapter 1', 0, 0), e('toc-1', '1.1', 1, 0.1), e('toc-2', 'Chapter 2', 0, 0.5), e('toc-3', '2.1', 1, 0.6)]
+    expect(rows(toc)).toEqual([['Chapter 1', null], ['Chapter 2', null]])
+  })
+
+  it('chapterRows_PartsOfChaptersAtTheTop_PartsAreHeadings_ACyrillicPartToo', () => {
+    const toc = [e('toc-0', 'Часть первая', 0, 0), e('toc-1', 'Глава 1', 1, 0.1), e('toc-2', 'Глава 2', 1, 0.3), e('toc-3', 'Part Two', 0, 0.5), e('toc-4', 'Chapter 3', 1, 0.6)]
+    expect(rows(toc)).toEqual([['Глава 1', 'Часть первая'], ['Глава 2', 'Часть первая'], ['Chapter 3', 'Part Two']])
+  })
+
+  it('chapterMap_NestedToc_MarksAndHighlightsOnTheChapterRows', () => {
+    const toc = [e('toc-0', 'Walden', 0, 0), e('toc-1', 'Part 1', 1, 0), e('toc-2', 'One', 2, 0), e('toc-3', 'Two', 2, 0.5)]
+    const map = chapterMap({ toc, at: 0.6, frontier: 0.6, finished: false, insights: [], checkpoints: [] })
+    expect(map.chapters.map((c) => [c.title, c.mark, c.part?.title ?? null])).toEqual([['One', 'read', 'Part 1'], ['Two', 'here', 'Part 1']])
   })
 })
