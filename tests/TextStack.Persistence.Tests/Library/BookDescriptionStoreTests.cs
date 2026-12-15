@@ -1,3 +1,4 @@
+using Application.Library;
 using Infrastructure.Persistence.Repositories;
 
 namespace TextStack.Persistence.Tests.Library;
@@ -74,6 +75,22 @@ public class BookDescriptionStoreTests(PostgresFixture db)
         Assert.True(await db.ScalarAsync<DateTimeOffset>("SELECT updated_at FROM books WHERE id = @id", new { id = found }) > updated);
         // Done for good, even when the lease would be over.
         await db.ExecAsync("UPDATE books SET description = NULL WHERE id = @id", new { id = found });
+        Assert.Empty(await ClaimedAsync(reader));
+    }
+
+    [Fact]
+    public async Task ClaimAsync_TheReaderClearedTheFilesDescription_NeverLookedUp()
+    {
+        // #1917: the reader's change of the description ends the look in Open Library: a cleared one stays cleared.
+        var reader = await ReaderAsync();
+        var book = await UploadAsync(reader, "Cleared");
+        await db.ExecAsync("UPDATE books SET description = 'From the file' WHERE id = @id", new { id = book });
+        var revision = await db.ScalarAsync<long>("SELECT revision FROM books WHERE id = @id", new { id = book });
+
+        var edit = await new LibraryRepository(db.DataSource).UpdateMetadataAsync(reader, book,
+            new BookMetadata("Cleared", "Ann Writer", null, null, null, null, []), revision, Ct);
+
+        Assert.True(edit.Accepted);
         Assert.Empty(await ClaimedAsync(reader));
     }
 }

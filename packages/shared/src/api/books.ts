@@ -182,6 +182,7 @@ export function createBooks({ books, chapters, epoch, keepState, forgetState, pu
   async function setDescription(bookId: string, text: string): Promise<Book> {
     // A textarea's words, made storable as the upload's are (#1909).
     const description = storable(text).trim() || null
+    const reset = resetSince()
     const patch = (revision: number) => syncApi.patchBook(bookId, { expectedRevision: revision, description })
     let saved: Book
     try {
@@ -191,7 +192,8 @@ export function createBooks({ books, chapters, epoch, keepState, forgetState, pu
       if (err?.code !== 'stale_revision' || typeof err.revision !== 'number') throw e
       saved = await patch(err.revision)
     }
-    books.set(saved.id, saved)
+    // Signed out meanwhile: the next account's store never takes this one's book.
+    if (!reset()) books.set(saved.id, saved)
     return saved
   }
 

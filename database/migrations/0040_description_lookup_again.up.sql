@@ -6,6 +6,8 @@
 -- Why:   the first look (#1877) took only a strict match of the full title. Many books got no description.
 -- Issue: https://github.com/mrviduus/textstack/issues/1917
 -- Compatibility: data only. The running Worker claims these rows again, with the rule it has.
+-- Known: a reader who cleared a description before this (rare: the edit is new in #1917) can get one from Open
+--        Library again. From #1917 on, a reader's change marks the book as looked up.
 -- Down:  0040_description_lookup_again.down.sql changes nothing: a book looked up again has its answer.
 
 UPDATE reading.books

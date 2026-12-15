@@ -45,8 +45,10 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
         var match = await MatchAsync(book, book.Title, b =>
             TitleKey.Full(b.Title) == title || (b.Subtitle is { Length: > 0 } sub && TitleKey.Full($"{b.Title}: {sub}") == title), ct);
         // #1917: "Sapiens: Eine kurze Geschichte der Menschheit" is "Sapiens" by the same author; "…: Volume 2" is not.
+        // Only a catalog book with a subtitle of its own: the same book, its subtitle in other words. A work with none
+        // can be the series ("The Lord of the Rings: The Two Towers" is not the trilogy).
         if (match is null && MainTitle(book.Title) is { } main)
-            match = await MatchAsync(book, main, b => TitleKey.Full(b.Title) == TitleKey.Full(main), ct);
+            match = await MatchAsync(book, main, b => b.Subtitle is { Length: > 0 } && TitleKey.Full(b.Title) == TitleKey.Full(main), ct);
         if (match is null) return null;
         var text = Clean((await catalog.GetWorkAsync(match.WorkKey, ct))?.Description);
         if (string.IsNullOrEmpty(text)) return null;
@@ -62,11 +64,14 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
         return query is null ? null : (await catalog.SearchAsync(query, ct)).FirstOrDefault(b => sameTitle(b) && SameAuthor(book.Author, b.Author));
     }
 
-    /// <summary>The title before its first ":", when the subtitle after it names no number (a volume, a part); else null.</summary>
+    // A part of a series in words: "Book Two", "Part II", "Volume One", "Tome 3".
+    private static readonly Regex SeriesPart = new(@"\b(book|part|volume|vol|tome|band|teil|episode|[ivx]{1,5})\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+
+    /// <summary>The title before its first ":", when the subtitle after it names no part of a series (a number, "Book Two", "Part II"); else null.</summary>
     public static string? MainTitle(string title)
     {
         var colon = title.IndexOf(':');
-        if (colon < 0 || title[(colon + 1)..].Any(char.IsDigit)) return null;
+        if (colon < 0 || title[(colon + 1)..].Any(char.IsDigit) || SeriesPart.IsMatch(title[(colon + 1)..])) return null;
         var main = title[..colon].Trim();
         return main.Length > 0 ? main : null;
     }
@@ -111,6 +116,6 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
         return plain.ToString().Trim();
     }
 
-    /// <summary>A name's letters and digits only (#1917): "J. R. R. Tolkien" is "J.R.R. Tolkien".</summary>
-    private static string Name(string name) => string.Concat(name.ToLowerInvariant().Where(char.IsLetterOrDigit));
+    /// <summary>A name's words, a dot a space (#1917): "J. R. R. Tolkien" is "J.R.R. Tolkien"; "Ann A. Smith" is not "Anna Smith".</summary>
+    private static string Name(string name) => string.Join(' ', name.ToLowerInvariant().Replace('.', ' ').Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries));
 }

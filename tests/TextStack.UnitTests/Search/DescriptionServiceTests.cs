@@ -72,8 +72,20 @@ public class DescriptionServiceTests
     [InlineData("Dune", null)]
     [InlineData("Dune: Book 2", null)]
     [InlineData(": Notes", null)]
+    [InlineData("Dune: Book Two", null)]
+    [InlineData("Foundation: Part II", null)]
     public void MainTitle_ASubtitleWithNoNumber_TheTitleBeforeIt(string title, string? main) =>
         Assert.Equal(main, DescriptionService.MainTitle(title));
+
+    [Fact]
+    public async Task FillNextAsync_ANamedPartAndTheCatalogHasTheSeriesWithNoSubtitle_NoDescription()
+    {
+        // The second look takes a catalog book with a subtitle only: the trilogy's text is not The Two Towers'.
+        var store = new FakeStore(Book("The Lord of the Rings: The Two Towers", "J. R. R. Tolkien"));
+        var catalog = new FakeCatalog([new("OL1W", "The Lord of the Rings", "J.R.R. Tolkien", null, 1954)], "The trilogy.");
+
+        Assert.Equal(0, await new DescriptionService(catalog, store).FillNextAsync(5, Ct));
+    }
 
     [Fact]
     public async Task FillNextAsync_SameTitleAnotherAuthor_NoDescription()
@@ -147,6 +159,7 @@ public class DescriptionServiceTests
     [InlineData("Herbert, Frank", "Frank Herbert", true)]
     [InlineData("J. R. R. Tolkien", "J.R.R. Tolkien", true)]
     [InlineData("Ann Smith,", ".", false)]
+    [InlineData("Ann A. Smith", "Anna Smith", false)]
     [InlineData(null, "Anyone", false)]
     [InlineData("Frank Herbert", null, false)]
     [InlineData("Frank Herbert", "Brian Herbert", false)]
