@@ -66,7 +66,8 @@ export function chapterMap<I extends { chapterSlug: string | null }, C extends {
     if (e.depth === 0 || tops.length === 0) tops.push(e)
     topOf.set(e.key, tops[tops.length - 1].key)
   }
-  const reached = Math.max(o.frontier ?? 0, o.at ?? 0)
+  // The furthest place when known (a reading screen's jump ahead is no reading); the place itself before that.
+  const reached = o.frontier ?? o.at ?? 0
   // The reader on the front matter (a cover before the first chapter) is at the first chapter. Chapters in one file
   // share a start (the TOC knows a file's start only): the first of them is where the reader is.
   let here = o.at === null || o.finished || tops.length === 0 ? -1 : 0

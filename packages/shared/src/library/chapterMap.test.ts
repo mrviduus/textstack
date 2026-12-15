@@ -23,6 +23,11 @@ describe('chapterMap: the book page as a map of the book (#1907)', () => {
     expect(map({ at: 0.2, frontier: 0.75 }).chapters.map((c) => c.mark)).toEqual(['here', 'read', 'unread'])
   })
 
+  it('chapterMap_ReaderJumpedAheadOfTheFurthestPlace_TheChaptersSkippedNotRead', () => {
+    // #1915: the reading screen's furthest place, not where a jump landed (the server's frontier is never below it).
+    expect(map({ at: 0.75, frontier: 0.2 }).chapters.map((c) => c.mark)).toEqual(['unread', 'unread', 'here'])
+  })
+
   it('chapterMap_FinishedBook_EveryChapterRead', () => {
     expect(map({ at: 0.9, finished: true }).chapters.map((c) => c.mark)).toEqual(['read', 'read', 'read'])
   })

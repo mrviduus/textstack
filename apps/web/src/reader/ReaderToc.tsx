@@ -1,4 +1,5 @@
 import { useState } from 'react'
+import { plural } from '@textstack/shared'
 import { useTranslation } from '../hooks/useTranslation'
 import { tocAround, type TocEntry } from '../../../../packages/reader/src/toc.mjs'
 import type { HighlightItem } from '../../../../packages/reader/src/highlights.mjs'
@@ -11,7 +12,12 @@ interface Props {
   toc: TocEntry[]
   tocIndex: number | null
   onGo: (entry: TocEntry) => void
+  /** #1915: the marks of each top-level chapter, by its entry's index; an entry with none shows none. */
+  marks?: TocMarks
 }
+
+/** #1915: a chapter read, discussed (an insight or a checkpoint), its number of highlights; by the entry's index. */
+export type TocMarks = ReadonlyMap<number, { read: boolean; discussed: boolean; highlights: number }>
 
 /** #1312: the Highlights tab (absent where the host offers no highlights: an image or PDF book, the server's not in yet). */
 interface HighlightsTab {
@@ -42,7 +48,7 @@ interface BookmarksTab {
  * it): each highlight's text and note as text, in book order; a tap jumps there. With `bookmarks` (#1314) a Bookmarks
  * tab too: each bookmark's first words as text, in book order; a tap jumps there.
  */
-export function TocDrawer({ open, toc, tocIndex, onGo, onClose, highlights, bookmarks }: Props & { open: boolean; onClose: () => void; highlights?: HighlightsTab | null; bookmarks?: BookmarksTab | null }) {
+export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlights, bookmarks }: Props & { open: boolean; onClose: () => void; highlights?: HighlightsTab | null; bookmarks?: BookmarksTab | null }) {
   const { t } = useTranslation()
   const [chosenTab, setTab] = useState<'contents' | 'highlights' | 'bookmarks'>('contents')
   // The tab chosen while it is offered; else Contents when the book has any, else the first list offered.
@@ -126,12 +132,18 @@ export function TocDrawer({ open, toc, tocIndex, onGo, onClose, highlights, book
           </ul>
         )}
         {tab === 'contents' && <ul className="reader-toc-drawer__list">
-          {toc.map((e) => (
+          {toc.map((e) => {
+            const m = marks?.get(e.index)
+            // #1915: the title and its marks in words, apart (inline spans run together in a name).
+            const said = m && [e.label, m.highlights > 0 && plural(m.highlights, t('library.bookChapters.highlight'), t('library.bookChapters.highlights')),
+              m.discussed && t('library.bookChapters.discussed'), m.read && t('library.bookChapters.read')].filter(Boolean).join(', ')
+            return (
             <li key={e.index}>
               <button
                 type="button"
                 className={`reader-toc-drawer__item reader-toc-drawer__hl-item${e === current ? ' active' : ''}`}
                 aria-current={e === current ? 'true' : undefined}
+                aria-label={said || undefined}
                 data-depth={e.depth}
                 style={{ paddingLeft: 16 + e.depth * 16 }}
                 onClick={() => {
@@ -140,9 +152,18 @@ export function TocDrawer({ open, toc, tocIndex, onGo, onClose, highlights, book
                 }}
               >
                 <span className="reader-toc-drawer__title">{e.label}</span>
+                {/* #1915: the book page's marks (said by the button's name). */}
+                {m && m.highlights > 0 && <span className="reader-toc-drawer__count">{plural(m.highlights, t('library.bookChapters.highlight'), t('library.bookChapters.highlights'))}</span>}
+                {m?.discussed && <span className="reader-toc-drawer__discussed">{t('library.bookChapters.discussed')}</span>}
+                {m?.read && (
+                  <svg className="reader-toc-drawer__read" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
+                    <path d="M20 6L9 17l-5-5" />
+                  </svg>
+                )}
               </button>
             </li>
-          ))}
+            )
+          })}
         </ul>}
       </>)}
     </ReaderPanel>

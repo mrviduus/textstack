@@ -247,10 +247,16 @@ export async function closeWordPopup(page: Page) {
   await page.getByRole('button', { name: 'Close', exact: true }).first().click()
 }
 
-/** The reader opens the list of their highlights: Contents, then its Highlights tab. */
-export async function openHighlightsList(page: Page) {
+/** The reader opens the Contents panel from the bars: the panel. */
+export async function openContents(page: Page) {
   await showReadingBars(page)
   await page.getByRole('button', { name: 'Contents' }).click()
+  return page.getByRole('dialog', { name: 'Contents' })
+}
+
+/** The reader opens the list of their highlights: Contents, then its Highlights tab. */
+export async function openHighlightsList(page: Page) {
+  await openContents(page)
   await page.getByRole('tab', { name: /^Highlights/ }).click()
   return page.getByTestId('v2-highlights-list')
 }

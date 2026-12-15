@@ -316,6 +316,26 @@ body:has(.reader-page) .site-header {
   flex: 1;
 }
 
+/* #1915: a chapter's marks after its title: highlights, discussed, read. */
+.reader-toc-drawer__count,
+.reader-toc-drawer__discussed {
+  flex: none;
+  font-size: 12px;
+  color: var(--reader-secondary);
+}
+
+.reader-toc-drawer__discussed {
+  padding: 1px 8px;
+  border-radius: 9999px;
+  border: 1px solid var(--reader-border);
+}
+
+.reader-toc-drawer__read {
+  flex: none;
+  align-self: center;
+  color: var(--color-success, #16a34a);
+}
+
 .reader-toc-drawer__empty {
   padding: 24px 16px;
   color: var(--reader-secondary);
