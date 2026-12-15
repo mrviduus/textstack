@@ -307,18 +307,24 @@ describe('ReaderHost messages right after opened (#1204, #1557; the Android race
     const starts = [[0, 0], [0.1, 1], [0.3, 2], [0.6, 3]].map(([fraction, section], i) => ({ key: `toc-${i}`, title: TOC[i].label, depth: TOC[i].depth, fraction, section }))
     await act(async () => { fromPage({ type: 'described', id, meta: { title: 'Walden', author: '', lang: 'en', description: '' }, cover: null, toc: starts }) })
     expect(entries().map((b) => b.textContent)).toEqual(['Part One1 highlight', 'The Pond', 'The Woods', 'Part Two'])
-    expect(within(entries()[0]).getByRole('img', { name: 'Read' })).toBeTruthy()
-    expect(within(entries()[3]).queryByRole('img', { name: 'Read' })).toBeNull()
+    expect(entries().map((b) => b.getAttribute('aria-label'))).toEqual(['Part One, 1 highlight, Read', null, null, 'Part Two'])
   })
 
-  it('reached_AJumpFromContents_MarksNoChapterOnTheWayRead', async () => {
+  it('reached_TheRestoreCountsAJumpFromContentsDoesNot', async () => {
     opened(TOC, 0)
-    fromPage({ ...relocate(0), fraction: 0.05, cause: 'turn' })
-    fromPage({ ...relocate(3), fraction: 0.7, cause: 'nav' })
+    // The restore's landing: Part One read.
+    fromPage({ ...relocate(3), fraction: 0.65, cause: 'nav' })
+    openDrawer()
+    act(() => { fireEvent.click(entries()[0]) })
+    fromPage({ ...relocate(0), fraction: 0.05, cause: 'nav' })
+    // The reader jumps from Contents back, then to near the end: nothing on the way is read.
+    openDrawer()
+    act(() => { fireEvent.click(entries()[3]) })
+    fromPage({ ...relocate(3), fraction: 0.95, cause: 'nav' })
     openDrawer()
     const id = posted.find((m) => m.call === 'describe')!.args[0]
     const starts = [[0, 0], [0.1, 1], [0.3, 2], [0.6, 3]].map(([fraction, section], i) => ({ key: `toc-${i}`, title: TOC[i].label, depth: TOC[i].depth, fraction, section }))
     await act(async () => { fromPage({ type: 'described', id, meta: { title: 'Walden', author: '', lang: 'en', description: '' }, cover: null, toc: starts }) })
-    expect(within(dialog()!).queryAllByRole('img', { name: 'Read' })).toEqual([])
+    expect(entries().map((b) => b.getAttribute('aria-label'))).toEqual(['Part One, Read', null, null, 'Part Two'])
   })
 })

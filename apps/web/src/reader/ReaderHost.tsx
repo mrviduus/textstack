@@ -321,6 +321,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const [reached, setReached] = useState<number | null>(null)
   /** #1915: the open's `describe`, until the Contents panel first opens and takes the chapters' starts from it. */
   const marksDescribe = useRef<(() => Promise<FileDetails | null>) | null>(null)
+  /** #1915: the reader jumped (a `goTo` of the host's) in this open: a `nav` landing after it reads nothing. */
+  const jumped = useRef(false)
   const [restored, setRestored] = useState('')
   const [error, setError] = useState<string | null>(null)
   /** A deadline the frame missed (deadlines.mjs); a late answer clears it. */
@@ -560,6 +562,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   /** A bar button or the taken offer moving the book: the bars stay. */
   const hostMove = (name: string, args: unknown[] = []) => {
     hostMoves.start()
+    if (name === 'goTo') jumped.current = true
     call(name, args)
   }
   /** A tap, word or selection from the page (validated): what is open, and what the tap zones do (`popupStep`). */
@@ -637,6 +640,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setDiscussBook(null)
     setChapterStarts([])
     setReached(null)
+    jumped.current = false
     marksDescribe.current = null
     setDiscussStates({})
     discuss.reset()
@@ -944,8 +948,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           setTocIndex(r.tocIndex)
           setSectionIndex(r.index)
           setTimePlace({ fraction: r.fraction, sectionEnd: r.sectionEnd, words: r.words })
-          // A jump (Contents, search, a link) reads nothing on the way; the open's first place (a restore) counts.
-          if (r.fraction !== null) setReached((x) => (x === null || r.cause !== 'nav' ? Math.max(x ?? 0, r.fraction!) : x))
+          // A jump of the reader's (Contents, search, a highlight) reads nothing on the way; the restore's landing counts.
+          if (r.fraction !== null && (r.cause !== 'nav' || !jumped.current)) setReached((x) => Math.max(x ?? 0, r.fraction!))
           setStatus(percentText(r.fraction))
           setAtEnd(r.atEnd)
           lastMoved.current = r.moved && r.cause === 'turn'
@@ -1285,7 +1289,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     if (!contentsShown || !describe) return
     marksDescribe.current = null
     const open = opening.current
-    void describe().then((d) => { if (opening.current === open) setChapterStarts(tocForServer(d?.toc)) })
+    void describe().then((d) => {
+      if (opening.current !== open) return
+      // No answer in time (a slow phone): asked again, on its own, the next time the panel opens.
+      if (!d) marksDescribe.current = () => describeOpen(open!)
+      else setChapterStarts(tocForServer(d.toc))
+    })
   }, [contentsShown])
   /** #1915: the Contents panel's marks of each top-level chapter, by its entry's index (the book page's map). */
   const tocMarks: TocMarks = useMemo(() => new Map(chapterMap({

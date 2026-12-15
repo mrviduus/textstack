@@ -134,12 +134,16 @@ export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlight
         {tab === 'contents' && <ul className="reader-toc-drawer__list">
           {toc.map((e) => {
             const m = marks?.get(e.index)
+            // #1915: the title and its marks in words, apart (inline spans run together in a name).
+            const said = m && [e.label, m.highlights > 0 && plural(m.highlights, t('library.bookChapters.highlight'), t('library.bookChapters.highlights')),
+              m.discussed && t('library.bookChapters.discussed'), m.read && t('library.bookChapters.read')].filter(Boolean).join(', ')
             return (
             <li key={e.index}>
               <button
                 type="button"
                 className={`reader-toc-drawer__item reader-toc-drawer__hl-item${e === current ? ' active' : ''}`}
                 aria-current={e === current ? 'true' : undefined}
+                aria-label={said || undefined}
                 data-depth={e.depth}
                 style={{ paddingLeft: 16 + e.depth * 16 }}
                 onClick={() => {
@@ -148,11 +152,11 @@ export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlight
                 }}
               >
                 <span className="reader-toc-drawer__title">{e.label}</span>
-                {/* #1915: the book page's marks, in words for a screen reader. */}
+                {/* #1915: the book page's marks (said by the button's name). */}
                 {m && m.highlights > 0 && <span className="reader-toc-drawer__count">{plural(m.highlights, t('library.bookChapters.highlight'), t('library.bookChapters.highlights'))}</span>}
                 {m?.discussed && <span className="reader-toc-drawer__discussed">{t('library.bookChapters.discussed')}</span>}
                 {m?.read && (
-                  <svg className="reader-toc-drawer__read" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" role="img" aria-label={t('library.bookChapters.read')}>
+                  <svg className="reader-toc-drawer__read" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2.5" aria-hidden="true">
                     <path d="M20 6L9 17l-5-5" />
                   </svg>
                 )}
