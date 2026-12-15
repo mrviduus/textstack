@@ -32,7 +32,7 @@ export async function fillBookMeta(sha256: string, describe: () => Promise<FileD
     // Only what is missing; nothing missing but the cover is still one PATCH (an empty one bumps the revision): done for good.
     const patch: PatchBook = { expectedRevision: 1 }
     // The file's words cleaned as at the upload (#1909): a NUL would fail the PATCH on every open.
-    const title = bookTitle(storable(meta.title ?? ''), file.originalName)
+    const title = clip(bookTitle(storable(meta.title ?? ''), file.originalName), 500)
     const author = storable(meta.author ?? '')
     const language = storable(meta.lang ?? '')
     const description = storable(meta.description ?? '')

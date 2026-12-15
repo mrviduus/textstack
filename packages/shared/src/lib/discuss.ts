@@ -174,7 +174,9 @@ export interface DiscussShared { brief: string; shareId: string; cut: boolean }
  * answered with a share id of this book: a failed or offline share never yields one.
  */
 export async function shareChapterForDiscuss(chapter: DiscussChapter, deps: DiscussDeps): Promise<DiscussShared | null> {
-  const { text, cut } = await deps.chapterText()
+  // The book's own text, cleaned (#1909): a NUL in it would fail the share.
+  const { text: raw, cut } = await deps.chapterText()
+  const text = storable(raw)
   if (!deps.current()) return null
   let shared: Share
   try {
@@ -185,7 +187,7 @@ export async function shareChapterForDiscuss(chapter: DiscussChapter, deps: Disc
       chapterTitle: chapter.chapterTitle ? clip(storable(chapter.chapterTitle), MAX_CHAPTER_TITLE) || null : null,
       chapterText: text,
       notes: chapter.notes?.(text) ?? [],
-      language: chapter.language && chapter.language.length <= MAX_LANGUAGE ? chapter.language : null,
+      language: chapter.language && chapter.language.length <= MAX_LANGUAGE ? storable(chapter.language) || null : null,
     })
   } catch (e) {
     if (!deps.current()) return null
