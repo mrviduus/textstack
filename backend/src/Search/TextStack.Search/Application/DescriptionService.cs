@@ -45,10 +45,15 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
         var match = await MatchAsync(book, book.Title, b =>
             TitleKey.Full(b.Title) == title || (b.Subtitle is { Length: > 0 } sub && TitleKey.Full($"{b.Title}: {sub}") == title), ct);
         // #1917: "Sapiens: Eine kurze Geschichte der Menschheit" is "Sapiens" by the same author; "…: Volume 2" is not.
-        // Only a catalog book with a subtitle of its own: the same book, its subtitle in other words. A work with none
-        // can be the series ("The Lord of the Rings: The Two Towers" is not the trilogy).
-        if (match is null && MainTitle(book.Title) is { } main)
-            match = await MatchAsync(book, main, b => b.Subtitle is { Length: > 0 } && TitleKey.Full(b.Title) == TitleKey.Full(main), ct);
+        // Only a catalog book with a subtitle of its own (a work with none can be the series: "The Lord of the Rings:
+        // The Two Towers" is not the trilogy), and only one such work: two are volumes, either could be the wrong one.
+        if (match is null && MainTitle(book.Title) is { } main && (SearchQuery.From($"{main} {book.Author}") ?? SearchQuery.From(main)) is { } query)
+        {
+            var found = await catalog.SearchAsync(query, ct);
+            var works = found.Where(b => b.Subtitle is { Length: > 0 } && TitleKey.Full(b.Title) == TitleKey.Full(main) && SameAuthor(book.Author, b.Author))
+                .DistinctBy(b => b.WorkKey).Take(2).ToList();
+            match = works.Count == 1 ? works[0] : null;
+        }
         if (match is null) return null;
         var text = Clean((await catalog.GetWorkAsync(match.WorkKey, ct))?.Description);
         if (string.IsNullOrEmpty(text)) return null;
@@ -65,7 +70,7 @@ public sealed class DescriptionService(ICatalogSource catalog, IBookDescriptionS
     }
 
     // A part of a series in words: "Book Two", "Part II", "Volume One", "Tome 3".
-    private static readonly Regex SeriesPart = new(@"\b(book|part|volume|vol|tome|band|teil|episode|[ivx]{1,5})\b", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+    private static readonly Regex SeriesPart = new(@"\b(book|part|volume|vol|tome|band|teil|episode)\b|\b[ivx]{1,5}\s*$", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>The title before its first ":", when the subtitle after it names no part of a series (a number, "Book Two", "Part II"); else null.</summary>
     public static string? MainTitle(string title)

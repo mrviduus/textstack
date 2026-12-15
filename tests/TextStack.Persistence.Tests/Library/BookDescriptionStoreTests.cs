@@ -93,4 +93,18 @@ public class BookDescriptionStoreTests(PostgresFixture db)
         Assert.True(edit.Accepted);
         Assert.Empty(await ClaimedAsync(reader));
     }
+
+    [Fact]
+    public async Task SaveAsync_TheReaderClearedTheDescriptionDuringTheLease_NotWritten()
+    {
+        // #1917: claimed, then the reader wrote a description and cleared it: the Worker's answer is not written.
+        var reader = await ReaderAsync();
+        var book = await UploadAsync(reader, "Leased");
+        var claimed = (await _store.ClaimAsync(1000, Ct)).Single(b => b.BookId == book);
+        await db.ExecAsync("UPDATE books SET description_lookup_at = 'infinity' WHERE id = @id", new { id = book });
+
+        await _store.SaveAsync(claimed, "From Open Library", Ct);
+
+        Assert.Null(await db.ScalarAsync<string?>("SELECT description FROM books WHERE id = @id", new { id = book }));
+    }
 }

@@ -74,6 +74,8 @@ public class DescriptionServiceTests
     [InlineData(": Notes", null)]
     [InlineData("Dune: Book Two", null)]
     [InlineData("Foundation: Part II", null)]
+    [InlineData("Rocky: Round III", null)]
+    [InlineData("Educated: I Was Raised by Survivalists", "Educated")]
     public void MainTitle_ASubtitleWithNoNumber_TheTitleBeforeIt(string title, string? main) =>
         Assert.Equal(main, DescriptionService.MainTitle(title));
 
@@ -83,6 +85,18 @@ public class DescriptionServiceTests
         // The second look takes a catalog book with a subtitle only: the trilogy's text is not The Two Towers'.
         var store = new FakeStore(Book("The Lord of the Rings: The Two Towers", "J. R. R. Tolkien"));
         var catalog = new FakeCatalog([new("OL1W", "The Lord of the Rings", "J.R.R. Tolkien", null, 1954)], "The trilogy.");
+
+        Assert.Equal(0, await new DescriptionService(catalog, store).FillNextAsync(5, Ct));
+    }
+
+    [Fact]
+    public async Task FillNextAsync_TwoVolumesWithTheMainTitle_NoDescription()
+    {
+        // Either volume's text could be the wrong one for "The Return of the King".
+        var store = new FakeStore(Book("The Lord of the Rings: The Return of the King", "J. R. R. Tolkien"));
+        var catalog = new FakeCatalog([
+            new("OL1W", "The Lord of the Rings", "J.R.R. Tolkien", null, 1954, "The Fellowship of the Ring"),
+            new("OL2W", "The Lord of the Rings", "J.R.R. Tolkien", null, 1954, "The Two Towers")], "A volume.");
 
         Assert.Equal(0, await new DescriptionService(catalog, store).FillNextAsync(5, Ct));
     }

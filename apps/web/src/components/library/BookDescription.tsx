@@ -6,7 +6,7 @@ const MAX_DESCRIPTION = 4000
 
 interface Props {
   text: string | null
-  /** Online with an account: the description is the server's book. */
+  /** Online with a session (a guest's own book too): the description is the server's book. */
   canEdit: boolean
   /** Saves the reader's words ('' clears): the description as saved. */
   onSave: (text: string) => Promise<string | null>

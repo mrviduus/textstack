@@ -31,11 +31,13 @@ public sealed class BookDescriptionStore(AppDataSource dataSource) : IBookDescri
         RETURNING b.user_id, b.id AS book_id, b.title, b.author
         """;
 
-    // Only when the book still has no description: a reader's own edit wins. A new updated_at, so the library feed
+    // Only when the book still has no description and no reader's change ended the look (#1917): a reader's own edit
+    // wins, a cleared one too. A new updated_at, so the library feed
     // sends the book to the devices; the same revision, so the first open's fillBookMeta (revision 1) still runs.
     private const string Save = """
         UPDATE reading.books SET description = @description, updated_at = now(), description_lookup_at = 'infinity'
         WHERE user_id = @UserId AND id = @BookId AND removed_at IS NULL AND coalesce(btrim(description), '') = ''
+          AND description_lookup_at IS DISTINCT FROM 'infinity'
         """;
 
     private const string Done = "UPDATE reading.books SET description_lookup_at = 'infinity' WHERE user_id = @UserId AND id = @BookId";
