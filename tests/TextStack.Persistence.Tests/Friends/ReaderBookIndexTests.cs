@@ -79,6 +79,13 @@ public class ReaderBookIndexTests(PostgresFixture db)
         await db.NewBookAsync(stranger, $"The Quiet Pond {id}");
         Assert.Empty(await _index.FindAsync(anya, $"pond {id} quiet", 5, Ct));
         Assert.Equal($"The Quiet Pond {id}", Assert.Single(await _index.FindAsync(anya, $"the pon {id}", 5, Ct)).Title);
+        // Single letters never list a stranger's titles, even several of them.
+        Assert.Empty(await _index.FindAsync(anya, $"t q {id}", 5, Ct));
+        // A symbol in a title word: the query is split by the title's rule ("$100" stays one word on both sides).
+        await db.NewBookAsync(friend, $"The $100 Startup {id}");
+        Assert.Equal($"The $100 Startup {id}", Assert.Single(await _index.FindAsync(anya, $"$100 startup {id}", 5, Ct)).Title);
+        // Only marks: no word, no match.
+        Assert.Empty(await _index.FindAsync(anya, "— …", 5, Ct));
     }
 
     [Fact]
