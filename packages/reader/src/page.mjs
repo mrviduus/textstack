@@ -350,7 +350,8 @@ function tapAt(doc, e) {
  */
 function onKey(e) {
   // #1936: Ctrl/Cmd+F is the book's search (the host's panel), not the browser's find on one section.
-  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key?.toLowerCase() === 'f' && textual && !view?.isFixedLayout) {
+  // The host's own test (`opened.searchable`): a book it cannot search keeps the browser's find.
+  if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key?.toLowerCase() === 'f' && view?.book?.sections?.some((s) => typeof s.createDocument === 'function')) {
     e.preventDefault()
     return post({ type: 'find' })
   }

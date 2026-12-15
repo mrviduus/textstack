@@ -71,6 +71,21 @@ describe('ReaderHost table of contents', () => {
     expect(document.activeElement).toBe(within(dialog()!).getByRole('button', { name: 'Close contents' }))
   })
 
+  it('ctrlF_InThePanelOnContents_SwitchesToSearch', () => {
+    // #1936: the panel keeps its keys from the window: Ctrl/Cmd+F in it is handled there.
+    const view = render(host({ bytes: new ArrayBuffer(8), name: 'a.epub' }))
+    vi.spyOn(frame().contentWindow!, 'postMessage').mockImplementation(((m: { call: string; args: unknown[] }) => { posted.push(m) }) as never)
+    fromPage({ type: 'ready' })
+    fromPage({ type: 'opened', title: 'Walden', toc: TOC, searchable: true, book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
+    fromPage(relocate(1))
+    openDrawer()
+    const tab = (name: string) => within(dialog()!).getByRole('tab', { name })
+    expect(tab('Contents').getAttribute('aria-selected')).toBe('true')
+    act(() => { fireEvent.keyDown(tab('Contents'), { key: 'f', metaKey: true }) })
+    expect(tab('Search').getAttribute('aria-selected')).toBe('true')
+    view.unmount()
+  })
+
   it('entry_Chosen_GoesToItsHrefAsTheReadersChoice_ClosesAndGivesFocusBack', () => {
     opened(TOC, 0)
     openDrawer()

@@ -433,13 +433,13 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   }
   /** Streamed results are put on screen at most once per SEARCH_RENDER_MS (search.mjs): not a render of the whole reader per section. */
   const [renderSearch] = useState(() => createSearchRenders(() => setSearchState(searchRef.current)))
-  /** #1936: the Contents panel's tab to open on (Ctrl/Cmd+F: Search), null: the one chosen last. */
-  const [tocOpenOn, setTocOpenOn] = useState<'search' | null>(null)
+  /** #1936: Ctrl/Cmd+F asked the Contents panel for its Search tab: a new number each time. */
+  const [searchAsked, setSearchAsked] = useState(0)
   /** #1936: opens the panel on Search, where the book on screen can be searched; false where it cannot. */
   const openSearchRef = useRef<() => boolean>(() => false)
   openSearchRef.current = () => {
     if (!readingRef.current || !searchRef.current.searchable) return false
-    setTocOpenOn('search')
+    setSearchAsked((n) => n + 1)
     setTocOpen(true)
     return true
   }
@@ -688,7 +688,6 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setSectionIndex(null)
     setTocOpen(false)
     // The previous book's search ends with it: its hits go from the page (still showing that book if this open fails).
-    setTocOpenOn(null)
     setSearchBook((n) => n + 1)
     if (searchRef.current.query) call('search', [null])
     setSearch(searchReset(searchRef.current))
@@ -1220,7 +1219,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       // #1921: Ctrl/Cmd + and − with the focus on the host zoom a fixed-layout book, not the browser (the page does
       // the same with the focus in the book).
       // #1936: Ctrl/Cmd+F with the focus on the host: the book's search (the page's whole book, not the screen's text).
-      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f' && openSearchRef.current()) {
+      // Not under another dialog (feedback, settings): the browser's find there.
+      if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f' && !(e.target instanceof Element && e.target.closest('[role="dialog"]')) && openSearchRef.current()) {
         e.preventDefault()
         return
       }
@@ -1529,7 +1529,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           {toolbar}
           {/* #1936: icons only, a tooltip each. The Contents panel: the contents, highlights, bookmarks and the search. */}
           {reading && (toc.length > 0 || offersHighlights || !!bookmarksTab || search.searchable) && (
-            <button className="reader-top-bar__btn" onClick={() => { setTocOpenOn(null); setTocOpen(true) }} aria-label={t('v2Reader.contents')} title={t('v2Reader.contents')}>
+            <button className="reader-top-bar__btn" onClick={() => setTocOpen(true)} aria-label={t('v2Reader.contents')} title={t('v2Reader.contents')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
               </svg>
@@ -1772,9 +1772,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         bookmarks={bookmarksTab}
         search={reading && search.searchable ? { search, onQuery: askSearch, onGo: goHighlight } : null}
         searchKey={searchBook}
-        openOn={tocOpenOn}
+        searchAsked={searchAsked}
       />
-      {/* Opened only from its button (a searchable book on screen); a new open closes it. */}
     </main>
   )
 }

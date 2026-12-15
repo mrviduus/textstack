@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { plural } from '@textstack/shared'
 import { useTranslation } from '../hooks/useTranslation'
 import { tocAround, type TocEntry } from '../../../../packages/reader/src/toc.mjs'
@@ -49,16 +49,21 @@ interface BookmarksTab {
  * it): each highlight's text and note as text, in book order; a tap jumps there. With `bookmarks` (#1314) a Bookmarks
  * tab too: each bookmark's first words as text, in book order; a tap jumps there.
  */
-export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlights, bookmarks, search, searchKey, openOn }: Props & {
+export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlights, bookmarks, search, searchKey, searchAsked }: Props & {
   open: boolean; onClose: () => void; highlights?: HighlightsTab | null; bookmarks?: BookmarksTab | null
   /** #1936: the Search tab, where the book can be searched (not a CBZ or a PDF); `searchKey` is the open's (a new book's tab starts empty). */
   search?: SearchTab | null; searchKey?: number
-  /** #1936: the tab to open on (Ctrl/Cmd+F: Search); else the one chosen last. */
-  openOn?: 'search' | null
+  /** #1936: Ctrl/Cmd+F asked for the Search tab: a new number each time (the panel may be open already). */
+  searchAsked?: number
 }) {
   const { t } = useTranslation()
   const [chosenTab, setTab] = useState<'contents' | 'highlights' | 'bookmarks' | 'search'>('contents')
-  useEffect(() => { if (open && openOn) setTab(openOn) }, [open, openOn])
+  // Set in the render that asks (not an effect): the panel's focus, taken as it opens, is the Search field's.
+  const [askedSeen, setAskedSeen] = useState(searchAsked ?? 0)
+  if ((searchAsked ?? 0) !== askedSeen) {
+    setAskedSeen(searchAsked ?? 0)
+    if (search) setTab('search')
+  }
   // The tab chosen while it is offered; else Contents when the book has any, else the first list offered.
   const offered = { contents: toc.length > 0, highlights: !!highlights, bookmarks: !!bookmarks, search: !!search }
   const tab = offered[chosenTab] ? chosenTab
@@ -70,6 +75,13 @@ export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlight
     // Focus goes to the current entry (which scrolls it into view).
     <ReaderPanel open={open} onClose={onClose} label={t('v2Reader.contents')} className="reader-toc-drawer" focus={focus}>
       {() => (<>
+        {/* #1936: Ctrl/Cmd+F with the focus in the panel: its Search tab (the panel keeps its keys from the window). */}
+        <div className="reader-toc-drawer__keys" onKeyDown={(e) => {
+          if ((e.ctrlKey || e.metaKey) && !e.altKey && e.key.toLowerCase() === 'f' && search) {
+            e.preventDefault()
+            setTab('search')
+          }
+        }}>
         <div className="reader-toc-drawer__header">
           {highlights || bookmarks || search ? (
             <div className="reader-toc-drawer__tabs" role="tablist">
@@ -182,6 +194,7 @@ export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlight
             )
           })}
         </ul>}
+        </div>
       </>)}
     </ReaderPanel>
   )

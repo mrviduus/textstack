@@ -107,8 +107,9 @@ describe('ReaderHost bookmarks', () => {
     list([item(ID1, 'Four · p. 4')])
     fireEvent.click(button()!)
     expect(calls('addBookmark')).toEqual([[]])
-    expect(screen.queryByRole('button', { name: 'Highlight' })).toBeNull()
     expect(rows(openTab()).map((b) => b.textContent)).toEqual(['Four · p. 4'])
+    // #1936: no highlighting there: the panel has no Highlights tab.
+    expect(screen.queryByRole('tab', { name: /^Highlights/ })).toBeNull()
     expect(screen.queryByTestId('v2-highlights-tab')).toBeNull()
   })
 

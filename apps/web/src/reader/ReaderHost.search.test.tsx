@@ -264,6 +264,8 @@ describe('ReaderHost in-book search (#1315)', () => {
     act(() => { dispatchEvent(e) })
     expect(e.defaultPrevented).toBe(true)
     expect(within(dialog()!).getByRole('tab', { name: 'Search' }).getAttribute('aria-selected')).toBe('true')
+    // The field takes the focus: the words typed go there.
+    expect(document.activeElement).toBe(input())
     act(() => { fireEvent.keyDown(input(), { key: 'Escape' }) })
     expect(dialog()).toBeNull()
     fromPage({ type: 'find' })
