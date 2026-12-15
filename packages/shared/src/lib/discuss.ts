@@ -6,7 +6,7 @@
  */
 import { MAX_BRIEF_CHARS } from './assistantHandoff'
 import { connectedAssistants } from './chapterReview'
-import { clip } from '../reader/textAnchor'
+import { clip, storable } from '../reader/textAnchor'
 import { spineIndexOf } from '../reader/localSync'
 import { ApiError, isOfflineError } from '../api/client'
 import { syncErrorOf, type Share, type ShareWrite } from '../api/sync'
@@ -174,7 +174,9 @@ export interface DiscussShared { brief: string; shareId: string; cut: boolean }
  * answered with a share id of this book: a failed or offline share never yields one.
  */
 export async function shareChapterForDiscuss(chapter: DiscussChapter, deps: DiscussDeps): Promise<DiscussShared | null> {
-  const { text, cut } = await deps.chapterText()
+  // The book's own text, cleaned (#1909): a NUL in it would fail the share.
+  const { text: raw, cut } = await deps.chapterText()
+  const text = storable(raw)
   if (!deps.current()) return null
   let shared: Share
   try {
@@ -182,10 +184,10 @@ export async function shareChapterForDiscuss(chapter: DiscussChapter, deps: Disc
       operationId: deps.operationId,
       fileId: chapter.fileId,
       chapterKey: chapter.chapterKey,
-      chapterTitle: chapter.chapterTitle ? clip(chapter.chapterTitle, MAX_CHAPTER_TITLE) : null,
+      chapterTitle: chapter.chapterTitle ? clip(storable(chapter.chapterTitle), MAX_CHAPTER_TITLE) || null : null,
       chapterText: text,
       notes: chapter.notes?.(text) ?? [],
-      language: chapter.language && chapter.language.length <= MAX_LANGUAGE ? chapter.language : null,
+      language: chapter.language && chapter.language.length <= MAX_LANGUAGE ? storable(chapter.language) || null : null,
     })
   } catch (e) {
     if (!deps.current()) return null

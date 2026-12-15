@@ -4,7 +4,7 @@
  * whose server copy has none, after an open. Platform-free.
  */
 import * as syncApi from '../api/sync'
-import { clip } from '../reader/textAnchor'
+import { clip, storable } from '../reader/textAnchor'
 
 /** One entry, in reading order: `key` by chapters.mjs `chapterKey`, `fraction` where it starts (0–1). */
 export interface FileTocEntry {
@@ -40,8 +40,11 @@ export function tocForServer(entries: unknown, maxBytes = MAX_TOC_BYTES): FileTo
   const keys = new Set<string>()
   const out: FileTocEntry[] = []
   for (const e of entries as Partial<FileTocEntry>[]) {
-    const { key, depth, fraction } = e ?? {}
-    const title = typeof e?.title === 'string' ? clip(e.title.trim(), MAX_TITLE) : ''
+    const { depth, fraction } = e ?? {}
+    // A title from the file can hold a NUL or a lone surrogate (a PDF outline): cleaned, or the server refuses the TOC.
+    // A key is the reader's (`toc-N`): one the server cannot store is skipped, never rewritten (it would name another).
+    const key = typeof e?.key === 'string' && storable(e.key) === e.key ? e.key : undefined
+    const title = typeof e?.title === 'string' ? clip(storable(e.title).trim(), MAX_TITLE) : ''
     if (typeof key !== 'string' || !key || key.length > MAX_KEY || keys.has(key) || !title) continue
     if (typeof fraction !== 'number' || !(fraction >= 0 && fraction <= 1)) continue
     keys.add(key)

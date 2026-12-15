@@ -7,7 +7,7 @@
 import * as syncApi from '../api/sync'
 import type { Book, PatchBook } from '../api/sync'
 import { jpegBytes, type FileDetails } from '../api/upload'
-import { clip } from '../reader/textAnchor'
+import { clip, storable } from '../reader/textAnchor'
 import { bookTitle, titleFromFileName } from './bookTitle'
 
 /** What an upload titled a book from its file name: the whole name (Android), the name without its extension (web before #1427), the cleaned name. */
@@ -31,11 +31,15 @@ export async function fillBookMeta(sha256: string, describe: () => Promise<FileD
     if (!book.hasCover && cover) await syncApi.putCover(book.id, jpegBytes(cover), 'image/jpeg')
     // Only what is missing; nothing missing but the cover is still one PATCH (an empty one bumps the revision): done for good.
     const patch: PatchBook = { expectedRevision: 1 }
-    const title = bookTitle(meta.title, file.originalName)
+    // The file's words cleaned as at the upload (#1909): a NUL would fail the PATCH on every open.
+    const title = clip(bookTitle(storable(meta.title ?? ''), file.originalName), 500)
+    const author = storable(meta.author ?? '')
+    const language = storable(meta.lang ?? '')
+    const description = storable(meta.description ?? '')
     if (defaultTitle && title !== book.title) patch.title = title
-    if (!book.author && meta.author) patch.author = meta.author
-    if (!book.language && meta.lang) patch.language = meta.lang
-    if (!book.description && meta.description) patch.description = meta.description
+    if (!book.author && author) patch.author = author
+    if (!book.language && language) patch.language = language
+    if (!book.description && description) patch.description = description
     return await syncApi.patchBook(book.id, patch)
   } catch {
     return null

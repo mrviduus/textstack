@@ -12,7 +12,7 @@
  * caught 409 checks the same epoch first.
  */
 import {
-  syncApi, ApiError, cleanBookTitle, clip, highlightWrite, isBookmark, isOfflineError, ownAnnotationWrite, ownStateWrite, pageNameRefusal, positionWrite, UploadNotOnServer,
+  syncApi, ApiError, bookTitle, clip, storable, highlightWrite, isBookmark, isOfflineError, ownAnnotationWrite, ownStateWrite, pageNameRefusal, positionWrite, UploadNotOnServer,
   type OpenReader, type PageHighlight, type Annotation, type Book, type BookFile, type ClientFormat, type MergeMap, type ReadingState, type Word,
 } from '@textstack/shared'
 import { syncOn, resetSince, startSyncProbe, whileCurrent, FileUploadError } from './syncClient'
@@ -356,9 +356,10 @@ async function pushBook(lib: LocalLibrary, host: SyncHost, reset: Reset, item: O
   if (found) return void (await checked(reset, () => lib.adoptServerBook(b.id, found)))
   try {
     await current(reset, syncApi.importBook(b.id, {
-      title: clip(cleanBookTitle(b.title) || b.title, 500),
-      author: b.author || null,
-      file: { id: b.file_id, sha256: b.sha256, byteSize: b.size, originalName: clip(b.original_name, 500), format: b.format as ClientFormat },
+      // The file's words cleaned (#1909): a NUL would park the book for good.
+      title: clip(bookTitle(storable(b.title), storable(b.original_name)), 500),
+      author: storable(b.author ?? '').trim() || null,
+      file: { id: b.file_id, sha256: b.sha256, byteSize: b.size, originalName: clip(storable(b.original_name), 500), format: b.format as ClientFormat },
     }), (server) => lib.adoptServerBook(b.id, server))
   } catch (e) {
     const err = syncApi.syncErrorOf(e)

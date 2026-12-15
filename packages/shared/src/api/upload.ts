@@ -5,7 +5,7 @@
  */
 import * as syncApi from './sync'
 import type { Book, FileWrite } from './sync'
-import { clip } from '../reader/textAnchor'
+import { clip, storable } from '../reader/textAnchor'
 import { bookTitle } from '../lib/bookTitle'
 import { tocForServer } from '../lib/fileToc'
 
@@ -121,16 +121,17 @@ export async function uploadFile(file: { name: string; size: number; format?: Cl
       const details = await described
       const meta = details?.meta
       const toc = tocForServer(details?.toc)
-      const title = clip(bookTitle(meta?.title, file.name), 500)
+      // The file's own words are cleaned (`storable`): one NUL in them would fail the whole import.
+      const title = clip(bookTitle(storable(meta?.title ?? ''), storable(file.name)), 500)
       try {
         await syncApi.importBook(bookId, {
           title,
           // '' (the file has none) is left out: undefined is not sent.
-          author: meta?.author || undefined,
-          language: meta?.lang || undefined,
-          description: meta?.description || undefined,
+          author: storable(meta?.author ?? '') || undefined,
+          language: storable(meta?.lang ?? '') || undefined,
+          description: storable(meta?.description ?? '') || undefined,
           // ADR-033 P3: none read is left out (the reader sends it on a later open).
-          file: { id: fileId, sha256, byteSize: file.size, originalName: clip(file.name, 500), format, toc: toc.length ? toc : undefined },
+          file: { id: fileId, sha256, byteSize: file.size, originalName: clip(storable(file.name), 500), format, toc: toc.length ? toc : undefined },
         })
         imported = bookId
       } catch (e) {
