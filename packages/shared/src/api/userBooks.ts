@@ -28,7 +28,8 @@ export interface UserBookDetailResponse {
   createdAt: string
   updatedAt: string
   completedAt: string | null
-  /** #1907: the furthest the reader got in the current file (0–1); null or absent when not known. */
+  /** #1907: where the reader is, and the furthest they got, in the current file (0–1); null or absent when not known. */
+  atFraction?: number | null
   frontierFraction?: number | null
   /** True when the original upload is a PDF that can be rendered in the opt-in
    *  "Original layout" view. Absent on older payloads → false. */

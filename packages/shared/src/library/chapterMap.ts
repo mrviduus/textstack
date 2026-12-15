@@ -32,8 +32,9 @@ export function chapterMap<I extends { chapterSlug: string | null }, C extends {
     topOf.set(e.key, tops[tops.length - 1].key)
   }
   const reached = Math.max(o.frontier ?? 0, o.at ?? 0)
-  let here = -1
-  if (o.at !== null && !o.finished) tops.forEach((c, i) => { if (c.fraction <= o.at! + EPS) here = i })
+  // The reader on the front matter (a cover before the first chapter) is at the first chapter.
+  let here = o.at === null || o.finished || tops.length === 0 ? -1 : 0
+  if (here === 0) tops.forEach((c, i) => { if (c.fraction <= o.at! + EPS) here = i })
   const chapters = tops.map((c, i): ChapterRow<I, C> => {
     const end = tops[i + 1]?.fraction ?? 1
     const mark: ChapterMark = o.finished || (i !== here && end <= reached + EPS) ? 'read' : i === here ? 'here' : 'unread'

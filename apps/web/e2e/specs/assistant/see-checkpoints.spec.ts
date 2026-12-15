@@ -8,6 +8,8 @@ import { expectBookOpen, turnPage } from '../../support/readingScreen'
 const ABOUT_THE_WOODS = {
   topic: 'Why he went to the woods',
   chapter: 1,
+  readerThoughts: ['He wanted a simple life.'],
+  assistantSuggestions: ['Compare it with a weekend without a phone.'],
   conclusions: ['He wanted to live deliberately.'],
   openQuestions: ['Can a person keep that pace in a city?'],
 }
@@ -44,8 +46,8 @@ test.describe('Discuss a chapter', () => {
       await row('The Woods').getByText('The Woods', { exact: true }).click()
       await row('The Woods').getByText(ABOUT_THE_WOODS.topic).click()
     })
-    await step('Then it shows the conclusions and the open questions of that conversation', async () => {
-      for (const text of [...ABOUT_THE_WOODS.conclusions, ...ABOUT_THE_WOODS.openQuestions]) {
+    await step('Then it shows the thoughts, the suggestions, the conclusions and the open questions of that conversation', async () => {
+      for (const text of [...ABOUT_THE_WOODS.readerThoughts, ...ABOUT_THE_WOODS.assistantSuggestions, ...ABOUT_THE_WOODS.conclusions, ...ABOUT_THE_WOODS.openQuestions]) {
         await expect(row('The Woods').getByText(text)).toBeVisible()
       }
     })

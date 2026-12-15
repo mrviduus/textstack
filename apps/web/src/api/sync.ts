@@ -164,6 +164,7 @@ export async function getBookDetail(id: string): Promise<UserBookDetail> {
     updatedAt: b.updatedAt,
     completedAt: state?.completedAt ?? null,
     // #1907: the chapter marks on the book page.
+    atFraction: state?.fileId === b.currentFile?.id ? state?.bookFraction ?? null : null,
     frontierFraction: state?.fileId === b.currentFile?.id ? state?.frontierFraction ?? null : null,
     pageCount: b.currentFile?.pageCount ?? null,
     hasFile: !!b.currentFile?.hasContent,

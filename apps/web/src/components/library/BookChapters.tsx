@@ -1,4 +1,4 @@
-import { chapterMap, type BookInsight, type Checkpoint, type MapChapter } from '@textstack/shared'
+import { chapterMap, insightChapterLabel, type BookInsight, type Checkpoint, type MapChapter } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
 import { InsightItem } from './BookInsightsSection'
 import { CheckpointItem } from './BookCheckpointsSection'
@@ -21,9 +21,11 @@ interface Props {
 export function BookChapters({ toc, at, frontier, finished, insights, checkpoints }: Props) {
   const { t } = useTranslation()
   const { chapters, wholeBook } = chapterMap({ toc, at, frontier, finished, insights, checkpoints })
-  const items = (i: BookInsight[], c: Checkpoint[]) => (
+  /** `key`: the chapter they are under; an insight about another one (a sub-chapter, or a chapter this file does not
+   * have, in the whole book) names it. */
+  const items = (i: BookInsight[], c: Checkpoint[], key: string | null) => (
     <ol className="book-insights__list book-map__items">
-      {i.map(x => <InsightItem key={x.id} insight={x} />)}
+      {i.map(x => <InsightItem key={x.id} insight={x} scope={x.chapterSlug !== key ? insightChapterLabel(x) ?? undefined : undefined} />)}
       {c.map(x => <li key={x.id} className="book-map__checkpoint"><CheckpointItem checkpoint={x} /></li>)}
     </ol>
   )
@@ -50,7 +52,7 @@ export function BookChapters({ toc, at, frontier, finished, insights, checkpoint
               {discussed ? (
                 <details>
                   <summary className="book-map__row">{head}</summary>
-                  {items(c.insights, c.checkpoints)}
+                  {items(c.insights, c.checkpoints, c.key)}
                 </details>
               ) : (
                 <div className="book-map__row">{head}</div>
@@ -62,7 +64,7 @@ export function BookChapters({ toc, at, frontier, finished, insights, checkpoint
       {wholeBook.insights.length + wholeBook.checkpoints.length > 0 && (
         <div className="book-map__whole">
           <h3 className="book-insights__scope">{t('library.bookChapters.wholeBook')}</h3>
-          {items(wholeBook.insights, wholeBook.checkpoints)}
+          {items(wholeBook.insights, wholeBook.checkpoints, null)}
         </div>
       )}
     </section>

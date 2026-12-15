@@ -320,7 +320,7 @@ Area: assistant. Runs on: Android and web. Code: [specs/assistant/see-checkpoint
 3. Then the page lists the chapters, and says that the reader is in the first one
 4. And the second chapter says that it was discussed
 5. When the reader opens the second chapter and its checkpoint
-6. Then it shows the conclusions and the open questions of that conversation
+6. Then it shows the thoughts, the suggestions, the conclusions and the open questions of that conversation
 7. And the checkpoint about the whole book is in the Whole book part
 
 Step by step:

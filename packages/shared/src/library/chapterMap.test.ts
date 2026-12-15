@@ -27,6 +27,11 @@ describe('chapterMap: the book page as a map of the book (#1907)', () => {
     expect(map({ at: 0.9, finished: true }).chapters.map((c) => c.mark)).toEqual(['read', 'read', 'read'])
   })
 
+  it('chapterMap_ReaderOnTheCoverBeforeChapterOne_AtChapterOne', () => {
+    const toc = TOC.map((e) => ({ ...e, fraction: e.key === 'toc-0' ? 0.03 : e.fraction }))
+    expect(map({ toc, at: 0.01, frontier: 0.01 }).chapters.map((c) => c.mark)).toEqual(['here', 'unread', 'unread'])
+  })
+
   it('chapterMap_NeverOpened_AllUnread', () => {
     expect(map().chapters.map((c) => c.mark)).toEqual(['unread', 'unread', 'unread'])
   })

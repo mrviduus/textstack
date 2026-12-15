@@ -356,7 +356,7 @@ export function UserBookDetailPage() {
       {toc.length > 0 ? (
         <BookChapters
           toc={toc}
-          at={serverProgress?.percent ?? null}
+          at={book.atFraction ?? null}
           frontier={book.frontierFraction ?? null}
           finished={!!book.completedAt}
           insights={canRead ? insights : []}
