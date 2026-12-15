@@ -1466,10 +1466,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         {phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
         {/* A wide screen (#1261, back in #1919): the chapters before and after, by title, at the bar's two ends. The
             phone's bar stays small: Contents goes to a chapter. */}
+        {/* A right-to-left book: the chapter before is on the right, as its side arrows go (#1912). */}
         {reading && !phone && sections.prev && (
-          <button className="reader-top-bar__btn v2-reader__section v2-reader__section--prev" data-testid="v2-prev-section"
+          <button className={`reader-top-bar__btn v2-reader__section v2-reader__section--${rtl ? 'end' : 'start'}`} data-testid="v2-prev-section"
             aria-label={t('v2Reader.prevSection', { title: sections.prev.label })} onClick={() => goToc(sections.prev!)}>
-            ‹ {sections.prev.label}
+            {!rtl && <span aria-hidden="true">‹ </span>}<span className="v2-reader__section-title">{sections.prev.label}</span>{rtl && <span aria-hidden="true"> ›</span>}
           </button>
         )}
         <div className="reader-footer__info v2-reader__footer">
@@ -1485,9 +1486,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           {phone && <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>}
         </div>
         {reading && !phone && sections.next && (
-          <button className="reader-top-bar__btn v2-reader__section v2-reader__section--next" data-testid="v2-next-section"
+          <button className={`reader-top-bar__btn v2-reader__section v2-reader__section--${rtl ? 'start' : 'end'}`} data-testid="v2-next-section"
             aria-label={t('v2Reader.nextSection', { title: sections.next.label })} onClick={() => goToc(sections.next!)}>
-            {sections.next.label} ›
+            {rtl && <span aria-hidden="true">‹ </span>}<span className="v2-reader__section-title">{sections.next.label}</span>{!rtl && <span aria-hidden="true"> ›</span>}
           </button>
         )}
       </footer>

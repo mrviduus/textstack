@@ -16,7 +16,8 @@ test.describe('Reading', () => {
     const previous = page.getByRole('button', { name: 'Previous page' })
     const footer = page.locator('footer')
     await step('Then the bottom bar has no page buttons, and names the next chapter', async () => {
-      await expect(footer.getByRole('button', { name: /page$/ })).toHaveCount(0)
+      // On the first chapter: its one button is the next chapter.
+      await expect(footer.getByRole('button')).toHaveCount(1)
       await expect(footer.getByRole('button', { name: 'Next chapter: The Woods' })).toBeVisible()
     })
     const first = await pageText(page)

@@ -856,7 +856,8 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 @media not all and (max-width: 640px) {
   .v2-reader .reader-footer {
     display: grid;
-    grid-template-columns: minmax(0, 1fr) auto minmax(0, 1fr);
+    /* The place never wider than half the bar: a long chapter title ends in an ellipsis, the chapter buttons stay. */
+    grid-template-columns: minmax(0, 1fr) minmax(0, 50%) minmax(0, 1fr);
     column-gap: 12px;
     align-items: center;
     /* The Android app (under the system bars): app-shell.css adds the navigation bar as padding. */
@@ -865,11 +866,13 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
     padding: 0 16px;
   }
 
-  .v2-reader .reader-footer > .reader-footer__info { grid-column: 2; grid-row: 1; display: flex; align-items: center; gap: 6px; min-width: 0; padding: 0; }
+  .v2-reader .reader-footer > .reader-footer__info { grid-column: 2; grid-row: 1; justify-self: center; display: flex; align-items: center; gap: 6px; min-width: 0; max-width: 100%; padding: 0; }
   /* #1919: the chapters before and after, one line each, at the two ends. */
-  .v2-reader .reader-footer > .v2-reader__section { grid-row: 1; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-  .v2-reader .reader-footer > .v2-reader__section--prev { grid-column: 1; justify-self: start; }
-  .v2-reader .reader-footer > .v2-reader__section--next { grid-column: 3; justify-self: end; }
+  /* The arrow stays; the title ends in an ellipsis. */
+  .v2-reader .reader-footer > .v2-reader__section { grid-row: 1; display: flex; max-width: 100%; min-width: 0; white-space: nowrap; }
+  .v2-reader .reader-footer .v2-reader__section-title { overflow: hidden; text-overflow: ellipsis; }
+  .v2-reader .reader-footer > .v2-reader__section--start { grid-column: 1; justify-self: start; }
+  .v2-reader .reader-footer > .v2-reader__section--end { grid-column: 3; justify-self: end; }
   .v2-reader .reader-footer .v2-reader__time-left { font-size: 13px; }
   .v2-reader .reader-footer .v2-reader__time-left::before { content: '· '; }
 }
