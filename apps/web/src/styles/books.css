@@ -3246,8 +3246,8 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
 .book-map__highlight-text { font-size: 15px; line-height: 1.5; }
 .book-map__highlight-note { font-size: 13px; color: var(--color-text-secondary, #666); }
 /* #1923: a chapter's title opens the reader there. */
-.book-map__title-link { flex: 0 1 auto; margin-right: auto; color: inherit; text-decoration: none; }
-.book-map__title-link:hover { text-decoration: underline; }
+.book-map__title-link { flex: 0 1 auto; margin-right: auto; color: inherit; text-decoration: underline; text-decoration-color: var(--color-border, #c9bfae); text-decoration-thickness: 1px; text-underline-offset: 3px; }
+.book-map__title-link:hover, .book-map__title-link:focus-visible { text-decoration-color: currentColor; }
 .book-map__sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
 
 /* "✦ Assistant ▾" beside Continue Reading — Discuss this book / Review current chapter, handed

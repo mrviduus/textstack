@@ -395,6 +395,17 @@ describe('ReaderHost chapter link', () => {
     expect(shown).toHaveBeenCalledTimes(1)
   })
 
+  it('chapter_NoSuchEntryInTheContents_DroppedAndNoJump', () => {
+    const shown = vi.fn()
+    render(<MemoryRouter><ReaderHost book={{ bytes: new ArrayBuffer(8), name: 'a.epub' }} idleHeading="idle" chapter="toc-12" onChapterShown={shown} /></MemoryRouter>)
+    vi.spyOn(frame().contentWindow!, 'postMessage').mockImplementation(((m: { call: string; args: unknown[] }) => { posted.push(m) }) as never)
+    fromPage({ type: 'ready' })
+    fromPage({ type: 'opened', title: 'Walden', toc: TOC, book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
+    fromPage({ type: 'restored', key: 'aa', position: 'restored' })
+    expect(goTos()).toEqual([])
+    expect(shown).toHaveBeenCalledTimes(1)
+  })
+
   it('chapter_NotAnEntryKey_DroppedAndNoJump', () => {
     const shown = vi.fn()
     render(<MemoryRouter><ReaderHost book={{ bytes: new ArrayBuffer(8), name: 'a.epub' }} idleHeading="idle" chapter="section-3" onChapterShown={shown} /></MemoryRouter>)

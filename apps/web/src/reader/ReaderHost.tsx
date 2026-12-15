@@ -510,14 +510,18 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const tocNow = useRef<TocEntry[]>([])
   const onChapterShownRef = useRef(onChapterShown)
   onChapterShownRef.current = onChapterShown
+  const dropChapter = () => {
+    pendingChapter.current = null
+    onChapterShownRef.current?.()
+  }
   const chapterJump = () => {
     const want = pendingChapter.current
     if (!want?.restored) return
     const entry = tocNow.current.find((e) => e.index === want.index)
-    if (!entry) return
-    pendingChapter.current = null
+    // Contents with no such entry (a PDF's come after `opened`: none yet, wait): the link goes, no move.
+    if (!entry) return tocNow.current.length ? dropChapter() : undefined
+    dropChapter()
     goToc(entry)
-    onChapterShownRef.current?.()
   }
   /**
    * #1312 review: the open highlight editor's draft (lifted here from the popup), the note it opened with and the session
@@ -735,6 +739,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       setBookmarkable(m.bookmarkable === true)
       devNotes.current = new Map()
       const target = current.sync
+      // #1923: the link's entry is the server file's: bytes that are not that file (an older copy on the device) go
+      // nowhere by it. A book with no server file (the dev route) takes it as is.
+      if (pendingChapter.current && target && target.sha256.toLowerCase() !== m.book.sha256) dropChapter()
       let details: Promise<FileDetails | null> | null = null
       const describe = () => (details ??= describeOpen(current))
       // #1915: asked when the Contents panel first opens (the page's work: the cover, each entry's href).
