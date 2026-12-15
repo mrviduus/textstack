@@ -224,16 +224,21 @@ interface Props {
 
 /** The bars are 56px high and float over the book. The page's own text margin is 24px (page.mjs). */
 const WIDE_BAR_CLEARANCE = 56 - 24
+/** The side arrows (#1911) take 8px + 56px at each edge: the text keeps clear of them. */
+const WIDE_SIDE_CLEARANCE = 64 - 24
 const NO_INSETS: BarInsets = { top: 0, right: 0, bottom: 0, left: 0 }
 
 /**
  * Where the text keeps clear of (the page's `insets`): the system bars in the Android app, and on a wide screen
- * also the top and bottom bars. The bars come and go, the insets do not: the book never re-lays out under them.
+ * also the top and bottom bars and the side arrows. The bars come and go, the insets do not: the book never re-lays out under them.
  * The paginated flow only: the scrolled flow's text runs under the bars (carrier.mjs).
  */
 export function textInsets(systemBars: BarInsets | null, phone: boolean): BarInsets {
   const bars = systemBars ?? NO_INSETS
-  return phone ? bars : { ...bars, top: bars.top + WIDE_BAR_CLEARANCE, bottom: bars.bottom + WIDE_BAR_CLEARANCE }
+  return phone ? bars : {
+    top: bars.top + WIDE_BAR_CLEARANCE, bottom: bars.bottom + WIDE_BAR_CLEARANCE,
+    left: bars.left + WIDE_SIDE_CLEARANCE, right: bars.right + WIDE_SIDE_CLEARANCE,
+  }
 }
 
 export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = '', readyDeadlineMs = READY_DEADLINE_MS, onReload, dev = false, backUrl, highlightId, onHighlightShown, openContents = false, onContentsShown }: Props) {
@@ -401,7 +406,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   }
   /**
    * Desktop (a fine pointer): the bars follow the mouse (a move shows them, 3 s without one hides them, never while the
-   * pointer or keyboard focus is on a bar), and a click in the book never turns a page: the footer's arrows and the keys do.
+   * pointer or keyboard focus is on a bar), and a click in the book never turns a page: the side arrows at the screen's edges and the keys do.
    */
   const [mouse] = useState(() => typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches)
   // Keyboard focus only (`:focus-visible`): a bar button keeps the focus a click gave it, and must not pin the bars.
@@ -1226,6 +1231,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
 
   /** Never a section number (#1261): the percent, then the current entry's title when there is one. */
   const currentEntry = tocAround(toc, tocIndex).current
+  // Read at render: a relocate that changes it renders the host (its status) too.
+  const rtl = pageDir.current === 'rtl'
   /** #1885: the chapter the reader is in, as a chapter end names one: what the bar's Discuss shares. */
   const currentChapter: ChapterEnd | null = currentEntry
     ? { tocIndex: currentEntry.index, section: sectionIndex ?? 0, title: currentEntry.label.trim().slice(0, 200) || null }
@@ -1416,12 +1423,13 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       </footer>
       {/* A wide screen: the page turns from two big arrows at the screen's edges, not from the bottom bar (owner
           2026-12-15). Over the frame's margins; faint until the mouse is on one. */}
-      {!phone && reading && (
+      {/* A right-to-left book goes forward to the left, as its keys and taps do. */}
+      {!phone && reading && !lightboxOpen && (
         <>
-          <button className="v2-reader__side v2-reader__side--prev" aria-label={t('reader.chrome.prevPage')} inert={lightboxOpen} onClick={() => hostMove('prev')}>
+          <button className="v2-reader__side v2-reader__side--prev" aria-label={t(rtl ? 'reader.chrome.nextPage' : 'reader.chrome.prevPage')} onClick={() => hostMove(rtl ? 'next' : 'prev')}>
             <svg width="28" height="56" viewBox="0 0 28 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 4L6 28l16 24" /></svg>
           </button>
-          <button className="v2-reader__side v2-reader__side--next" aria-label={t('reader.chrome.nextPage')} inert={lightboxOpen} onClick={() => hostMove('next')}>
+          <button className="v2-reader__side v2-reader__side--next" aria-label={t(rtl ? 'reader.chrome.prevPage' : 'reader.chrome.nextPage')} onClick={() => hostMove(rtl ? 'prev' : 'next')}>
             <svg width="28" height="56" viewBox="0 0 28 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4l16 24L6 52" /></svg>
           </button>
         </>
