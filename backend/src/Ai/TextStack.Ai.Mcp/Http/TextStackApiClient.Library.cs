@@ -142,58 +142,77 @@ public sealed partial class TextStackApiClient
 
     public async Task<IReadOnlyList<HighlightJson>?> GetUserBookHighlightsAsync(Guid bookId, CancellationToken ct)
     {
-        if (await BookAsync(bookId, ct) is null) return null;
+        if (await BookAsync(bookId, ct) is not { } book) return null;
         var feed = await PullAllAsync<AnnotationDto>("/me/v2/annotations/changes", ct);
         if (feed.Error is { } e) throw new HttpRequestException(e, null, feed.Status);
-        var live = feed.Value!.Where(a => a.BookId == bookId && a.DeletedAt is null).OrderBy(a => a.CreatedAt).ToList();
-        // #1928: a highlight made in the reading screen keeps a CFI: its chapter is the TOC entry of its spine file
-        // (`section`, #1913), one TOC per file version. A version whose TOC cannot be read leaves its highlights none.
         var tocs = new Dictionary<Guid, IReadOnlyList<ChapterHeadingDto>>();
-        foreach (var fileId in live.Where(a => a.FileId is not null && SpineIndexOf(a.Locator) is not null).Select(a => a.FileId!.Value).Distinct())
-        {
-            try { tocs[fileId] = await ChaptersAsync(bookId, fileId, ct); }
-            catch (HttpRequestException) { tocs[fileId] = []; }
-        }
-        string? KeyOf(AnnotationDto a) =>
-            ChapterKeyOf(a.Locator) ?? (SpineIndexOf(a.Locator) is { } sec && a.FileId is { } f ? EntryOfSection(tocs[f], sec)?.ChapterKey : null);
-        return live
-            .Select(a => new HighlightJson(a.Id, null, KeyOf(a) is { } key && a.FileId is { } f ? ChapterId(f, key) : null,
-                a.Color, a.SelectedText, a.NoteText, a.CreatedAt))
-            .ToList();
+        var highlights = new List<HighlightJson>();
+        foreach (var a in feed.Value!.Where(a => a.BookId == bookId && a.DeletedAt is null).OrderBy(a => a.CreatedAt))
+            highlights.Add(new(a.Id, null, await ChapterOfAsync(bookId, book.CurrentFile?.Id, a, tocs, ct), a.Color, a.SelectedText, a.NoteText, a.CreatedAt));
+        return highlights;
     }
 
-    /// <summary>The spine file (0-based) an <c>epub-cfi</c> locator's CFI names; null for any other scheme or form.</summary>
-    internal static int? SpineIndexOf(string? locator)
+    /// <summary>
+    /// An annotation's chapter id for the tools: its anchor's chapter key (an assistant's highlight); else (#1928, a
+    /// highlight made in the reading screen, a CFI) the TOC entry of its spine file, for the book's current file only
+    /// (an older version's chapters are not the ones get_my_book lists). <paramref name="tocs"/>: the TOC read once.
+    /// </summary>
+    private async Task<Guid?> ChapterOfAsync(Guid bookId, Guid? currentFileId, AnnotationDto a, Dictionary<Guid, IReadOnlyList<ChapterHeadingDto>> tocs, CancellationToken ct)
     {
-        if (locator is null) return null;
-        using var json = JsonDocument.Parse(locator);
-        var root = json.RootElement;
-        if (!root.TryGetProperty("scheme", out var s) || s.GetString() != "epub-cfi" || !root.TryGetProperty("value", out var v)
-            || v.ValueKind != JsonValueKind.String) return null;
-        var cfi = v.GetString()!;
+        if (a.FileId is not { } fileId) return null;
+        var (key, section) = PlaceOf(a.Locator);
+        if (key is not null) return ChapterId(fileId, key);
+        if (section is not { } sec || fileId != currentFileId) return null;
+        if (!tocs.TryGetValue(fileId, out var toc))
+        {
+            // Replaced meanwhile (404): no chapter; any other refusal is the tool's error, never "no chapters".
+            try { toc = await ChaptersAsync(bookId, fileId, ct); }
+            catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.NotFound) { toc = []; }
+            tocs[fileId] = toc;
+        }
+        return EntryOfSection(toc, sec) is { } entry ? ChapterId(fileId, entry.ChapterKey) : null;
+    }
+
+    /// <summary>
+    /// What an annotation's locator places it by: a <c>textstack-anchor-v1</c>'s chapter key, or an <c>epub-cfi</c>'s
+    /// spine file (0-based). Both null for any other scheme, and for a locator that does not parse (one bad row never
+    /// fails a list).
+    /// </summary>
+    internal static (string? Key, int? Section) PlaceOf(string? locator)
+    {
+        if (locator is null) return (null, null);
+        try
+        {
+            using var json = JsonDocument.Parse(locator);
+            var root = json.RootElement;
+            if (root.ValueKind != JsonValueKind.Object || !root.TryGetProperty("scheme", out var s) || s.ValueKind != JsonValueKind.String
+                || !root.TryGetProperty("value", out var v)) return (null, null);
+            if (s.GetString() == "textstack-anchor-v1")
+                return (v.ValueKind == JsonValueKind.Object && v.TryGetProperty("chapterKey", out var k) && k.ValueKind == JsonValueKind.String ? k.GetString() : null, null);
+            return s.GetString() == "epub-cfi" && v.ValueKind == JsonValueKind.String ? (null, SpineIndexOf(v.GetString()!)) : (null, null);
+        }
+        catch (JsonException) { return (null, null); }
+    }
+
+    /// <summary>The spine file (0-based) a CFI names (<c>epubcfi(/6/N…</c>, N even); null for another form.</summary>
+    internal static int? SpineIndexOf(string cfi)
+    {
         const string Prefix = "epubcfi(/6/";
         if (!cfi.StartsWith(Prefix, StringComparison.Ordinal)) return null;
-        var digits = new string(cfi.AsSpan(Prefix.Length).ToArray().TakeWhile(char.IsAsciiDigit).ToArray());
-        return int.TryParse(digits, out var n) && n >= 2 && n % 2 == 0 ? n / 2 - 1 : null;
+        var rest = cfi.AsSpan(Prefix.Length);
+        var digits = 0;
+        while (digits < rest.Length && digits < 6 && char.IsAsciiDigit(rest[digits])) digits++;
+        return int.TryParse(rest[..digits], out var n) && n >= 2 && n % 2 == 0 ? n / 2 - 1 : null;
     }
 
     /// <summary>
     /// The TOC entry a spine file's highlight is under (the book page's rule, chapterMap.ts): the first that starts in
-    /// that file, else the last that starts in an earlier one. ponytail: the spine file is the precision.
+    /// that file, else the last that starts in an earlier one. ponytail: the spine file is the precision. A TOC synced
+    /// before #1913 has no spine files: none (the reading screen sends it again on its next open).
     /// </summary>
     internal static ChapterHeadingDto? EntryOfSection(IReadOnlyList<ChapterHeadingDto> toc, int section) =>
         toc.FirstOrDefault(e => e.Section == section)
         ?? toc.Where(e => e.Section is { } s && s < section).OrderBy(e => e.Section).LastOrDefault();
-
-    /// <summary>The chapter a <c>textstack-anchor-v1</c> locator names; null for any other scheme.</summary>
-    private static string? ChapterKeyOf(string? locator)
-    {
-        if (locator is null) return null;
-        using var json = JsonDocument.Parse(locator);
-        var root = json.RootElement;
-        return root.TryGetProperty("scheme", out var s) && s.GetString() == "textstack-anchor-v1"
-            && root.GetProperty("value").TryGetProperty("chapterKey", out var key) ? key.GetString() : null;
-    }
 
     /// <summary>
     /// <c>PUT /me/v2/annotations/{id}</c>: a synthesized text quote (no DOM here), as a
@@ -245,7 +264,9 @@ public sealed partial class TextStackApiClient
             return new(null, refused, saved.Status, saved.Code);
         }
         var s = saved.Value.Deserialize<AnnotationDto>(JsonOptions)!;
-        return new(new HighlightJson(s.Id, null, ChapterKeyOf(s.Locator) is { } key && s.FileId is { } f ? ChapterId(f, key) : null,
+        // #1928: the chapter by the list's rule, so the two tools give one highlight one chapter.
+        var book = await BookAsync(bookId, ct);
+        return new(new HighlightJson(s.Id, null, await ChapterOfAsync(bookId, book?.CurrentFile?.Id, s, [], ct),
             s.Color, s.SelectedText, s.NoteText, s.CreatedAt), null);
     }
 
