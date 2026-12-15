@@ -203,6 +203,24 @@ pnpm e2e:web:debug specs/vocabulary/save-a-word
 
 [A reader marks a passage](index.md#story-4-a-reader-marks-a-passage)
 
+### Reader finds the highlight of their assistant in the book
+
+Area: highlights. Runs on: Android and web. Code: [specs/highlights/assistant-highlight-in-the-book.spec.ts](../../apps/web/e2e/specs/highlights/assistant-highlight-in-the-book.spec.ts).
+
+1. Given a reader who opened a book once, and an assistant that highlighted words of its second chapter with a note
+2. When the reader comes back to the app and opens the book again
+3. Then the highlights of the book show the words and the note, and the highlight can be opened
+4. When the reader opens the highlight
+5. Then the reading screen shows the highlighted words
+6. And TextStack keeps the highlight at its place in the text, with its note
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/assistant-highlight-in-the-book
+pnpm e2e:web:debug specs/highlights/assistant-highlight-in-the-book
+```
+
 ### Reader highlights a passage, writes a note and finds both on the Highlights page
 
 Area: highlights. Runs on: Android and web. Code: [specs/highlights/highlight-with-note.spec.ts](../../apps/web/e2e/specs/highlights/highlight-with-note.spec.ts).

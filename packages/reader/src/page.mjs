@@ -32,6 +32,7 @@ import { createLightbox, imageAt } from './lightbox.mjs'
 import { clipBook } from './clip.mjs'
 import { tapAction } from './tapZone.mjs'
 import { mainTextEnd } from './finishBook.mjs'
+import { quoteFinder } from './quoteFind.mjs'
 import { MAX_CHAPTER_TEXT_BYTES, MAX_REQUEST, fileSummary, fitText, hasContents, placeOf, segmentsIn, startsIn, textBetween, tocEntries } from './chapters.mjs'
 import { MAX_RESULTS, SEARCH_FILL, readQuery, searchItems } from './search.mjs'
 import { PDF_SILENCE_MS } from './deadlines.mjs'
@@ -1693,6 +1694,7 @@ const addHighlights = (list) => {
     awaitingMore = false
     relist()
     postBookmarks()
+    placeQuotes()
   })
 }
 async function addHighlightsNow(list) {
@@ -1744,8 +1746,57 @@ async function restoreInto(json, stale) {
     if (!stale()) {
       relist()
       postBookmarks()
+      placeQuotes()
     }
   }
+}
+
+/**
+ * #1903: each quotation (a highlight saved with its words only: an assistant's, the earlier reader's) whose words the
+ * book has becomes a highlight under its own id: drawn, and saved, so the host writes it back with a place (its note
+ * and colour stay). The first place the words stand wins. One run at a time; a quotation not found stays listed.
+ */
+let quoteRun = Promise.resolve()
+const placeQuotes = () => (quoteRun = quoteRun.then(placeQuotesNow).catch((e) => log('warn', `quotations not placed: ${e}`)))
+async function placeQuotesNow() {
+  const v = view
+  const mine = viewSeq
+  if (!quotes.length || !textual || !annotatable || !entry) return
+  // ponytail: every section read until all are found, on each open while one is not found (words the book lacks);
+  // read only its chapter (the anchor's chapterKey) if a big book makes this slow.
+  let placedAny = false
+  const sections = v.book.sections
+  for (let i = 0; i < sections.length && quotes.length; i++) {
+    let doc
+    try {
+      doc = await sections[i].createDocument()
+    } catch {
+      continue
+    }
+    if (mine !== viewSeq || !entry) return
+    const nodes = textNodes(doc.body ?? doc)
+    const find = quoteFinder(nodes.map((n) => n.data))
+    for (const q of quotes) {
+      const r = find(q.selectedText)
+      if (!r || entry.highlights.some((x) => x.id === q.id)) continue
+      const range = doc.createRange()
+      range.setStart(nodes[r.startIndex], r.startOffset)
+      range.setEnd(nodes[r.endIndex], r.endOffset)
+      const loc = rangeToLocator(doc.body, range, String(i))
+      const color = isHighlightColor(q.color) ? q.color : 'yellow'
+      const h = {
+        id: q.id, cfi: v.getCFI(i, range), index: i, quote: quoteOf(q.selectedText), selectedText: q.selectedText,
+        prefix: loc?.text?.before ?? '', suffix: loc?.text?.after ?? '', color, at: q.at,
+      }
+      entry = withHighlight(entry, h)
+      annotate({ value: h.cfi, index: i, hl: { id: h.id, color } })
+      placedAny = true
+    }
+    quotes = quotes.filter((q) => !entry.highlights.some((x) => x.id === q.id))
+  }
+  if (!placedAny) return
+  persist()
+  postList()
 }
 async function restoreNow(json, stored, stale) {
   const result = { found: !!stored, rejected: !!json && !stored, position: 'none', highlights: [] }

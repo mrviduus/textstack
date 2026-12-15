@@ -179,3 +179,50 @@ export async function assistantSavesCheckpoint(reader: Reader, title: string, ch
   }), 'POST /me/v2/books/checkpoints')
   await api.dispose()
 }
+
+/** The id of the book with this title in the reader's account, and its file. */
+async function bookOf(api: Awaited<ReturnType<typeof asReader>>, title: string) {
+  const response = await api.get(`${API_URL}/me/v2/library/changes`)
+  expect(response.ok(), `GET /me/v2/library/changes: ${response.status()}`).toBeTruthy()
+  const { items } = (await response.json()) as { items: { id: string; title: string; currentFile?: { id: string } | null }[] }
+  const book = items.find((b) => b.title === title && b.currentFile)
+  expect(book, `the account has no book "${title}" with a file`).toBeTruthy()
+  return { bookId: book!.id, fileId: book!.currentFile!.id }
+}
+
+/**
+ * The reader's assistant highlights these words of the book with this title, with a note, through the API as the MCP
+ * server does (`save_my_highlight`): the words only, on the book's first chapter, no place in the text. The book's
+ * chapters must be known (the reader opened it once). Returns the highlight's id.
+ */
+export async function assistantSavesHighlight(reader: Reader, title: string, text: string, note: string): Promise<string> {
+  const api = await asReader(reader)
+  const { bookId, fileId } = await bookOf(api, title)
+  let chapterKey = ''
+  await expect.poll(async () => {
+    const r = await api.get(`${API_URL}/me/v2/books/${bookId}/files/${fileId}/chapters`)
+    chapterKey = r.ok() ? ((await r.json()) as { items: { chapterKey: string }[] }).items[0]?.chapterKey ?? '' : ''
+    return chapterKey
+  }, { message: 'the chapters of the book are known', timeout: 30_000 }).not.toBe('')
+  const id = crypto.randomUUID()
+  await ok(api.put(`${API_URL}/me/v2/annotations/${id}`, {
+    data: {
+      expectedRevision: null, bookId, fileId, selectedText: text, noteText: note, color: 'green',
+      locator: { version: 1, scheme: 'textstack-anchor-v1', value: { chapterKey, prefix: '', exact: text, suffix: '', startOffset: 0, endOffset: text.length, source: 'mcp' } },
+    },
+  }), 'PUT /me/v2/annotations')
+  await api.dispose()
+  return id
+}
+
+/** Waits until the account keeps the highlight with this id at a place in the text (an `epub-cfi`), its note unchanged. */
+export async function expectHighlightPlacedInAccount(reader: Reader, id: string, note: string) {
+  const api = await asReader(reader)
+  await expect.poll(async () => {
+    const r = await api.get(`${API_URL}/me/v2/annotations/changes`)
+    const { items } = (await r.json()) as { items: { id: string; noteText: string | null; locator: { scheme: string } | null }[] }
+    const a = items.find((x) => x.id === id)
+    return a && `${a.locator?.scheme} ${a.noteText}`
+  }, { message: 'the highlight has a place in the text', timeout: 30_000 }).toBe(`epub-cfi ${note}`)
+  await api.dispose()
+}
