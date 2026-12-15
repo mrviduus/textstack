@@ -43,6 +43,60 @@ export type ChapterMark = 'read' | 'here' | 'unread'
 
 export interface ChapterRow<I, C> {
   key: string; title: string; mark: ChapterMark; insights: I[]; checkpoints: C[]; highlights: BookHighlight[]
+  /** #1926: the part the chapter is in (a heading above it), or null. */
+  part: string | null
+}
+
+/** #1926: a part of a book by its title ("Part I", "Book 2: …", "Часть первая"): a heading over its chapters. */
+// Not \b: it knows no Cyrillic letters. The word, then a space, a mark, a digit or the end.
+const PART = /^\s*(part|book|volume|section|часть|книга|том|раздел)(?=[\s:.\-–—\d]|$)/i
+
+/**
+ * #1926: the rows of the map, each entry's row, and each row's part. The top level of the TOC, but:
+ * - a wrapper unwrapped: when one top entry holds the larger half of the TOC (often the book's own title over its
+ *   parts), its children are the top level in its place, beside the entries around it (a cover);
+ * - a part (by its title) with entries under it is a heading: its children are the rows.
+ * An entry under a row is that row's. An unwrapped wrapper's own key belongs to no row (the whole book).
+ */
+export function chapterRows(toc: MapChapter[]): { rows: (MapChapter & { part: string | null })[]; rowOf: Map<string, string> } {
+  interface Node { e: MapChapter; kids: Node[] }
+  const roots: Node[] = []
+  const stack: Node[] = []
+  for (const e of toc) {
+    const n: Node = { e, kids: [] }
+    while (stack.length && stack[stack.length - 1].e.depth >= e.depth) stack.pop()
+    ;(stack.length ? stack[stack.length - 1].kids : roots).push(n)
+    stack.push(n)
+  }
+  const size = (n: Node): number => n.kids.reduce((a, k) => a + 1 + size(k), 0)
+  let top = roots
+  for (;;) {
+    const wrappers = top.filter((n) => n.kids.length > 0)
+    const all = top.reduce((a, n) => a + 1 + size(n), 0)
+    // A part is a heading, never a wrapper.
+    if (wrappers.length !== 1 || size(wrappers[0]) * 2 < all || PART.test(wrappers[0].e.title)) break
+    top = top.flatMap((n) => (n === wrappers[0] ? n.kids : [n]))
+  }
+  const rows: (MapChapter & { part: string | null })[] = []
+  const rowOf = new Map<string, string>()
+  const own = (n: Node, row: string) => {
+    rowOf.set(n.e.key, row)
+    for (const k of n.kids) own(k, row)
+  }
+  for (const n of top) {
+    if (PART.test(n.e.title) && n.kids.length > 0) {
+      for (const k of n.kids) {
+        rows.push({ ...k.e, part: n.e.title })
+        own(k, k.e.key)
+      }
+      // The part's own key (an insight about the part): its first chapter's row.
+      rowOf.set(n.e.key, n.kids[0].e.key)
+    } else {
+      rows.push({ ...n.e, part: null })
+      own(n, n.e.key)
+    }
+  }
+  return { rows, rowOf }
 }
 
 /** A little under the next chapter's start: a frontier at 0.4999 has read a chapter that ends at 0.5. */
@@ -59,13 +113,8 @@ export function chapterMap<I extends { chapterSlug: string | null }, C extends {
   checkpoints: C[]
   highlights?: BookHighlight[]
 }): { chapters: ChapterRow<I, C>[]; wholeBook: { insights: I[]; checkpoints: C[]; highlights: BookHighlight[] } } {
-  /** Each entry's top-level chapter: a sub-entry belongs to the last top-level one before it. */
-  const topOf = new Map<string, string>()
-  const tops: MapChapter[] = []
-  for (const e of o.toc) {
-    if (e.depth === 0 || tops.length === 0) tops.push(e)
-    topOf.set(e.key, tops[tops.length - 1].key)
-  }
+  /** Each entry's row (#1926: a wrapper unwrapped, a part's chapters as rows). */
+  const { rows: tops, rowOf: topOf } = chapterRows(o.toc)
   // The furthest place when known (a reading screen's jump ahead is no reading); the place itself before that.
   const reached = o.frontier ?? o.at ?? 0
   // The reader on the front matter (a cover before the first chapter) is at the first chapter. Chapters in one file
@@ -76,7 +125,7 @@ export function chapterMap<I extends { chapterSlug: string | null }, C extends {
     // Read up to the next start after its own: a chapter that shares its start ends where the next one starts.
     const end = tops.slice(i + 1).find((n) => n.fraction > c.fraction)?.fraction ?? 1
     const mark: ChapterMark = o.finished || (i !== here && end <= reached + EPS) ? 'read' : i === here ? 'here' : 'unread'
-    return { key: c.key, title: c.title, mark, insights: [], checkpoints: [], highlights: [] }
+    return { key: c.key, title: c.title, mark, insights: [], checkpoints: [], highlights: [], part: c.part }
   })
   const byKey = new Map(chapters.map((c) => [c.key, c]))
   const wholeBook = { insights: [] as I[], checkpoints: [] as C[], highlights: [] as BookHighlight[] }
