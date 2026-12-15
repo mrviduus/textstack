@@ -101,6 +101,22 @@ pnpm e2e:android:debug specs/reading/finished-at-the-end-of-the-main-text
 pnpm e2e:web:debug specs/reading/finished-at-the-end-of-the-main-text
 ```
 
+### Reader goes to a page typed in the bottom bar, then back to where they were
+
+Area: reading. Runs on: web. Code: [specs/reading/jump-and-go-back.spec.ts](../../apps/web/e2e/specs/reading/jump-and-go-back.spec.ts).
+
+1. Given a reader with a book open at its first chapter on a wide screen
+2. When the reader types the last page of the book in the bottom bar
+3. Then the book is at the screen of that page, and a notice offers the way back to the first chapter
+4. When the reader takes the way back
+5. Then the book is at the first chapter again, and Forward can return to the last page
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/jump-and-go-back
+```
+
 ### Reader turns pages, closes TextStack and continues from the same reading position
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/reading-position.spec.ts](../../apps/web/e2e/specs/reading/reading-position.spec.ts).
@@ -138,7 +154,7 @@ pnpm e2e:android:debug specs/reading/scroll-back-shows-bars
 Area: reading. Runs on: web. Code: [specs/reading/turn-pages-with-the-side-arrows.spec.ts](../../apps/web/e2e/specs/reading/turn-pages-with-the-side-arrows.spec.ts).
 
 1. Given a reader with a book open on a wide screen
-2. Then the bottom bar has no page buttons, and names the next chapter
+2. Then the bottom bar turns no pages, and names the next chapter
 3. When the reader clicks the arrow at the right edge
 4. Then the next page shows
 5. When the reader clicks the arrow at the left edge

@@ -363,6 +363,18 @@ function onKey(e) {
 document.addEventListener('keydown', onKey)
 
 /**
+ * #1930: the reader's page and the book's pages for the bottom bar: a fixed layout's are its sections (a PDF's
+ * pages); a reflowable book's are foliate's locations (equal parts of the text, about 1,500 characters), the last
+ * one at the book's end. None before a location is known.
+ */
+function pagesOf(d) {
+  if (view?.isFixedLayout) return Number.isInteger(d.section?.current) && d.section.total > 0 ? { page: d.section.current + 1, pages: d.section.total } : {}
+  const l = d.location
+  if (!l || !(l.total > 0) || !Number.isInteger(l.current)) return {}
+  return { page: view.renderer?.atEnd ? l.total : Math.min(l.current + 1, l.total), pages: l.total }
+}
+
+/**
  * #1921: a fixed-layout book's zoom (zoom.mjs): a fit, a scale, or one step 'in' or 'out' from the scale shown. Says
  * the zoom and the scale shown (`zoom`): the host keeps it for the book. Nothing for a reflowable book.
  */
@@ -1555,7 +1567,7 @@ async function open(bytes, name, kind, mine) {
     const cause = causeOf(d)
     lastCfi = d.cfi
     if (view.isFixedLayout) saidZoom(false)
-    post({ type: 'relocate', index: d.section?.current, sections: d.section?.total, fraction: d.fraction, toc: d.tocItem?.label ?? null, tocIndex: d.tocItem?.id ?? null, cfi: d.cfi, dir: pagedDir(), moved, cause, atEnd: atBookEnd(d.section?.current), chapterEnd: chapterEndFor(d), ...lengthAt(d.section?.current) })
+    post({ type: 'relocate', ...pagesOf(d), index: d.section?.current, sections: d.section?.total, fraction: d.fraction, toc: d.tocItem?.label ?? null, tocIndex: d.tocItem?.id ?? null, cfi: d.cfi, dir: pagedDir(), moved, cause, atEnd: atBookEnd(d.section?.current), chapterEnd: chapterEndFor(d), ...lengthAt(d.section?.current) })
     // A selection moved (or left the screen) with the view, a font or flow change's re-layout included: sent
     // again, or cleared.
     settleSelection()
