@@ -30,7 +30,7 @@ import { FeedbackDialog } from '../components/FeedbackDialog'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { useOnline } from '../hooks/useOnline'
 import { trackReadingSessionEnd } from '../lib/analytics'
-import { SectionNav, TocDrawer } from './ReaderToc'
+import { TocDrawer } from './ReaderToc'
 import { SearchDrawer } from './ReaderSearch'
 import { usePhone } from '../hooks/usePhone'
 import { platform } from '../platform'
@@ -137,7 +137,7 @@ type HostKeyEvent = Pick<KeyboardEvent, 'key' | 'shiftKey' | 'ctrlKey' | 'altKey
 /**
  * A keydown on the host's own document as a navigation key (#1263), or null. The page's `navKey` takes keys on
  * its document body only; here a focused bar control keeps only the keys it uses itself, so after a click on
- * Next › the arrows still turn: Space on a button or link, every key in a field. Inside a dialog, Escape only.
+ * a bar button the arrows still turn: Space on a button or link, every key in a field. Inside a dialog, Escape only.
  * Escape always (the bars). No
  * Ctrl/Alt/Meta, no Shift+arrow (it extends a selection), as `navKey`.
  */
@@ -224,16 +224,21 @@ interface Props {
 
 /** The bars are 56px high and float over the book. The page's own text margin is 24px (page.mjs). */
 const WIDE_BAR_CLEARANCE = 56 - 24
+/** The side arrows (#1911) take 8px + 56px at each edge: the text keeps clear of them. */
+const WIDE_SIDE_CLEARANCE = 64 - 24
 const NO_INSETS: BarInsets = { top: 0, right: 0, bottom: 0, left: 0 }
 
 /**
  * Where the text keeps clear of (the page's `insets`): the system bars in the Android app, and on a wide screen
- * also the top and bottom bars. The bars come and go, the insets do not: the book never re-lays out under them.
+ * also the top and bottom bars and the side arrows. The bars come and go, the insets do not: the book never re-lays out under them.
  * The paginated flow only: the scrolled flow's text runs under the bars (carrier.mjs).
  */
 export function textInsets(systemBars: BarInsets | null, phone: boolean): BarInsets {
   const bars = systemBars ?? NO_INSETS
-  return phone ? bars : { ...bars, top: bars.top + WIDE_BAR_CLEARANCE, bottom: bars.bottom + WIDE_BAR_CLEARANCE }
+  return phone ? bars : {
+    top: bars.top + WIDE_BAR_CLEARANCE, bottom: bars.bottom + WIDE_BAR_CLEARANCE,
+    left: bars.left + WIDE_SIDE_CLEARANCE, right: bars.right + WIDE_SIDE_CLEARANCE,
+  }
 }
 
 export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = '', readyDeadlineMs = READY_DEADLINE_MS, onReload, dev = false, backUrl, highlightId, onHighlightShown, openContents = false, onContentsShown }: Props) {
@@ -401,7 +406,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   }
   /**
    * Desktop (a fine pointer): the bars follow the mouse (a move shows them, 3 s without one hides them, never while the
-   * pointer or keyboard focus is on a bar), and a click in the book never turns a page: the footer's arrows and the keys do.
+   * pointer or keyboard focus is on a bar), and a click in the book never turns a page: the side arrows at the screen's edges and the keys do.
    */
   const [mouse] = useState(() => typeof matchMedia === 'function' && matchMedia('(hover: hover) and (pointer: fine)').matches)
   // Keyboard focus only (`:focus-visible`): a bar button keeps the focus a click gave it, and must not pin the bars.
@@ -533,6 +538,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       hideBars()
     }
     return !!action
+  }
+  /** A side arrow (#1911): a turn as a key's, not a bar's: the bars hide. */
+  const sideTurn = (name: 'prev' | 'next') => {
+    if (!readingRef.current) return
+    call(name)
+    hideBars()
   }
   /** A bar button or the taken offer moving the book: the bars stay. */
   const hostMove = (name: string, args: unknown[] = []) => {
@@ -1172,7 +1183,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     sendMarks()
   }, [glosses])
   /**
-   * A contents entry the reader chose (the dialog, the section controls). Chosen: the page saves where it lands
+   * A contents entry the reader chose (the dialog). Chosen: the page saves where it lands
    * (README, `goTo`). It is the current one at once: a jump within the view on screen may send no relocate.
    */
   const goToc = (e: TocEntry) => {
@@ -1226,6 +1237,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
 
   /** Never a section number (#1261): the percent, then the current entry's title when there is one. */
   const currentEntry = tocAround(toc, tocIndex).current
+  // Read at render: a relocate that changes it renders the host (its status) too.
+  const rtl = pageDir.current === 'rtl'
   /** #1885: the chapter the reader is in, as a chapter end names one: what the bar's Discuss shares. */
   const currentChapter: ChapterEnd | null = currentEntry
     ? { tocIndex: currentEntry.index, section: sectionIndex ?? 0, title: currentEntry.label.trim().slice(0, 200) || null }
@@ -1401,12 +1414,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       )}
       <footer ref={footer} className="reader-footer" onFocus={showBars} inert={lightboxOpen}>
         {phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
-        {/* The phone: the bar stays small (Contents in the top bar goes to a chapter). */}
-        {reading && !phone && <SectionNav toc={toc} tocIndex={tocIndex} onGo={goToc} />}
         <div className="reader-footer__info v2-reader__footer">
-          {phone
-            ? <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.prevPage')} onClick={() => hostMove('prev')}>‹</button>
-            : <button className="reader-top-bar__btn" onClick={() => hostMove('prev')}>{t('v2Reader.prev')}</button>}
+          {phone && <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.prevPage')} onClick={() => hostMove('prev')}>‹</button>}
           {phone ? (
             // The same text as on a wide screen; reader.css draws the chapter over the percent.
             <span className="reader-footer__counter reader-footer__place" data-testid="v2-status">
@@ -1415,11 +1424,22 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             </span>
           ) : <span className="reader-footer__counter" data-testid="v2-status">{statusLine}</span>}
           {status && timePlace && <TimeLeft {...timePlace} book={phone ? 'none' : mouse ? 'tooltip' : 'line'} />}
-          {phone
-            ? <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>
-            : <button className="reader-top-bar__btn" onClick={() => hostMove('next')}>{t('v2Reader.next')}</button>}
+          {phone && <button className="reader-top-bar__btn reader-footer__chevron" aria-label={t('reader.chrome.nextPage')} onClick={() => hostMove('next')}>›</button>}
         </div>
       </footer>
+      {/* A wide screen: the page turns from two big arrows at the screen's edges, not from the bottom bar (owner
+          2026-12-15). Over the frame's margins; faint until the mouse is on one. */}
+      {/* A right-to-left book goes forward to the left, as its keys and taps do. */}
+      {!phone && reading && !lightboxOpen && (
+        <>
+          <button className="v2-reader__side v2-reader__side--prev" aria-label={t(rtl ? 'reader.chrome.nextPage' : 'reader.chrome.prevPage')} onClick={() => sideTurn(rtl ? 'next' : 'prev')}>
+            <svg width="28" height="56" viewBox="0 0 28 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M22 4L6 28l16 24" /></svg>
+          </button>
+          <button className="v2-reader__side v2-reader__side--next" aria-label={t(rtl ? 'reader.chrome.prevPage' : 'reader.chrome.nextPage')} onClick={() => sideTurn(rtl ? 'prev' : 'next')}>
+            <svg width="28" height="56" viewBox="0 0 28 56" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true"><path d="M6 4l16 24L6 52" /></svg>
+          </button>
+        </>
+      )}
       {/* Over the frame, above the bottom bar (or the screen's edge with the bars hidden), out of flow: showing it
           must never resize the frame, or foliate re-lays out, `atEnd` turns false, the block hides, and it loops. */}
       {(finishShown || discussEnd) && (

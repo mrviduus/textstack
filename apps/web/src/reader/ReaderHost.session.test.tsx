@@ -1,5 +1,5 @@
 import type { PendingSession } from '@textstack/shared'
-import { act, fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { readerSyncApi, type SyncTarget } from '../lib/readerSync'
@@ -105,14 +105,17 @@ describe('ReaderHost reading sessions (#1313)', () => {
     expect(queued.map((s) => [s.userBookId, s.durationSeconds])).toEqual([['b1', 20]])
   })
 
-  it('sectionControl_AfterTwoHours_ItsLandingCountsNoWordsTheNextTurnDoes', async () => {
+  it('contentsJump_AfterTwoHours_ItsLandingCountsNoWordsTheNextTurnDoes', async () => {
     const r = await reader()
     await r.open(target(1))
     await r.relocate(0.1001) // starts the session
     later(60)
     await r.relocate(0.101) // 90 words
     later(7200)
-    await act(async () => { fireEvent.click(screen.getByTestId('v2-next-section')) })
+    // A chapter chosen in Contents.
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Contents' })) })
+    const entries = within(screen.getByRole('dialog', { name: 'Contents' })).getAllByRole('button').filter((b) => b.hasAttribute('data-depth'))
+    await act(async () => { fireEvent.click(entries[entries.length - 1]) })
     later(2)
     await r.relocate(0.301, true, 'nav') // the landing, 2 s later, 20 % on
     later(60)
@@ -126,7 +129,7 @@ describe('ReaderHost reading sessions (#1313)', () => {
     await r.open(target(1))
     await r.relocate(0.1001) // starts the session
     later(60)
-    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Next ›' })) })
+    await act(async () => { fireEvent.click(screen.getByRole('button', { name: 'Next page' })) })
     await r.relocate(0.1011) // the turn the button made: 100 words
     r.unmount()
     expect(queued.map((s) => s.wordsRead)).toEqual([100])

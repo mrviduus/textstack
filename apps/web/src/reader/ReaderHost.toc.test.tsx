@@ -3,7 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReaderHost, type HostBook } from './ReaderHost'
 
-// #1261: the table of contents and the section controls of the V2 reader on the web, through a fake frame as
+// #1261: the table of contents of the V2 reader on the web, through a fake frame as
 // ReaderHost.chrome.test.tsx.
 
 const frame = () => screen.getByTitle('Book text') as HTMLIFrameElement
@@ -93,13 +93,11 @@ describe('ReaderHost table of contents', () => {
     ['an empty toc', []],
     ['a toc of malformed entries', [null, { label: 'x' }, { href: 'x.xhtml' }, 'c1.xhtml']],
     ['a toc that is no list', 'c1.xhtml'],
-  ])('contents_%s_NoButtonAndNoSectionControls', (_name, toc) => {
+  ])('contents_%s_NoButton', (_name, toc) => {
     opened(toc, 0)
     expect(contents()).toBeNull()
-    expect(screen.queryByTestId('v2-prev-section')).toBeNull()
-    expect(screen.queryByTestId('v2-next-section')).toBeNull()
     // The page turns stay.
-    expect(screen.getByRole('button', { name: 'Next ›' })).toBeTruthy()
+    expect(screen.getByRole('button', { name: 'Next page' })).toBeTruthy()
   })
 
   it('current_RepeatedLabelsAndADroppedEntry_MarkedByThePagesIndex', () => {
@@ -159,12 +157,12 @@ describe('ReaderHost table of contents', () => {
     // Opening: no book on screen, so no contents of the one before.
     expect(dialog()).toBeNull()
     expect(contents()).toBeNull()
-    expect(screen.queryByTestId('v2-next-section')).toBeNull()
     fromPage({ type: 'opened', title: 'Other', toc: [{ label: 'Only', href: 'o.xhtml', depth: 0 }], book: { sha256: 'bb', size: 8, name: '2/b.epub' } })
     expect(dialog()).toBeNull()
-    // The place of the book before is not this one's: the first entry is ahead until its own relocate.
-    expect(screen.queryByTestId('v2-prev-section')).toBeNull()
-    expect(screen.getByTestId('v2-next-section').textContent).toBe('Only ›')
+    // The place of the book before is not this one's: no entry is current until its own relocate.
+    openDrawer()
+    expect(entries().map((b) => b.textContent)).toEqual(['Only'])
+    expect(current()).toEqual([])
   })
 })
 
@@ -185,8 +183,6 @@ describe('ReaderHost place in the contents', () => {
 
   it('current_TheRelocateBeforeOpened_IsThisBooksPlace', () => {
     openedAfterItsRelocate(2)
-    expect(screen.getByTestId('v2-prev-section').textContent).toBe('‹ The Pond')
-    expect(screen.getByTestId('v2-next-section').textContent).toBe('Part Two ›')
     openDrawer()
     expect(current()).toEqual(['The Woods'])
   })
@@ -210,10 +206,9 @@ describe('ReaderHost place in the contents', () => {
 
   it('chosenEntry_NoRelocateFollows_IsTheCurrentOneAtOnce_UntilARelocateSaysOtherwise', () => {
     opened(TOC, 0)
-    // The section control: a jump within the view on screen may send no relocate.
-    act(() => { fireEvent.click(screen.getByTestId('v2-next-section')) })
-    expect(screen.getByTestId('v2-prev-section').textContent).toBe('‹ Part One')
-    expect(screen.getByTestId('v2-next-section').textContent).toBe('The Woods ›')
+    // A jump within the view on screen may send no relocate.
+    openDrawer()
+    act(() => { fireEvent.click(entries()[1]) })
     expect(status()).toBe('40% · The Pond')
     // The dialog.
     openDrawer()
@@ -225,12 +220,6 @@ describe('ReaderHost place in the contents', () => {
     expect(goTos()).toEqual([['c1.xhtml', true], ['p2.xhtml', true]])
     fromPage(relocate(2))
     expect(status()).toBe('40% · The Woods')
-  })
-
-  it('sections_NeighboursOnTheCurrentHref_GoToAnotherPlace', () => {
-    opened([{ label: 'Preface', href: 'pre.xhtml', depth: 0 }, { label: 'Part I', href: 'ch1.xhtml', depth: 0 }, { label: 'Chapter 1', href: 'ch1.xhtml', depth: 1 }, { label: 'Chapter 2', href: 'ch2.xhtml', depth: 1 }], 2)
-    expect(screen.getByTestId('v2-prev-section').textContent).toBe('‹ Preface')
-    expect(screen.getByTestId('v2-next-section').textContent).toBe('Chapter 2 ›')
   })
 
   it('status_ThePercentAndTheCurrentEntrysTitle_NeverASectionNumber', () => {
@@ -249,56 +238,6 @@ describe('ReaderHost place in the contents', () => {
   it('status_BeforeAnyRelocate_Empty', () => {
     opened(TOC)
     expect(status()).toBe('')
-  })
-})
-
-describe('ReaderHost section controls', () => {
-  const prev = () => screen.queryByTestId('v2-prev-section')
-  const next = () => screen.queryByTestId('v2-next-section')
-
-  it('sections_OnThePhone_None_TheBottomBarStaysSmall', () => {
-    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 640px'), addEventListener: () => {}, removeEventListener: () => {} }))
-    try {
-      opened(TOC, 1)
-      expect(prev()).toBeNull()
-      expect(next()).toBeNull()
-    } finally { vi.unstubAllGlobals() }
-  })
-
-  it('sections_InTheMiddle_NamedByTitleNeverByNumber_AndGoThereAsTheReadersChoice', () => {
-    opened(TOC, 1)
-    expect(prev()!.textContent).toBe('‹ Part One')
-    expect(next()!.textContent).toBe('The Woods ›')
-    expect(prev()!.getAttribute('aria-label')).toBe('Previous section: Part One')
-    expect(next()!.getAttribute('aria-label')).toBe('Next section: The Woods')
-    expect(`${prev()!.textContent}${next()!.textContent}${prev()!.getAttribute('aria-label')}${next()!.getAttribute('aria-label')}`).not.toMatch(/\d/)
-    act(() => { fireEvent.click(next()!) })
-    // The chosen entry is the place at once: the one before it is now The Pond.
-    act(() => { fireEvent.click(prev()!) })
-    expect(goTos()).toEqual([['c2.xhtml#woods', true], ['c1.xhtml', true]])
-  })
-
-  it('sections_AtTheEnds_OnlyTheOneThatExists', () => {
-    opened(TOC, 0)
-    expect(prev()).toBeNull()
-    expect(next()!.textContent).toBe('The Pond ›')
-    fromPage(relocate(3))
-    expect(prev()!.textContent).toBe('‹ The Woods')
-    expect(next()).toBeNull()
-  })
-
-  it('sections_BeforeTheFirstEntry_TheFirstIsNext', () => {
-    opened(TOC, null)
-    expect(prev()).toBeNull()
-    expect(next()!.textContent).toBe('Part One ›')
-  })
-
-  it('sections_AMove_KeepsTheBars', () => {
-    opened(TOC, 1)
-    act(() => { fireEvent.click(next()!) })
-    fromPage(relocate(2, true))
-    expect(bars()).toBe('shown')
-    expect(next()!.textContent).toBe('Part Two ›')
   })
 })
 
@@ -341,7 +280,8 @@ describe('ReaderHost messages right after opened (#1204, #1557; the Android race
     opened([])
     fromPage({ type: 'toc', key: 'aa', toc: TOC, tocIndex: 1 })
     fromPage({ type: 'book-stopped', key: 'aa', error: 'this page could not be drawn: Array buffer allocation failed' })
-    expect(screen.getByTestId('v2-next-section').textContent).toBe('The Woods ›')
+    openDrawer()
+    expect(current()).toEqual(['The Pond'])
     expect(screen.getByTestId('v2-stopped')).toBeTruthy()
   })
 

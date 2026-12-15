@@ -101,6 +101,23 @@ Step by step:
 pnpm e2e:android:debug specs/reading/scroll-back-shows-bars
 ```
 
+### Reader turns the pages with the arrows at the edges of the screen
+
+Area: reading. Runs on: web. Code: [specs/reading/turn-pages-with-the-side-arrows.spec.ts](../../apps/web/e2e/specs/reading/turn-pages-with-the-side-arrows.spec.ts).
+
+1. Given a reader with a book open on a wide screen
+2. Then the bottom bar has no page or chapter buttons
+3. When the reader clicks the arrow at the right edge
+4. Then the next page shows
+5. When the reader clicks the arrow at the left edge
+6. Then the first page shows again
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/turn-pages-with-the-side-arrows
+```
+
 ## Story 2
 
 [A reader comes back on another device](index.md#story-2-a-reader-comes-back-on-another-device)

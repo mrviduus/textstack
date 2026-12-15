@@ -14,7 +14,7 @@
 // - `turn`, the reader's own page turn: counts the ground past the session's furthest place times `words`, at most
 //   800 wpm (the server's top pace) of the counted time since the last step that counted. A turn back keeps the
 //   furthest place, so back then forward again counts the ground once.
-// - `nav`, the landing of a navigation (a contents entry, a section control, the taken offer, a sync move, a
+// - `nav`, the landing of a navigation (a contents entry, the taken offer, a sync move, a
 //   restore, a followed link): counts nothing; the reader reads on from there (baseline and furthest place).
 // - `layout`, anything else (a re-layout, the same place again): counts nothing; the baseline moves, the furthest
 //   place stays, so ground already counted is not counted again.
