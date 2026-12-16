@@ -35,11 +35,12 @@ const book = (name = 'a.epub'): HostBook => ({ bytes: new ArrayBuffer(8), name }
 const opened = (name: string) => ({ type: 'opened', title: 'Walden', author: 'Thoreau', book: { sha256: 'aa', size: 8, name } })
 
 describe('textInsets', () => {
-  it('textInsets_WideScreen_TextClearOfBothBarsAndTheSideArrows_PhoneOnlyOfTheSystemBars', () => {
+  it('textInsets_WideScreen_TextClearOfBothBarsAndTheSideArrows_PhoneOfTheSystemBarsAndTheTopBar', () => {
     expect(textInsets(null, false)).toEqual({ top: 32, right: 40, bottom: 32, left: 40 })
     expect(textInsets({ top: 24, right: 0, bottom: 16, left: 0 }, false)).toEqual({ top: 56, right: 40, bottom: 48, left: 40 })
-    expect(textInsets(null, true)).toEqual({ top: 0, right: 0, bottom: 0, left: 0 })
-    expect(textInsets({ top: 24, right: 0, bottom: 16, left: 0 }, true)).toEqual({ top: 24, right: 0, bottom: 16, left: 0 })
+    // #1943: a phone's top bar is kept clear of too; its bottom bar stays over the text.
+    expect(textInsets(null, true)).toEqual({ top: 32, right: 0, bottom: 0, left: 0 })
+    expect(textInsets({ top: 24, right: 0, bottom: 16, left: 0 }, true)).toEqual({ top: 56, right: 0, bottom: 16, left: 0 })
   })
 })
 
