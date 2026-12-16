@@ -61,8 +61,8 @@ catalog:
   react-dom: 19.2.3
   react-router-dom: ^7.18.7
   typescript: ~5.9.2
-  vite: ^6.4.5
+  vite: ^6.4.6
   vitest: ^4.1.12
 
 minimumReleaseAgeExclude:
-  - vite@6.4.5
+  - vite@6.4.6
