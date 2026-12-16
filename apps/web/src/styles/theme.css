@@ -60,6 +60,29 @@
 
   /* Nav */
   --color-nav-bg: rgba(250, 250, 250, 0.8);
+
+  /* The other names that the screens use (#1947). Each one is a token above, or a value with
+   * its dark pair below. A new color goes here, not into a screen's CSS. */
+  --color-accent: var(--color-brand);
+  --color-accent-bg: #f1ece2;
+  --color-accent-bg-hover: #e7dfcd;
+  --color-text-muted: var(--color-text-secondary);
+  --color-text-tertiary: var(--color-text-secondary);
+  --color-border-hover: #d0c9be;
+  --color-bg-hover: var(--color-bg-secondary);
+  --color-bg-soft: var(--color-bg-warm);
+  --color-surface-hover: var(--color-bg-secondary);
+  --color-card-bg: var(--color-bg-card);
+  --color-card-bg-soft: var(--color-bg-warm);
+  --color-success: #16a34a;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Short names of the MCP page. */
+  --accent: var(--color-accent);
+  --border: var(--color-border);
+  --surface: var(--color-surface);
+  --surface-2: var(--color-bg-secondary);
+  --danger: var(--color-error);
 }
 
 html.dark {
@@ -74,6 +97,10 @@ html.dark {
   --color-bg-card: #1e1e1e;
   --color-surface: #1e1e1e;
   --color-nav-bg: rgba(10, 10, 10, 0.8);
+  --color-accent-bg: #2a2420;
+  --color-accent-bg-hover: #332b25;
+  --color-border-hover: #334155;
+  --color-success: #22c55e;
 }
 
 body {
