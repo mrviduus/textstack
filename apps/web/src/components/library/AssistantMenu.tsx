@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { buildChapterDiscussBrief, buildHandoffBrief, type Assistant, type HandoffBook } from '@textstack/shared'
+import { buildChapterDiscussBrief, buildHandoffBrief, buildNotesDiscussBrief, type Assistant, type HandoffBook } from '@textstack/shared'
 import { useAssistantLauncher } from '../../hooks/useAssistantLauncher'
 import { useTranslation } from '../../hooks/useTranslation'
 import { ConnectAssistantDialog } from './ReviewChapterButton'
@@ -111,6 +111,12 @@ export function AssistantMenu({ book, current, iconLabel, icon, onOpenChange }: 
               ) : (
                 <button type="button" role="menuitem" className="assistant-menu__item" onClick={() => void run(discuss)}>
                   {t('library.assistant.discuss')}
+                </button>
+              )}
+              {/* #1961: the reader's own records of an upload (its id line names them), never its text. */}
+              {book.bookId && (
+                <button type="button" role="menuitem" className="assistant-menu__item" onClick={() => void run(() => buildNotesDiscussBrief(book))}>
+                  {t('library.assistant.discussNotes')}
                 </button>
               )}
               {launcher.canSwitch && (

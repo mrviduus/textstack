@@ -469,6 +469,22 @@ pnpm e2e:android:debug specs/assistant/discuss-from-the-reader
 pnpm e2e:web:debug specs/assistant/discuss-from-the-reader
 ```
 
+### Reader asks the assistant to discuss their notes on a book from the book page
+
+Area: assistant. Runs on: Android and web. Code: [specs/assistant/discuss-my-notes.spec.ts](../../apps/web/e2e/specs/assistant/discuss-my-notes.spec.ts).
+
+1. Given a reader with a connected assistant and a book
+2. When the reader opens the Assistant menu on the page of the book
+3. Then the menu offers to discuss the reader\
+4. When the reader chooses it, then the chat opens and asks the assistant to read the reader\
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/assistant/discuss-my-notes
+pnpm e2e:web:debug specs/assistant/discuss-my-notes
+```
+
 ### Reader reads the notes of the chapter they are in from the Contents panel and keeps their place
 
 Area: assistant. Runs on: Android and web. Code: [specs/assistant/notes-in-the-reader.spec.ts](../../apps/web/e2e/specs/assistant/notes-in-the-reader.spec.ts).

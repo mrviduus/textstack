@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { buildHandoffBrief, feedbackBrief, handoffUrl, MAX_BRIEF_CHARS } from './assistantHandoff'
+import { buildHandoffBrief, buildNotesDiscussBrief, feedbackBrief, handoffUrl, MAX_BRIEF_CHARS } from './assistantHandoff'
 
 /**
  * The handoff is a LINK the reader sees prefilled. These tests pin what breaks silently: a brief
@@ -118,5 +118,16 @@ describe('feedbackBrief', () => {
   it('has no draft line for an empty draft, and stays under the cap for a long one', () => {
     expect(feedbackBrief(' ', 'web')).not.toContain('My draft')
     expect(feedbackBrief('x'.repeat(5000), 'web').length).toBeLessThanOrEqual(MAX_BRIEF_CHARS)
+  })
+})
+
+describe('buildNotesDiscussBrief (#1961)', () => {
+  it('asksForTheReadersOwnRecords_ByTheBookIdLine_WithNoBookText', () => {
+    const brief = buildNotesDiscussBrief({ title: 'Walden', author: 'Henry David Thoreau', bookId: 'b1', progressFraction: 0.4, chapterTitle: 'The Pond' })
+    expect(brief).toContain('my notes on "Walden" by Henry David Thoreau')
+    expect(brief).toContain('get_my_insights, list_checkpoints, list_my_book_highlights')
+    expect(brief.endsWith('(TextStack: book b1)')).toBe(true)
+    // Where the reader is, a chapter's words: none of the book goes out.
+    expect(brief).not.toContain('The Pond')
   })
 })
