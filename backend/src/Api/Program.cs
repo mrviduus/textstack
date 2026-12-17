@@ -70,11 +70,11 @@ builder.Services.AddHttpClient<Api.Services.GitHubIssues>(http =>
 
 // OAuth CIMD fetches go to URLs strangers choose — SSRF-guarded handler (ADR-017).
 builder.Services.AddHttpClient<Api.Services.ClientMetadataFetcher>(http => http.Timeout = TimeSpan.FromSeconds(5))
-    .ConfigurePrimaryHttpMessageHandler(Api.Services.ClientMetadataFetcher.CreateHandler);
+    .ConfigurePrimaryHttpMessageHandler(() => Api.Services.ClientMetadataFetcher.CreateHandler());
 
 // A saved article's images (ClipImages): URLs from a stranger's page, so the same SSRF-guarded handler.
-builder.Services.AddHttpClient<Api.Services.ClipImages>(http => http.Timeout = TimeSpan.FromSeconds(10))
-    .ConfigurePrimaryHttpMessageHandler(Api.Services.ClientMetadataFetcher.CreateHandler);
+builder.Services.AddHttpClient<Api.Services.ClipImages>(http => http.Timeout = TimeSpan.FromSeconds(30))
+    .ConfigurePrimaryHttpMessageHandler(() => Api.Services.ClientMetadataFetcher.CreateHandler(redirects: 5));
 
 // Validate required config at startup
 if (!builder.Environment.IsEnvironment("Test"))

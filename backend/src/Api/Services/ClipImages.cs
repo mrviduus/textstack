@@ -9,17 +9,20 @@ namespace Api.Services;
 /// becomes a <c>data:</c> image, as an EPUB keeps its images in its own file. The reading screen shows only what is in
 /// the file, so this is how an article's images show, offline too. The server keeps no image apart from the file.
 /// <para>The URLs come from a stranger's page, so the fetch is SSRF-guarded: the handler of
-/// <see cref="ClientMetadataFetcher"/> (public addresses only, checked at connect; no redirects; no proxy), https only.</para>
-/// <para>An image that does not come (an error, a redirect, too large, not a raster image, over the article's total) keeps
+/// <see cref="ClientMetadataFetcher"/> (public addresses only, checked at connect for every hop; up to 5 redirects, never
+/// down to http; no proxy), https only.</para>
+/// <para>An image that does not come (an error, too large, not a raster image, over the article's total) keeps
 /// its URL: the reading screen shows it as a link to its site (clip.mjs).</para>
 /// </summary>
 public sealed class ClipImages(HttpClient http, ILogger<ClipImages> log)
 {
-    public const int MaxImageBytes = 2 * 1024 * 1024;
-    public const int MaxTotalBytes = 10 * 1024 * 1024;
-    public const int MaxImages = 40;
+    // Limits against abuse, not against an article (the owner, 2026-12-17: a long lesson with many diagrams must come
+    // whole). The 3Blue1Brown Bayes lesson: 33 images, 7 MB, the largest 0.8 MB.
+    public const int MaxImageBytes = 10 * 1024 * 1024;
+    public const int MaxTotalBytes = 50 * 1024 * 1024;
+    public const int MaxImages = 200;
     /// <summary>All the fetches of one article: a slow site never holds the save longer.</summary>
-    internal static readonly TimeSpan Budget = TimeSpan.FromSeconds(20);
+    internal static readonly TimeSpan Budget = TimeSpan.FromSeconds(60);
 
     // ARM64: a compiled Regex, never [GeneratedRegex] (CLAUDE.md).
     private static readonly Regex ImgSrc = new(
@@ -40,7 +43,7 @@ public sealed class ClipImages(HttpClient http, ILogger<ClipImages> log)
         var fetched = new ConcurrentDictionary<string, (string Type, byte[] Bytes)>();
         try
         {
-            await Parallel.ForEachAsync(urls, new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = budget.Token },
+            await Parallel.ForEachAsync(urls, new ParallelOptions { MaxDegreeOfParallelism = 6, CancellationToken = budget.Token },
                 async (url, token) => { if (await FetchAsync(url, token) is { } image) fetched[url] = image; });
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
@@ -77,10 +80,16 @@ public sealed class ClipImages(HttpClient http, ILogger<ClipImages> log)
                 || response.Content.Headers.ContentLength > MaxImageBytes)
                 return null;
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
-            var buffer = new byte[MaxImageBytes + 1];
-            int read = 0, n;
-            while (read < buffer.Length && (n = await stream.ReadAsync(buffer.AsMemory(read), ct)) > 0) read += n;
-            return read is 0 or > MaxImageBytes ? null : (type.ToLowerInvariant(), buffer[..read]);
+            // Grows with the image (most are well under the cap): never 10 MB held for a small one.
+            using var bytes = new MemoryStream();
+            var chunk = new byte[81920];
+            int n;
+            while ((n = await stream.ReadAsync(chunk, ct)) > 0)
+            {
+                bytes.Write(chunk, 0, n);
+                if (bytes.Length > MaxImageBytes) return null;
+            }
+            return bytes.Length == 0 ? null : (type.ToLowerInvariant(), bytes.ToArray());
         }
         catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
         {

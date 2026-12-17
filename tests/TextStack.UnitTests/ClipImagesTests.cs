@@ -64,7 +64,7 @@ public class ClipImagesTests
 
         var embedded = await With(site).EmbedAsync(html, TestContext.Current.CancellationToken);
 
-        // 2 MB each, 10 MB in all: five come, the sixth stays a link.
+        // At the cap each, MaxTotalBytes in all: five come, the sixth stays a link.
         Assert.Equal(5, embedded.Split("data:image/jpeg").Length - 1);
         Assert.Contains("""src="https://e.tst/5.jpg" """.TrimEnd(), embedded);
     }
