@@ -3,7 +3,7 @@
 # The SDK stage runs on the BUILD machine's arch and cross-publishes for the target
 # (-r linux-musl-<arch>), so an amd64 image built on an arm64 laptop compiles natively
 # instead of under QEMU, and the output carries only the target's native libraries.
-FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0-alpine@sha256:52556c0fb9d0f609ae9aeab9efeeba96f4acc2f7038f7696f2235ccbdbb8e290 AS build
+FROM --platform=$BUILDPLATFORM mcr.microsoft.com/dotnet/sdk:11.0-alpine@sha256:92a0af16d2c12d44bcbac29e985153764654e7242a42f3627cb5e03aa0a71a73 AS build
 ARG TARGETARCH
 WORKDIR /src
 
@@ -24,7 +24,7 @@ RUN RID=linux-musl-$([ "$TARGETARCH" = amd64 ] && echo x64 || echo "$TARGETARCH"
 # Alpine, like the API. The Worker has no Node, Puppeteer or browser: SSG prerendering
 # went with the catalog, and nothing under backend/src starts a process. It parses no
 # books either (ADR-033): the reader is the only parser.
-FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine@sha256:d39b72ad1534fa0faf52b488bffb0762df7ba269d120f0338713d4dda2a41bf5 AS runtime
+FROM mcr.microsoft.com/dotnet/aspnet:11.0-alpine@sha256:2ed709f1f77e0d3fd033bbf28d8b183ad636e0fe7aae11eb6a58c78b5d5ea11c AS runtime
 
 # icu: the alpine base runs in globalization-invariant mode, the Debian image this
 # replaced did not; kept so culture-aware string handling matches the API.
