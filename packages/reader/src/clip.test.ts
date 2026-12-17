@@ -31,6 +31,17 @@ describe('HTML clips', () => {
       + '<p><a href="https://e.tst/full.jpg">Map caption</a></p>')
   })
 
+  it('anArticleWithImagesInItsFile_ItsSizeIsItsText', () => {
+    // The pages and the time left come from the section's size: megabytes of images must not make thousands of pages.
+    const text = '<p>Steve is shy.</p>'
+    const image = `<img src="data:image/jpeg;base64,${'A'.repeat(100_000)}" alt="">`
+    const plain = clipBook(bytes(text)).sections[0].size
+    // An image counts as about half a page of text (1000 characters, plus its tag), never as its 100 kB.
+    const more = clipBook(bytes(text + image)).sections[0].size - plain
+    expect(more).toBeGreaterThanOrEqual(1000)
+    expect(more).toBeLessThan(1100)
+  })
+
   it('aCraftedClip_CannotHangTheReader', () => {
     // Thousands of children unwrapped (a loop, never a spread) and deep nesting: sanitized in bounded time.
     const crafted = `<custom-el>${'<b>x</b>'.repeat(3000)}</custom-el>${'<span>'.repeat(1000)}deep${'</span>'.repeat(1000)}`

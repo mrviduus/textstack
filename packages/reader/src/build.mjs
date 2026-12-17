@@ -206,7 +206,8 @@ const FOLIATE_SHA = '614a7495cacc721d6c93be96def17c4e9ca8e359'
 // +54 (#1940): the book's format on <html> (`data-format`): a PDF's page follows the theme (carrier.mjs).
 // +114 (#1991): each page column starts 0.6em lower, so a translation over a first-line word is not cut off.
 // +441: an image of a clip that is on the web becomes a link to it (clip.mjs `imageLink`), not only its alt text.
-const BUDGET = 368330
+// +181: a clip's size counts its text and each data: image as half a page, not its bytes (the pages, the time left).
+const BUDGET = 368511
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).

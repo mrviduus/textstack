@@ -79,14 +79,21 @@ export function clipDocument(bytes, parser = new DOMParser()) {
  * A foliate book of one section from a clip's bytes (fb2.js's shape): its document a blob: URL of the
  * sanitized HTML, no contents (the host's own title stands for it). `destroy` revokes the URL.
  */
+/** The text an image counts as (foliate's location is 1500 characters): about half a page. */
+const IMAGE_SIZE = 1000
+
 export function clipBook(bytes) {
   const { html, title, lang } = clipDocument(bytes)
   const blob = new Blob([html], { type: 'text/html' })
   const url = URL.createObjectURL(blob)
+  // The pages and the time left count the text: an article's images are in its file (data:, #1993), megabytes of them.
+  // An image counts as IMAGE_SIZE of text: it takes a part of a page, not thousands of them, nor none.
+  let images = 0
+  const textSize = html.replace(/data:image\/[^"'\s>]*/g, () => { images++; return '' }).length + images * IMAGE_SIZE
   const anchor = (id) => (doc) => (id ? doc.getElementById(id) : null)
   return {
     metadata: { title, language: lang },
-    sections: [{ id: 0, load: () => url, createDocument: () => new DOMParser().parseFromString(html, 'text/html'), size: blob.size, linear: 'yes' }],
+    sections: [{ id: 0, load: () => url, createDocument: () => new DOMParser().parseFromString(html, 'text/html'), size: textSize, linear: 'yes' }],
     toc: [],
     resolveHref: (href) => ({ index: 0, anchor: anchor(String(href).split('#')[1]) }),
     splitTOCHref: (href) => [0, String(href ?? '').split('#')[1]],
