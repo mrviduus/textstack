@@ -38,7 +38,9 @@ export default defineConfig({
 
   projects: [
     // The real Android app on an emulator or a phone. One device, so one scenario at a time.
-    { name: 'android', grepInvert: /@web/, fullyParallel: false, workers: 1 },
+    // 3 min: the emulator's speed changes a lot from run to run. The same scenario took 35 s and then more than 90 s
+    // (the sign-in and the first open of a book alone can take a minute). A full run had 6 of 49 out of time.
+    { name: 'android', grepInvert: /@web/, fullyParallel: false, workers: 1, timeout: steps ? 0 : 180_000 },
     { name: 'web', grepInvert: /@android/, use: { ...devices['Desktop Chrome'] } },
   ],
 
