@@ -64,7 +64,8 @@ import type { ReaderSync, SaveStatus, SyncTarget } from '../lib/readerSync'
  * A book to open: a new object opens it (the same object again does nothing). `bytes` are transferred. `sync`:
  * the server book and file these bytes are; its reader data is restored from and saved to the server.
  */
-export interface HostBook { bytes: ArrayBuffer; name: string; sync?: SyncTarget }
+/** `title`: the library's title, for a file that names none (a saved article's is `original.html`). */
+export interface HostBook { bytes: ArrayBuffer; name: string; title?: string; sync?: SyncTarget }
 /** The page's `opened` message, as far as hosts read it. */
 export interface HostOpenedMessage {
   /** `epub` / `mobi` / `fb2` / `cbz` / `pdf` (a PDF's contents come later, as `toc`). */
@@ -115,7 +116,7 @@ export { READY_DEADLINE_MS }
  * The open in flight: `name` is unique per open and echoed in `opened`/`open-failed`, so a superseded
  * answer is dropped. `bytes` until the page has been handed them (it may not be `ready` yet).
  */
-type Opening = { name: string; originalName: string; bytes?: ArrayBuffer; sync?: SyncTarget }
+type Opening = { name: string; originalName: string; title?: string; bytes?: ArrayBuffer; sync?: SyncTarget }
 /** #1901: the wait before the automatic finish tries again while the move's place is not saved yet (the page saves 400 ms after a move). */
 const AUTO_FINISH_RETRY_MS = 1000
 
@@ -748,7 +749,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     // The opening state is the top bar's title: shown, and kept up until `opened`.
     setReading(false)
     showBars()
-    opening.current = { name: `${++opens.current}/${book.name}`, originalName: book.name, bytes: book.bytes, sync: book.sync }
+    opening.current = { name: `${++opens.current}/${book.name}`, originalName: book.name, title: book.title, bytes: book.bytes, sync: book.sync }
     tracker.open(opening.current.name, opening.current)
     flushOpen()
   }, [book])
@@ -814,10 +815,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       // Bytes that are not the server file's record no session either (below: nothing of that book's is saved).
       endSession(sessions.bind(!dev && target && target.sha256.toLowerCase() === m.book.sha256 ? target.bookId : null, Date.now()))
       // A language that does not read (`deu`) saves nothing: the fallback `en` would file its words under English cards.
-      setVocabBook(!dev && target && target.sha256.toLowerCase() === m.book.sha256 && savesWords(m) ? { id: target.bookId, title: m.title || current.originalName } : null)
+      setVocabBook(!dev && target && target.sha256.toLowerCase() === m.book.sha256 && savesWords(m) ? { id: target.bookId, title: m.title || current.title || current.originalName } : null)
       // #1316: a chapter is shared only from the server's own file (its text is what the share says it is).
       setDiscussBook(!dev && target && target.sha256.toLowerCase() === m.book.sha256
-        ? { bookId: target.bookId, fileId: target.fileId, title: m.title || current.originalName, author: typeof m.author === 'string' && m.author ? m.author : null, language: readLang(m) }
+        ? { bookId: target.bookId, fileId: target.fileId, title: m.title || current.title || current.originalName, author: typeof m.author === 'string' && m.author ? m.author : null, language: readLang(m) }
         : null)
       setDiscussStates({})
       discuss.reset()
@@ -896,7 +897,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       setReading(true)
       // Untrusted (the page renders the book): only what readDir takes; none is left to right.
       pageDir.current = readDir(m) ?? 'ltr'
-      setHeading([m.title || current.originalName, m.author].filter(Boolean).join(' — '))
+      setHeading([m.title || current.title || current.originalName, m.author].filter(Boolean).join(' — '))
       onOpenedRef.current?.(m, current.originalName)
     }
     const onMessage = (e: MessageEvent) => {

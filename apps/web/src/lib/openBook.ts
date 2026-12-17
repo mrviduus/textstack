@@ -16,7 +16,8 @@ export async function openBook(id: string, o: { signal: AbortSignal; onActivity:
   const current = async (fresh: boolean): Promise<HostBook | null> => {
     o.onActivity()
     if (fresh) await orAbort(pullBooks())
-    const file = (await orAbort(liveBook(id))).currentFile
+    const book = await orAbort(liveBook(id))
+    const file = book.currentFile
     if (!file?.hasContent) return null
     o.onActivity()
     const bytes = await fetchFileBytes(id, file.id, (loaded, total) => {
@@ -26,7 +27,7 @@ export async function openBook(id: string, o: { signal: AbortSignal; onActivity:
     }, o.signal)
     // The reader data of this file goes to and comes from the server (#1226).
     const sync = { bookId: id, fileId: file.id, format: file.format, sha256: file.sha256, size: file.byteSize, name: file.originalName, hasToc: file.hasToc }
-    return { bytes, name: file.originalName, sync }
+    return { bytes, name: file.originalName, title: book.title, sync }
   }
   try {
     const book = await current(false)

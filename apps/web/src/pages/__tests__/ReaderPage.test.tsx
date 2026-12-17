@@ -90,7 +90,7 @@ describe('ReaderPage', () => {
   it('syncOn_TheCurrentFilesBytes_GoToTheHost_WithItsServerSyncTarget', async () => {
     renderPage()
     const sync = { bookId: 'bk-1', fileId: 'f1', format: 'epub', sha256: 'ab'.repeat(32), size: 4, name: 'walden.epub' }
-    await vi.waitFor(() => expect(hostProps).toHaveBeenLastCalledWith(expect.objectContaining({ book: { bytes: BYTES, name: 'walden.epub', sync } })))
+    await vi.waitFor(() => expect(hostProps).toHaveBeenLastCalledWith(expect.objectContaining({ book: { bytes: BYTES, name: 'walden.epub', title: 'Walden', sync } })))
     expect(fetchFileBytes).toHaveBeenCalledWith('bk-1', 'f1', expect.any(Function), expect.any(AbortSignal))
   })
 
@@ -139,7 +139,7 @@ describe('ReaderPage', () => {
     if (!button) return
     button.click()
     const sync = expect.objectContaining({ fileId: 'f1' })
-    await vi.waitFor(() => expect(hostProps).toHaveBeenLastCalledWith(expect.objectContaining({ book: { bytes: BYTES, name: 'walden.epub', sync } })))
+    await vi.waitFor(() => expect(hostProps).toHaveBeenLastCalledWith(expect.objectContaining({ book: { bytes: BYTES, name: 'walden.epub', title: 'Walden', sync } })))
     expect(screen.queryByRole('alert')).toBeNull()
   })
 

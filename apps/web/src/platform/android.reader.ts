@@ -41,10 +41,10 @@ export const reader: ReaderPlatform = {
     opened.set(row.id, row.sha256)
     // The local file id; the server's only when the server's file is these bytes. None: nothing is saved.
     const fileId = row.file_id ?? (row.server_sha256 === row.sha256 ? row.server_file_id : null)
-    if (!fileId) return { bytes, name: row.original_name }
+    if (!fileId) return { bytes, name: row.original_name, title: row.title }
     const sync: SyncTarget = { bookId: row.id, fileId, format: row.format ?? row.server_format ?? '', sha256: row.sha256, size: row.size ?? row.server_size ?? bytes.byteLength, name: row.original_name }
     askHasToc(sync, row.file_id !== null && row.file_id === row.server_file_id)
-    return { bytes, name: row.original_name, sync }
+    return { bytes, name: row.original_name, title: row.title, sync }
   },
   createSync: createDeviceReaderSync,
   // Kept at once (pagehide waits for nothing), then moved into the device library (Expo `addSession`); a pass sends it.
