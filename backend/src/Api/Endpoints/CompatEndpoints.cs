@@ -1,4 +1,5 @@
 using Api.Extensions;
+using Api.Services;
 using Api.Sync;
 using Application.Ai;
 using Application.Annotations;
@@ -63,11 +64,13 @@ public static class CompatEndpoints
     /// Answered in legacy's shape. Nothing is extracted on the server: the V2 reader
     /// reads the page itself, so <c>status</c> is <c>Ready</c> at once; <c>jobId</c> is empty (no legacy job to follow).
     /// </summary>
-    private static async Task<IResult> Clip(HttpContext http, IAuthService auth, ClipService clips, [FromBody] ClipRequest request, CancellationToken ct)
+    private static async Task<IResult> Clip(HttpContext http, IAuthService auth, ClipService clips, ClipImages images, [FromBody] ClipRequest request, CancellationToken ct)
     {
         if (InvalidClip(request) is { } invalid) return invalid;
+        // The article's images go into its file (ClipImages): the reading screen shows only what the file holds.
+        var html = await images.EmbedAsync(request.Html, ct);
         var (bookId, refused) = await clips.ClipAsync(http.GetUserId(auth)!.Value, request.Title, request.Author,
-            request.Language ?? "en", string.IsNullOrWhiteSpace(request.SourceUrl) ? null : request.SourceUrl, request.Html, ct);
+            request.Language ?? "en", string.IsNullOrWhiteSpace(request.SourceUrl) ? null : request.SourceUrl, html, ct);
         // The extension reads legacy's {error: message}: the readable message, 413 for the storage limit, else 400.
         return refused is null
             ? Results.Ok(new UploadUserBookResponse(bookId!.Value, Guid.Empty, "Ready", false))

@@ -72,6 +72,10 @@ builder.Services.AddHttpClient<Api.Services.GitHubIssues>(http =>
 builder.Services.AddHttpClient<Api.Services.ClientMetadataFetcher>(http => http.Timeout = TimeSpan.FromSeconds(5))
     .ConfigurePrimaryHttpMessageHandler(Api.Services.ClientMetadataFetcher.CreateHandler);
 
+// A saved article's images (ClipImages): URLs from a stranger's page, so the same SSRF-guarded handler.
+builder.Services.AddHttpClient<Api.Services.ClipImages>(http => http.Timeout = TimeSpan.FromSeconds(10))
+    .ConfigurePrimaryHttpMessageHandler(Api.Services.ClientMetadataFetcher.CreateHandler);
+
 // Validate required config at startup
 if (!builder.Environment.IsEnvironment("Test"))
 {
