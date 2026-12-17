@@ -36,6 +36,9 @@ NetInfo.addEventListener((s) => {
 // Capacitor's `pause` and `resume`: this WebView never sends `visibilitychange`, and `appStateChange` comes only at the
 // activity's stop, a second or more later.
 let active = true
+// #1989: a note kept when Android stopped the app goes to the device (and from there to the server) at start.
+void import('./android/readerSync').then((m) => m.recoverKeptNotes()).catch((e) => console.warn('[v2] kept notes not recovered:', e))
+
 /** `platform.onAppHidden`: the reader's save of its last page, before the push. */
 const onHidden = new Set<() => void>()
 void import('@capacitor/app').then(({ App }) => {

@@ -16,7 +16,7 @@ import { fakeApi as fakeV2, feed, type Answer } from '../../../../../packages/sh
 vi.mock('./deviceDownload', () => ({ readerStorage: () => { throw new Error('the test passes its storage') } }))
 vi.mock('./library', () => ({ syncSoon: () => {} }))
 
-const { createDeviceReaderSync } = await import('./readerSync')
+const { createDeviceReaderSync, recoverKeptNotes } = await import('./readerSync')
 
 const V2 = 'http://api/me/v2'
 const SHA = 'ab'.repeat(32)
@@ -112,6 +112,68 @@ describe('the Android reader saves on the device', () => {
     expect(again.note(hl.id)).toBe('a note')
     expect(again.deleted(hl.id)).toBe(false)
     await again.close()
+  })
+
+  it('setNote_AppStoppedBeforeTheDeviceWrite_TheNoteIsBackOnTheNextOpen', async () => {
+    // #1989: Android stops the app a second after it goes to the background; the device write had not landed.
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) },
+    })
+    const { open, lib } = await opened()
+    const first = open()
+    await first.restore()
+    await first.loadHighlights()
+    first.store(entry(pos, [hl]))
+    await first.flush()
+    first.setNote(hl.id, 'typed, then the app stopped')
+    // The stop: the queued device write never ran; only what setNote kept at once is left.
+    const kept = store.get('v2reader.unsavedNotes')
+    expect(JSON.parse(kept!)).toEqual({ [hl.id]: { note: 'typed, then the app stopped', at: expect.any(Number) } })
+    await first.close()
+    await lib.setNote(hl.id, null)
+    store.set('v2reader.unsavedNotes', kept!)
+
+    const again = open()
+    await again.restore()
+    await again.loadHighlights()
+    expect(again.note(hl.id)).toBe('typed, then the app stopped')
+    expect(store.has('v2reader.unsavedNotes')).toBe(false)
+  })
+
+  it('setNote_TheDeviceWriteLanded_NothingKept', async () => {
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) },
+    })
+    const { open } = await opened()
+    const s = open()
+    await s.restore()
+    await s.loadHighlights()
+    s.store(entry(pos, [hl]))
+    await s.flush()
+    s.setNote(hl.id, 'saved')
+    await s.flush()
+    expect(store.has('v2reader.unsavedNotes')).toBe(false)
+  })
+
+  it('recoverKeptNotes_AFailedWriteOrNoRowYet_TheCopyStays_ALandedWriteOrADayOld_ItGoes', async () => {
+    // #1989 review: a copy goes only when its note is on the device, or when its highlight is gone for a day.
+    const store = new Map<string, string>()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) },
+    })
+    const now = Date.now()
+    store.set('v2reader.unsavedNotes', JSON.stringify({
+      lands: { note: 'a', at: now }, throws: { note: 'b', at: now }, noRow: { note: 'c', at: now }, gone: { note: 'd', at: now - 25 * 3600_000 },
+    }))
+    const storage = { setNote: vi.fn(async (id: string) => { if (id === 'throws') throw new Error('database locked'); return id === 'lands' }) }
+    const sync = vi.fn()
+
+    await recoverKeptNotes(storage as never, sync)
+
+    expect(Object.keys(JSON.parse(store.get('v2reader.unsavedNotes')!)).sort()).toEqual(['noRow', 'throws'])
+    expect(sync).toHaveBeenCalledOnce()
   })
 
   it('remove_AStoredHighlight_DeletedHereAndNotRestored', async () => {
