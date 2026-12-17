@@ -1,7 +1,7 @@
 import { useState, useEffect, useCallback } from 'react'
 
 export type Theme = 'light' | 'sepia' | 'dark'
-export type FontFamily = 'serif' | 'sans' | 'dyslexic'
+export type FontFamily = 'serif' | 'literata' | 'sans' | 'dyslexic' | 'original'
 export type TextAlign = 'left' | 'center' | 'justify'
 
 export interface ReaderSettings {

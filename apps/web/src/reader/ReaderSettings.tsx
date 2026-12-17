@@ -1,10 +1,9 @@
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
 // A deep import of packages/reader source, as ReaderHost.tsx's.
 import {
   ALIGNS, FAMILIES, FONT_MAX, FONT_MIN, FONT_STEP, LINE_HEIGHTS, SETTINGS_KEY, THEMES, choose, parseChosen, readSettings,
   type FontFamily, type Settings, type TextAlign, type Theme,
 } from '../../../../packages/reader/src/settings.mjs'
-import { TTS_SPEEDS, TTS_SPEED_KEY, readSpeed } from '../../../../packages/reader/src/listen.mjs'
 import { ZOOM_MAX, ZOOM_MIN, type Zoom } from '../../../../packages/reader/src/zoom.mjs'
 import { useTranslation } from '../hooks/useTranslation'
 import { readItem, writeItem } from '../lib/safeLocalStorage'
@@ -29,13 +28,7 @@ export function usePageSettings() {
     setChosen(next)
     writeItem(SETTINGS_KEY, JSON.stringify(next))
   }
-  // #1272: Listen's speed, the host's alone (the page never sees it), under its own key.
-  const [ttsSpeed, setTtsSpeed] = useState(() => readSpeed(readItem(TTS_SPEED_KEY)))
-  const updateTtsSpeed = (v: number) => {
-    setTtsSpeed(readSpeed(v))
-    writeItem(TTS_SPEED_KEY, String(readSpeed(v)))
-  }
-  return { settings, update, ttsSpeed, updateTtsSpeed }
+  return { settings, update }
 }
 
 /**
@@ -53,7 +46,14 @@ export function useGlosses() {
 
 // `book`: the book's own alignment, the default (no rule of ours).
 const ALIGN_LABEL: Record<TextAlign, string> = { book: 'v2Reader.alignBook', left: 'v2Reader.alignLeft', center: 'v2Reader.alignCenter', justify: 'v2Reader.alignJustify' }
-const FAMILY_LABEL: Record<FontFamily, string> = { serif: 'v2Reader.fontSerif', sans: 'v2Reader.fontSans', dyslexic: 'v2Reader.fontDyslexic' }
+const FAMILY_LABEL: Record<FontFamily, string> = {
+  serif: 'v2Reader.fontSerif', literata: 'v2Reader.fontLiterata', sans: 'v2Reader.fontSans', dyslexic: 'v2Reader.fontDyslexic', original: 'v2Reader.fontOriginal',
+}
+/** Each name in the list is drawn in its own font (the app's own faces, reader.css): the reader sees what they get. */
+const FAMILY_PREVIEW: Record<FontFamily, string | undefined> = {
+  serif: '"TextStack", "Literata Preview", Georgia, serif', literata: '"Literata Preview", Georgia, serif',
+  sans: '"Source Sans 3", system-ui, sans-serif', dyslexic: '"OpenDyslexic Preview", sans-serif', original: undefined,
+}
 const THEME_LABEL: Record<Theme, string> = { light: 'v2Reader.themeLight', sepia: 'v2Reader.themeSepia', dark: 'v2Reader.themeDark' }
 
 interface Props {
@@ -63,9 +63,6 @@ interface Props {
   onClose: () => void
   /** False for a fixed-layout book (PDF, CBZ, a pre-paginated EPUB): only the theme applies, the rest is disabled. */
   typography: boolean
-  /** #1272: Listen's speed and its change. */
-  ttsSpeed: number
-  onTtsSpeed: (v: number) => void
   /** #1271: saved words' translations shown, and its switch; absent where nothing is marked (an image or PDF book). */
   glosses?: { on: boolean; onChange: (on: boolean) => void }
   /** Paginated or scrolled, and its change: on a phone, where the top bar has no room for the switch. */
@@ -75,8 +72,10 @@ interface Props {
 }
 
 /** The settings panel: the legacy reader's drawer (reader.css) with the five V2 settings. */
-export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typography, ttsSpeed, onTtsSpeed, glosses, flow, zoom }: Props) {
+export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typography, glosses, flow, zoom }: Props) {
   const { t } = useTranslation()
+  const [fontsOpen, setFontsOpen] = useState(false)
+  const fontRow = useRef<HTMLButtonElement>(null)
   return (
     <ReaderPanel open={open} onClose={onClose} label={t('v2Reader.settings')} className="reader-settings-drawer" testId="v2-settings">
       {() => (<>
@@ -140,14 +139,22 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
           </div>
 
           <div className="reader-settings-drawer__section">
-            <label>{t('v2Reader.font')}</label>
-            <div className="reader-settings-drawer__options">
-              {FAMILIES.map((fontFamily) => (
-                <button key={fontFamily} className={settings.fontFamily === fontFamily ? 'active' : ''} aria-pressed={settings.fontFamily === fontFamily} onClick={() => onUpdate({ fontFamily })}>
-                  {t(FAMILY_LABEL[fontFamily])}
-                </button>
-              ))}
-            </div>
+            {/* A row that opens the list (owner 2026-12-17): not the system dropdown, which cannot draw each name in its font. */}
+            <button ref={fontRow} type="button" className="reader-settings-drawer__font-row" aria-expanded={fontsOpen} aria-controls="reader-font-list" onClick={() => setFontsOpen((o) => !o)}>
+              <span className="reader-settings-drawer__font-label">{t('v2Reader.font')}</span>
+              <span style={{ fontFamily: FAMILY_PREVIEW[settings.fontFamily] }}>{t(FAMILY_LABEL[settings.fontFamily])}</span>
+              <span aria-hidden="true">{fontsOpen ? '⌃' : '›'}</span>
+            </button>
+            {fontsOpen && (
+              <div id="reader-font-list" className="reader-settings-drawer__font-list" role="group" aria-label={t('v2Reader.font')}>
+                {FAMILIES.map((fontFamily) => (
+                  <button key={fontFamily} type="button" className={settings.fontFamily === fontFamily ? 'active' : ''} aria-pressed={settings.fontFamily === fontFamily}
+                    style={{ fontFamily: FAMILY_PREVIEW[fontFamily] }} onClick={() => { onUpdate({ fontFamily }); setFontsOpen(false); fontRow.current?.focus() }}>
+                    {t(FAMILY_LABEL[fontFamily])}
+                  </button>
+                ))}
+              </div>
+            )}
           </div>
 
           <div className="reader-settings-drawer__section">
@@ -185,17 +192,6 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
             </div>
           </div>
         )}
-
-        <div className="reader-settings-drawer__section">
-          <label>{t('v2Reader.speechSpeed')}</label>
-          <div className="reader-settings-drawer__options">
-            {TTS_SPEEDS.map((v) => (
-              <button key={v} className={ttsSpeed === v ? 'active' : ''} aria-pressed={ttsSpeed === v} onClick={() => onTtsSpeed(v)}>
-                {v}x
-              </button>
-            ))}
-          </div>
-        </div>
 
         {glosses && (
           // The legacy drawer's switch (reader.css).

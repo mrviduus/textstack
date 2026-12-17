@@ -163,17 +163,17 @@ describe('ReaderHost Listen', () => {
     expect(fetchTtsAudio).toHaveBeenCalledWith('Teich', 'de', undefined, 1, expect.anything())
   })
 
-  it('chosenSpeed_StoredSpokenAt_CachedPerSpeed', async () => {
+  it('speech_AlwaysAtTheVoicesOwnSpeed_NoSpeedToChoose', async () => {
+    // Owner 2026-12-17: a reader, not an audiobook: no speed setting, an old stored one is not used.
+    localStorage.setItem('v2reader.ttsSpeed', '1.5')
     opened('de')
     fireEvent.click(screen.getByRole('button', { name: 'Reading settings' }))
-    fireEvent.click(within(screen.getByTestId('v2-settings')).getByRole('button', { name: '1.5x' }))
-    expect(localStorage.getItem('v2reader.ttsSpeed')).toBe('1.5')
+    expect(within(screen.getByTestId('v2-settings')).queryByRole('button', { name: '1.5x' })).toBeNull()
     fromPage(word())
     await settle()
     fireEvent.click(popupButton()!)
     await settle()
-    expect(cachedTts).toHaveBeenCalledWith('de', 'Teich', 1.5)
-    expect(fetchTtsAudio).toHaveBeenCalledWith('Teich', 'de', undefined, 1.5, expect.anything())
+    expect(cachedTts).toHaveBeenCalledWith('de', 'Teich', 1)
   })
 
   it('ukrainianBook_NoListen', async () => {

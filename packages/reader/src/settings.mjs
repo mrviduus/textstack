@@ -7,7 +7,13 @@ export const FONT_MIN = 14
 export const FONT_MAX = 28
 export const FONT_STEP = 2
 export const LINE_HEIGHTS = [1.5, 1.6, 1.65, 1.8]
-export const FAMILIES = ['serif', 'sans', 'dyslexic']
+/**
+ * The reader's fonts (owner 2026-12-17). `serif` is TextStack, the brand face (its stored name kept: no reader's choice
+ * moves). `literata`: Literata alone. `original`: the book's own fonts, no rule of ours.
+ */
+export const FAMILIES = ['serif', 'literata', 'sans', 'dyslexic', 'original']
+/** The embedded chunk that carries a family's faces; `original` needs none. */
+export const FONT_CHUNK = { serif: 'serif', literata: 'serif', sans: 'sans', dyslexic: 'dyslexic' }
 /** `book`: the book's own alignment, no rule of ours (the default, owner 2026-11-13); shown first. */
 export const ALIGNS = ['book', 'left', 'center', 'justify']
 /** Page background and text per theme; the hosts' bars use the same colours. */
@@ -61,12 +67,14 @@ export const choose = (chosen, patch) => ({ ...readChosen(chosen), ...readChosen
 
 const FAMILY_CSS = {
   serif: '"TextStack", "Literata", Georgia, "Times New Roman", serif',
+  literata: '"Literata", Georgia, "Times New Roman", serif',
   sans: '"TextStack Source Sans 3", system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif',
   dyslexic: '"TextStack OpenDyslexic", sans-serif',
+  original: null,
 }
 export const fontFamilyCss = (raw) => FAMILY_CSS[readSettings(raw).fontFamily]
 /** Serif is the brand face (Latin only) with Literata behind it: a letter TextStack lacks (Cyrillic) comes from Literata. */
-const FACE_FAMILY = { serif: 'Literata', sans: 'TextStack Source Sans 3', dyslexic: 'TextStack OpenDyslexic' }
+const FACE_FAMILY = { serif: 'Literata', literata: 'Literata', sans: 'TextStack Source Sans 3', dyslexic: 'TextStack OpenDyslexic' }
 const FACES = [['regular', 400, 'normal'], ['bold', 700, 'normal'], ['italic', 400, 'italic'], ['boldItalic', 700, 'italic']]
 /** Dark: images and inline SVG on a light plate, or black line art (and SVG's default black fill) vanishes. */
 const DARK_PLATE = '#f0f0f0'
@@ -88,13 +96,15 @@ export function settingsCss(raw, fontUrl, glosses = false) {
   const dyslexic = s.fontFamily === 'dyslexic'
   const urls = typeof fontUrl === 'string' ? { regular: fontUrl } : fontUrl
   // Serif's chunk carries the brand faces too, as `brand_<face>`.
-  const families = [...(s.fontFamily === 'serif' ? [['TextStack', 'brand_']] : []), [FACE_FAMILY[s.fontFamily], '']]
+  const families = s.fontFamily === 'original' ? [] : [...(s.fontFamily === 'serif' ? [['TextStack', 'brand_']] : []), [FACE_FAMILY[s.fontFamily], '']]
   const face = families.flatMap(([family, prefix]) => FACES.map(([name, weight, style]) => {
     const url = urls?.[prefix + name]
     return typeof url === 'string' && /^blob:[\w:/.-]+$/.test(url)
       ? `@font-face { font-family: "${family}"; src: url(${url}) format("woff2"); font-weight: ${weight}; font-style: ${style}; }\n` : ''
   })).join('')
-  return `${face}html, body { font-size: ${s.fontSize}px !important; line-height: ${lineHeight} !important; font-family: ${FAMILY_CSS[s.fontFamily]} !important; color: ${fg} !important; background: ${bg} !important; }
+  // `original`: no font-family of ours, the book's own stays.
+  const family = FAMILY_CSS[s.fontFamily] ? ` font-family: ${FAMILY_CSS[s.fontFamily]} !important;` : ''
+  return `${face}html, body { font-size: ${s.fontSize}px !important; line-height: ${lineHeight} !important;${family} color: ${fg} !important; background: ${bg} !important; }
 p, li, blockquote, dd { line-height: inherit !important; }
 body { padding-top: ${GLOSS_TOP} !important; box-decoration-break: clone !important; }${
     dyslexic ? '\nbody * { font-family: inherit !important; }' : ''}${

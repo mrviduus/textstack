@@ -32,4 +32,16 @@ describe('reader fonts', () => {
     expect(document.querySelector('h1')!.style.fontFamily).toBe('Georgia')
     expect(document.querySelector('h1')!.style.getPropertyPriority('font-family')).toBe('important')
   })
+
+  it('theBooksFont_EveryElementGetsItsOwnInlineFontBack', () => {
+    // Owner 2026-12-17: "Book's font" undoes our font everywhere, not only in headings and code.
+    document.body.innerHTML = '<p style="font-family:Arial!important">A <span style="font-family:Courier">B</span> <em>C</em></p>'
+    applyFontFamily(document, { fontFamily: 'serif' })
+    applyFontFamily(document, { fontFamily: 'sans' })
+    applyFontFamily(document, { fontFamily: 'original' })
+    expect(document.querySelector('p')!.style.fontFamily).toBe('Arial')
+    expect(document.querySelector('p')!.style.getPropertyPriority('font-family')).toBe('important')
+    expect(document.querySelector('span')!.style.fontFamily).toBe('Courier')
+    expect(document.querySelector('em')!.getAttribute('style')).toBeFalsy()
+  })
 })

@@ -302,7 +302,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const [flow, setFlow] = useState<Flow>(() => (readItem(FLOW_KEY) === 'scrolled' ? 'scrolled' : 'paginated'))
   const flowRef = useRef(flow)
   /** The reading settings (#1260): sent whole on `ready` and on every change; the theme colours the bars. */
-  const { settings, update: updateSettings, ttsSpeed, updateTtsSpeed } = usePageSettings()
+  const { settings, update: updateSettings } = usePageSettings()
   const settingsRef = useRef(settings)
   settingsRef.current = settings
   const [settingsOpen, setSettingsOpen] = useState(false)
@@ -1834,12 +1834,13 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           }}
           onClose={closePopup}
           lang={ttsLanguage}
-          ttsSpeed={ttsSpeed}
+          // Read aloud at the voice's own speed: this is a reader, not an audiobook (owner 2026-12-17).
+          ttsSpeed={1}
           onSpoken={(r) => call('speaking', r ? [r.cfi, r.index] : [null])}
         />
       )}
       {feedbackOpen && <FeedbackDialog from="reading screen" onClose={() => setFeedbackOpen(false)} />}
-      <ReaderSettingsDrawer open={settingsOpen} settings={settings} onUpdate={updateSettings} onClose={() => setSettingsOpen(false)} typography={reflowable} ttsSpeed={ttsSpeed} onTtsSpeed={updateTtsSpeed}
+      <ReaderSettingsDrawer open={settingsOpen} settings={settings} onUpdate={updateSettings} onClose={() => setSettingsOpen(false)} typography={reflowable}
         zoom={!reflowable && zoom ? { ...zoom, onChange: (z) => call('zoom', [z]) } : undefined}
         glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined} flow={{ value: flow, onChange: chooseFlow }} />
       <TocDrawer
