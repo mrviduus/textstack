@@ -88,6 +88,12 @@ jobs:
           distribution: temurin
           java-version: 21
           cache: gradle
+          # Only the app's Gradle files: a scan of the whole tree hits data/postgres-prod, the database's own folder
+          # (EACCES), once the stack is up.
+          cache-dependency-path: |
+            apps/android/android/*.gradle*
+            apps/android/android/app/*.gradle*
+            apps/android/android/gradle/wrapper/gradle-wrapper.properties
 
       # The emulator needs KVM; a GitHub Linux runner has it, behind this udev rule.
       - name: Enable KVM
