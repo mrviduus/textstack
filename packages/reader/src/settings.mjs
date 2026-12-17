@@ -19,6 +19,8 @@ export const THEMES = {
 export const DEFAULTS = Object.freeze({ fontSize: 20, lineHeight: 1.6, fontFamily: 'serif', textAlign: 'book', theme: 'light' })
 /** Added to the chosen line height while saved words show their translation above them (`glosses`): room for the label. */
 export const GLOSS_LINE_GAP = 0.4
+/** Room above the first line of each page column for a translation label over a word on it. */
+export const GLOSS_TOP = '0.6em'
 /** Where each host keeps the reader's choices (localStorage / AsyncStorage), as JSON. */
 export const SETTINGS_KEY = 'v2reader.settings'
 
@@ -75,7 +77,9 @@ const DARK_PLATE = '#f0f0f0'
  * family through fonts.mjs. Text blocks take the line height; OpenDyslexic
  * replaces every font (it is an accessibility setting), and dark recolours everything (black text would vanish).
  * Explicit alignment is applied by alignment.mjs so publisher inline !important cannot override it. `glosses`: saved
- * words' translations show, so lines are GLOSS_LINE_GAP further apart.
+ * words' translations show, so lines are GLOSS_LINE_GAP further apart. Each page column starts GLOSS_TOP lower, always:
+ * the engine clips a page at the top of its text, and a translation label (a saved word's, or one shown on a tap) over a
+ * word on a page's first line sits above it. `clone` gives every column (each fragment of the body) that padding.
  */
 export function settingsCss(raw, fontUrl, glosses = false) {
   const s = readSettings(raw)
@@ -91,7 +95,8 @@ export function settingsCss(raw, fontUrl, glosses = false) {
       ? `@font-face { font-family: "${family}"; src: url(${url}) format("woff2"); font-weight: ${weight}; font-style: ${style}; }\n` : ''
   })).join('')
   return `${face}html, body { font-size: ${s.fontSize}px !important; line-height: ${lineHeight} !important; font-family: ${FAMILY_CSS[s.fontFamily]} !important; color: ${fg} !important; background: ${bg} !important; }
-p, li, blockquote, dd { line-height: inherit !important; }${
+p, li, blockquote, dd { line-height: inherit !important; }
+body { padding-top: ${GLOSS_TOP} !important; box-decoration-break: clone !important; }${
     dyslexic ? '\nbody * { font-family: inherit !important; }' : ''}${
     s.theme === 'dark' ? `\nbody * { color: inherit !important; background-color: transparent !important; }\na:any-link { color: #8ab4f8 !important; }
 img, svg { background-color: ${DARK_PLATE} !important; }` : ''}`

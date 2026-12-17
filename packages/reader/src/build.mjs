@@ -204,7 +204,8 @@ const FOLIATE_SHA = '614a7495cacc721d6c93be96def17c4e9ca8e359'
 // +368 (#1936): Ctrl/Cmd+F in a book the page can search (`searchable`'s test) is posted as `find` (the host's search
 // tab), not the browser's find.
 // +54 (#1940): the book's format on <html> (`data-format`): a PDF's page follows the theme (carrier.mjs).
-const BUDGET = 367775
+// +114 (#1991): each page column starts 0.6em lower, so a translation over a first-line word is not cut off.
+const BUDGET = 367889
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
