@@ -17,12 +17,12 @@ test.describe('Discuss a chapter', () => {
       await openBookPage(page)
       await page.getByRole('button', { name: /Assistant/ }).click()
     })
-    await step('Then the menu offers to discuss the reader\'s notes on this book', async () => {
+    await step('Then the menu offers to discuss the notes of the reader on this book', async () => {
       await expect(discuss).toBeVisible()
     })
     // The Android app gives the chat's address to the phone's browser, which the test does not drive.
     if (target(page) === 'android') return
-    await step('When the reader chooses it, then the chat opens and asks the assistant to read the reader\'s notes of this book', async () => {
+    await step('When the reader chooses it, then the chat opens and asks the assistant to read the notes of the reader on this book', async () => {
       const tab = page.waitForEvent('popup')
       await discuss.click()
       const q = new URL((await tab).url()).searchParams.get('q') ?? ''

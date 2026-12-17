@@ -475,8 +475,8 @@ Area: assistant. Runs on: Android and web. Code: [specs/assistant/discuss-my-not
 
 1. Given a reader with a connected assistant and a book
 2. When the reader opens the Assistant menu on the page of the book
-3. Then the menu offers to discuss the reader\
-4. When the reader chooses it, then the chat opens and asks the assistant to read the reader\
+3. Then the menu offers to discuss the notes of the reader on this book
+4. When the reader chooses it, then the chat opens and asks the assistant to read the notes of the reader on this book
 
 Step by step:
 
