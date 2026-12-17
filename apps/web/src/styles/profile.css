@@ -564,6 +564,7 @@ div.profile-page__row {
 }
 
 .profile-page__switch.active::after {
+  background: var(--color-on-accent);
   transform: translateX(16px);
 }
 
