@@ -465,7 +465,6 @@ body:has(.reader-page) .site-header {
   border: none;
   color: var(--reader-text);
   font-size: 16px;
-  outline: none;
 }
 
 .reader-search-drawer__input::placeholder {

@@ -52,7 +52,11 @@ export function FlashCard({ card, onAnswer, onSpeak, onFlip, t, disabled }: Flas
             <p className="flash-card__book">{card.bookTitle}</p>
           )}
 
-          <span className="flash-card__tap-hint">{t('vocabulary.review.tapToFlip')}</span>
+          {!flipped && (
+            <button type="button" className="flash-card__tap-hint" onClick={(e) => { e.stopPropagation(); handleFlip() }}>
+              {t('vocabulary.review.tapToFlip')}
+            </button>
+          )}
         </div>
 
         {/* Back */}

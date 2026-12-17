@@ -157,3 +157,9 @@ h1, h2, h3, h4, h5, h6 {
   direction: ltr;
   -webkit-font-smoothing: antialiased;
 }
+
+/* A visible focus ring for the keyboard (#1949). :where() has no specificity, so a screen's own focus style wins. */
+:where(a, button, input, select, textarea, summary, [role="button"], [tabindex]:not([tabindex="-1"])):focus-visible {
+  outline: 2px solid var(--color-accent);
+  outline-offset: 2px;
+}

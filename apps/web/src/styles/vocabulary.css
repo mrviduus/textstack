@@ -628,6 +628,10 @@
 }
 
 .flash-card__tap-hint {
+  background: none;
+  border: none;
+  font-family: inherit;
+  cursor: pointer;
   font-size: 0.8rem;
   color: var(--color-text-secondary);
   opacity: 0.5;
