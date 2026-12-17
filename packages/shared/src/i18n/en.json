@@ -170,6 +170,7 @@
     "assistant": {
       "button": "Assistant",
       "discuss": "Discuss the book",
+      "discussNotes": "Discuss my notes on this book",
       "reviewCurrent": "Discuss current chapter",
       "chatIn": "Chat in",
       "pickTitle": "Open in",

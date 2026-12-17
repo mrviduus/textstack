@@ -100,6 +100,22 @@ export function buildHandoffBrief(book: HandoffBook): string {
   return brief.length <= MAX_BRIEF_CHARS ? brief : brief.slice(0, MAX_BRIEF_CHARS).trimEnd()
 }
 
+/**
+ * #1961: "Discuss my notes on this book": the reader's own records of the book, never its text (D-2). The assistant reads
+ * them with the TextStack tools (insights, checkpoints, highlights) from the id line; the chapter share does not change.
+ */
+export function buildNotesDiscussBrief(book: HandoffBook): string {
+  const author = book.author ? ` by ${clipText(book.author, 120)}` : ''
+  const lines = [
+    `Let's discuss my notes on "${clipText(book.title, 200)}"${author} in TextStack: what I worked out before, the conversations I saved, and my highlights with their notes.`,
+    'Read them with the TextStack tools (get_my_insights, list_checkpoints, list_my_book_highlights), then help me connect them and find what is still open.',
+  ]
+  const id = textStackIdLine(book)
+  if (id) lines.push('', id)
+  const brief = lines.join('\n')
+  return brief.length <= MAX_BRIEF_CHARS ? brief : brief.slice(0, MAX_BRIEF_CHARS).trimEnd()
+}
+
 export type Assistant = 'claude' | 'chatgpt'
 
 /** The new-conversation URL for one assistant, with the brief prefilled. */

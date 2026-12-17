@@ -48,7 +48,8 @@ describe('AssistantMenu', () => {
     listOAuthGrants.mockResolvedValue([])
     renderMenu()
     await openMenu()
-    expect(screen.getAllByRole('menuitem')).toHaveLength(1)
+    // #1961: and "Discuss my notes on this book" (an upload).
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2)
     expect(item(/Discuss current chapter/)).toHaveTextContent('5. Prompt Engineering')
     expect(screen.queryByRole('menuitem', { name: /Discuss the book/ })).toBeNull()
   })
@@ -57,7 +58,7 @@ describe('AssistantMenu', () => {
     listOAuthGrants.mockResolvedValue([])
     renderMenu({ current: null })
     await openMenu()
-    expect(screen.getAllByRole('menuitem')).toHaveLength(1)
+    expect(screen.getAllByRole('menuitem')).toHaveLength(2)
     expect(item(/Discuss the book/)).toBeInTheDocument()
   })
 
@@ -139,8 +140,18 @@ describe('AssistantMenu', () => {
     expect(group.querySelector('[aria-pressed="true"]')).toHaveTextContent('Claude')
     fireEvent.click(screen.getByRole('button', { name: 'ChatGPT', pressed: false }))
     expect(localStorage.getItem('chapterReview.assistant')).toBe('chatgpt')
-    fireEvent.click(item(/Discuss/))
+    fireEvent.click(item(/Discuss current chapter/))
     expect((open.mock.calls[0][0] as string).startsWith('https://chatgpt.com/')).toBe(true)
+  })
+
+  it('#1961: Discuss my notes asks for the reader\'s own records by the book\'s id line', async () => {
+    listOAuthGrants.mockResolvedValue([{ id: 'g', clientName: 'Claude' }])
+    renderMenu()
+    await openMenu()
+    fireEvent.click(item(/Discuss my notes on this book/))
+    const brief = decodeURIComponent(open.mock.calls[0][0] as string)
+    expect(brief).toContain('get_my_insights, list_checkpoints, list_my_book_highlights')
+    expect(brief).toContain('(TextStack: book ')
   })
 
   it('in the reader bar: an icon button with its own name opens the same chapter item, and a tap in the book closes it', async () => {
