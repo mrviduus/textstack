@@ -51,7 +51,7 @@ const saved = (word: string) => ({ outcome: 'srs', word: card(word), lookupId: n
 const popup = (w: string): Popup => ({ kind: 'word', index: 0, word: w, sentence: `By the ${w}.`, cfi: null, rect: { x: 400, y: 100, w: 30, h: 10 } })
 const settle = () => act(async () => { await new Promise((r) => setTimeout(r, 0)) })
 
-function show(w: string, props: { bookId?: string; chapterKey?: string | null } = { bookId: 'book-1' }) {
+function show(w: string, props: { bookId?: string; chapterOf?: (section: number) => Promise<string | null> } = { bookId: 'book-1' }) {
   const el = (p: Popup) => <ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" onClose={() => {}} {...props} popup={p} />
   const first = popup(w)
   const view = render(el(first))
@@ -95,10 +95,12 @@ describe('ReaderPopups vocabulary save', () => {
 
   it('aWordInAKnownChapter_SavedWithItsChapterKey', async () => {
     api.saveWord.mockResolvedValue(saved('pond'))
-    show('pond', { bookId: 'book-1', chapterKey: 'toc-3' })
+    const asked: number[] = []
+    show('pond', { bookId: 'book-1', chapterOf: async (s) => { asked.push(s); return 'toc-3' } })
     await settle()
     await tapSave()
     expect(api.saveWord.mock.calls[0][0]).toMatchObject({ word: 'pond', chapterId: 'toc-3' })
+    expect(asked).toEqual([0])
   })
 
   it('noChapterFromTheHost_SavedWithNoChapter', async () => {

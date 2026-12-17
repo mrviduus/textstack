@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { bookHighlights, chapterMap, chapterRows, type MapChapter } from './chapterMap'
+import { bookHighlights, chapterMap, chapterOfSection, chapterRows, type MapChapter } from './chapterMap'
 
 const TOC: MapChapter[] = [
   { key: 'toc-0', title: 'One', depth: 0, fraction: 0 },
@@ -173,4 +173,15 @@ describe('chapterRows: the rows of a nested TOC (#1926)', () => {
     const map = chapterMap({ toc, at: 0.6, frontier: 0.6, finished: false, insights: [], checkpoints: [] })
     expect(map.chapters.map((c) => [c.title, c.mark, c.part?.title ?? null])).toEqual([['One', 'read', 'Part 1'], ['Two', 'here', 'Part 1']])
   })
+})
+
+describe('chapterOfSection', () => {
+  const e = (key: string, section?: number): MapChapter => ({ key, title: key, depth: 0, fraction: 0, section })
+  const toc = [e('toc-0', 0), e('toc-1', 2), e('toc-2', 4), e('toc-3', 4)]
+
+  it('aFileWithOneChapter_ThatChapter', () => expect(chapterOfSection(toc, 2)).toBe('toc-1'))
+  it('aFileWithNoChapterStart_TheChapterBeforeIt', () => expect(chapterOfSection(toc, 3)).toBe('toc-1'))
+  it('aFileWithTwoChapters_NoChapter', () => expect(chapterOfSection(toc, 4)).toBeNull())
+  it('aFileBeforeTheFirstChapter_NoChapter', () => expect(chapterOfSection([e('toc-0', 1)], 0)).toBeNull())
+  it('noContents_NoChapter', () => expect(chapterOfSection([], 3)).toBeNull())
 })
