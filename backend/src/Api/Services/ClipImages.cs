@@ -20,7 +20,7 @@ public sealed class ClipImages(HttpClient http, ILogger<ClipImages> log)
     // whole). The 3Blue1Brown Bayes lesson: 33 images, 7 MB, the largest 0.8 MB.
     public const int MaxImageBytes = 10 * 1024 * 1024;
     public const int MaxTotalBytes = 50 * 1024 * 1024;
-    public const int MaxImages = 200;
+    public const int MaxImages = 100;
     /// <summary>All the fetches of one article: a slow site never holds the save longer.</summary>
     internal static readonly TimeSpan Budget = TimeSpan.FromSeconds(60);
 
@@ -38,6 +38,17 @@ public sealed class ClipImages(HttpClient http, ILogger<ClipImages> log)
         var urls = ImgSrc.Matches(html).Select(m => m.Groups[3].Value).Distinct().Take(MaxImages).ToList();
         if (urls.Count == 0) return html;
 
+        // Two articles at a time on this server: the memory of one save (images, then their base64) and the server's
+        // outbound requests stay bounded, whoever asks. ponytail: one process; a shared limit if the Api scales out.
+        await Gate.WaitAsync(ct);
+        try { return await EmbedGatedAsync(html, urls, ct); }
+        finally { Gate.Release(); }
+    }
+
+    private static readonly SemaphoreSlim Gate = new(2);
+
+    private async Task<string> EmbedGatedAsync(string html, List<string> urls, CancellationToken ct)
+    {
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(Budget);
         var fetched = new ConcurrentDictionary<string, (string Type, byte[] Bytes)>();
