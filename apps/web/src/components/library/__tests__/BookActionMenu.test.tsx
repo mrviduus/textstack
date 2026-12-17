@@ -57,6 +57,13 @@ describe('BookActionMenu', () => {
     }
   })
 
+  it('a book a friend shares: the warning says only the owner can let the reader read it again', () => {
+    wrap(<BookActionMenu book={ub({ sharedBy: { userId: 'o1', name: 'Ann' } })} onChange={() => {}} />)
+    fireEvent.click(screen.getByLabelText('library.actions.menu'))
+    fireEvent.click(screen.getByText('library.actions.delete'))
+    expect(screen.getByText(/confirmDeleteBodyShared/)).toBeInTheDocument()
+  })
+
   it('a Failed book offers delete only', () => {
     wrap(<BookActionMenu book={ub({ status: 'Failed' })} onChange={() => {}} />)
     fireEvent.click(screen.getByLabelText('library.actions.menu'))

@@ -60,8 +60,12 @@ Area: library. Runs on: Android and web. Code: [specs/library/find-and-delete-a-
 7. Then the filters show the whole library with its one book, and the reader chooses it
 8. When the reader marks the book as finished
 9. Then the Finished tab of the library shows the book
-10. When the reader deletes the book and confirms
-11. Then the library has no book, also after the reader opens it again
+10. When the reader chooses Delete
+11. Then the warning says that the book leaves the library, friends lose it and the saved words stay
+12. When the reader chooses Keep
+13. Then the book is still in the library
+14. When the reader deletes the book and confirms
+15. Then the library has no book, also after the reader opens it again
 
 Step by step:
 

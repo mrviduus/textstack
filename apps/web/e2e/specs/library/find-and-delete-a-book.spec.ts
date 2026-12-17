@@ -40,6 +40,22 @@ test.describe('Library', () => {
       await page.getByRole('tab', { name: /Finished/ }).click()
       await expect(bookInLibrary(page)).toBeVisible()
     })
+    const warning = page.getByRole('dialog', { name: 'Delete this book?' })
+    await step('When the reader chooses Delete', async () => {
+      await bookOption(page, 'Delete')
+    })
+    await step('Then the warning says that the book leaves the library, friends lose it and the saved words stay', async () => {
+      await expect(warning).toContainText('leaves your library on all your devices')
+      await expect(warning).toContainText('Friends you let read it can no longer open it')
+      await expect(warning).toContainText('Your saved words stay')
+    })
+    await step('When the reader chooses Keep', async () => {
+      await warning.getByRole('button', { name: 'Keep' }).click()
+    })
+    await step('Then the book is still in the library', async () => {
+      await expect(warning).toBeHidden()
+      await expect(bookInLibrary(page)).toBeVisible()
+    })
     await step('When the reader deletes the book and confirms', async () => {
       await bookOption(page, 'Delete')
       await page.getByRole('dialog', { name: 'Delete this book?' }).getByRole('button', { name: 'Delete' }).click()
