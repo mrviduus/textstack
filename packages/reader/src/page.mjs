@@ -25,7 +25,7 @@ import { HIGHLIGHT_FILL, colorOf, highlightList, isHighlightColor, sameRangeHigh
 import { atTop, bookmarkList, firstLine, bookmarkRange, bookmarkText, isBookmark, pageBookmarkOn, pageBookmarkText, startsWithin } from './bookmarks.mjs'
 import { BOOKMARK_COLOR } from '../../shared/src/reader/pageStore'
 import { MAX_SELECTED_TEXT } from '../../shared/src/reader/locators'
-import { THEMES, readSettings, settingsCss } from './settings.mjs'
+import { FONT_CHUNK, THEMES, readSettings, settingsCss } from './settings.mjs'
 import { applyAlignment } from './alignment.mjs'
 import { applyFontFamily } from './fonts.mjs'
 import { checkFb2, comicName, fb2AsUtf8, imageType, isTextual, sniffFormat, zipFormat } from './formats.mjs'
@@ -207,16 +207,19 @@ const saves = createSaveScheduler(post)
  */
 const fontUrls = new Map()
 function fontUrl() {
-  if (fontUrls.has(look.fontFamily)) return fontUrls.get(look.fontFamily)
+  // Literata alone rides TextStack's chunk; the book's own fonts need none.
+  const chunk = FONT_CHUNK[look.fontFamily]
+  if (!chunk) return null
+  if (fontUrls.has(chunk)) return fontUrls.get(chunk)
   try {
-    const fonts = formatModule(look.fontFamily)
-    const faces = look.fontFamily === 'dyslexic' ? { regular: fonts.woff2 } : fonts
+    const fonts = formatModule(chunk)
+    const faces = chunk === 'dyslexic' ? { regular: fonts.woff2 } : fonts
     const urls = Object.fromEntries(Object.entries(faces).map(([name, bytes]) => [name,
       URL.createObjectURL(new Blob([fromBase64(bytes)], { type: 'font/woff2' }))]))
-    fontUrls.set(look.fontFamily, urls)
+    fontUrls.set(chunk, urls)
     return urls
   } catch (e) {
-    log('warn', `${look.fontFamily} font not loaded: ${e?.message ?? e}`)
+    log('warn', `${chunk} font not loaded: ${e?.message ?? e}`)
     return null
   }
 }

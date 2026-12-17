@@ -142,6 +142,18 @@ describe('v2 reader settings stylesheet', () => {
     }
   })
 
+  it('settingsCss_LiterataAndTheBooksFont_LiterataAloneOrNoFontOfOurs', () => {
+    // Owner 2026-12-17: Literata alone, from TextStack's chunk without its brand faces; the book's own font: no rule of ours.
+    const faces = { regular: BLOB, bold: BLOB, italic: BLOB, boldItalic: BLOB, brand_regular: BLOB, brand_bold: BLOB, brand_italic: BLOB, brand_boldItalic: BLOB }
+    const literata = settingsCss({ fontFamily: 'literata' }, faces)
+    expect(literata).not.toContain('"TextStack"')
+    expect(literata.match(/font-family: "Literata";/g)).toHaveLength(4)
+    expect(literata).toContain('font-family: "Literata", Georgia')
+    const original = settingsCss({ fontFamily: 'original' }, faces)
+    expect(original).not.toContain('@font-face')
+    expect(original).not.toMatch(/html, body \{[^}]*font-family/)
+  })
+
   it('settingsCss_Serif_EnglishInTheBrandFaceCyrillicFromLiterata', () => {
     // TextStack has Latin only: listed first, Literata behind it fills every letter it lacks.
     const faces = { regular: BLOB, bold: BLOB, italic: BLOB, boldItalic: BLOB, brand_regular: BLOB, brand_bold: BLOB, brand_italic: BLOB, brand_boldItalic: BLOB }
@@ -171,7 +183,8 @@ describe('v2 reader settings stylesheet', () => {
     for (const fontFamily of FAMILIES) for (const textAlign of ALIGNS) for (const theme of Object.keys(THEMES)) for (const lineHeight of LINE_HEIGHTS) {
       const css = settingsCss({ fontSize: 18, lineHeight, fontFamily, textAlign, theme }, BLOB)
       expect(css).toMatch(/^[\w\s.,:;{}()#"*!@/-]+$/)
-      expect(css.match(/url\(/g)?.length ?? 0).toBe(1)
+      // The book's own font loads no face of ours.
+      expect(css.match(/url\(/g)?.length ?? 0).toBe(fontFamily === 'original' ? 0 : 1)
     }
   })
 })

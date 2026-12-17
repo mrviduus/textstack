@@ -564,6 +564,8 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   display: flex;
   flex-direction: column;
   box-shadow: -2px 0 20px rgba(0, 0, 0, 0.2);
+  /* One scroll for the whole panel: the font list opens in the middle of it (owner 2026-12-17). */
+  overflow-y: auto;
 }
 
 .reader-settings-drawer__header {
@@ -845,7 +847,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   margin: 0;
   padding: 0;
   min-width: 0;
-  overflow-y: auto;
+  flex-shrink: 0;
 }
 
 .v2-reader__typography:disabled .reader-settings-drawer__section {
@@ -1596,3 +1598,33 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 .reader-words__word { font-weight: 600; }
 .reader-words__meaning { color: var(--reader-text); }
 .reader-words__sentence { font-size: 13px; font-style: italic; color: var(--reader-secondary); }
+
+/* The font list of the reading settings draws each name in its own font (owner 2026-12-17). The reading screen's page
+   carries its fonts inside the frame; these two faces are the app's, for the list only, loaded when it shows. */
+@font-face { font-family: 'Literata Preview'; src: url('/fonts/Literata-Regular.woff2') format('woff2'); font-display: swap; }
+@font-face { font-family: 'OpenDyslexic Preview'; src: url('/fonts/OpenDyslexic-Regular.woff2') format('woff2'); font-display: swap; }
+.reader-settings-drawer__font-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  width: 100%;
+  padding: 12px 0;
+  background: none;
+  border: 0;
+  color: inherit;
+  font-size: 16px;
+  cursor: pointer;
+}
+.reader-settings-drawer__font-label { flex: 1; text-align: left; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; color: var(--reader-secondary); }
+.reader-settings-drawer__font-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
+.reader-settings-drawer__font-list button {
+  text-align: left;
+  padding: 12px 14px;
+  font-size: 18px;
+  border-radius: 10px;
+  border: 1px solid var(--reader-border);
+  background: none;
+  color: inherit;
+  cursor: pointer;
+}
+.reader-settings-drawer__font-list button.active { border-color: currentColor; border-width: 2px; }

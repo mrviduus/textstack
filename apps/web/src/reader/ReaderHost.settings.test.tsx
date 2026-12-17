@@ -75,7 +75,12 @@ describe('ReaderHost settings', () => {
     expect(JSON.parse(localStorage.getItem(KEY)!)).toEqual({ theme: 'dark', fontSize: 22 })
     expect(document.documentElement.dataset.theme).toBe('dark')
     expect(panel.getByTestId('v2-font-size').textContent).toBe('22px')
-    fireEvent.click(panel.getByRole('button', { name: 'Dyslexic' }))
+    // The font row opens the list (owner 2026-12-17): TextStack first, each name in its own font.
+    fireEvent.click(panel.getByRole('button', { name: /Font/ }))
+    expect(panel.getAllByRole('group', { name: 'Font' })[0].textContent).toBe("TextStackLiterataSansOpenDyslexicBook's font")
+    fireEvent.click(panel.getByRole('button', { name: 'OpenDyslexic' }))
+    // The list closes with the choice; the focus goes back to its row, never out of the panel.
+    expect(document.activeElement).toBe(panel.getByRole('button', { name: /Font/ }))
     fireEvent.click(panel.getByRole('button', { name: '1.8' }))
     fireEvent.click(panel.getByRole('button', { name: 'Justify' }))
     expect(sent().slice(-1)[0]).toEqual({ fontSize: 22, lineHeight: 1.8, fontFamily: 'dyslexic', textAlign: 'justify', theme: 'dark' })
