@@ -67,6 +67,23 @@ pnpm e2e:android:debug specs/library/open-a-chapter-from-the-book-page
 pnpm e2e:web:debug specs/library/open-a-chapter-from-the-book-page
 ```
 
+### Reader continues the book they read now from the top of the library
+
+Area: library. Runs on: Android and web. Code: [specs/library/resume-from-the-library.spec.ts](../../apps/web/e2e/specs/library/resume-from-the-library.spec.ts).
+
+1. Given a reader who read a book to its third page
+2. When the reader goes back to the library
+3. Then the library shows the book first, under Continue reading
+4. When the reader taps Continue there
+5. Then the reading screen shows the same reading position
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/resume-from-the-library
+pnpm e2e:web:debug specs/library/resume-from-the-library
+```
+
 ### Guest adds a book and reads the first page
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/add-a-book.spec.ts](../../apps/web/e2e/specs/reading/add-a-book.spec.ts).

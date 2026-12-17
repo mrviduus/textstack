@@ -26,7 +26,7 @@ export function TagPill({ tag, active, onClick, onRemove, removable, size = 'sm'
   )
   if (onClick) {
     return (
-      <button type="button" className={cls} onClick={onClick}>
+      <button type="button" className={cls} onClick={onClick} aria-pressed={active ?? false}>
         {content}
       </button>
     )

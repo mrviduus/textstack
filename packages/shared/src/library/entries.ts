@@ -264,3 +264,19 @@ export function sortEntries<E extends LibraryEntry>(
     }
   })
 }
+
+/**
+ * #1952: the book the reader reads now, for the top of the library: of the books started and not finished, the one
+ * with the latest activity (`entryUpdatedAt`). Null when no book is started.
+ */
+export function resumeBook<B extends UserBookDto>(books: B[], openedAt: Record<string, number> = {}): B | null {
+  let best: B | null = null
+  let bestAt = -1
+  for (const book of books) {
+    const started = (book.progressPercent ?? 0) > 0 || !!book.progressChapterSlug
+    if (!isReady(book.status) || book.completedAt || !started) continue
+    const at = entryUpdatedAt({ kind: 'upload', book }, {}, openedAt)
+    if (at > bestAt) { best = book; bestAt = at }
+  }
+  return best
+}

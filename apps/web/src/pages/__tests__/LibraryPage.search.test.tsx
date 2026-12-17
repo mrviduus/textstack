@@ -61,7 +61,7 @@ describe('one search field for the library and Open Library', () => {
 
   it('shows the own books that match, with their state, and a row that searches Open Library', async () => {
     open()
-    await screen.findByText('Dune Messiah')
+    await screen.findAllByText('Dune Messiah')
     fireEvent.change(field(), { target: { value: 'dune' } })
     expect(await screen.findByRole('heading', { name: 'In your library (1)' })).toBeInTheDocument()
     expect(screen.getByText('Dune Messiah · Reading 42%')).toBeInTheDocument()
@@ -70,7 +70,7 @@ describe('one search field for the library and Open Library', () => {
 
   it('hides "In your library" when no own book matches, and keeps the Open Library row', async () => {
     open()
-    await screen.findByText('Dune Messiah')
+    await screen.findAllByText('Dune Messiah')
     fireEvent.change(field(), { target: { value: 'solaris' } })
     expect(await screen.findByRole('button', { name: 'Search Open Library for “solaris”' })).toBeInTheDocument()
     expect(screen.queryByRole('heading', { name: /In your library/ })).toBeNull()
@@ -78,7 +78,7 @@ describe('one search field for the library and Open Library', () => {
 
   it('Enter starts a guest session, then opens the Open Library results for the words', async () => {
     open()
-    await screen.findByText('Dune Messiah')
+    await screen.findAllByText('Dune Messiah')
     fireEvent.change(field(), { target: { value: '  dune ' } })
     fireEvent.submit(field())
     expect(await screen.findByRole('link', { name: /Dune.*Frank Herbert/ })).toBeInTheDocument()
@@ -88,7 +88,7 @@ describe('one search field for the library and Open Library', () => {
 
   it('keeps the normal library for a tag alone, and Enter does not search Open Library', async () => {
     open()
-    await screen.findByText('Dune Messiah')
+    await screen.findAllByText('Dune Messiah')
     fireEvent.change(field(), { target: { value: 'tag:scifi' } })
     fireEvent.submit(field())
     await new Promise((r) => setTimeout(r, 200))
@@ -100,7 +100,7 @@ describe('one search field for the library and Open Library', () => {
   it('stays in the library and says so when no session can start', async () => {
     state.auth.ensureSession.mockResolvedValue(false)
     open()
-    await screen.findByText('Dune Messiah')
+    await screen.findAllByText('Dune Messiah')
     fireEvent.change(field(), { target: { value: 'dune' } })
     fireEvent.submit(field())
     fireEvent.submit(field())
@@ -111,21 +111,22 @@ describe('one search field for the library and Open Library', () => {
 
   it('shows the normal list at once when the reader clears the field, and keeps its rows mounted', async () => {
     open()
-    await screen.findByText('Dune Messiah')
+    await screen.findAllByText('Dune Messiah')
     fireEvent.change(field(), { target: { value: 'dune' } })
     await screen.findByRole('heading', { name: 'In your library (1)' })
     fireEvent.change(field(), { target: { value: '' } })
     // The typed text chooses the view, not the debounced one: the row that shows now must stay mounted.
     // (findBy, not getBy: the query goes through the router, which can take a tick on a busy machine.)
     await screen.findByRole('tab', { name: /All/ })
-    const row = screen.getByText('Dune Messiah')
+    const rows = screen.getAllByText('Dune Messiah')
+    const row = rows[rows.length - 1]
     await new Promise((r) => setTimeout(r, 300))
     expect(row.isConnected).toBe(true)
   })
 
   it('does nothing on Enter in an empty field', async () => {
     open()
-    await screen.findByText('Dune Messiah')
+    await screen.findAllByText('Dune Messiah')
     fireEvent.submit(field())
     expect(state.auth.ensureSession).not.toHaveBeenCalled()
     expect(field()).toBeInTheDocument()

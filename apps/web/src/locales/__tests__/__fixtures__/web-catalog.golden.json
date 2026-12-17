@@ -271,6 +271,7 @@
   "library.bulk.selectAll": "Select all",
   "library.bulk.selectedCount": "{n} selected",
   "library.continue": "Continue",
+  "library.continueReading": "Continue reading",
   "library.chapters": "chapters",
   "library.empty.uploads.cta": "Or browse files",
   "library.empty.uploads.shortcut": "or press ⌘U from anywhere",
