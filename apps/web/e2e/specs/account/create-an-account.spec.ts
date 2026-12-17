@@ -6,6 +6,8 @@ import { closeWordPopup, expectBookOpen, highlightSelection, pageText, saveFromC
 
 test.describe('Create an account', () => {
   test('Guest creates an account and keeps the book, the reading position, the word and the highlight', { tag: ['@story-6'] }, async ({ page, step }) => {
+    // #1986: on Android the guest's book, highlight, word and page turn take most of the usual time.
+    test.slow()
     const had = await step('Given a guest who added a book, made a highlight, saved a word and turned a page', async () => {
       await fakeTranslation(page)
       await openNewBook(page)
