@@ -8,7 +8,7 @@ interface Options {
   onDelete?: () => void
 }
 
-export function useBookActions(book: UserBook, opts: Options = {}) {
+export function useBookActions(book: Pick<UserBook, 'id'>, opts: Options = {}) {
   const [pending, setPending] = useState<null | 'mark' | 'delete'>(null)
   const [error, setError] = useState<string | null>(null)
 

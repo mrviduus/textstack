@@ -948,49 +948,8 @@
   margin-bottom: 4px;
 }
 
-.user-book-detail__mark-btn {
-  padding: 12px 24px;
-  background: none;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-secondary);
-  border-radius: 8px;
-  font-weight: 500;
-  cursor: pointer;
-  transition: background 0.15s ease;
-}
-
-.user-book-detail__mark-btn:hover {
-  background: rgba(0, 0, 0, 0.04);
-}
-
 /* Re-extract icon: same neutral shape as delete-idle. Single click, no
    confirm — the worst case is a few minutes of processing, fully reversible. */
-.user-book-detail__reextract-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  width: 36px;
-  height: 36px;
-  padding: 0;
-  border-radius: 18px;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-.user-book-detail__reextract-icon:hover:not(:disabled) {
-  color: var(--color-accent);
-  border-color: var(--color-accent);
-  background: rgba(37, 99, 235, 0.06);
-}
-.user-book-detail__reextract-icon:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
-.user-book-detail__reextract-icon:disabled svg {
-  animation: user-book-detail__spin 1s linear infinite;
-}
 @keyframes user-book-detail__spin {
   to { transform: rotate(360deg); }
 }
@@ -999,78 +958,9 @@
    icon buttons (Add-to-collection, Link, Share) — neutral border so the
    destructive action doesn't shout. Two-stage confirm (see *--confirming
    below) handles the danger emphasis only when actually arming the action. */
-.user-book-detail__delete-icon {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  height: 36px;
-  min-width: 36px;
-  padding: 0 10px;
-  border-radius: 18px;
-  background: transparent;
-  border: 1px solid var(--color-border);
-  color: var(--color-text-muted);
-  cursor: pointer;
-  position: relative;
-  transition: background 0.15s ease, border-color 0.15s ease, color 0.15s ease;
-}
-.user-book-detail__delete-icon:hover:not(:disabled) {
-  color: var(--color-error);
-  border-color: var(--color-error);
-  background: rgba(220, 38, 38, 0.06);
-}
-.user-book-detail__delete-icon:disabled {
-  opacity: 0.5;
-  cursor: not-allowed;
-}
 /* Armed state — second click within 3s actually deletes. Red filled pill
    with inline "Confirm?" label, mirrors VocabularyPage's delete pattern. */
-.user-book-detail__delete-icon--confirming,
-.user-book-detail__delete-icon--confirming:hover:not(:disabled) {
-  background: var(--color-error);
-  border-color: var(--color-error);
-  color: var(--color-on-brand);
-}
-.user-book-detail__delete-icon__confirm-label {
-  font-size: 13px;
-  font-weight: 600;
-  line-height: 1;
-}
 /* Tooltip is redundant once the confirm label is visible — hide it. */
-.user-book-detail__delete-icon--confirming[aria-label]::after {
-  display: none;
-}
-.user-book-detail__delete-icon[aria-label]::after {
-  content: attr(aria-label);
-  position: absolute;
-  bottom: calc(100% + 8px);
-  left: 50%;
-  transform: translateX(-50%);
-  padding: 6px 10px;
-  background: var(--color-text);
-  color: var(--color-bg);
-  font-size: 12px;
-  white-space: normal;
-  text-align: center;
-  width: max-content;
-  max-width: min(220px, calc(100vw - 24px));
-  line-height: 1.35;
-  border-radius: 6px;
-  pointer-events: none;
-  opacity: 0;
-  transition: opacity 0.12s ease 0s;
-  z-index: 100;
-}
-.user-book-detail__delete-icon:hover[aria-label]::after,
-.user-book-detail__delete-icon:focus-visible[aria-label]::after {
-  opacity: 1;
-  transition-delay: 0.25s;
-}
-html.dark .user-book-detail__delete-icon[aria-label]::after {
-  background: var(--color-text);
-  color: var(--color-bg);
-}
 
 .user-book-detail__loading,
 .user-book-detail__error,
@@ -2235,8 +2125,7 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
    The library is a compact list, as in the Android app; the book page has
    the cover beside the title and full-width buttons.
    =========================================== */
-.library-list-item__author,
-.user-book-detail__btn-label {
+.library-list-item__author {
   display: none;
 }
 
@@ -2432,30 +2321,9 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
     font-weight: 600;
   }
 
-  .user-book-detail__mark-btn { color: var(--color-text); }
-
-  .user-book-detail__btn-label { display: inline; }
-
-  .user-book-detail__reextract-icon,
-  .user-book-detail__delete-icon {
-    height: auto;
-    color: var(--color-text);
-  }
-
-  .user-book-detail__delete-icon {
-    margin-top: 16px;
-    border-color: color-mix(in srgb, var(--color-error) 40%, transparent);
-    color: var(--color-error);
-  }
-
   /* The button has its word: no hover bubble (on a touch screen it stays after a tap). */
-  .user-book-detail__delete-icon[aria-label]::after { display: none; }
 
   /* Armed (the second tap deletes): white on red, as on a wide screen. */
-  .user-book-detail__delete-icon--confirming {
-    border-color: var(--color-error);
-    color: var(--color-on-brand);
-  }
 }
 /* A checkpoint (#1405): the date and topic always show; the four sections open below. */
 .book-checkpoint__summary { display: flex; flex-direction: column; gap: 2px; cursor: pointer; list-style: none; }
@@ -2508,3 +2376,42 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
 }
 /* A phone's list rows hide Continue (the row opens the book's page); the resume row is for Continue. */
 .library-resume .library-list-item__actions .library-continue { display: inline-block; }
+
+/* #1953: the book page's tabs. The chosen tab: an underline and bold text, not a color only. A phone scrolls them. */
+.book-tabs {
+  display: flex;
+  gap: 4px;
+  margin: 24px 0 16px;
+  border-bottom: 1px solid var(--color-border);
+  overflow-x: auto;
+  scrollbar-width: none;
+}
+.book-tabs__tab {
+  flex: none;
+  padding: 10px 12px;
+  min-height: 44px;
+  border: none;
+  border-bottom: 2px solid transparent;
+  margin-bottom: -1px;
+  background: none;
+  color: var(--color-text-secondary);
+  font: inherit;
+  font-size: 15px;
+  cursor: pointer;
+}
+.book-tabs__tab:hover { color: var(--color-text); }
+.book-tabs__tab--active {
+  border-bottom-color: var(--color-text);
+  color: var(--color-text);
+  font-weight: 600;
+}
+.book-tabs__empty {
+  margin: 24px 0;
+  color: var(--color-text-secondary);
+}
+.user-book-detail__title-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}

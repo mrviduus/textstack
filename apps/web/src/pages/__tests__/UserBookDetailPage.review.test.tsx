@@ -18,7 +18,7 @@ vi.mock('@textstack/shared', async (importOriginal) => ({
   insightsApi: { getBookInsights: (...a: unknown[]) => getBookInsights(...a) },
 }))
 vi.mock('../../api/oauth', () => ({ listOAuthGrants: () => Promise.resolve([]) }))
-vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true }) }))
+vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: true, user: { id: 'u1', isGuest: false } }) }))
 vi.mock('../../context/LanguageContext', () => ({
   useLanguage: () => ({ language: 'en', getLocalizedPath: (p: string) => `/en${p}` }),
 }))

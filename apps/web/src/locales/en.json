@@ -493,6 +493,17 @@
       "highlights": "highlights",
       "wholeBook": "Whole book"
     },
+    "bookTabs": {
+      "chapters": "Chapters",
+      "notes": "Notes",
+      "highlights": "Highlights",
+      "about": "About",
+      "contents": "Contents",
+      "download": "Download the file",
+      "noChapters": "The chapters show here after you open the book.",
+      "noNotes": "No notes yet. What you and your assistant work out about this book shows here.",
+      "noHighlights": "No highlights yet. Select a passage in the book to highlight it."
+    },
     "checkpoints": {
       "title": "Your conversations",
       "lead": "What you and your assistant worked through, saved stage by stage. Newest first.",

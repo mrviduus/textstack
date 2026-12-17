@@ -12,14 +12,32 @@ To run a scenario and see each step in the app, read [the tests guide](../guides
 
 [A reader brings a book and starts reading](index.md#story-1-a-reader-brings-a-book-and-starts-reading)
 
+### Reader moves between the tabs of the book page and goes back to the tab before
+
+Area: library. Runs on: Android and web. Code: [specs/library/book-page-tabs.spec.ts](../../apps/web/e2e/specs/library/book-page-tabs.spec.ts).
+
+1. Given a reader with an account on the page of a book
+2. Then the page shows the Chapters tab
+3. When the reader opens the About tab
+4. Then the page shows the language of the book
+5. When the reader opens the Highlights tab and goes back
+6. Then the page shows the About tab again
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/book-page-tabs
+pnpm e2e:web:debug specs/library/book-page-tabs
+```
+
 ### Reader writes the description of a book on its page and sees it after opening TextStack again
 
 Area: library. Runs on: Android and web. Code: [specs/library/describe-a-book.spec.ts](../../apps/web/e2e/specs/library/describe-a-book.spec.ts).
 
 1. Given a reader with an account and a book in the library
-2. When the reader opens the page of the book and writes its description
+2. When the reader opens the About tab of the book page and writes its description
 3. Then the page of the book shows the description
-4. When the reader opens TextStack again and opens the page of the book
+4. When the reader opens TextStack again and opens the About tab of the book page
 5. Then the page of the book still shows the description
 
 Step by step:
