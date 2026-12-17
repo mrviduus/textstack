@@ -96,7 +96,7 @@ export function settingsCss(raw, fontUrl, glosses = false) {
   })).join('')
   return `${face}html, body { font-size: ${s.fontSize}px !important; line-height: ${lineHeight} !important; font-family: ${FAMILY_CSS[s.fontFamily]} !important; color: ${fg} !important; background: ${bg} !important; }
 p, li, blockquote, dd { line-height: inherit !important; }
-body { padding-top: ${GLOSS_TOP} !important; box-decoration-break: clone !important; -webkit-box-decoration-break: clone !important; }${
+body { padding-top: ${GLOSS_TOP} !important; box-decoration-break: clone !important; }${
     dyslexic ? '\nbody * { font-family: inherit !important; }' : ''}${
     s.theme === 'dark' ? `\nbody * { color: inherit !important; background-color: transparent !important; }\na:any-link { color: #8ab4f8 !important; }
 img, svg { background-color: ${DARK_PLATE} !important; }` : ''}`
