@@ -2415,3 +2415,16 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
   justify-content: space-between;
   gap: 8px;
 }
+
+/* #1954: the Notes tab: the whole book first, then a group for each chapter. */
+.book-notes__group { margin: 0 0 24px; }
+.book-notes__title {
+  margin: 0 0 8px;
+  font-size: 16px;
+  font-weight: 600;
+}
+.book-insights__source {
+  font-size: 12px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}

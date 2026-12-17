@@ -504,6 +504,12 @@
       "noNotes": "No notes yet. What you and your assistant work out about this book shows here.",
       "noHighlights": "No highlights yet. Select a passage in the book to highlight it."
     },
+    "notes": {
+      "assistant": "From the assistant",
+      "discussion": "Discussion",
+      "wholeBook": "The whole book",
+      "yours": "Your note"
+    },
     "checkpoints": {
       "title": "Your conversations",
       "lead": "What you and your assistant worked through, saved stage by stage. Newest first.",

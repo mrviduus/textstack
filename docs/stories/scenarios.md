@@ -449,6 +449,22 @@ pnpm e2e:android:debug specs/assistant/discuss-from-the-reader
 pnpm e2e:web:debug specs/assistant/discuss-from-the-reader
 ```
 
+### Reader sees the notes about the whole book first, then the notes of each chapter, on the Notes tab
+
+Area: assistant. Runs on: Android and web. Code: [specs/assistant/notes-tab.spec.ts](../../apps/web/e2e/specs/assistant/notes-tab.spec.ts).
+
+1. Given a reader with a book, and an assistant that saved a checkpoint on its second chapter and one on the whole book
+2. When the reader opens the Notes tab of the book page
+3. Then the tab shows the whole book first, then the second chapter
+4. And each group has its checkpoint, marked as a discussion
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/assistant/notes-tab
+pnpm e2e:web:debug specs/assistant/notes-tab
+```
+
 ### Reader sees the chapters of the book, where they are, and the conversations of each chapter
 
 Area: assistant. Runs on: Android and web. Code: [specs/assistant/see-checkpoints.spec.ts](../../apps/web/e2e/specs/assistant/see-checkpoints.spec.ts).

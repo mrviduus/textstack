@@ -40,7 +40,8 @@ export function BookInsightsSection({ insights }: Props) {
 }
 
 /** One insight: its scope (the chapter, or none inside a chapter of the book page's list, #1907), date, question and text. */
-export function InsightItem({ insight, scope }: { insight: BookInsight; scope?: string }) {
+/** `source`: where it came from (#1954, the Notes tab), shown before its date. */
+export function InsightItem({ insight, scope, source }: { insight: BookInsight; scope?: string; source?: string }) {
   return (
     <li className="book-insights__item">
       {/* Which chapter, decided once in the shared package — never the
@@ -48,6 +49,7 @@ export function InsightItem({ insight, scope }: { insight: BookInsight; scope?: 
           title unresolvable. See insightScope.ts for why both matter. */}
       <div className="book-insights__head">
         {scope && <div className="book-insights__scope">{scope}</div>}
+        {source && <span className="book-insights__source">{source}</span>}
         {/* When it was last written. A note like this is read months later, and without a date it
             cannot answer "is this what I thought then, or what I think now". */}
         {insightDateLabel(insight) && (

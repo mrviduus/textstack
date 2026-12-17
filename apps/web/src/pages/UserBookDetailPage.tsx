@@ -6,8 +6,8 @@ import type { UserBookDetail } from '../api/userBooks'
 import { platform } from '../platform'
 import { SeoHead } from '../components/SeoHead'
 import { stringToColor } from '../utils/colors'
-import { BookInsightsSection } from '../components/library/BookInsightsSection'
-import { BookCheckpointsSection, useCheckpoints } from '../components/library/BookCheckpointsSection'
+import { useCheckpoints } from '../components/library/BookCheckpointsSection'
+import { BookNotes } from '../components/library/BookNotes'
 import { BookChapters, useBookHighlights } from '../components/library/BookChapters'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { BookActionMenu } from '../components/library/BookActionMenu'
@@ -309,13 +309,7 @@ export function UserBookDetailPage() {
         ) : (
           <p className="book-tabs__empty">{t('library.bookTabs.noChapters')}</p>
         ))}
-        {tab === 'notes' && (
-          <>
-            {canRead && <BookInsightsSection insights={insights} />}
-            <BookCheckpointsSection checkpoints={checkpoints} />
-            {(canRead ? insights.length : 0) + checkpoints.length === 0 && <p className="book-tabs__empty">{t('library.bookTabs.noNotes')}</p>}
-          </>
-        )}
+        {tab === 'notes' && <BookNotes toc={toc} insights={canRead ? insights : []} checkpoints={checkpoints} />}
         {tab === 'highlights' && (highlights.length > 0 ? (
           <ol className="book-insights__list book-map__items">
             {highlights.map((h) => (
