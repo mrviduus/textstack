@@ -806,6 +806,7 @@
   "reader.notes.scope": "Show the notes of",
   "reader.notes.thisChapter": "This chapter",
   "reader.notes.wholeBook": "Whole book",
+  "reader.notes.loading": "The chapters are loading. Open the tab again in a moment.",
   "reader.notes.chapterEmpty": "No notes on this chapter yet.",
   "reader.notes.offline": "You are offline. Your notes show when you are online again.",
   "guest.name": "Guest",

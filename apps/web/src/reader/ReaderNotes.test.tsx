@@ -38,3 +38,11 @@ describe('ReaderNotes', () => {
     expect(screen.queryByText('About the woods')).toBeNull()
   })
 })
+
+describe('ReaderNotes before the chapters are in', () => {
+  it('notesButNoChaptersYet_SaysTheyLoad_NotThatThereAreNone', () => {
+    render(<ReaderNotes toc={[]} currentKey="toc-1" insights={[]} checkpoints={checkpoints} online />)
+    expect(screen.getByText('reader.notes.loading')).toBeInTheDocument()
+    expect(screen.queryByText('reader.notes.chapterEmpty')).toBeNull()
+  })
+})

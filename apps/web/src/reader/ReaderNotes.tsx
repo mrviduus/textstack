@@ -54,7 +54,8 @@ export function ReaderNotes({ toc, currentKey, insights, checkpoints, online }: 
           ))}
         </ol>
       ) : (
-        <p className="reader-toc-drawer__empty">{t('reader.notes.chapterEmpty')}</p>
+        // The chapters come with the panel (the page's `describe`): until then no chapter can be named, so not "no notes".
+        <p className="reader-toc-drawer__empty">{t(toc.length === 0 && insights.length + checkpoints.length > 0 ? 'reader.notes.loading' : 'reader.notes.chapterEmpty')}</p>
       )}
     </div>
   )

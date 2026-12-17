@@ -186,7 +186,8 @@
       "thisChapter": "This chapter",
       "wholeBook": "Whole book",
       "chapterEmpty": "No notes on this chapter yet.",
-      "offline": "You are offline. Your notes show when you are online again."
+      "offline": "You are offline. Your notes show when you are online again.",
+      "loading": "The chapters are loading. Open the tab again in a moment."
     }
   },
   "auth": {
