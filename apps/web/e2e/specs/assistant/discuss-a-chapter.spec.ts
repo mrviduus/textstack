@@ -8,6 +8,9 @@ const NOTE = 'a thought for the assistant'
 
 test.describe('Discuss a chapter', () => {
   test('Reader shares a chapter with the assistant and opens the chat', { tag: ['@story-5'] }, async ({ page, step }) => {
+    // #1984: on Android the sign-in and the first open take half of the usual time, and reading to the end of a
+    // chapter turns many pages.
+    test.slow()
     await step('Given a reader with a connected assistant and a book open on the reading screen', async () => {
       await fakeAssistant(page)
       await signedInReader(page)
