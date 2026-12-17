@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--color-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -123,7 +123,7 @@
 }
 
 .auth-modal__error {
-  color: #ef4444;
+  color: var(--color-error);
   font-size: 0.82rem;
   margin: 0 0 0.75rem;
   text-align: center;
@@ -133,7 +133,7 @@
   width: 100%;
   padding: 0.7rem;
   background: var(--color-brand);
-  color: #fff;
+  color: var(--color-on-brand);
   border: none;
   border-radius: 8px;
   font-size: 0.9rem;

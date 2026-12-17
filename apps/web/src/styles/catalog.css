@@ -50,7 +50,7 @@
   padding: 10px 16px;
   font-size: 15px;
   font-weight: 500;
-  color: #fff;
+  color: var(--color-on-brand);
   background: var(--color-brand);
   border: 1px solid var(--color-brand);
   border-radius: 8px;
@@ -131,7 +131,7 @@
   display: flex;
   align-items: center;
   justify-content: center;
-  color: #fff;
+  color: var(--color-on-brand);
   font-weight: 600;
 }
 
