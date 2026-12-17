@@ -70,7 +70,7 @@ describe('UserBookDetailPage page count', () => {
 })
 
 describe('UserBookDetailPage', () => {
-  it('a book with its file shows its insights on the Notes tab, under the whole book, from the assistant', async () => {
+  it('a book with its file and no Contents shows its insights on the Notes tab, from the assistant, in one list', async () => {
     getUserBook.mockResolvedValue({ ...baseBook, status: 'Ready', hasFile: true })
     useBookReviews.mockReturnValue({ reviews: [], insights: [{
       id: 'i1', editionId: null, userBookId: 'bk-1', chapterSlug: null, chapterNumber: null, chapterTitle: null,
@@ -78,7 +78,7 @@ describe('UserBookDetailPage', () => {
     }] } as never)
     renderPage('notes')
     await screen.findByText('Test Book')
-    expect(screen.getByRole('heading', { name: 'The whole book' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'The whole book' })).toBeNull()
     expect(screen.getByText('The pond is a mirror.')).toBeInTheDocument()
     expect(screen.getByText('From the assistant')).toBeInTheDocument()
     expect(useBookReviews).toHaveBeenLastCalledWith({ userBookId: 'bk-1' })

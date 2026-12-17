@@ -13,6 +13,7 @@ export function BookNotes({ toc, insights, checkpoints }: { toc: MapChapter[]; i
   const { t } = useTranslation()
   if (insights.length + checkpoints.length === 0) return <p className="book-tabs__empty">{t('library.bookTabs.noNotes')}</p>
   const { chapters, wholeBook } = chapterMap({ toc, at: null, frontier: null, finished: false, insights, checkpoints })
+  const titleOf = new Map(toc.map((e) => [e.key, e.title]))
   const source = (i: BookInsight) => t(i.source === 'reader' ? 'library.notes.yours' : 'library.notes.assistant')
   /** `key`: the group's chapter; a record about another one (a sub-chapter) names it. */
   const items = (ins: BookInsight[], cps: Checkpoint[], key: string | null) => (
@@ -21,9 +22,16 @@ export function BookNotes({ toc, insights, checkpoints }: { toc: MapChapter[]; i
         <InsightItem key={x.id} insight={x} source={source(x)}
           scope={x.chapterSlug && x.chapterSlug !== key ? insightChapterLabel(x) ?? undefined : undefined} />
       ))}
-      {cps.map((x) => <CheckpointItem key={x.id} checkpoint={x} source={t('library.notes.discussion')} />)}
+      {cps.map((x) => (
+        <li key={x.id} className="book-map__checkpoint">
+          <CheckpointItem checkpoint={x} source={t('library.notes.discussion')}
+            scope={x.chapterKey && x.chapterKey !== key ? titleOf.get(x.chapterKey) : undefined} />
+        </li>
+      ))}
     </ol>
   )
+  // No Contents: one list, with no "whole book" heading over the notes of a chapter.
+  if (toc.length === 0) return <div className="book-notes">{items(wholeBook.insights, wholeBook.checkpoints, null)}</div>
   return (
     <div className="book-notes">
       {wholeBook.insights.length + wholeBook.checkpoints.length > 0 && (
