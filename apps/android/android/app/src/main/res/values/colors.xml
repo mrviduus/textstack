@@ -5,5 +5,5 @@
     <!-- The Expo app's splash colour -->
     <color name="splash_background">#FDFDFB</color>
     <!-- The notifications' accent, as LocalNotifications.iconColor in capacitor.config.ts -->
-    <color name="notification_accent">#C4704B</color>
+    <color name="notification_accent">#236447</color>
 </resources>
