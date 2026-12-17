@@ -157,10 +157,14 @@ export async function longPressWord(page: Page): Promise<WordOnScreen> {
 /** The reading screen's top bar, with the reading settings. Hidden bars move out of the screen. */
 export const topBar = (page: Page) => page.getByRole('button', { name: 'Reading settings' })
 
-/** The reader shows the bars of the reading screen: a tap where the hidden top bar was (#1385). */
+/**
+ * The reader shows the bars of the reading screen: a tap where the hidden top bar was (#1385). The screen's state
+ * (`data-bars`), not the top bar in the viewport: a bar that slides away after a page turn is still in the viewport.
+ */
 export async function showReadingBars(page: Page) {
-  const shown = await expect(topBar(page)).toBeInViewport({ timeout: 500 }).then(() => true, () => false)
-  if (!shown) await page.mouse.click(await page.evaluate(() => innerWidth / 2), 20)
+  const bars = page.locator('main[data-bars]')
+  if ((await bars.getAttribute('data-bars')) === 'hidden') await page.mouse.click(await page.evaluate(() => innerWidth / 2), 20)
+  await expect(bars).toHaveAttribute('data-bars', 'shown')
   await expect(topBar(page)).toBeInViewport()
 }
 

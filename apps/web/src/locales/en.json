@@ -179,7 +179,16 @@
       "highlightsTab": "Highlights",
       "highlightsEmpty": "No highlights yet. Select text while reading to highlight it."
     },
-    "idbUnavailable": "Can't save offline here. Tap to create a free account and keep your words."
+    "idbUnavailable": "Can't save offline here. Tap to create a free account and keep your words.",
+    "notes": {
+      "tab": "Notes",
+      "scope": "Show the notes of",
+      "thisChapter": "This chapter",
+      "wholeBook": "Whole book",
+      "chapterEmpty": "No notes on this chapter yet.",
+      "offline": "You are offline. Your notes show when you are online again.",
+      "loading": "The chapters are loading. Open the tab again in a moment."
+    }
   },
   "auth": {
     "progressSavedToast": "Your reading progress and saved words were kept."
