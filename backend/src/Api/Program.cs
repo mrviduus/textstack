@@ -73,7 +73,13 @@ builder.Services.AddHttpClient<Api.Services.ClientMetadataFetcher>(http => http.
     .ConfigurePrimaryHttpMessageHandler(() => Api.Services.ClientMetadataFetcher.CreateHandler());
 
 // A saved article's images (ClipImages): URLs from a stranger's page, so the same SSRF-guarded handler.
-builder.Services.AddHttpClient<Api.Services.ClipImages>(http => http.Timeout = TimeSpan.FromSeconds(30))
+builder.Services.AddHttpClient<Api.Services.ClipImages>(http =>
+    {
+        http.Timeout = TimeSpan.FromSeconds(30);
+        // Some hosts refuse a request with no name (Wikimedia answers 403).
+        http.DefaultRequestHeaders.UserAgent.ParseAdd("TextStack/1.0 (+https://textstack.app)");
+        http.DefaultRequestHeaders.Accept.ParseAdd("image/*");
+    })
     .ConfigurePrimaryHttpMessageHandler(() => Api.Services.ClientMetadataFetcher.CreateHandler(redirects: 5));
 
 // Validate required config at startup

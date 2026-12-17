@@ -69,8 +69,13 @@ public static class CompatEndpoints
         if (InvalidClip(request) is { } invalid) return invalid;
         // The article's images go into its file (ClipImages): the reading screen shows only what the file holds.
         var html = await images.EmbedAsync(request.Html, ct);
-        var (bookId, refused) = await clips.ClipAsync(http.GetUserId(auth)!.Value, request.Title, request.Author,
-            request.Language ?? "en", string.IsNullOrWhiteSpace(request.SourceUrl) ? null : request.SourceUrl, html, ct);
+        var sourceUrl = string.IsNullOrWhiteSpace(request.SourceUrl) ? null : request.SourceUrl;
+        var save = (string page) => clips.ClipAsync(http.GetUserId(auth)!.Value, request.Title, request.Author,
+            request.Language ?? "en", sourceUrl, page, ct);
+        var (bookId, refused) = await save(html);
+        // Over the storage quota with its images: the article still saves, its images as links to their sites.
+        if (refused?.Status == StatusCodes.Status413PayloadTooLarge && !ReferenceEquals(html, request.Html))
+            (bookId, refused) = await save(request.Html);
         // The extension reads legacy's {error: message}: the readable message, 413 for the storage limit, else 400.
         return refused is null
             ? Results.Ok(new UploadUserBookResponse(bookId!.Value, Guid.Empty, "Ready", false))

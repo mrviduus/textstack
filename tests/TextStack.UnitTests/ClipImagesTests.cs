@@ -64,9 +64,47 @@ public class ClipImagesTests
 
         var embedded = await With(site).EmbedAsync(html, TestContext.Current.CancellationToken);
 
-        // At the cap each, MaxTotalBytes in all: five come, the sixth stays a link.
+        // At the cap each, MaxTotalBytes in all: five come (counted as they come), one stays a link.
         Assert.Equal(5, embedded.Split("data:image/jpeg").Length - 1);
-        Assert.Contains("""src="https://e.tst/5.jpg" """.TrimEnd(), embedded);
+        Assert.Single(System.Text.RegularExpressions.Regex.Matches(embedded, "src=\"https://"));
+    }
+
+    [Fact]
+    public async Task EmbedAsync_AGenericTypeALazySrcAndAFailedBody_TheBytesDecideTheLazyOneStaysOneImageLost()
+    {
+        var site = new Site(uri => uri.AbsolutePath switch
+        {
+            "/s3.png" => Image(Png, "application/octet-stream"),
+            "/s3.txt" => Image("not an image"u8.ToArray(), "binary/octet-stream"),
+            "/reset.png" => new HttpResponseMessage(HttpStatusCode.OK) { Content = new StreamContent(new Broken()) },
+            _ => Image(Png, "image/png"),
+        });
+        const string html = """<img src="https://e.tst/s3.png"><img src="https://e.tst/s3.txt"><img src="https://e.tst/reset.png">"""
+            + """<img data-src="https://e.tst/lazy.png" alt="x"></p>""";
+
+        var embedded = await With(site).EmbedAsync(html, TestContext.Current.CancellationToken);
+
+        // An S3 octet-stream PNG comes as a PNG; text never does; a body cut mid-way loses that image, not the article;
+        // a data-src is not the src (Readability sets the real one).
+        Assert.Equal($"""<img src="data:image/png;base64,{Convert.ToBase64String(Png)}"><img src="https://e.tst/s3.txt">"""
+            + """<img src="https://e.tst/reset.png"><img data-src="https://e.tst/lazy.png" alt="x"></p>""", embedded);
+    }
+
+    /// <summary>A body that breaks off: a reset connection mid-download.</summary>
+    private sealed class Broken : Stream
+    {
+        public override int Read(byte[] buffer, int offset, int count) => throw new IOException("connection reset");
+        public override Task<int> ReadAsync(byte[] buffer, int offset, int count, CancellationToken ct) => throw new IOException("connection reset");
+        public override ValueTask<int> ReadAsync(Memory<byte> buffer, CancellationToken ct = default) => throw new IOException("connection reset");
+        public override bool CanRead => true;
+        public override bool CanSeek => false;
+        public override bool CanWrite => false;
+        public override long Length => throw new NotSupportedException();
+        public override long Position { get => 0; set => throw new NotSupportedException(); }
+        public override void Flush() { }
+        public override long Seek(long offset, SeekOrigin origin) => throw new NotSupportedException();
+        public override void SetLength(long value) => throw new NotSupportedException();
+        public override void Write(byte[] buffer, int offset, int count) => throw new NotSupportedException();
     }
 
     [Fact]

@@ -26,7 +26,7 @@ public sealed class ClipImages(HttpClient http, ILogger<ClipImages> log)
 
     // ARM64: a compiled Regex, never [GeneratedRegex] (CLAUDE.md).
     private static readonly Regex ImgSrc = new(
-        """(<img\b[^>]*?\bsrc\s*=\s*)(["'])(https://[^"'\s<>]+)\2""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
+        """(<img\b[^>]*?\ssrc\s*=\s*)(["'])(https://[^"'\s<>]+)\2""", RegexOptions.Compiled | RegexOptions.IgnoreCase);
 
     /// <summary>Raster images only: an SVG is a document, not a picture.</summary>
     private static readonly HashSet<string> Types = new(StringComparer.OrdinalIgnoreCase)
@@ -41,10 +41,17 @@ public sealed class ClipImages(HttpClient http, ILogger<ClipImages> log)
         using var budget = CancellationTokenSource.CreateLinkedTokenSource(ct);
         budget.CancelAfter(Budget);
         var fetched = new ConcurrentDictionary<string, (string Type, byte[] Bytes)>();
+        // Counted as they come, so a page of 200 huge images never holds more than the total (plus what is in flight).
+        long held = 0;
         try
         {
             await Parallel.ForEachAsync(urls, new ParallelOptions { MaxDegreeOfParallelism = 6, CancellationToken = budget.Token },
-                async (url, token) => { if (await FetchAsync(url, token) is { } image) fetched[url] = image; });
+                async (url, token) =>
+                {
+                    if (Interlocked.Read(ref held) >= MaxTotalBytes || await FetchAsync(url, token) is not { } image) return;
+                    if (Interlocked.Add(ref held, image.Bytes.Length) <= MaxTotalBytes) fetched[url] = image;
+                    else Interlocked.Add(ref held, -image.Bytes.Length);
+                });
         }
         catch (OperationCanceledException) when (!ct.IsCancellationRequested)
         {
@@ -75,8 +82,10 @@ public sealed class ClipImages(HttpClient http, ILogger<ClipImages> log)
         try
         {
             using var response = await http.GetAsync(uri, HttpCompletionOption.ResponseHeadersRead, ct);
-            var type = response.Content.Headers.ContentType?.MediaType;
-            if (response.StatusCode != HttpStatusCode.OK || type is null || !Types.Contains(type)
+            var declared = response.Content.Headers.ContentType?.MediaType;
+            // A generic type (S3 often says octet-stream) is decided by the bytes; any other must be a raster image.
+            var generic = declared is null or "application/octet-stream" or "binary/octet-stream";
+            if (response.StatusCode != HttpStatusCode.OK || (!generic && !Types.Contains(declared!))
                 || response.Content.Headers.ContentLength > MaxImageBytes)
                 return null;
             await using var stream = await response.Content.ReadAsStreamAsync(ct);
@@ -89,11 +98,23 @@ public sealed class ClipImages(HttpClient http, ILogger<ClipImages> log)
                 bytes.Write(chunk, 0, n);
                 if (bytes.Length > MaxImageBytes) return null;
             }
-            return bytes.Length == 0 ? null : (type.ToLowerInvariant(), bytes.ToArray());
+            var all = bytes.ToArray();
+            var type = generic ? Sniff(all) : declared!.ToLowerInvariant();
+            return all.Length == 0 || type is null ? null : (type, all);
         }
-        catch (Exception ex) when (ex is HttpRequestException or TaskCanceledException && !ct.IsCancellationRequested)
+        catch (Exception) when (!ct.IsCancellationRequested)
         {
+            // Any failure of one image (a reset mid-body, a timeout, a bad answer) loses that image only.
             return null;
         }
     }
+
+    /// <summary>A raster image's type from its first bytes; null when it is none of them.</summary>
+    internal static string? Sniff(ReadOnlySpan<byte> b) =>
+        b.StartsWith((byte[])[0x89, 0x50, 0x4E, 0x47]) ? "image/png"
+        : b.StartsWith((byte[])[0xFF, 0xD8, 0xFF]) ? "image/jpeg"
+        : b.StartsWith("GIF8"u8) ? "image/gif"
+        : b.Length >= 12 && b.StartsWith("RIFF"u8) && b[8..12].SequenceEqual("WEBP"u8) ? "image/webp"
+        : b.Length >= 12 && b[4..12].SequenceEqual("ftypavif"u8) ? "image/avif"
+        : null;
 }
