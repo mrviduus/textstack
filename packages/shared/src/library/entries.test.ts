@@ -13,6 +13,7 @@ import {
   parseOpenedAt,
   withOpened,
   MAX_OPENED_MARKS,
+  resumeBook,
   type LibraryEntry,
 } from './entries'
 import type { UserLibraryItem, UserBookDto, ReadingProgressDto } from '../types/api'
@@ -262,4 +263,15 @@ describe('sortEntries', () => {
     const entries = [U({ id: 'junk', progressUpdatedAt: 'not-a-date', createdAt: 'also-bad' }), U({ id: 'good' })]
     expect(sortEntries(entries, 'recent', noProgress).map(entryKey)).toEqual(['upload:good', 'upload:junk'])
   })
+})
+
+describe('resumeBook', () => {
+  const a = upload({ id: 'a', progressUpdatedAt: '2026-06-01T00:00:00Z' })
+  const b = upload({ id: 'b', progressUpdatedAt: '2026-06-05T00:00:00Z' })
+
+  it('twoStartedBooks_TheOneReadLast', () => expect(resumeBook([a, b])?.id).toBe('b'))
+  it('aBookOpenedOnThisDeviceSince_ThatBook', () => expect(resumeBook([a, b], { a: Date.parse('2026-06-09T00:00:00Z') })?.id).toBe('a'))
+  it('aFinishedBook_NotOffered', () => expect(resumeBook([upload({ id: 'f', completedAt: '2026-06-02T00:00:00Z' })])).toBeNull())
+  it('aBookNeverStarted_NotOffered', () => expect(resumeBook([upload({ progressPercent: 0, progressChapterSlug: null })])).toBeNull())
+  it('aBookNotReady_NotOffered', () => expect(resumeBook([upload({ status: 'processing' })])).toBeNull())
 })

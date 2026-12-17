@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { OPENED_AT_KEY, capabilitiesFor, catalogApi, parseOpenedAt, type WishlistItem } from '@textstack/shared'
+import { OPENED_AT_KEY, capabilitiesFor, catalogApi, parseOpenedAt, resumeBook, type WishlistItem } from '@textstack/shared'
 import { readItem } from '../lib/safeLocalStorage'
 import { useHighlightedBook } from '../hooks/useHighlightedBook'
 import { useLanguage } from '../context/LanguageContext'
@@ -32,6 +32,8 @@ import { UploadBookListItem } from '../components/library/UploadBookListItem'
 import { emitDataChanges, useDataChange } from '../lib/dataEvents'
 import { WantToReadList } from '../components/library/WantToReadList'
 import { openUpload } from '../lib/openUpload'
+import { useUserTags } from '../hooks/useUserTags'
+import { TagPill } from '../components/library/TagPill'
 
 type ViewMode = 'list' | 'grid'
 
@@ -56,6 +58,12 @@ export function LibraryPage() {
   const { query, debouncedQuery: queryD, setQuery } = useLibrarySearch()
   const selection = useLibrarySelection()
   const [bulkBusy, setBulkBusy] = useState(false)
+
+  const { tags: shelves } = useUserTags()
+  const chooseShelf = (next: string | null) => {
+    librarySource.setTag(next)
+    onUploadTagSelect(next)
+  }
 
   const onUploadTagSelect = (tag: string | null) => {
     if (!tag) { setQuery(parseQuery(queryD).text); return }
@@ -112,6 +120,8 @@ export function LibraryPage() {
     c.kind === 'upload' && (!queryD || matchesQuery({ title: c.book.title, author: c.book.author, tags: c.book.tags }, queryD)))
   const renderList: LibraryEntry<never, UserBook>[] = sortEntries(combinedItems, sort, NO_PROGRESS, parseOpenedAt(readItem(OPENED_AT_KEY)))
   const sortedUserBooks: UserBook[] = renderList.flatMap(c => (c.kind === 'upload' ? [c.book] : []))
+  // #1952: the book the reader reads now, first, on the whole library only (no filter, shelf or search).
+  const resume = status === 'all' && !queryD && !selection.active ? resumeBook(userBooks, parseOpenedAt(readItem(OPENED_AT_KEY))) : null
 
   // Bulk handlers (uploads tab) — defined here so sortedUserBooks is in scope
   const runBulk = async (op: () => Promise<void>) => {
@@ -201,9 +211,8 @@ export function LibraryPage() {
             setSidebarOpen(false)
           }}
           onTagChange={(next) => {
-            librarySource.setTag(next)
             setSidebarOpen(false)
-            onUploadTagSelect(next)
+            chooseShelf(next)
           }}
         />
       </aside>
@@ -255,6 +264,20 @@ export function LibraryPage() {
                   onBookChange={fetchUserBooks}
                 />
               ) : (<>
+              {resume && (
+                <section className="library-resume" aria-labelledby="library-resume-title">
+                  <h2 id="library-resume-title" className="library-resume__title">{t('library.continueReading')}</h2>
+                  <UploadBookListItem book={resume} language={language} highlighted={false} onChange={fetchUserBooks} t={t} />
+                </section>
+              )}
+              {/* #1952: the shelves, on a narrow screen (a wide one has them in the side column). */}
+              {shelves.length > 0 && (
+                <nav className="library-shelves" aria-label={t('library.sidebar.tags')}>
+                  {shelves.map((s) => (
+                    <TagPill key={s.tag} tag={s.tag} size="md" active={librarySource.tag === s.tag} onClick={() => chooseShelf(librarySource.tag === s.tag ? null : s.tag)} />
+                  ))}
+                </nav>
+              )}
               {/* Toolbar (single, unified) */}
               <LibraryToolbar
                 sort={sort}

@@ -2288,6 +2288,8 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
   #library-grid > .library-search-row { order: 1; margin: 0 48px 8px 0; }
   .library-main--empty #library-grid > .library-search-row { margin-right: 0; }
   #library-grid > .library-signed-out { order: 2; margin-bottom: 8px; }
+  /* #1952: the book the reader reads now and the shelves come right after the search. */
+  #library-grid > .library-resume, #library-grid > .library-shelves { order: 2; }
   #library-grid > .library-status-tabs { order: 3; margin-bottom: 8px; top: 56px; }
   #library-grid > .library-toolbar {
     order: 4;
@@ -2484,3 +2486,25 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
 .sync-status__icon--running { animation: sync-status-pulse 1.2s ease-in-out infinite; }
 @keyframes sync-status-pulse { 50% { opacity: 0.35; } }
 @media (prefers-reduced-motion: reduce) { .sync-status__icon--running { animation: none; } }
+
+/* #1952: the book the reader reads now, first; then the shelves (on a narrow screen: a wide one has the side column). */
+.library-resume { margin: 8px 0 16px; }
+.library-resume__title {
+  margin: 0 0 8px;
+  font-size: 14px;
+  font-weight: 600;
+  color: var(--color-text-secondary);
+}
+.library-shelves {
+  display: flex;
+  gap: 8px;
+  overflow-x: auto;
+  padding: 2px 0 12px;
+  scrollbar-width: none;
+}
+.library-shelves > * { flex: none; }
+@media (min-width: 1025px) {
+  .library-shelves { display: none; }
+}
+/* A phone's list rows hide Continue (the row opens the book's page); the resume row is for Continue. */
+.library-resume .library-list-item__actions .library-continue { display: inline-block; }

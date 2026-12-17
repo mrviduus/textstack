@@ -32,7 +32,8 @@ export function UploadBookListItem({
   // A PDF's position is a page, not a chapter — its Original reader resumes it from /read.
   const continueHref = book.progressChapterSlug
     ? `/${language}/library/my/${book.id}/read/${book.progressChapterSlug}`
-    : book.hasOriginalPdf && percent > 0
+    // A started book with no chapter (a PDF, or a device row with no chapter yet): the reading screen opens at its position.
+    : percent > 0
       ? `/${language}/library/my/${book.id}/read`
       : null
   const showContinue = readable && !!continueHref && !book.completedAt
