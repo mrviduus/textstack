@@ -18,7 +18,6 @@ vi.mock('../../api/userBooks', () => ({
 vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ isAuthenticated: true, user: { id: 'u1', isGuest: false } }),
 }))
-vi.mock('../../components/library/BookInsightsSection', () => ({ BookInsightsSection: () => <div data-testid="insights" /> }))
 const useBookReviews = vi.fn((_target: unknown) => ({ reviews: [], insights: [] }))
 vi.mock('../../hooks/useBookReviews', () => ({ useBookReviews: (t: unknown) => useBookReviews(t), currentReviewChapter: () => null }))
 vi.mock('../../context/LanguageContext', () => ({
@@ -71,11 +70,17 @@ describe('UserBookDetailPage page count', () => {
 })
 
 describe('UserBookDetailPage', () => {
-  it('a book with its file shows its insights', async () => {
+  it('a book with its file and no Contents shows its insights on the Notes tab, from the assistant, in one list', async () => {
     getUserBook.mockResolvedValue({ ...baseBook, status: 'Ready', hasFile: true })
+    useBookReviews.mockReturnValue({ reviews: [], insights: [{
+      id: 'i1', editionId: null, userBookId: 'bk-1', chapterSlug: null, chapterNumber: null, chapterTitle: null,
+      text: 'The pond is a mirror.', question: null, source: 'mcp', createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z',
+    }] } as never)
     renderPage('notes')
     await screen.findByText('Test Book')
-    expect(screen.getByTestId('insights')).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: 'The whole book' })).toBeNull()
+    expect(screen.getByText('The pond is a mirror.')).toBeInTheDocument()
+    expect(screen.getByText('From the assistant')).toBeInTheDocument()
     expect(useBookReviews).toHaveBeenLastCalledWith({ userBookId: 'bk-1' })
   })
 
