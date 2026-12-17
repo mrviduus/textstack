@@ -341,7 +341,7 @@ body:has(.reader-page) .site-header {
 .reader-toc-drawer__read {
   flex: none;
   align-self: center;
-  color: var(--color-success, #16a34a);
+  color: var(--color-success);
 }
 
 .reader-toc-drawer__empty {
@@ -1007,7 +1007,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   align-items: center;
   gap: 4px;
   font-size: 13px;
-  color: var(--color-success, #16a34a);
+  color: var(--color-success);
 }
 /* Inside the card the language list is in the flow: the card scrolls, nothing hangs over its edge. */
 .reader-card .word-popup__lang-dropdown {
@@ -1061,7 +1061,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .word-popup__lang-change {
   background: none;
   border: none;
-  color: var(--color-accent, #638fd6);
+  color: var(--color-accent);
   cursor: pointer;
   font-size: 11px;
   padding: 0;
@@ -1097,7 +1097,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   outline: none;
 }
 .word-popup__lang-search:focus {
-  border-color: var(--color-accent, #638fd6);
+  border-color: var(--color-accent);
 }
 .word-popup__lang-list {
   display: flex;
@@ -1533,7 +1533,7 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 .reader-top-bar .reader-bar-discuss button { white-space: nowrap; }
 
 /* A wide screen's page turns: two big arrows at the edges, in the middle of the height, over the frame's margins. */
-.v2-reader__side { position: fixed; top: 50%; z-index: 5; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 56px; height: 120px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--color-text-secondary, #888); opacity: 0.45; cursor: pointer; transition: opacity 0.15s, background-color 0.15s; }
+.v2-reader__side { position: fixed; top: 50%; z-index: 5; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 56px; height: 120px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--color-text-secondary); opacity: 0.45; cursor: pointer; transition: opacity 0.15s, background-color 0.15s; }
 .v2-reader__side--prev { left: 8px; }
 .v2-reader__side--next { right: 8px; }
-.v2-reader__side:hover, .v2-reader__side:focus-visible { opacity: 1; background: var(--color-bg-secondary, rgba(0, 0, 0, 0.04)); }
+.v2-reader__side:hover, .v2-reader__side:focus-visible { opacity: 1; background: var(--color-bg-secondary); }
