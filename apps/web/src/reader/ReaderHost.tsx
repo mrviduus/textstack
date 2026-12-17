@@ -1813,6 +1813,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         onClose={() => setTocOpen(false)}
         highlights={offersHighlights ? { items: highlightList, noteOf: noteFor, onGo: goHighlight } : null}
         bookmarks={bookmarksTab}
+        // #1956: a synced book's notes, read-only; the chapter the reader is in is the one the bar names.
+        notes={discussBook ? { toc: chapterStarts, currentKey: currentEntry ? chapterKey({ tocIndex: currentEntry.index, section: 0 }) : null, insights, checkpoints, online } : null}
         search={reading && search.searchable ? { search, onQuery: askSearch, onGo: goHighlight } : null}
         searchKey={searchBook}
         searchAsked={searchAsked}

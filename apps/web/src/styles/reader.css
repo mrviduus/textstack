@@ -1524,3 +1524,32 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 .v2-reader__side--prev { left: 8px; }
 .v2-reader__side--next { right: 8px; }
 .v2-reader__side:hover, .v2-reader__side:focus-visible { opacity: 1; background: var(--color-bg-secondary); }
+
+/* #1956: the Notes tab of the Contents panel. It sits on the reader theme's background, so the book page's note
+   styles read the reader theme's colors here (the app theme and the reader theme are set apart). */
+.reader-notes {
+  --color-text: var(--reader-text);
+  --color-text-secondary: var(--reader-secondary);
+  --color-border: var(--reader-border);
+  --color-bg-secondary: color-mix(in srgb, var(--reader-text) 6%, transparent);
+  --color-surface: var(--reader-bg);
+  padding: 8px 16px 16px;
+  color: var(--reader-text);
+}
+.reader-notes__scope { display: flex; gap: 6px; margin: 4px 0 12px; }
+.reader-notes__scope-btn {
+  flex: 1;
+  min-height: 36px;
+  border: 1px solid var(--reader-border);
+  border-radius: 8px;
+  background: none;
+  color: var(--reader-secondary);
+  font: inherit;
+  font-size: 14px;
+  cursor: pointer;
+}
+.reader-notes__scope-btn.active {
+  border-color: var(--reader-text);
+  color: var(--reader-text);
+  font-weight: 600;
+}

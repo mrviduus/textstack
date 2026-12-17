@@ -453,6 +453,26 @@ pnpm e2e:android:debug specs/assistant/discuss-from-the-reader
 pnpm e2e:web:debug specs/assistant/discuss-from-the-reader
 ```
 
+### Reader reads the notes of the chapter they are in from the Contents panel and keeps their place
+
+Area: assistant. Runs on: Android and web. Code: [specs/assistant/notes-in-the-reader.spec.ts](../../apps/web/e2e/specs/assistant/notes-in-the-reader.spec.ts).
+
+1. Given a reader with a book, and an assistant that saved a checkpoint on its first chapter and one on the whole book
+2. And the reader opens the book again and turns a page
+3. When the reader opens the Notes tab of the Contents panel
+4. Then the tab shows the checkpoint of the first chapter, and not the one of the whole book
+5. When the reader chooses Whole book
+6. Then the tab shows both checkpoints
+7. When the reader closes the panel
+8. Then the reading screen shows the same page
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/assistant/notes-in-the-reader
+pnpm e2e:web:debug specs/assistant/notes-in-the-reader
+```
+
 ### Reader sees the notes about the whole book first, then the notes of each chapter, on the Notes tab
 
 Area: assistant. Runs on: Android and web. Code: [specs/assistant/notes-tab.spec.ts](../../apps/web/e2e/specs/assistant/notes-tab.spec.ts).
