@@ -98,6 +98,12 @@ describe('v2 reader settings stylesheet', () => {
     expect(settingsCss(DEFAULTS, null, false)).toContain('line-height: 1.6 !important')
   })
 
+  it.each([[true], [false]])('settingsCss_Glosses%s_EachPageColumnHasRoomForALabelOverItsFirstLine', (glosses) => {
+    // The engine clips a page at the top of its text: with no room, the label over a first-line word was cut in half.
+    // A tap shows a label too, with the saved words' glosses off: so always.
+    expect(settingsCss(DEFAULTS, null, glosses)).toMatch(/body \{ padding-top: 0\.6em !important; box-decoration-break: clone !important;/)
+  })
+
   it.each([['left'], ['center'], ['justify']])('settingsCss_%s_LeavesAlignmentToSectionOverrides', (textAlign) => {
     expect(settingsCss({ textAlign })).not.toContain('text-align')
   })
