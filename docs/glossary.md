@@ -57,7 +57,15 @@ In code: `book_files`.
 
 All the books of one reader. Not the app: the app is TextStack.
 
-Not: my books, shelf, collection.
+Not: my books, collection.
+
+### Shelf
+
+A name that the reader puts on books, to group them, for example "Philosophy". A book can be on many
+shelves. The reader picks a shelf in the library to see only its books.
+
+Not: tag, label, collection.
+In code and in the MCP tools: `tags`, `tag_my_books` (the names stay).
 
 ### Reading screen
 

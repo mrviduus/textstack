@@ -323,7 +323,7 @@
       "addToWantToRead": "Put a book on your \"Want to read\" list (requires sign-in).",
       "listWantToRead": "List the books on your \"Want to read\" list (requires sign-in).",
       "removeFromWantToRead": "Remove a book from your \"Want to read\" list (requires sign-in).",
-      "tagMyBooks": "Add and remove tags on your books, many books at once (requires sign-in)."
+      "tagMyBooks": "Put your books on shelves and take them off, many books at once (requires sign-in)."
     },
     "steps": {
       "heading": "Local tool: sign in in 3 steps",
