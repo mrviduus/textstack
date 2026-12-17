@@ -323,6 +323,22 @@ pnpm e2e:android:debug specs/vocabulary/save-a-word
 pnpm e2e:web:debug specs/vocabulary/save-a-word
 ```
 
+### Reader saves a word and finds it under the chapter in the Words tab of the Contents panel
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/words-in-the-reader.spec.ts](../../apps/web/e2e/specs/vocabulary/words-in-the-reader.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader taps a word and saves it
+3. And the reader opens the Words tab of the Contents panel
+4. Then the tab shows the word with its translation, under This chapter
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/words-in-the-reader
+pnpm e2e:web:debug specs/vocabulary/words-in-the-reader
+```
+
 ## Story 4
 
 [A reader marks a passage](index.md#story-4-a-reader-marks-a-passage)

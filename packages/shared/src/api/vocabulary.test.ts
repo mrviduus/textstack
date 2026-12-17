@@ -96,3 +96,27 @@ describe('the shared V2 vocabulary', () => {
     expect(calls.map((c) => c.method)).toEqual(['GET'])
   })
 })
+
+describe('getBookWords (#1958)', () => {
+  beforeEach(() => {
+    forgetPulls()
+    initApi({ baseUrl: API, getAccessToken: async () => 't', onUnauthorized: async () => null })
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  const example = (o: Partial<Word['examples'][number]>): Word['examples'][number] => ({
+    id: `e-${Math.random()}`, operationId: 'op', sentence: 'By the pond.', contextualTranslation: null, bookId: 'b1', fileId: null, chapterKey: null, bookTitle: null, createdAt: '2026-12-01T00:00:00Z', ...o,
+  })
+
+  it('aSavedWordWithExamplesInTheBook_ItsChaptersOnce_OtherBooksLeftOut', async () => {
+    const words = [
+      card('w1', { word: 'pond', examples: [example({ chapterKey: 'toc-0' }), example({ chapterKey: 'toc-0' }), example({ chapterKey: 'toc-2' })] }),
+      card('w2', { word: 'woods', examples: [example({ chapterKey: null })] }),
+      card('w3', { word: 'city', examples: [example({ bookId: 'b2', chapterKey: 'toc-0' })] }),
+    ]
+    fakeApi({ 'GET /me/v2/vocabulary/changes': [{ status: 200, body: { items: words, cursor: null, hasMore: false } }] }, API)
+    const v = createVocabulary({ newId: () => 'id', fileIdOf: async () => null, cards: new Map(), epoch: () => 0 })
+    const got = await v.getBookWords('b1')
+    expect(got.map((w) => [w.word, w.chapterKeys])).toEqual([['pond', ['toc-0', 'toc-2']], ['woods', []]])
+  })
+})

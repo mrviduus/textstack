@@ -70,6 +70,18 @@ const nullable = (text: string | null | undefined, max: number) => (text?.trim()
 const response = (outcome: 'srs' | 'deleted', w: Word): SaveWordResponseDto =>
   ({ outcome, word: toVocabWord(w), pendingId: null, lookupId: null, tapsRemaining: null, reason: null })
 
+/** #1958: a saved word with an example in one book: its examples' chapters (none: book level, never a guess). */
+export interface BookWord {
+  id: string
+  word: string
+  translation: string | null
+  definition: string | null
+  /** The first example of the book: its sentence and the translation saved with it. */
+  sentence: string | null
+  contextualTranslation: string | null
+  chapterKeys: string[]
+}
+
 export function createVocabulary({ newId, fileIdOf, cards, epoch }: VocabularyPlatform) {
   /**
    * One call's view of the session: `remember` caches a card, `check` refuses a server write
@@ -149,6 +161,21 @@ export function createVocabulary({ newId, fileIdOf, cards, epoch }: VocabularyPl
       await deleteWord(w.id)
     }
     return { deleted: live.length }
+  }
+
+  /** #1958: the saved words with an example in this book (saved words only: no history of the words looked up). */
+  async function getBookWords(bookId: string): Promise<BookWord[]> {
+    const s = session()
+    const live = await liveWords(s)
+    if (s.stale()) return []
+    return live.flatMap((w) => {
+      const ex = w.examples.filter((e) => e.bookId === bookId)
+      return ex.length ? [{
+        id: w.id, word: w.word, translation: w.translation, definition: w.definition,
+        sentence: ex[0].sentence ?? null, contextualTranslation: ex[0].contextualTranslation ?? null,
+        chapterKeys: [...new Set(ex.flatMap((e) => (e.chapterKey ? [e.chapterKey] : [])))],
+      }] : []
+    })
   }
 
   /** The list page's query, applied to the full pull: stage ('0', '1,2,3'), search, sort, paging. */
@@ -264,7 +291,7 @@ export function createVocabulary({ newId, fileIdOf, cards, epoch }: VocabularyPl
   }
 
   return {
-    saveWord, restoreWord, deleteWord, deleteAllWords, getWords, getReaderVocab, updateWord,
+    saveWord, restoreWord, deleteWord, deleteAllWords, getWords, getBookWords, getReaderVocab, updateWord,
     getReviewQueue, submitReview,
   }
 }

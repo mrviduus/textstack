@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { assistantShown, capabilitiesFor, chapterMap, chapterOfSection, parseAssistant, REVIEW_ASSISTANT_KEY, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, spineIndexOf, syncTocIfMissing, syncApi, tocForServer, type Assistant, type PagePosition, type FileDetails, type MapChapter } from '@textstack/shared'
+import { assistantShown, capabilitiesFor, chapterMap, chapterOfSection, parseAssistant, REVIEW_ASSISTANT_KEY, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, spineIndexOf, syncTocIfMissing, syncApi, tocForServer, type Assistant, type PagePosition, type FileDetails, type MapChapter, type BookWord } from '@textstack/shared'
 // Deep imports of packages/reader source: the page and its helpers live there (ADR-032).
 import { createOpenTracker, isBookKey, type Take } from '../../../../packages/reader/src/openTracker.mjs'
 import { READER_FRAME_PATH } from '../../../../packages/reader/src/framePath.mjs'
@@ -1479,6 +1479,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const currentChapter: ChapterEnd | null = currentEntry
     ? { tocIndex: currentEntry.index, section: sectionIndex ?? 0, title: currentEntry.label.trim().slice(0, 200) || null }
     : null
+  /** #1956/#1958: the chapter the reader is in, as the Notes and Words tabs key it (a book with no contents: its section). */
+  const notesKey = currentEntry ? chapterKey({ tocIndex: currentEntry.index, section: 0 }) : sectionIndex !== null ? chapterKey({ tocIndex: null, section: sectionIndex }) : null
   const offersBarDiscuss = reflowable && offersDiscuss(currentChapter)
   const statusLine = status && currentEntry ? `${status} · ${currentEntry.label}` : status
 
@@ -1516,6 +1518,19 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const checkpoints = useCheckpoints(discussedIn)
   const { insights } = useBookReviews(discussedIn ? { userBookId: discussedIn } : null)
   const contentsShown = tocOpen && reading
+  /** #1958: the saved words of this book, read each time the Contents panel opens (a word saved since shows). */
+  const [bookWords, setBookWords] = useState<{ bookId: string; words: BookWord[] | null; failed: boolean } | null>(null)
+  const wordsBookId = vocabBook?.id ?? null
+  useEffect(() => {
+    if (!contentsShown || !wordsBookId) return
+    let live = true
+    setBookWords((b) => (b?.bookId === wordsBookId ? { ...b, failed: false } : { bookId: wordsBookId, words: null, failed: false }))
+    platform.vocabulary.getBookWords(wordsBookId).then(
+      (words) => { if (live) setBookWords({ bookId: wordsBookId, words, failed: false }) },
+      () => { if (live) setBookWords((b) => ({ bookId: wordsBookId, words: b?.bookId === wordsBookId ? b.words : null, failed: !(b?.bookId === wordsBookId && b.words) })) },
+    )
+    return () => { live = false }
+  }, [contentsShown, wordsBookId])
   useEffect(() => {
     const describe = marksDescribe.current
     if (!contentsShown || !describe) return
@@ -1815,7 +1830,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         bookmarks={bookmarksTab}
         // #1956: a synced book's notes, read-only; the chapter the reader is in is the one the bar names (a book with no
         // contents: the section on screen, its `section-N` key).
-        notes={discussBook ? { toc: chapterStarts, currentKey: currentEntry ? chapterKey({ tocIndex: currentEntry.index, section: 0 }) : sectionIndex !== null ? chapterKey({ tocIndex: null, section: sectionIndex }) : null, insights, checkpoints, online } : null}
+        words={wordsBookId ? { toc: chapterStarts, currentKey: notesKey, words: bookWords?.bookId === wordsBookId ? bookWords.words : null, failed: bookWords?.bookId === wordsBookId && bookWords.failed } : null}
+        notes={discussBook ? { toc: chapterStarts, currentKey: notesKey, insights, checkpoints, online } : null}
         search={reading && search.searchable ? { search, onQuery: askSearch, onGo: goHighlight } : null}
         searchKey={searchBook}
         searchAsked={searchAsked}

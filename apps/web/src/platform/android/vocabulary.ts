@@ -41,6 +41,7 @@ export const vocabulary: Platform['vocabulary'] = {
   // A `deleted` answer carries the tombstone: no row (the reader offers the restore).
   saveWord: (data) => keeping(() => web.saveWord(data), (res) => (res.outcome === 'deleted' ? null : res.word)),
   getWords: (...a) => web.getWords(...a),
+  getBookWords: (...a) => web.getBookWords(...a),
   deleteWord: (...a) => afterDelete(web.deleteWord(...a)),
   deleteAllWords: (...a) => afterDelete(web.deleteAllWords(...a)),
   // The answer is the server's card: its translation replaces the row's (a fill and a replace alike).

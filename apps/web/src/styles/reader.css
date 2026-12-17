@@ -1553,3 +1553,15 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   color: var(--reader-text);
   font-weight: 600;
 }
+/* #1958: the Words tab: each saved word, its meaning and the sentence of the book. */
+.reader-words { list-style: none; margin: 0; padding: 0; }
+.reader-words__item {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  padding: 10px 0;
+  border-bottom: 1px solid var(--reader-border);
+}
+.reader-words__word { font-weight: 600; }
+.reader-words__meaning { color: var(--reader-text); }
+.reader-words__sentence { font-size: 13px; font-style: italic; color: var(--reader-secondary); }

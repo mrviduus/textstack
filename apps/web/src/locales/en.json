@@ -188,6 +188,14 @@
       "chapterEmpty": "No notes on this chapter yet.",
       "offline": "You are offline. Your notes show when you are online again.",
       "loading": "The chapters are loading. Open the tab again in a moment."
+    },
+    "words": {
+      "tab": "Words",
+      "scope": "Show the words of",
+      "loading": "Loading your words…",
+      "failed": "Your words show when you are online again.",
+      "chapterEmpty": "No saved words from this chapter yet. A word whose chapter is not known shows under Whole book.",
+      "bookEmpty": "No saved words from this book yet. Tap a word in the book to save it."
     }
   },
   "auth": {
