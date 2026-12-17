@@ -1383,7 +1383,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .reader-sheet .reader-settings-drawer__options button.active {
   border-color: var(--color-brand);
   background: var(--color-brand);
-  color: var(--color-on-brand);
+  color: var(--color-on-accent);
 }
 
 .reader-sheet .reader-settings-drawer__theme.active {

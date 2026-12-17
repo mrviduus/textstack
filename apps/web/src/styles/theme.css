@@ -40,35 +40,35 @@
   --font-sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
   /* Brand colors */
-  --color-brand: #C4704B;
-  --color-brand-hover: #A85A3A;
-  --color-primary: #111827;
-  --color-graphite: #191919;
+  --color-brand: #236447;
+  --color-brand-hover: #1B4F38;
+  --color-primary: #202622;
+  --color-graphite: #202622;
 
   /* Text */
-  --color-text: #111827;
-  --color-text-secondary: #64748b;
-  --color-error: #c62828;
+  --color-text: #202622;
+  --color-text-secondary: #58645C;
+  --color-error: #B42318;
 
   /* Borders & Surfaces - light mode */
-  --color-border: #e2e8f0;
-  --color-bg: #FAFAFA;
-  --color-bg-secondary: #f1f5f9;
-  --color-bg-warm: #fdfdfb;
+  --color-border: #D5DAD3;
+  --color-bg: #FAFAF9;
+  --color-bg-secondary: #EEEFEA;
+  --color-bg-warm: #F5F6F3;
   --color-bg-card: #ffffff;
   --color-surface: #ffffff;
 
   /* Nav */
-  --color-nav-bg: rgba(250, 250, 250, 0.8);
+  --color-nav-bg: rgba(250, 250, 249, 0.8);
 
   /* The other names that the screens use (#1947). Each one is a token above, or a value with
    * its dark pair below. A new color goes here, not into a screen's CSS. */
   --color-accent: var(--color-brand);
-  --color-accent-bg: #f1ece2;
-  --color-accent-bg-hover: #e7dfcd;
+  --color-accent-bg: #E1F1E7;
+  --color-accent-bg-hover: #D0E8D9;
   --color-text-muted: var(--color-text-secondary);
   --color-text-tertiary: var(--color-text-secondary);
-  --color-border-hover: #d0c9be;
+  --color-border-hover: #7D897F;
   --color-bg-hover: var(--color-bg-secondary);
   --color-bg-soft: var(--color-bg-warm);
   --color-surface-hover: var(--color-bg-secondary);
@@ -76,10 +76,11 @@
   --color-card-bg-soft: var(--color-bg-warm);
   --color-success: #16a34a;
   --color-warning: #f59e0b;
-  --color-on-brand: #fff; /* text on a brand, red or green fill; also on a generated cover */
+  --color-on-brand: #fff; /* text on a red, green or graphite fill; also on a generated cover */
+  --color-on-accent: #fff; /* text on a --color-brand or --color-accent fill */
   --color-on-primary: #fff; /* text on a --color-primary fill */
-  --color-primary-hover: #333;
-  --color-error-hover: #9a2828;
+  --color-primary-hover: #3A433D;
+  --color-error-hover: #912018;
   --color-error-bg: #fef2f2;
   --color-error-border: #fecaca;
   --color-overlay: rgba(0, 0, 0, 0.45); /* behind a modal */
@@ -94,24 +95,27 @@
 }
 
 html.dark {
-  --color-primary: #f1f5f9;
-  --color-text: #f1f5f9;
-  --color-text-secondary: #94a3b8;
+  --color-brand: #A5DFBC;
+  --color-brand-hover: #BDE9CE;
+  --color-on-accent: #101211;
+  --color-primary: #F0F2EF;
+  --color-text: #F0F2EF;
+  --color-text-secondary: #A5AEA8;
   --color-error: #ef5350;
-  --color-border: #1e293b;
-  --color-bg: #0A0A0A;
-  --color-bg-secondary: #1e1e1e;
-  --color-bg-warm: #121212;
-  --color-bg-card: #1e1e1e;
-  --color-surface: #1e1e1e;
-  --color-nav-bg: rgba(10, 10, 10, 0.8);
-  --color-accent-bg: #2a2420;
-  --color-accent-bg-hover: #332b25;
-  --color-border-hover: #334155;
+  --color-border: #343D37;
+  --color-bg: #101211;
+  --color-bg-secondary: #202522;
+  --color-bg-warm: #141715;
+  --color-bg-card: #181C1A;
+  --color-surface: #181C1A;
+  --color-nav-bg: rgba(16, 18, 17, 0.8);
+  --color-accent-bg: #24382C;
+  --color-accent-bg-hover: #2C4436;
+  --color-border-hover: #78857C;
   --color-success: #22c55e;
   --color-warning: #fbbf24;
-  --color-on-primary: #0a0a0a;
-  --color-primary-hover: #cbd5e1;
+  --color-on-primary: #101211;
+  --color-primary-hover: #D5DAD3;
   --color-error-hover: #e53935;
   --color-error-bg: rgba(239, 83, 80, 0.12);
   --color-error-border: rgba(239, 83, 80, 0.4);
