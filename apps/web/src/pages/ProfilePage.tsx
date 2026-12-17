@@ -14,7 +14,9 @@ import { SeoHead } from '../components/SeoHead'
 const THEMES: [ThemeMode, string][] = [['system', 'profilePage.themeAuto'], ['light', 'v2Reader.themeLight'], ['dark', 'v2Reader.themeDark']]
 
 /** The pages the profile links to: [path, icon, label]. */
+// #1962: Flashcards (the saved words and their review) live here, not in the bottom bar.
 const LINKS: [string, string, string][] = [
+  ['/vocabulary', 'school', 'nav.vocabulary'],
   ['/highlights', 'auto_fix_high', 'nav.highlights'],
   ['/mcp', 'key', 'connect.title'],
 ]

@@ -92,10 +92,20 @@ export async function openNewBook(page: Page) {
   await openBook(page)
 }
 
-/** From the reading screen to the vocabulary. */
+/**
+ * #1962: to the flashcards (the saved words), the reader's way: in the Android app through the profile; on the web
+ * through the account menu of the header (its button is named by the reader's name: found by its class).
+ */
+async function goToFlashcards(page: Page) {
+  if (target(page) === 'android') await page.getByRole('link', { name: /(^| )Profile$/ }).click()
+  else await page.locator('button.user-menu__trigger').click()
+  await page.getByRole('link', { name: /(^| )Flashcards$/ }).first().click()
+}
+
+/** From the reading screen to the flashcards. */
 export async function openVocabulary(page: Page) {
   await leaveReadingScreen(page)
-  await page.getByRole('link', { name: /(^| )Vocabulary$/ }).first().click()
+  await goToFlashcards(page)
 }
 
 /** From the reading screen to the Highlights page. In the Android app the way is through the profile. */
@@ -128,11 +138,9 @@ export async function bookOption(page: Page, option: 'Mark as finished' | 'Delet
   await page.getByRole('menuitem', { name: option }).click()
 }
 
-/** The vocabulary, from a screen that has the main links. On the web the Highlights page has them; in the Android app it is under the profile, so Back first. */
+/** The flashcards, from a screen that has the main links (#1962: through the profile or the account menu). */
 export async function openVocabularyFromAnyScreen(page: Page) {
-  const link = page.getByRole('link', { name: /(^| )Vocabulary$/ }).first()
-  if (target(page) === 'android' && !(await link.isVisible())) pressBack()
-  await link.click()
+  await goToFlashcards(page)
 }
 
 /** The library is loaded and has no book: it shows the panel that offers the first book. */

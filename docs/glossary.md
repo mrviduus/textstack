@@ -167,9 +167,11 @@ In code: `vocabulary_words`.
 
 ### Vocabulary
 
-All the words of one reader.
+All the words of one reader. The app shows it as **Flashcards** (#1962): the name of the screen, of its place in
+Profile, and of the Save button on the word card ("Save as a flashcard"). Docs, code and the MCP tools say vocabulary.
 
 Not: saved words, your words, dictionary, word list.
+In code: `vocabulary`, the route `/vocabulary` (the name of the screen changed, not its address).
 
 ### Review
 

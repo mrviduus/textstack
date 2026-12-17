@@ -119,9 +119,9 @@ export async function saveFromCard(page: Page) {
   }, { timeout: 30_000 })
   // Save waits for the translation on the card, so that the word is kept with it.
   await expect(page.locator('.reader-card__translation')).not.toHaveText(/Translating/)
-  await page.getByRole('button', { name: 'Save to vocabulary' }).click()
+  await page.getByRole('button', { name: 'Save as a flashcard' }).click()
   expect((await saved).ok(), 'the word is saved with its translation').toBeTruthy()
-  await expect(page.getByText('Saved to vocabulary')).toBeVisible()
+  await expect(page.getByText('Saved as a flashcard')).toBeVisible()
 }
 
 /** The reader selects a word of the book, as a long press or a drag does. */

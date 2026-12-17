@@ -128,14 +128,14 @@
   "reader": {
     "card": {
       "save": "Save",
-      "saveToVocabulary": "Save to vocabulary",
+      "saveToVocabulary": "Save as a flashcard",
       "saveFailed": "Could not save. Try again.",
       "translateFailed": "Could not translate.",
       "explainFailed": "Could not explain. Try again."
     },
     "wordPopup": {
       "ignore": "Ignore",
-      "savedStatus": "Saved to vocabulary",
+      "savedStatus": "Saved as a flashcard",
       "translatingTo": "Translating to",
       "change": "Change",
       "definitionModeHint": "Definition only — pick a different native language to see translations",
@@ -639,7 +639,7 @@
   },
   "vocabulary": {
     "emptyPage": {
-      "title": "Your vocabulary starts here",
+      "title": "Your flashcards start here",
       "subtitle": "Open any book, tap a word — it will appear here ready for review.",
       "cta": "Browse library"
     },
@@ -658,7 +658,7 @@
       "inMonths": "In {n} months"
     },
     "interval": "Next interval: {n} days",
-    "listTitle": "My vocabulary",
+    "listTitle": "My flashcards",
     "listCount": "{n} words",
     "listCountOne": "1 word",
     "srsHint": "Spaced repetition — each word returns when it's due for review.",
