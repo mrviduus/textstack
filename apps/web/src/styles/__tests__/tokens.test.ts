@@ -29,4 +29,18 @@ describe('CSS variables', () => {
     const undefinedNames = [...used].filter((name) => !defined.has(name)).sort()
     expect(undefinedNames).toEqual([])
   })
+
+  // #1948: theme.css defines every theme token, so a fallback (`var(--color-text, #111)`) never
+  // applies. It only hides a raw color from the next palette change. Write `var(--color-text)`.
+  it('a theme token has no fallback', () => {
+    const theme = readFileSync(resolve(SRC, 'styles/theme.css'), 'utf8')
+    const tokens = new Set([...theme.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((m) => m[1]))
+    const withFallback = files(SRC)
+      .filter((file) => file.endsWith('.css'))
+      .flatMap((file) =>
+        [...readFileSync(file, 'utf8').matchAll(/var\(\s*(--[\w-]+)\s*,/g)]
+          .filter((m) => tokens.has(m[1]))
+          .map((m) => `${file.slice(SRC.length + 1)}: ${m[1]}`))
+    expect(withFallback).toEqual([])
+  })
 })

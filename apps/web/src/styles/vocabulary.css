@@ -16,7 +16,7 @@
 }
 
 .vocab-error {
-  color: var(--color-error, #ef4444);
+  color: var(--color-error);
   background: rgba(239, 68, 68, 0.08);
   border: 1px solid rgba(239, 68, 68, 0.2);
   border-radius: 8px;
@@ -96,7 +96,7 @@
   height: 32px;
   border: none;
   border-radius: 8px;
-  background: var(--color-bg-secondary, rgba(0, 0, 0, 0.04));
+  background: var(--color-bg-secondary);
   color: var(--color-text-secondary);
   cursor: pointer;
   transition: color 0.15s;
@@ -452,7 +452,7 @@
   font-size: 0.85rem;
   margin-bottom: 0.5rem;
   padding: 0.4rem 0.6rem;
-  background: var(--color-bg-secondary, rgba(0,0,0,0.03));
+  background: var(--color-bg-secondary);
   border-radius: 6px;
 }
 
@@ -481,12 +481,12 @@
 }
 
 .vocab-word__delete {
-  color: var(--color-error, #ef4444) !important;
-  border-color: var(--color-error, #ef4444) !important;
+  color: var(--color-error) !important;
+  border-color: var(--color-error) !important;
 }
 
 .vocab-word__delete--confirming {
-  background: var(--color-error, #ef4444) !important;
+  background: var(--color-error) !important;
   color: white !important;
 }
 
@@ -656,7 +656,7 @@
   text-align: center;
   margin: 0;
   padding: 8px 12px;
-  background: var(--color-bg-secondary, rgba(0, 0, 0, 0.03));
+  background: var(--color-bg-secondary);
   border-radius: 8px;
 }
 
@@ -765,7 +765,7 @@
   line-height: 1.5;
   margin: 0 0 20px;
   padding: 10px 14px;
-  background: var(--color-bg-secondary, rgba(0, 0, 0, 0.03));
+  background: var(--color-bg-secondary);
   border-radius: 8px;
   text-align: left;
 }
@@ -826,7 +826,7 @@
 }
 
 .review-summary__banner--great {
-  background: linear-gradient(135deg, var(--color-primary, #c9a227), #d4a72c);
+  background: linear-gradient(135deg, var(--color-primary), #d4a72c);
   color: #fff;
 }
 
@@ -1030,22 +1030,22 @@
 
 .vocab-delete-all {
   padding: 0.4rem 1rem;
-  border: 1px solid var(--color-error, #ef4444);
+  border: 1px solid var(--color-error);
   border-radius: 6px;
   background: none;
-  color: var(--color-error, #ef4444);
+  color: var(--color-error);
   font-size: 0.8rem;
   cursor: pointer;
   transition: all 0.15s;
 }
 
 .vocab-delete-all:hover {
-  background: var(--color-error, #ef4444);
+  background: var(--color-error);
   color: #fff;
 }
 
 .vocab-delete-all--confirming {
-  background: var(--color-error, #ef4444);
+  background: var(--color-error);
   color: #fff;
   animation: vocab-popup-pulse 0.3s ease;
 }

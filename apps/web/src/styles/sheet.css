@@ -18,7 +18,7 @@
   max-width: 520px;
   max-height: calc(100vh - 32px);
   overflow-y: auto;
-  background: var(--color-bg, #fff);
+  background: var(--color-bg);
   color: var(--color-text);
   border-radius: 12px;
   padding: 24px 24px 20px;

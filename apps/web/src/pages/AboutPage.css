@@ -55,7 +55,7 @@
 .about-page__accent-bar {
   height: 4px;
   width: 80px;
-  background: var(--color-accent, #8b7e74);
+  background: var(--color-accent);
   border-radius: 2px;
 }
 
@@ -110,7 +110,7 @@
   padding: 32px;
   border: 1px solid var(--color-border);
   border-radius: 16px;
-  background: var(--color-bg-card, var(--color-bg));
+  background: var(--color-bg-card);
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
 }
 
@@ -147,7 +147,7 @@
   content: '';
   position: absolute;
   inset: -4px;
-  background: var(--color-accent, #8b7e74);
+  background: var(--color-accent);
   opacity: 0.2;
   border-radius: 50%;
   filter: blur(8px);
@@ -228,8 +228,8 @@
 }
 
 .about-creator-card__btn:hover {
-  background: var(--color-bg-hover, #e8e2d9);
-  border-color: var(--color-border-hover, #d0c9be);
+  background: var(--color-bg-hover);
+  border-color: var(--color-border-hover);
 }
 
 .about-creator-card__btn--primary {
@@ -282,9 +282,9 @@
   align-items: center;
   gap: 0.5rem;
   padding: 0.625rem 1rem;
-  background: var(--color-bg-secondary, #f5f1ea);
+  background: var(--color-bg-secondary);
   color: var(--color-text);
-  border: 1px solid var(--color-border, #e2dccf);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   font-size: 0.9375rem;
   font-weight: 500;
@@ -294,8 +294,8 @@
 }
 
 .about-page__btn:hover {
-  background: var(--color-bg-hover, #e8e2d9);
-  border-color: var(--color-border-hover, #d0c9be);
+  background: var(--color-bg-hover);
+  border-color: var(--color-border-hover);
 }
 
 .about-page__btn--primary {
@@ -322,9 +322,9 @@
   line-height: 1.55;
   margin-top: 0.75rem;
   padding: 0.75rem 1rem;
-  background: var(--color-bg-secondary, #f5f1ea);
+  background: var(--color-bg-secondary);
   border-radius: 6px;
-  border: 1px solid var(--color-border, #e2dccf);
+  border: 1px solid var(--color-border);
 }
 
 .about-page__stack strong {

@@ -32,7 +32,7 @@
 .mcp-page__accent-bar {
   height: 4px;
   width: 80px;
-  background: var(--color-accent, #8b7e74);
+  background: var(--color-accent);
   border-radius: 2px;
 }
 
@@ -93,8 +93,8 @@
 
 .mcp-code__shell {
   position: relative;
-  background: var(--color-bg-secondary, #f5f1ea);
-  border: 1px solid var(--color-border, #e2dccf);
+  background: var(--color-bg-secondary);
+  border: 1px solid var(--color-border);
   border-radius: 8px;
   overflow: hidden;
 }
@@ -111,15 +111,15 @@
   font-weight: 500;
   color: var(--color-text);
   background: var(--color-bg);
-  border: 1px solid var(--color-border, #e2dccf);
+  border: 1px solid var(--color-border);
   border-radius: 6px;
   cursor: pointer;
   transition: background 0.15s ease, border-color 0.15s ease;
 }
 
 .mcp-code__copy:hover {
-  background: var(--color-bg-hover, #e8e2d9);
-  border-color: var(--color-border-hover, #d0c9be);
+  background: var(--color-bg-hover);
+  border-color: var(--color-border-hover);
 }
 
 .mcp-code__copy .material-icons-outlined {
@@ -153,31 +153,6 @@
   margin-bottom: 6px;
 }
 
-/* Auth note */
-.mcp-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 20px;
-  padding: 14px 16px;
-  background: var(--color-bg-secondary, #f5f1ea);
-  border: 1px solid var(--color-border, #e2dccf);
-  border-radius: 8px;
-}
-
-.mcp-note .material-icons-outlined {
-  font-size: 20px;
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
-}
-
-.mcp-note p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-}
-
 /* Tools list */
 .mcp-tools {
   list-style: none;
@@ -194,7 +169,7 @@
   align-items: baseline;
   gap: 12px;
   padding-bottom: 12px;
-  border-bottom: 1px solid var(--color-border, #e2dccf);
+  border-bottom: 1px solid var(--color-border);
 }
 
 .mcp-tools__item:last-child {
@@ -236,11 +211,11 @@
   line-height: 1.6;
   color: var(--color-text-secondary);
   padding-top: 24px;
-  border-top: 1px solid var(--color-border, #e2dccf);
+  border-top: 1px solid var(--color-border);
 }
 
 .mcp-link {
-  color: var(--color-accent, #8b7e74);
+  color: var(--color-accent);
   text-decoration: underline;
   word-break: break-all;
 }
@@ -257,11 +232,11 @@
 
 /* Connect key panel (2026-09-10). The key is shown exactly once — the server keeps only a hash — so
    this is a panel that stays put rather than a toast that takes the value away with it. */
-.mcp-connect__error { color: var(--danger, #dc2626); font-size: 14px; margin: 8px 0; }
+.mcp-connect__error { color: var(--danger); font-size: 14px; margin: 8px 0; }
 .mcp-connect__fresh {
   margin: 16px 0;
   padding: 14px 16px;
-  border: 1px solid var(--accent, #2563eb);
+  border: 1px solid var(--accent);
   border-radius: 8px;
   background: rgba(37, 99, 235, 0.06);
 }
@@ -276,7 +251,7 @@
   font-size: 12.5px;
   padding: 8px 10px;
   border-radius: 6px;
-  background: var(--surface-2, rgba(0, 0, 0, 0.05));
+  background: var(--surface-2);
 }
 .mcp-connect__config { white-space: pre; margin: 0; }
 .mcp-connect__configlabel { margin: 0 0 6px; font-size: 12px; opacity: 0.75; }
@@ -289,13 +264,13 @@
   border-radius: 6px;
   font-size: 13px;
   padding: 8px 14px;
-  border: 1px solid var(--border, rgba(0, 0, 0, 0.15));
-  background: var(--surface, #fff);
+  border: 1px solid var(--border);
+  background: var(--surface);
 }
 .mcp-connect__btn { font-weight: 600; }
 .mcp-connect__btn:disabled { opacity: 0.6; cursor: default; }
 .mcp-connect__revoke { border-color: transparent; opacity: 0.7; }
-.mcp-connect__revoke:hover { opacity: 1; color: var(--danger, #dc2626); }
+.mcp-connect__revoke:hover { opacity: 1; color: var(--danger); }
 .mcp-connect__empty { font-size: 13px; opacity: 0.7; margin-top: 12px; }
 .mcp-connect__list { list-style: none; padding: 0; margin: 16px 0 0; }
 .mcp-connect__item {
@@ -304,7 +279,7 @@
   align-items: center;
   gap: 12px;
   padding: 10px 0;
-  border-top: 1px solid var(--border, rgba(0, 0, 0, 0.08));
+  border-top: 1px solid var(--border);
 }
 .mcp-connect__name { font-weight: 600; font-size: 14px; margin-right: 8px; }
 .mcp-connect__prefix { font-family: ui-monospace, monospace; font-size: 12px; opacity: 0.7; margin-right: 8px; }
