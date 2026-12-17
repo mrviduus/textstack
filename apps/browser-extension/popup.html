@@ -12,9 +12,10 @@
         --text: #111827;
         --text-secondary: #64748b;
         --border: #e2e8f0;
-        --brand: #c4704b;
-        --brand-hover: #a85a3a;
-        --brand-soft: rgba(196, 112, 75, 0.1);
+        --brand: #236447;
+        --brand-hover: #1b4f38;
+        --brand-soft: rgba(35, 100, 71, 0.1);
+        --on-brand: #ffffff;
         --ok: #047857;
         --err: #b91c1c;
         --radius: 8px;
@@ -29,9 +30,10 @@
           --text: #f1f5f9;
           --text-secondary: #94a3b8;
           --border: #1e293b;
-          --brand: #d08762;
-          --brand-hover: #c4704b;
-          --brand-soft: rgba(208, 135, 98, 0.12);
+          --brand: #a5dfbc;
+          --brand-hover: #bde9ce;
+          --brand-soft: rgba(165, 223, 188, 0.12);
+          --on-brand: #101211;
           --ok: #34d399;
           --err: #f87171;
         }
@@ -95,14 +97,14 @@
         border: none;
         border-radius: var(--radius);
         background: var(--brand);
-        color: #fff;
+        color: var(--on-brand);
         font: inherit;
         font-weight: 600;
         cursor: pointer;
       }
       .btn-primary:hover { background: var(--brand-hover); }
       .btn-primary:disabled { opacity: 0.55; cursor: default; }
-      .btn-primary .ico { width: 16px; height: 16px; stroke: #fff; }
+      .btn-primary .ico { width: 16px; height: 16px; stroke: var(--on-brand); }
 
       /* ── action rows (Kindle-style menu) ── */
       .actions { margin-top: 6px; }
@@ -215,7 +217,7 @@
       <!-- ── connected: actions ── -->
       <section id="view-actions" class="hidden">
         <button class="btn-primary" id="btn-clip">
-          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="#fff" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>
+          <svg class="ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M5 4h11l3 3v13H5z"/><path d="M9 9h6M9 13h6M9 17h3"/></svg>
           Clip this page
         </button>
 
