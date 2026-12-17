@@ -9,6 +9,7 @@ import { getAccessToken } from './api'
 import { deviceLocalLibrary } from './deviceLibrary'
 import { syncSoon } from './library'
 import { pushBeforeSignOut } from './librarySync'
+import { recoverKeptNotes } from './readerSync'
 import { resetSince } from './syncClient'
 
 /** The device rows may answer for this user: the library is theirs or nobody's (a failed wipe's rows are another's). */
@@ -78,6 +79,8 @@ const UNSENT_HIGHLIGHTS_MS = 4000
 export const highlights: Platform['highlights'] = {
   /** The server's list online (every device's); offline, or with no session, this device's highlights. */
   async getAllHighlights(q) {
+    // #1989: a note kept when Android stopped the app goes to the device first, so the list below has it.
+    await recoverKeptNotes().catch(() => {})
     // The page's filters too (search, colour, sort, a page). ponytail: every device row read, then filtered here.
     const device = async () => {
       if (!(await ownRows())) return { items: [], totalCount: 0 }
