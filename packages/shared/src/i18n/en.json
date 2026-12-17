@@ -180,8 +180,8 @@
     "failed": "Failed",
     "sidebar": {
       "all": "Library",
-      "tags": "Tags",
-      "allTags": "All tags →",
+      "tags": "Shelves",
+      "allTags": "All shelves →",
       "open": "Open filters"
     },
     "badge": {
