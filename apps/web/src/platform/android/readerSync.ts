@@ -37,24 +37,28 @@ let syncTimer: ReturnType<typeof setTimeout> | undefined
 /**
  * #1989: a note on its way to the device database, kept at once in localStorage too. The device write takes a second
  * or more on a slow phone (its queue, then the write), and Android can stop the app before it lands. localStorage is
- * written in the same tick and survives the stop. The key is the highlight's id (ids are unique across books).
+ * written in the same tick and survives the stop. The key is the highlight's real id (after a re-key), unique across books.
  */
 const KEPT_NOTES = 'v2reader.unsavedNotes'
-const readKept = (): Record<string, string | null> => {
+/** A kept note with no highlight row this long is dropped (the highlight is gone, or another account's). */
+const KEPT_FOR_MS = 24 * 60 * 60 * 1000
+type Kept = Record<string, { note: string | null; at: number }>
+const readKept = (): Kept => {
   try { return JSON.parse(localStorage.getItem(KEPT_NOTES) ?? '{}') ?? {} } catch { return {} }
 }
-const writeKept = (kept: Record<string, string | null>) => {
+const writeKept = (kept: Kept) => {
   try {
     if (Object.keys(kept).length) localStorage.setItem(KEPT_NOTES, JSON.stringify(kept))
     else localStorage.removeItem(KEPT_NOTES)
   } catch { /* no localStorage: the device write is the only one, as before */ }
 }
-const keepNote = (id: string, note: string | null) => writeKept({ ...readKept(), [id]: note })
+const keepNote = (id: string, note: string | null) => writeKept({ ...readKept(), [id]: { note, at: Date.now() } })
 const dropKept = (id: string) => { const { [id]: _, ...rest } = readKept(); writeKept(rest) }
 
 /**
- * The kept notes into the device database, each tried once: a highlight gone since (or another account's) is dropped.
- * At app start, before the Highlights page reads, and when a book opens. Nothing kept: no work.
+ * The kept notes into the device database. At app start, before the Highlights page reads, and when a book opens.
+ * A copy goes only when its write lands: a device error keeps it for the next try; a highlight with no row yet (a
+ * session's store still queued) keeps it too, until KEPT_FOR_MS. Nothing kept: no work.
  */
 export function recoverKeptNotes(storage?: HostStorage, sync: () => void = syncAfterSave): Promise<void> {
   // Nothing kept: no work, and the device library is not opened for it.
@@ -65,13 +69,18 @@ export function recoverKeptNotes(storage?: HostStorage, sync: () => void = syncA
 let recovering: Promise<void> | null = null
 
 async function recoverOnce(storage: HostStorage, sync: () => void): Promise<void> {
-  const kept = Object.entries(readKept())
-  if (!kept.length) return
-  for (const [id, note] of kept) {
-    try { await storage.setNote(id, note) } catch (e) { console.warn('[v2] a kept note not saved on the device:', e) }
-    dropKept(id)
+  let wrote = false
+  for (const [id, { note, at }] of Object.entries(readKept())) {
+    try {
+      if (await storage.setNote(id, note)) {
+        wrote = true
+        dropKept(id)
+      } else if (Date.now() - at > KEPT_FOR_MS) dropKept(id)
+    } catch (e) {
+      console.warn('[v2] a kept note not saved on the device yet:', e)
+    }
   }
-  sync()
+  if (wrote) sync()
 }
 
 export function syncAfterSave() {
@@ -178,7 +187,7 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
         if (!(await storage.setNote(id, note))) continue
         if (pendingNotes.get(id) === note) {
           pendingNotes.delete(id)
-          dropKept(id)
+          dropKept(real(id))
         }
         sync()
       } catch (e) {
@@ -305,7 +314,7 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
       edits++
       notes.known.set(id, note)
       pendingNotes.set(id, note)
-      keepNote(id, note)
+      keepNote(real(id), note)
       // After this tick: on pagehide the host writes the editor's note before it hands over the page's last store
       // (`flushKeepalive(last)`, `close(last)`), and that store may make the highlight's row.
       queueMicrotask(() => { if (!closed) void save() })
