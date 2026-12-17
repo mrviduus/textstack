@@ -18,44 +18,8 @@
   margin: 0;
 }
 
-.highlights-page__review-btn {
-  padding: 0.5rem 1.25rem;
-  background: var(--color-primary);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 0.9rem;
-  cursor: pointer;
-  white-space: nowrap;
-}
-
-.highlights-page__review-btn:hover {
-  opacity: 0.9;
-}
-
-.highlights-page__review-btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-
 .highlights-page__filters {
   margin-bottom: 1.5rem;
-}
-
-.highlights-page__tabs {
-  display: flex;
-  gap: 0.25rem;
-  margin-bottom: 0.75rem;
-}
-
-.highlights-page__tab {
-  padding: 0.4rem 1rem;
-  border: 1px solid var(--color-border);
-  background: transparent;
-  border-radius: 6px;
-  cursor: pointer;
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
 }
 
 .highlights-page__tab--active {
@@ -88,8 +52,7 @@
   color: var(--color-text);
 }
 
-.highlights-page__loading,
-.highlights-page__empty {
+.highlights-page__loading {
   color: var(--color-text-muted);
   padding: 3rem 0;
   text-align: center;
@@ -234,139 +197,6 @@ html.dark .highlights-page__color-bar--blue { background: #60a5fa; }
 
 .highlights-page__load-more:hover {
   background: rgba(0,0,0,0.02);
-}
-
-/* Highlight Review Page */
-.highlight-review {
-  max-width: 600px;
-  margin: 0 auto;
-  padding: 2rem 1rem;
-  min-height: 60vh;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-}
-
-.highlight-review__loading,
-.highlight-review__empty {
-  text-align: center;
-  color: var(--color-text-muted);
-  padding: 3rem 0;
-}
-
-.highlight-review__empty button,
-.highlight-review__back-btn {
-  margin-top: 1rem;
-  padding: 0.5rem 1.25rem;
-  background: var(--color-primary);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  cursor: pointer;
-}
-
-.highlight-review__progress {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-  margin-bottom: 1.5rem;
-}
-
-.highlight-review__card {
-  width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: 12px;
-  padding: 2rem;
-  cursor: pointer;
-  min-height: 200px;
-  border-left: 5px solid #ccc;
-  transition: border-color 0.2s;
-}
-
-.highlight-review__card--yellow { border-left-color: #fbbf24; }
-.highlight-review__card--green { border-left-color: #34d399; }
-.highlight-review__card--pink { border-left-color: #f472b6; }
-.highlight-review__card--blue { border-left-color: #60a5fa; }
-
-.highlight-review__quote {
-  font-size: 1.1rem;
-  line-height: 1.7;
-  margin: 0;
-  font-style: italic;
-}
-
-.highlight-review__flip-hint {
-  margin-top: 1.5rem;
-  font-size: 0.8rem;
-  color: var(--color-text-muted);
-  text-align: center;
-}
-
-.highlight-review__card-back {
-  margin-top: 1.5rem;
-  padding-top: 1rem;
-  border-top: 1px solid var(--color-border);
-}
-
-.highlight-review__book {
-  font-weight: 600;
-  font-size: 0.9rem;
-  margin: 0 0 0.25rem;
-}
-
-.highlight-review__chapter {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-  margin: 0 0 0.5rem;
-}
-
-.highlight-review__card-note {
-  font-size: 0.85rem;
-  color: var(--color-text-muted);
-  font-style: italic;
-  margin: 0;
-}
-
-.highlight-review__actions {
-  margin-top: 1.5rem;
-  width: 100%;
-}
-
-.highlight-review__next-btn {
-  width: 100%;
-  padding: 0.75rem;
-  background: var(--color-primary);
-  color: #fff;
-  border: none;
-  border-radius: 8px;
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.highlight-review__next-btn:hover {
-  opacity: 0.9;
-}
-
-.highlight-review__back-link {
-  margin-top: 1rem;
-  background: none;
-  border: none;
-  color: var(--color-text-muted);
-  cursor: pointer;
-  font-size: 0.85rem;
-  text-decoration: underline;
-}
-
-.highlight-review__summary {
-  text-align: center;
-  padding: 3rem 0;
-}
-
-.highlight-review__summary h2 {
-  margin-bottom: 0.5rem;
-}
-
-.highlight-review__summary p {
-  color: var(--color-text-muted);
 }
 
 /* The passage a reader saved, shown inside the text it came from.

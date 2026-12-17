@@ -123,21 +123,6 @@ h1, h2, h3, h4, h5, h6 {
   letter-spacing: -0.02em;
 }
 
-/* Serif display text */
-.serif-text, .editorial-title {
-  font-family: var(--font-serif);
-}
-
-/* Book shadow effect */
-.book-shadow {
-  box-shadow: 0 4px 12px rgba(0,0,0,0.08);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-}
-.book-shadow:hover {
-  transform: translateY(-4px);
-  box-shadow: 0 12px 24px rgba(0,0,0,0.12);
-}
-
 /* Material Icons */
 .material-icons-outlined {
   font-family: 'Material Icons Outlined';

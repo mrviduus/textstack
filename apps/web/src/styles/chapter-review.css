@@ -1,9 +1,6 @@
 /* Chapter review (ADR-016; the original spec is in git history): the action at the end of each chapter row,
    the connect dialog, and the summary page. */
 
-.book-chapters__row { display: flex; align-items: center; gap: 12px; border-bottom: 1px solid var(--color-border); }
-.book-chapters__row > .book-chapters__item { flex: 1; min-width: 0; border-bottom: 0; }
-
 .review-chapter { position: relative; display: inline-flex; flex-shrink: 0; }
 .review-chapter__btn {
   padding: 4px 12px; border-radius: 999px; font-size: 13px; cursor: pointer; white-space: nowrap;
@@ -35,4 +32,3 @@
 .review-connect__more { font-size: 14px; }
 
 .chapter-review { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
-.book-insights__review-link { font-size: 13px; }

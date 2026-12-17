@@ -153,31 +153,6 @@
   margin-bottom: 6px;
 }
 
-/* Auth note */
-.mcp-note {
-  display: flex;
-  align-items: flex-start;
-  gap: 10px;
-  margin-top: 20px;
-  padding: 14px 16px;
-  background: var(--color-bg-secondary, #f5f1ea);
-  border: 1px solid var(--color-border, #e2dccf);
-  border-radius: 8px;
-}
-
-.mcp-note .material-icons-outlined {
-  font-size: 20px;
-  color: var(--color-text-secondary);
-  flex-shrink: 0;
-}
-
-.mcp-note p {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-}
-
 /* Tools list */
 .mcp-tools {
   list-style: none;
