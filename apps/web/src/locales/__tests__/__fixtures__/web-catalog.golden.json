@@ -928,7 +928,7 @@
   "reader.words.scope": "Show the words of",
   "reader.words.loading": "Loading your words…",
   "reader.words.failed": "Your words show when you are online again.",
-  "reader.words.chapterEmpty": "No saved words from this chapter yet. Tap a word in the book to save it.",
+  "reader.words.chapterEmpty": "No saved words from this chapter yet. A word whose chapter is not known shows under Whole book.",
   "reader.words.bookEmpty": "No saved words from this book yet. Tap a word in the book to save it.",
   "mcp.tools.shareChapter": "Share one chapter of a book you uploaded into the discussion (requires sign-in).",
   "mcp.tools.getSharedChapter": "Read a chapter you shared from the reader (requires sign-in).",
