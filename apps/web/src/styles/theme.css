@@ -75,6 +75,14 @@
   --color-card-bg: var(--color-bg-card);
   --color-card-bg-soft: var(--color-bg-warm);
   --color-success: #16a34a;
+  --color-warning: #f59e0b;
+  --color-on-brand: #fff; /* text on a brand, red or green fill; also on a generated cover */
+  --color-on-primary: #fff; /* text on a --color-primary fill */
+  --color-primary-hover: #333;
+  --color-error-hover: #9a2828;
+  --color-error-bg: #fef2f2;
+  --color-error-border: #fecaca;
+  --color-overlay: rgba(0, 0, 0, 0.45); /* behind a modal */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
   /* Short names of the MCP page. */
@@ -101,6 +109,13 @@ html.dark {
   --color-accent-bg-hover: #332b25;
   --color-border-hover: #334155;
   --color-success: #22c55e;
+  --color-warning: #fbbf24;
+  --color-on-primary: #0a0a0a;
+  --color-primary-hover: #cbd5e1;
+  --color-error-hover: #e53935;
+  --color-error-bg: rgba(239, 83, 80, 0.12);
+  --color-error-border: rgba(239, 83, 80, 0.4);
+  --color-overlay: rgba(0, 0, 0, 0.6);
 }
 
 body {
