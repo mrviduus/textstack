@@ -1770,6 +1770,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           marksLanguage={marksLanguage}
           bookId={vocabBook?.id}
           bookTitle={vocabBook?.title}
+          // #1957: the word's chapter when it is in the section on screen; else none (D-5: never guess).
+          chapterKey={popup && currentChapter && popup.kind !== 'highlight' && popup.index === sectionIndex ? chapterKey(currentChapter) : null}
           onHighlight={offersHighlights ? (color) => call('highlightSelection', [color]) : undefined}
           highlight={editor}
           onMarks={(words) => {
