@@ -11,7 +11,8 @@ const DROP = new Set(('script style link meta base title head noscript template 
   + 'form input button select option textarea svg math video audio source track canvas dialog xmp plaintext noembed noframes').split(' '))
 /**
  * Attributes kept on any kept element; `href` (a) only with a safe URL. Every other one goes (on*, style, srcset…). An
- * image keeps a `data:` src only (the page's CSP is `img-src blob: data:`); any other becomes its alt text.
+ * image keeps a `data:` src only (the page's CSP is `img-src blob: data:`). One on the web becomes a link to it (`imageLink`),
+ * any other its alt text.
  */
 const ATTRS = new Set(['id', 'lang', 'dir', 'title', 'alt', 'colspan', 'rowspan', 'datetime'])
 const SAFE_HREF = /^(https?:\/\/|mailto:|#)/i
@@ -30,12 +31,25 @@ export function sanitizeClip(body) {
     const html = el.namespaceURI === XHTML
     if (!html || DROP.has(name)) el.remove()
     else if (!KEEP.has(name)) unwrap(el)
-    else if (name === 'img' && !SAFE_SRC.test(el.getAttribute('src') ?? '')) el.replaceWith(el.getAttribute('alt') ?? '')
+    else if (name === 'img' && !SAFE_SRC.test(el.getAttribute('src') ?? '')) el.replaceWith(imageLink(el))
     else for (const { name: a, value } of [...el.attributes]) {
       if (!(ATTRS.has(a) || (a === 'href' && name === 'a' && SAFE_HREF.test(value)) || (a === 'src' && name === 'img' && SAFE_SRC.test(value)))) el.removeAttribute(a)
     }
   }
   return body
+}
+
+/** An image on the web (the page shows none): a link to it, named by its alt; else its alt text. */
+function imageLink(img) {
+  const src = img.getAttribute('src') ?? ''
+  const alt = (img.getAttribute('alt') ?? '').trim()
+  // A decorative one (alt="") leaves nothing; one inside a link stays its alt (no link in a link).
+  if (img.hasAttribute('alt') && !alt) return ''
+  if (!/^https?:\/\//i.test(src) || img.closest('a')) return alt
+  const a = img.ownerDocument.createElement('a')
+  a.setAttribute('href', src)
+  a.textContent = `${alt && alt.toLowerCase() !== 'image' ? `Image: ${alt}` : 'Image'} ↗`
+  return a
 }
 
 /** `el`'s children in its place (a loop: a spread of 100k children overflows the call stack). */
