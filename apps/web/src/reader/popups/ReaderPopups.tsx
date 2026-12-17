@@ -46,7 +46,7 @@ interface Props {
   /** Its title as the page read it (untrusted: React text, and the example's `bookTitle`, clipped by the save). */
   bookTitle?: string
   /** #1957: the chapter key of a spine file (the synced Contents' key), or null when the file cannot tell: never a guess. */
-  chapterOf?: (section: number) => Promise<string | null>
+  chapterOf?: (section: number) => string | null
   /** The toolbar's Highlight in the colour chosen; absent where the host offers none (an image or PDF book, the server's highlights not in yet). */
   onHighlight?: (color: HighlightColor) => void
   /** #1312: the editor of the highlight tapped, when the host knows it. */
@@ -150,11 +150,11 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
     setSaving(saveText)
     // The tapped word's own file, not the page on screen: a turn or a scroll while the card is open changes nothing.
     const section = popup && 'index' in popup ? popup.index : null
-    const translation = shown && !shown.failed ? shown.text : null
-    Promise.resolve(section !== null && chapterOf ? chapterOf(section) : null).catch(() => null).then((chapterId) => addWord({
-      word: saveText, language: bookLanguage, userBookId: bookId, sentence, chapterId,
-      bookTitle: bookTitle || undefined, nativeLanguage, translation,
-    })).then((resp) => {
+    addWord({
+      word: saveText, language: bookLanguage, userBookId: bookId, sentence,
+      chapterId: section !== null && chapterOf ? chapterOf(section) : null,
+      bookTitle: bookTitle || undefined, nativeLanguage, translation: shown && !shown.failed ? shown.text : null,
+    }).then((resp) => {
       const o = saveOutcome(resp)
       if (o.kind === 'deleted') setDeleted({ id: o.id, word: saveText })
     }, () => setToast(t('reader.card.saveFailed')))

@@ -351,18 +351,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const [chapterStarts, setChapterStarts] = useState<MapChapter[]>([])
   const chapterStartsNow = useRef(chapterStarts)
   chapterStartsNow.current = chapterStarts
-  /** #1957: the chapter key of a spine file, for a word the reader saves; the chapters asked of the page once if not in yet. */
-  const chapterOf = async (section: number): Promise<string | null> => {
-    let toc = chapterStartsNow.current
-    if (!toc.length) {
-      const open = opening.current
-      const d = open ? await describeOpen(open) : null
-      if (!d || opening.current !== open) return null
-      toc = tocForServer(d.toc)
-      setChapterStarts(toc)
-    }
-    return chapterOfSection(toc, section)
-  }
+  /** #1957: the chapter key of a spine file, for a word the reader saves: null until the chapters are in (never waited for). */
+  const chapterOf = (section: number): string | null => chapterOfSection(chapterStartsNow.current, section)
+  /** The open the chapters were asked for, so a book with no Contents asks the page once. */
+  const chaptersAsked = useRef<Opening | null>(null)
   /**
    * #1915: the furthest place of this open, jumps not counted. ponytail: not the server's frontier (both sync paths
    * would carry it): a reader who went back before this open sees the chapters after that place unread until they get
@@ -517,6 +509,15 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * the message handler, set with the state. The book's language (`opened.lang`), `en` when it says none.
    */
   const [popup, setPopupState] = useState<Popup | null>(null)
+  // #1957: a word card opened: the chapters, asked of the page once per open, are in by the time the reader taps Save.
+  useEffect(() => {
+    const open = opening.current
+    if (!popup || !open || chapterStartsNow.current.length || chaptersAsked.current === open) return
+    chaptersAsked.current = open
+    void describeOpen(open).then((d) => {
+      if (d && opening.current === open && !chapterStartsNow.current.length) setChapterStarts(tocForServer(d.toc))
+    })
+  }, [popup])
   const popupRef = useRef<Popup | null>(null)
   const setPopup = (p: Popup | null) => {
     // The highlight editor closing, whatever closes it: its changed draft is written (#1312 review).
