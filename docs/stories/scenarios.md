@@ -485,6 +485,24 @@ pnpm e2e:android:debug specs/assistant/discuss-my-notes
 pnpm e2e:web:debug specs/assistant/discuss-my-notes
 ```
 
+### Reader writes a note at the end of a chapter and finds it on the Notes tab
+
+Area: assistant. Runs on: Android and web. Code: [specs/assistant/note-at-the-end-of-a-chapter.spec.ts](../../apps/web/e2e/specs/assistant/note-at-the-end-of-a-chapter.spec.ts).
+
+1. Given a reader with a book open on the reading screen
+2. When the reader reads to the end of the first chapter
+3. And the reader writes a note there and saves it
+4. Then the reading screen says that the note is saved
+5. When the reader opens the Notes tab of the book page
+6. Then the note shows under its chapter, as the note of the reader
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/assistant/note-at-the-end-of-a-chapter
+pnpm e2e:web:debug specs/assistant/note-at-the-end-of-a-chapter
+```
+
 ### Reader reads the notes of the chapter they are in from the Contents panel and keeps their place
 
 Area: assistant. Runs on: Android and web. Code: [specs/assistant/notes-in-the-reader.spec.ts](../../apps/web/e2e/specs/assistant/notes-in-the-reader.spec.ts).
