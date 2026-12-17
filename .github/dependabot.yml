@@ -76,6 +76,9 @@ updates:
     ignore:
       - dependency-name: node
         update-types: [version-update:semver-major, version-update:semver-minor, version-update:semver-patch]
+      # The migrator's psql must be the server's major (pg16): 16 → 17 is a database upgrade, never a bump.
+      - dependency-name: postgres
+        update-types: [version-update:semver-major]
     groups:
       base-images:
         patterns: ['*']
