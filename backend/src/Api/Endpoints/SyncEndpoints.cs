@@ -10,6 +10,7 @@ using Application.Sync;
 using Application.Transitional;
 using Application.Vocabulary;
 using Contracts.Sync;
+using Domain.Discussion;
 using Microsoft.Net.Http.Headers;
 
 namespace Api.Endpoints;
@@ -127,7 +128,12 @@ public static class SyncEndpoints
         v2.MapGet("/books/{bookId:guid}/insights", (HttpContext h, IAuthService a, InsightSyncService s, Guid bookId, CancellationToken ct) =>
             Send(s.ListAsync(User(h, a), bookId, ct)));
         v2.MapPost("/books/{bookId:guid}/insights", (HttpContext h, IAuthService a, InsightSyncService s, Guid bookId, InsightRequest body, CancellationToken ct) =>
-            Send(s.SaveAsync(User(h, a), bookId, body, ct))).RequireRateLimiting("insights");
+            Send(s.SaveAsync(User(h, a), bookId, body, BookInsight.FromAssistant, ct))).RequireRateLimiting("insights");
+        // #1959: the reader's own note, one per chapter and one for the whole book; saving again edits it.
+        v2.MapPost("/books/{bookId:guid}/notes", (HttpContext h, IAuthService a, InsightSyncService s, Guid bookId, InsightRequest body, CancellationToken ct) =>
+            Send(s.SaveAsync(User(h, a), bookId, body, BookInsight.FromReader, ct))).RequireRateLimiting("insights");
+        v2.MapDelete("/insights/{id:guid}", (HttpContext h, IAuthService a, InsightSyncService s, Guid id, CancellationToken ct) =>
+            Send(s.DeleteAsync(User(h, a), id, ct)));
     }
 
     // PathGates and SyncGate resolved it already; GetUserId answers from the request's memo.

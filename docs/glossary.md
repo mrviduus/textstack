@@ -192,10 +192,11 @@ The word in the reader's own language. A different thing from an explanation.
 ### Insight
 
 A conclusion or a summary of a book or a chapter. It can be edited: a better one replaces the old
-one. An insight about one chapter is a **chapter insight**.
+one. An insight about one chapter is a **chapter insight**. The assistant writes insights; the reader
+writes a **note** (an insight with source `reader`). Each chapter can have one of each.
 
 Not: checkpoint, chapter review.
-In code: `book_insight`, and the assistant tool `save_insight`.
+In code: `book_insight`, and the assistant tool `save_insight`. A note: `source = 'reader'`, route `POST /me/v2/books/{id}/notes`.
 
 ### Checkpoint
 

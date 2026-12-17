@@ -188,6 +188,14 @@ export async function assistantSavesCheckpoint(reader: Reader, title: string, ch
   await api.dispose()
 }
 
+/** #1959: an assistant saves an insight on the whole book of the reader's book `title`, as MCP's save_insight does. */
+export async function assistantSavesInsight(reader: Reader, title: string, text: string) {
+  const api = await asReader(reader)
+  const { bookId } = await bookOf(api, title)
+  await ok(api.post(`${API_URL}/me/v2/books/${bookId}/insights`, { data: { chapterKey: null, text } }), 'POST /me/v2/books/insights')
+  await api.dispose()
+}
+
 /** The id of the book with this title in the reader's account, and its file. */
 async function bookOf(api: Awaited<ReturnType<typeof asReader>>, title: string) {
   const response = await api.get(`${API_URL}/me/v2/library/changes`)

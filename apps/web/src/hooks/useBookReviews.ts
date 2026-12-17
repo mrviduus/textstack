@@ -17,19 +17,22 @@ export function useBookReviews(target: { userBookId: string } | null) {
   const key = target ? target.userBookId : null
   const [state, setState] = useState<{ key: string | null; insights: BookInsight[]; error: boolean }>(
     { key: null, insights: [], error: false })
+  // #1959: a note saved or deleted asks for the list again.
+  const [version, setVersion] = useState(0)
 
   useEffect(() => {
     if (!target) return
     let cancelled = false
-    insightsApi.getBookInsights(target.userBookId)
+    insightsApi.getBookInsights(target.userBookId, version > 0)
       .then(rows => { if (!cancelled) setState({ key, insights: rows, error: false }) })
-      .catch(() => { if (!cancelled) setState({ key, insights: [], error: true }) })
+      // A reload that fails keeps the list it had: the write before it worked.
+      .catch(() => { if (!cancelled) setState(s => ({ key, insights: s.key === key ? s.insights : [], error: true })) })
     return () => { cancelled = true }
     // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by id, not object identity
-  }, [key])
+  }, [key, version])
 
   const current = key !== null && state.key === key
   const insights = current ? state.insights : NO_INSIGHTS
-  return { insights, reviews: reviewsBySlug(insights), loading: key !== null && !current, error: current && state.error }
+  return { insights, reviews: reviewsBySlug(insights), loading: key !== null && !current, error: current && state.error, reload: () => setVersion((v) => v + 1) }
 }
 

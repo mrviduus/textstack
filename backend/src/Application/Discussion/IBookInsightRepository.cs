@@ -4,7 +4,7 @@ namespace Application.Discussion;
 
 /// <summary>
 /// The V2 insights (table <c>book_insight</c> on <c>textstack_v2</c>; ADR-016, ADR-031): one row per
-/// user, book and chapter, the book-level row (<c>ChapterSlug</c> null) included. It replaces the
+/// user, book, source and chapter, the book-level row (<c>ChapterSlug</c> null) included. It replaces the
 /// legacy <c>Application.Common.Interfaces.IInsightRepository</c> at M2.4 (plan §6, "re-point"): that
 /// port keeps serving the legacy table until its callers move, and is deleted then; a different name,
 /// so the files bridging the two can import both. Every method is scoped to <c>userId</c>
@@ -19,7 +19,7 @@ public interface IBookInsightRepository
 
     /// <summary>
     /// Inserts <paramref name="insight"/>, or replaces text and question of the row already in its
-    /// (user, book, chapter) slot. Returns the stored row (<c>Id == insight.Id</c> when inserted).
+    /// (user, book, source, chapter) slot. Returns the stored row (<c>Id == insight.Id</c> when inserted).
     /// </summary>
     Task<BookInsight> SaveAsync(BookInsight insight, CancellationToken ct);
 

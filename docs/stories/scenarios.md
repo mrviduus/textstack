@@ -540,6 +540,25 @@ pnpm e2e:android:debug specs/assistant/see-checkpoints
 pnpm e2e:web:debug specs/assistant/see-checkpoints
 ```
 
+### Reader writes a note about the whole book, edits it and deletes it, and the note of the assistant stays
+
+Area: assistant. Runs on: Android and web. Code: [specs/assistant/write-a-note.spec.ts](../../apps/web/e2e/specs/assistant/write-a-note.spec.ts).
+
+1. Given a reader with a book, and an assistant that saved an insight on the whole book
+2. When the reader writes a note about the whole book on the Notes tab
+3. Then the note shows as the reader’s note next to the note of the assistant
+4. When the reader edits the note
+5. Then the note has the new text
+6. When the reader deletes the note and says yes
+7. Then only the note of the assistant stays
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/assistant/write-a-note
+pnpm e2e:web:debug specs/assistant/write-a-note
+```
+
 ## Story 6
 
 [A guest gets an account, and later closes it](index.md#story-6-a-guest-gets-an-account-and-later-closes-it)

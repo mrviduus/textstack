@@ -1,9 +1,9 @@
 namespace Domain.Discussion;
 
 /// <summary>
-/// An assistant's conclusion about a book or one of its chapters
-/// (V2 table <c>book_insight</c>; ADR-031). One per user, book and chapter: saving again
-/// replaces it.
+/// A conclusion about a book or one of its chapters (V2 table <c>book_insight</c>; ADR-031): an assistant's
+/// (source <c>mcp</c>) or the reader's own note (source <c>reader</c>, #1959). One per user, book, source and
+/// chapter: saving again replaces it.
 /// </summary>
 public class BookInsight
 {
@@ -20,7 +20,11 @@ public class BookInsight
     /// <summary>The question this answers, when there was one.</summary>
     public string? Question { get; set; }
 
-    public string Source { get; set; } = "mcp";
+    /// <summary><see cref="FromAssistant"/> or <see cref="FromReader"/>.</summary>
+    public string Source { get; set; } = FromAssistant;
+
+    public const string FromAssistant = "mcp";
+    public const string FromReader = "reader";
 
     public DateTimeOffset CreatedAt { get; set; }
     public DateTimeOffset UpdatedAt { get; set; }

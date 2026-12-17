@@ -1,5 +1,5 @@
 import type { ChapterReviewDto } from '../types/api'
-import { listInsights } from './sync'
+import { listInsights, saveNote, deleteInsight } from './sync'
 
 /**
  * Insights — the conclusions an outside assistant wrote back into a book over MCP.
@@ -32,11 +32,15 @@ export interface BookInsight {
   review?: ChapterReviewDto | null
 }
 
-/** Everything already worked out about one book (V2 keeps a book's insights; no review, no delete route). */
-export function getBookInsights(bookId: string): Promise<BookInsight[]> {
-  return inFlight(bookId, async () => (await listInsights(bookId)).map(({ bookId, chapterKey, ...rest }) => ({
+export { saveNote, deleteInsight }
+
+/** Everything already worked out about one book, and the reader's own notes (#1959). */
+/** `fresh`: after a write (#1959), never the answer of a request sent before it. */
+export function getBookInsights(bookId: string, fresh = false): Promise<BookInsight[]> {
+  const load = async () => (await listInsights(bookId)).map(({ bookId, chapterKey, ...rest }) => ({
     ...rest, editionId: null, userBookId: bookId, chapterSlug: chapterKey,
-  })))
+  }))
+  return fresh ? load() : inFlight(bookId, load)
 }
 
 // One request per book at a time — the book screen and BookInsightsSection both ask on mount.
