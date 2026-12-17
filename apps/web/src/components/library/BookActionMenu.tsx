@@ -9,9 +9,18 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 import { WhoCanRead } from './WhoCanRead'
 import type { UserBook } from '../../api/userBooks'
 
+/** What the menu reads of a book: a library row, or the book page's detail (#1953). */
+export type MenuBook = Pick<UserBook, 'id' | 'title' | 'status' | 'completedAt' | 'chapterCount' | 'sharedBy'>
+
 type UserBookProps = {
-  book: UserBook
+  book: MenuBook
   onChange: () => void
+  /** #1953: on the book page: no "View details" (the reader is there). */
+  onPage?: boolean
+  /** #1953: more items, first in the menu (the book page's Contents and Download); `close` closes the menu. */
+  extra?: (close: () => void) => React.ReactNode
+  /** After a delete; else `onChange`. */
+  onDeleted?: () => void
 }
 
 export function BookActionMenu(props: UserBookProps) {
@@ -110,15 +119,15 @@ function Trigger({ open, setOpen, t }: { open: boolean; setOpen: (v: boolean) =>
 type Toast = { msg: string; tone: 'success' | 'error' }
 
 function UserBookMenu({
-  book, onChange,
+  book, onChange, onPage, extra, onDeleted,
   wrapRef, open, setOpen, confirmDelete, setConfirmDelete, t, navigate, language,
 }: UserBookProps & SharedRender) {
-  const actions = useBookActions(book, { onChange })
+  const actions = useBookActions(book, { onChange, onDelete: onDeleted })
   const isReady = book.status === 'Ready'
   const isFinished = !!book.completedAt
   const [toast, setToast] = useState<Toast | null>(null)
   const [whoCanRead, setWhoCanRead] = useState(false)
-  const { user } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   // #1763: only the owner of the book lets friends read it; a book a friend shares cannot be shared on.
   const canShare = capabilitiesFor(user).canUseFriends && !book.sharedBy
 
@@ -146,12 +155,14 @@ function UserBookMenu({
       <Trigger open={open} setOpen={setOpen} t={t} />
       {open && (
         <div className="book-card-menu__dropdown" role="menu">
-          {isReady && (
+          {extra?.(close)}
+          {isReady && !onPage && (
             <button className="book-card-menu__item" role="menuitem" onClick={() => { close(); navigate(`/${language}/library/my/${book.id}`) }}>
               {t('library.actions.viewDetails')}
             </button>
           )}
-          {isReady && book.chapterCount > 0 && (
+          {/* Completion is the server's: not offered with no session (Android, a book on the device). */}
+          {isReady && isAuthenticated && book.chapterCount > 0 && (
             <button
               className="book-card-menu__item"
               role="menuitem"

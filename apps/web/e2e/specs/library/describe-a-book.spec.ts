@@ -10,8 +10,9 @@ test.describe('Book page', () => {
       await signedInReader(page)
       await addBook(page)
     })
-    await step('When the reader opens the page of the book and writes its description', async () => {
+    await step('When the reader opens the About tab of the book page and writes its description', async () => {
       await openBookPage(page)
+      await page.getByRole('tab', { name: 'About' }).click()
       await page.getByRole('button', { name: /^(Add a|Edit the) description$/ }).click()
       await page.getByRole('textbox', { name: 'Description' }).fill(words)
       await page.getByRole('button', { name: 'Save', exact: true }).click()
@@ -20,10 +21,11 @@ test.describe('Book page', () => {
       await expect(page.getByText(words)).toBeVisible()
       await expect(page.getByRole('button', { name: 'Edit the description' })).toBeVisible()
     })
-    const again = await step('When the reader opens TextStack again and opens the page of the book', async () => {
+    const again = await step('When the reader opens TextStack again and opens the About tab of the book page', async () => {
       const opened = await openTextStackAgain(page)
       await openLibrary(opened)
       await openBookPage(opened)
+      await opened.getByRole('tab', { name: 'About' }).click()
       return opened
     })
     await step('Then the page of the book still shows the description', async () => {

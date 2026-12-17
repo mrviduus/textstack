@@ -1,5 +1,5 @@
-import { useState, useEffect, useMemo, useRef } from 'react'
-import { useParams, Link, useNavigate } from 'react-router-dom'
+import { useState, useEffect, useMemo } from 'react'
+import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import type { UserBookDetail } from '../api/userBooks'
@@ -10,13 +10,18 @@ import { BookInsightsSection } from '../components/library/BookInsightsSection'
 import { BookCheckpointsSection, useCheckpoints } from '../components/library/BookCheckpointsSection'
 import { BookChapters, useBookHighlights } from '../components/library/BookChapters'
 import { AssistantMenu } from '../components/library/AssistantMenu'
+import { BookActionMenu } from '../components/library/BookActionMenu'
+import { COLOR_MAP } from '../reader/decorationColors'
 import { BookDescription } from '../components/library/BookDescription'
 import { useOnline } from '../hooks/useOnline'
 import { currentReviewChapter, bookPages, plural } from '@textstack/shared'
 import { useBookReviews } from '../hooks/useBookReviews'
-import { emitDataChanges } from '../lib/dataEvents'
 import { useCoverRetry } from '../hooks/useCoverRetry'
 import { useTranslation } from '../hooks/useTranslation'
+
+/** #1953: the book page's tabs, in order; the first is the page with no `tab` in the address. */
+const BOOK_TABS = ['chapters', 'notes', 'highlights', 'about'] as const
+type BookTab = typeof BOOK_TABS[number]
 
 interface SavedProgress {
   chapterSlug?: string
@@ -29,6 +34,16 @@ export function UserBookDetailPage() {
   const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
   const navigate = useNavigate()
+  const [params, setParams] = useSearchParams()
+  const asked = params.get('tab')
+  const tab: BookTab = BOOK_TABS.find((name) => name === asked) ?? 'chapters'
+  // A new history entry: Back goes to the tab before. Chapters is the page with no `tab`.
+  const chooseTab = (name: BookTab) => setParams((p) => {
+    const next = new URLSearchParams(p)
+    if (name === 'chapters') next.delete('tab')
+    else next.set('tab', name)
+    return next
+  })
   const { isAuthenticated } = useAuth()
   const online = useOnline()
   // Android opens a book of the device with no session.
@@ -38,13 +53,6 @@ export function UserBookDetailPage() {
   const [coverHidden, onCoverError, coverSrc] = useCoverRetry(platform.library.getUserBookCoverUrl(book?.coverPath))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const [deleting, setDeleting] = useState(false)
-  // Inline two-stage confirm — mirrors VocabularyPage's delete pattern.
-  // First click flips the icon button into a red "Confirm?" pill; a second
-  // click within 3 s actually deletes. Avoids the browser-native confirm()
-  // popup and the prior loud red-circle visual.
-  const [pendingDelete, setPendingDelete] = useState(false)
-  const pendingTimeoutRef = useRef<number | null>(null)
   const { reviews, insights } = useBookReviews(isAuthenticated && book?.hasFile ? { userBookId: book.id } : null)
   const checkpoints = useCheckpoints(isAuthenticated && book ? book.id : null)
   const highlights = useBookHighlights(isAuthenticated && book?.hasFile && book.fileId ? { bookId: book.id, fileId: book.fileId } : null)
@@ -113,37 +121,6 @@ export function UserBookDetailPage() {
 
     return () => { cancelled = true }
   }, [id, canView, isAuthenticated])
-
-  const handleDelete = async () => {
-    if (!id || deleting) return
-
-    // First click: arm the confirm. Second click within 3 s actually deletes.
-    if (!pendingDelete) {
-      setPendingDelete(true)
-      if (pendingTimeoutRef.current) window.clearTimeout(pendingTimeoutRef.current)
-      pendingTimeoutRef.current = window.setTimeout(() => setPendingDelete(false), 3000)
-      return
-    }
-
-    if (pendingTimeoutRef.current) window.clearTimeout(pendingTimeoutRef.current)
-    setDeleting(true)
-    try {
-      await platform.library.deleteUserBook(id)
-      // LibraryPage + shelves listen to these and refresh on arrival.
-      emitDataChanges(['user-books', 'shelves'])
-      navigate(`/${language}/library`)
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Failed to delete')
-      setDeleting(false)
-      setPendingDelete(false)
-    }
-  }
-
-  // Clear the confirm timer on unmount so a stray state update can't fire
-  // after navigation away from this page.
-  useEffect(() => () => {
-    if (pendingTimeoutRef.current) window.clearTimeout(pendingTimeoutRef.current)
-  }, [])
 
   if (!canView) {
     return (
@@ -230,7 +207,32 @@ export function UserBookDetailPage() {
         </div>
 
         <div className="user-book-detail__info">
-          <h1 className="user-book-detail__title">{book.title}</h1>
+          {/* #1953: the title, and the menu of the other actions beside it. */}
+          <div className="user-book-detail__title-row">
+            <h1 className="user-book-detail__title">{book.title}</h1>
+            {canRead && (
+              <BookActionMenu
+                book={{ id: book.id, title: book.title, status: book.status, completedAt: book.completedAt, chapterCount: book.chapters.length, sharedBy: book.sharedBy }}
+                onPage
+                onChange={() => platform.library.getUserBook(book.id).then(setBook, () => {})}
+                onDeleted={() => navigate(`/${language}/library`)}
+                extra={(close) => (
+                  <>
+                    {/* The book's own contents, in the reader (its Contents panel opens with the book). */}
+                    <Link to={`${readerBase}/read?contents=1`} className="book-card-menu__item" role="menuitem" onClick={close}>
+                      {t('library.bookTabs.contents')}
+                    </Link>
+                    {/* The file you uploaded: the server's, not offered with no session (Android, a book on the device). */}
+                    {isAuthenticated && (
+                      <a className="book-card-menu__item" role="menuitem" href={platform.library.getUserBookFileUrl(book.id)} download onClick={close}>
+                        {t('library.bookTabs.download')}
+                      </a>
+                    )}
+                  </>
+                )}
+              />
+            )}
+          </div>
 
           {book.author && (
             <p className="user-book-detail__author">{book.author}</p>
@@ -238,25 +240,6 @@ export function UserBookDetailPage() {
           {book.sharedBy && (
             <p className="user-book-detail__author">{t('library.grants.from', { name: book.sharedBy.name })}</p>
           )}
-
-          <BookDescription
-            text={book.description}
-            canEdit={isAuthenticated && online}
-            onSave={async (text) => {
-              const description = await platform.library.setUserBookDescription(book.id, text)
-              setBook((b) => (b && b.id === book.id ? { ...b, description } : b))
-              return description
-            }}
-          />
-
-          <div className="user-book-detail__meta">
-            <span>Language: {book.language}</span>
-            {book.genre && <span>{book.genre}</span>}
-            {book.publishedYear && <span>{book.publishedYear}</span>}
-            {pages && (
-              <span>{plural(pages.pages, 'page', 'pages', `${pages.exact ? '' : '~'}${pages.pages.toLocaleString()} {noun}`)}</span>
-            )}
-          </div>
 
           {canRead && book.completedAt && (
             <div className="user-book-detail__completed">
@@ -277,13 +260,6 @@ export function UserBookDetailPage() {
               </Link>
             )}
 
-            {/* The book's own contents, in the reader (its Contents panel opens with the book). */}
-            {canRead && (
-              <Link to={`${readerBase}/read?contents=1`} className="user-book-detail__mark-btn">
-                Contents
-              </Link>
-            )}
-
             {canRead && (
               <AssistantMenu
                 book={{
@@ -297,92 +273,89 @@ export function UserBookDetailPage() {
               />
             )}
 
-            {/* Completion is written on the reading place, so a book with no chapter yet has none to mark.
-                It and the file download are the server's: not offered with no session (Android, a book on the device). */}
-            {canRead && isAuthenticated && !book.completedAt && book.chapters.length > 0 && (
-              <button
-                onClick={async () => {
-                  if ((await platform.library.markUserBookComplete(book.id)) === 'dropped') return
-                  setBook({ ...book, completedAt: new Date().toISOString() })
-                }}
-                className="user-book-detail__mark-btn"
-              >
-                Mark as read
-              </button>
-            )}
-
-            {canRead && isAuthenticated && book.completedAt && (
-              <button
-                onClick={async () => {
-                  if ((await platform.library.unmarkUserBookComplete(book.id)) === 'dropped') return
-                  setBook({ ...book, completedAt: null })
-                }}
-                className="user-book-detail__mark-btn"
-              >
-                Mark as unread
-              </button>
-            )}
-
-            {/* The file you uploaded, not a link: this page is private, so a shared URL opened a
-                login wall for whoever received it (mobile made the same change). */}
-            {canRead && isAuthenticated && (
-              <a
-                className="user-book-detail__reextract-icon"
-                href={platform.library.getUserBookFileUrl(book.id)}
-                download
-                aria-label="Download the file you uploaded"
-                title="Download the file you uploaded"
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="7 10 12 15 17 10" /><line x1="12" y1="15" x2="12" y2="3" />
-                </svg>
-                {/* The phone's full-width buttons have words (books.css). */}
-                <span className="user-book-detail__btn-label">Download</span>
-              </a>
-            )}
-
-            {canRead && (
-              <button
-                type="button"
-                onClick={handleDelete}
-                disabled={deleting}
-                className={`user-book-detail__delete-icon${pendingDelete ? ' user-book-detail__delete-icon--confirming' : ''}`}
-                aria-label={deleting ? 'Deleting…' : pendingDelete ? 'Click again to confirm delete' : 'Delete this book'}
-              >
-                <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
-                  <polyline points="3 6 5 6 21 6" />
-                  <path d="M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6" />
-                  <path d="M10 11v6" />
-                  <path d="M14 11v6" />
-                  <path d="M9 6V4a1 1 0 0 1 1-1h4a1 1 0 0 1 1 1v2" />
-                </svg>
-                {!pendingDelete && <span className="user-book-detail__btn-label">Delete</span>}
-                {pendingDelete && <span className="user-book-detail__delete-icon__confirm-label">Confirm?</span>}
-              </button>
-            )}
           </div>
         </div>
       </div>
 
-      {/* #1907: a book with chapters is a map of them, what you worked out folded under each; else the two lists. */}
-      {toc.length > 0 ? (
-        <BookChapters
-          toc={toc}
-          at={book.atFraction ?? null}
-          frontier={book.frontierFraction ?? null}
-          finished={!!book.completedAt}
-          insights={canRead ? insights : []}
-          checkpoints={checkpoints}
-          highlights={highlights}
-          readerBase={readerBase}
-        />
-      ) : (
-        <>
-          {/* Coming back to a book, what you already worked out. */}
-          {canRead && <BookInsightsSection insights={insights} />}
-          <BookCheckpointsSection checkpoints={checkpoints} />
-        </>
-      )}
+      {/* #1953: the tabs; the tab is in the address, so Refresh and Back keep it. */}
+      <div className="book-tabs" role="tablist" aria-label={book.title}>
+        {BOOK_TABS.map((name) => (
+          <button
+            key={name}
+            type="button"
+            role="tab"
+            id={`book-tab-${name}`}
+            aria-selected={tab === name}
+            aria-controls="book-tab-panel"
+            className={`book-tabs__tab${tab === name ? ' book-tabs__tab--active' : ''}`}
+            onClick={() => chooseTab(name)}
+          >
+            {t(`library.bookTabs.${name}`)}
+          </button>
+        ))}
+      </div>
+      <div className="book-tabs__panel" role="tabpanel" id="book-tab-panel" aria-labelledby={`book-tab-${tab}`}>
+        {tab === 'chapters' && (toc.length > 0 ? (
+          <BookChapters
+            toc={toc}
+            at={book.atFraction ?? null}
+            frontier={book.frontierFraction ?? null}
+            finished={!!book.completedAt}
+            insights={canRead ? insights : []}
+            checkpoints={checkpoints}
+            highlights={highlights}
+            readerBase={readerBase}
+          />
+        ) : (
+          <p className="book-tabs__empty">{t('library.bookTabs.noChapters')}</p>
+        ))}
+        {tab === 'notes' && (
+          <>
+            {canRead && <BookInsightsSection insights={insights} />}
+            <BookCheckpointsSection checkpoints={checkpoints} />
+            {(canRead ? insights.length : 0) + checkpoints.length === 0 && <p className="book-tabs__empty">{t('library.bookTabs.noNotes')}</p>}
+          </>
+        )}
+        {tab === 'highlights' && (highlights.length > 0 ? (
+          <ol className="book-insights__list book-map__items">
+            {highlights.map((h) => (
+              <li key={h.id} className="book-map__highlight">
+                <Link to={`${readerBase}/read?highlight=${h.id}`} className="book-map__highlight-link">
+                  <span className="book-map__swatch" style={{ backgroundColor: COLOR_MAP[h.color as keyof typeof COLOR_MAP] ?? COLOR_MAP.yellow }} aria-hidden="true" />
+                  <span className="book-map__highlight-body">
+                    <span className="book-map__highlight-text">{h.text}</span>
+                    {h.note && <span className="book-map__highlight-note">{h.note}</span>}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ol>
+        ) : (
+          <p className="book-tabs__empty">{t('library.bookTabs.noHighlights')}</p>
+        ))}
+        {tab === 'about' && (
+          <>
+      <BookDescription
+        text={book.description}
+        canEdit={isAuthenticated && online}
+        onSave={async (text) => {
+          const description = await platform.library.setUserBookDescription(book.id, text)
+          setBook((b) => (b && b.id === book.id ? { ...b, description } : b))
+          return description
+        }}
+      />
+
+      <div className="user-book-detail__meta">
+        <span>Language: {book.language}</span>
+        {book.genre && <span>{book.genre}</span>}
+        {book.publishedYear && <span>{book.publishedYear}</span>}
+        {pages && (
+          <span>{plural(pages.pages, 'page', 'pages', `${pages.exact ? '' : '~'}${pages.pages.toLocaleString()} {noun}`)}</span>
+        )}
+      </div>
+          </>
+        )}
+      </div>
 
     </div>
     </>

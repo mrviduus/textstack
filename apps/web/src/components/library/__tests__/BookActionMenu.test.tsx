@@ -5,6 +5,9 @@ import { MemoryRouter } from 'react-router-dom'
 vi.mock('../../../hooks/useTranslation', () => ({
   useTranslation: () => ({ t: (k: string) => k, language: 'en' }),
 }))
+// Completion is the server's: the menu offers it to a reader with a session.
+const auth = vi.hoisted(() => ({ isAuthenticated: true, user: null }))
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../../../context/LanguageContext', () => ({
   useLanguage: () => ({ language: 'en' }),
 }))
@@ -41,6 +44,17 @@ describe('BookActionMenu', () => {
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
       'library.actions.viewDetails', 'library.actions.markFinished', 'library.actions.delete',
     ])
+  })
+
+  it('no session: no mark item (completion is the server\'s)', () => {
+    auth.isAuthenticated = false
+    try {
+      wrap(<BookActionMenu book={ub()} onChange={() => {}} />)
+      fireEvent.click(screen.getByLabelText('library.actions.menu'))
+      expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['library.actions.viewDetails', 'library.actions.delete'])
+    } finally {
+      auth.isAuthenticated = true
+    }
   })
 
   it('a Failed book offers delete only', () => {

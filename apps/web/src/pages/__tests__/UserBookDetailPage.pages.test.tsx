@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 // --- Mocks -----------------------------------------------------------------
@@ -16,7 +16,7 @@ vi.mock('../../api/userBooks', () => ({
 }))
 
 vi.mock('../../context/AuthContext', () => ({
-  useAuth: () => ({ isAuthenticated: true }),
+  useAuth: () => ({ isAuthenticated: true, user: { id: 'u1', isGuest: false } }),
 }))
 vi.mock('../../components/library/BookInsightsSection', () => ({ BookInsightsSection: () => <div data-testid="insights" /> }))
 const useBookReviews = vi.fn((_target: unknown) => ({ reviews: [], insights: [] }))
@@ -47,9 +47,9 @@ const baseBook = {
   chapters: [],
 }
 
-function renderPage() {
+function renderPage(tab = 'about') {
   return render(
-    <MemoryRouter initialEntries={['/en/library/my/bk-1']}>
+    <MemoryRouter initialEntries={[`/en/library/my/bk-1?tab=${tab}`]}>
       <Routes>
         <Route path="/:lang/library/my/:id" element={<UserBookDetailPage />} />
       </Routes>
@@ -73,7 +73,7 @@ describe('UserBookDetailPage page count', () => {
 describe('UserBookDetailPage', () => {
   it('a book with its file shows its insights', async () => {
     getUserBook.mockResolvedValue({ ...baseBook, status: 'Ready', hasFile: true })
-    renderPage()
+    renderPage('notes')
     await screen.findByText('Test Book')
     expect(screen.getByTestId('insights')).toBeInTheDocument()
     expect(useBookReviews).toHaveBeenLastCalledWith({ userBookId: 'bk-1' })
@@ -96,12 +96,13 @@ describe('UserBookDetailPage', () => {
     if (shown) expect(links[0]).toHaveAttribute('href', '/en/library/my/bk-1/read')
   })
 
-  // The server's chapter split is not the book's contents; one Contents link opens the reader's own.
+  // The server's chapter split is not the book's contents; one Contents link (the book's menu, #1953) opens the reader's own.
   it('one Contents link into the reader, no server chapter list', async () => {
     getUserBook.mockResolvedValue({ ...baseBook, status: 'Ready', hasFile: true, chapters: [{ id: 'c1', chapterNumber: 1, slug: '', title: 'The Pond', wordCount: null }] })
     renderPage()
     await screen.findAllByRole('link', { name: /Reading/ })
     expect(screen.queryByRole('link', { name: /The Pond/ })).toBeNull()
-    expect(screen.getByRole('link', { name: 'Contents' }).getAttribute('href')).toMatch(/\/read\?contents=1$/)
+    fireEvent.click(screen.getByRole('button', { name: 'Options' }))
+    expect(screen.getByRole('menuitem', { name: 'Contents' }).getAttribute('href')).toMatch(/\/read\?contents=1$/)
   })
 })
