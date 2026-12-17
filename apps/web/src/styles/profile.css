@@ -213,7 +213,7 @@
 .profile-modal__danger-zone {
   margin-top: 1.5rem;
   padding-top: 1.25rem;
-  border-top: 1px solid var(--color-border, rgba(239, 68, 68, 0.25));
+  border-top: 1px solid var(--color-border);
 }
 
 .profile-modal__danger-title {
@@ -243,11 +243,11 @@
 .profile-modal__btn--secondary {
   background: transparent;
   color: var(--color-text-secondary);
-  border: 1px solid var(--color-border, rgba(0, 0, 0, 0.15));
+  border: 1px solid var(--color-border);
 }
 
 .profile-modal__btn--secondary:hover:not(:disabled) {
-  background: var(--color-bg-hover, rgba(0, 0, 0, 0.04));
+  background: var(--color-bg-hover);
 }
 
 /* Delete-account confirm dialog */
@@ -506,7 +506,7 @@ div.profile-page__row {
 
 .profile-page__row--danger,
 .profile-page__row--danger > .material-icons-outlined {
-  color: var(--color-error, #dc2626);
+  color: var(--color-error);
 }
 
 /* A guest's way out: small and grey, the way forward is the card at the top. */

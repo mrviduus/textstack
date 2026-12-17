@@ -419,7 +419,7 @@ html.dark .home-page {
   max-width: calc(100vw - 32px);
   max-height: 320px;
   overflow-y: auto;
-  background: var(--color-surface, #fff);
+  background: var(--color-surface);
   border: 1px solid var(--color-border);
   border-radius: 10px;
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);

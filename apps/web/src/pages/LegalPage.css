@@ -32,7 +32,7 @@
 .legal-page__accent-bar {
   height: 4px;
   width: 80px;
-  background: var(--color-accent, #8b7e74);
+  background: var(--color-accent);
   border-radius: 2px;
 }
 
@@ -49,7 +49,7 @@
 /* Last updated */
 .legal-page__updated {
   font-size: 14px;
-  color: var(--color-text-tertiary, var(--color-text-secondary));
+  color: var(--color-text-tertiary);
   margin: 0 0 48px;
 }
 
@@ -95,7 +95,7 @@
 
 /* Links */
 .legal-page__section a {
-  color: var(--color-accent, #8b7e74);
+  color: var(--color-accent);
   text-decoration: underline;
   text-underline-offset: 2px;
 }
@@ -110,7 +110,7 @@
   padding: 32px;
   border: 1px solid var(--color-border);
   border-radius: 16px;
-  background: var(--color-bg-card, var(--color-bg));
+  background: var(--color-bg-card);
   box-shadow: 0 4px 24px rgba(0, 0, 0, 0.04);
 }
 
@@ -127,7 +127,7 @@
 
 .legal-page__contact-item .material-icons-outlined {
   font-size: 24px;
-  color: var(--color-accent, #8b7e74);
+  color: var(--color-accent);
 }
 
 .legal-page__contact-item a {
@@ -137,5 +137,5 @@
 }
 
 .legal-page__contact-item a:hover {
-  color: var(--color-accent, #8b7e74);
+  color: var(--color-accent);
 }
