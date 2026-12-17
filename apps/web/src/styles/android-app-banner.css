@@ -64,7 +64,7 @@
 
 .android-app-banner__btn--primary {
   background: var(--color-brand);
-  color: #fff;
+  color: var(--color-on-brand);
 }
 
 .android-app-banner__btn--secondary {

@@ -22,12 +22,6 @@
   margin-bottom: 1.5rem;
 }
 
-.highlights-page__tab--active {
-  background: var(--color-primary);
-  color: #fff;
-  border-color: var(--color-primary);
-}
-
 .highlights-page__search-row {
   display: flex;
   gap: 0.5rem;

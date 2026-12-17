@@ -17,8 +17,8 @@
 
 .vocab-error {
   color: var(--color-error);
-  background: rgba(239, 68, 68, 0.08);
-  border: 1px solid rgba(239, 68, 68, 0.2);
+  background: var(--color-error-bg);
+  border: 1px solid var(--color-error-border);
   border-radius: 8px;
   padding: 0.75rem 1rem;
   margin-bottom: 1rem;
@@ -412,7 +412,7 @@
 }
 
 .vocab-word__due--now {
-  color: #ef4444;
+  color: var(--color-error);
   font-weight: 600;
 }
 
@@ -908,8 +908,8 @@
 
 .review-summary__btn--retry {
   background: transparent;
-  color: #f59e0b;
-  border: 1.5px solid #f59e0b;
+  color: var(--color-warning);
+  border: 1.5px solid var(--color-warning);
 }
 
 .review-summary__btn--link {
@@ -1041,12 +1041,12 @@
 
 .vocab-delete-all:hover {
   background: var(--color-error);
-  color: #fff;
+  color: var(--color-on-brand);
 }
 
 .vocab-delete-all--confirming {
   background: var(--color-error);
-  color: #fff;
+  color: var(--color-on-brand);
   animation: vocab-popup-pulse 0.3s ease;
 }
 

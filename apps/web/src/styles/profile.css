@@ -3,7 +3,7 @@
   position: fixed;
   inset: 0;
   z-index: 9999;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--color-overlay);
   display: flex;
   align-items: center;
   justify-content: center;
@@ -92,7 +92,7 @@
 }
 
 .profile-modal__avatar span {
-  color: #fff;
+  color: var(--color-on-brand);
   font-size: 1.5rem;
   font-weight: 600;
 }
@@ -116,7 +116,7 @@
 .profile-modal__remove-btn {
   background: none;
   border: none;
-  color: #ef4444;
+  color: var(--color-error);
   font-size: 0.8rem;
   cursor: pointer;
   padding: 0;
@@ -181,7 +181,7 @@
 }
 
 .profile-modal__error {
-  color: #ef4444;
+  color: var(--color-error);
   font-size: 0.82rem;
   margin: 0 0 0.75rem;
   text-align: center;
@@ -191,7 +191,7 @@
   width: 100%;
   padding: 0.7rem;
   background: var(--color-brand);
-  color: #fff;
+  color: var(--color-on-brand);
   border: none;
   border-radius: 8px;
   font-size: 0.9rem;
@@ -219,7 +219,7 @@
 .profile-modal__danger-title {
   font-size: 0.85rem;
   font-weight: 600;
-  color: #ef4444;
+  color: var(--color-error);
   margin: 0 0 0.4rem;
   text-transform: uppercase;
   letter-spacing: 0.03em;
@@ -233,11 +233,11 @@
 }
 
 .profile-modal__btn--danger {
-  background: #ef4444;
+  background: var(--color-error);
 }
 
 .profile-modal__btn--danger:hover:not(:disabled) {
-  background: #dc2626;
+  background: var(--color-error-hover);
 }
 
 .profile-modal__btn--secondary {
@@ -252,7 +252,7 @@
 
 /* Delete-account confirm dialog */
 .profile-modal--danger {
-  border-top: 3px solid #ef4444;
+  border-top: 3px solid var(--color-error);
 }
 
 .profile-modal__danger-warning {

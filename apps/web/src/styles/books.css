@@ -299,16 +299,6 @@
   padding: 24px;
 }
 
-.book-detail__download-status--downloading {
-  color: var(--color-warning);
-  background: rgba(245, 158, 11, 0.1);
-}
-
-.book-detail__download-status--offline {
-  color: var(--color-success);
-  background: rgba(34, 197, 94, 0.1);
-}
-
 @keyframes spin {
   to { transform: rotate(360deg); }
 }
