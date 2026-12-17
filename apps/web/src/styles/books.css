@@ -183,7 +183,7 @@
   border: none;
   border-radius: 50%;
   background: var(--color-brand);
-  color: var(--color-on-brand);
+  color: var(--color-on-accent);
   cursor: pointer;
   transition: transform 0.15s ease, opacity 0.15s ease;
 }
@@ -905,7 +905,7 @@
 .book-description__error { margin: 8px 0 0; font-size: 14px; color: var(--color-error); }
 .book-description__buttons { display: flex; gap: 8px; margin-top: 8px; }
 .book-description__save, .book-description__cancel { padding: 8px 16px; border-radius: 9999px; font: inherit; font-size: 14px; cursor: pointer; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); }
-.book-description__save { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-brand); }
+.book-description__save { border-color: var(--color-brand); background: var(--color-brand); color: var(--color-on-accent); }
 .book-description__save:disabled, .book-description__cancel:disabled { opacity: 0.6; cursor: default; }
 
 .user-book-detail__meta {
@@ -927,7 +927,7 @@
   display: inline-block;
   padding: 12px 24px;
   background: var(--color-text);
-  color: var(--color-on-brand);
+  color: var(--color-on-primary);
   text-decoration: none;
   border-radius: 8px;
   font-weight: 500;
@@ -1093,7 +1093,7 @@ html.dark .user-book-detail__delete-icon[aria-label]::after {
   display: inline-block;
   padding: 10px 20px;
   background: var(--color-text);
-  color: var(--color-on-brand);
+  color: var(--color-on-primary);
   text-decoration: none;
   border-radius: 8px;
 }
@@ -1824,6 +1824,7 @@ html.dark .user-book-detail__back {
 
 .book-status-badge--new {
   background: var(--color-accent);
+  color: var(--color-on-accent);
 }
 
 .book-status-badge--finished {
@@ -1934,7 +1935,7 @@ html.dark .user-book-detail__back {
 .tag-pill--md { font-size: 12px; padding: 4px 9px; }
 .tag-pill--clickable { cursor: pointer; transition: background 120ms; }
 .tag-pill--clickable:hover { background: var(--color-accent-bg-hover); }
-.tag-pill--active { background: var(--color-primary); color: var(--color-on-brand); }
+.tag-pill--active { background: var(--color-primary); color: var(--color-on-primary); }
 .tag-pill__remove {
   background: transparent;
   border: none;
@@ -2087,7 +2088,7 @@ html.dark .user-book-detail__back {
 }
 .library-select-btn--active {
   background: var(--color-primary);
-  color: var(--color-on-brand);
+  color: var(--color-on-primary);
   border-color: var(--color-primary);
 }
 
@@ -2426,7 +2427,7 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
   .user-book-detail__read-btn,
   html.dark .user-book-detail__read-btn {
     background: var(--color-brand);
-    color: var(--color-on-brand);
+    color: var(--color-on-accent);
     font-weight: 600;
   }
 

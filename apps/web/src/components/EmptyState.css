@@ -43,5 +43,5 @@
 
 .empty-state__btn:hover {
   background: var(--color-brand);
-  color: var(--color-on-brand);
+  color: var(--color-on-accent);
 }

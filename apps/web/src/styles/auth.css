@@ -133,7 +133,7 @@
   width: 100%;
   padding: 0.7rem;
   background: var(--color-brand);
-  color: var(--color-on-brand);
+  color: var(--color-on-accent);
   border: none;
   border-radius: 8px;
   font-size: 0.9rem;
