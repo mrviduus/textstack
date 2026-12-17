@@ -22,7 +22,7 @@ const config: CapacitorConfig = {
   android: { path: 'android' },
   plugins: {
     SystemBars: { insetsHandling: 'disable' },
-    LocalNotifications: { smallIcon: 'ic_stat_reminder', iconColor: '#236447' },
+    LocalNotifications: { smallIcon: 'ic_stat_reminder', iconColor: '#C4704B' },
     SocialLogin: {
       providers: { google: true, facebook: false, apple: false, twitter: false },
     },
