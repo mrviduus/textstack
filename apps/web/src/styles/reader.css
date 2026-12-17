@@ -770,6 +770,37 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 
 /* #1316: the assistant menu opens upward: the pill sits at the bottom of the screen, below it is off screen. */
 .v2-reader__discuss { position: relative; }
+/* #1960: the note form of a chapter: a sheet at the bottom, over the reading screen, out of the end-of-chapter block. */
+.v2-reader__note-sheet {
+  position: fixed;
+  left: 50%;
+  bottom: calc(var(--cookie-banner-height, 0px) + 12px);
+  transform: translateX(-50%);
+  z-index: 60;
+  width: min(560px, calc(100vw - 32px));
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  padding: 12px 16px;
+  border-radius: 16px;
+  background: var(--reader-bg);
+  color: var(--reader-text);
+  border: 1px solid var(--reader-border);
+  box-shadow: 0 4px 24px rgba(0, 0, 0, 0.2);
+  font-size: 14px;
+}
+.v2-reader__note-title { flex: 1 1 100%; font-weight: 600; }
+.v2-reader__note-sheet textarea {
+  flex: 1 1 100%;
+  font: inherit;
+  color: var(--reader-text);
+  background: var(--reader-bg);
+  border: 1px solid var(--reader-border);
+  border-radius: 8px;
+  padding: 8px;
+  resize: vertical;
+}
 .v2-reader__discuss .review-chapter__menu { top: auto; bottom: calc(100% + 4px); right: auto; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); }
 
 .v2-reader__finish > * {

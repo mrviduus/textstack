@@ -19,6 +19,7 @@ import { FinishBook } from './FinishBook'
 import { Companions } from './Companions'
 import { readBookmarkList, type BookmarkList } from '../../../../packages/reader/src/bookmarks.mjs'
 import { chapterKey, offersDiscuss, readChapterEnd, readChapterText, type ChapterEnd } from '../../../../packages/reader/src/chapters.mjs'
+import { ChapterNote, ChapterNoteSheet, type NoteChapter } from './ChapterNote'
 import { ChapterDiscuss, type DiscussState } from './assistant/ChapterDiscuss'
 import { BarDiscuss } from './assistant/BarDiscuss'
 import { AssistantLogo } from './assistant/AssistantLogo'
@@ -1516,7 +1517,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   /** #1915: what the assistant worked out in this book, online only (the book page's lists). */
   const discussedIn = online && discussBook ? discussBook.bookId : null
   const checkpoints = useCheckpoints(discussedIn)
-  const { insights } = useBookReviews(discussedIn ? { userBookId: discussedIn } : null)
+  const { insights, reload: reloadInsights } = useBookReviews(discussedIn ? { userBookId: discussedIn } : null)
+  /** #1960: the chapter whose note form is open, and the last chapter (`book/key`) whose note was saved. */
+  const [noteSheet, setNoteSheet] = useState<NoteChapter | null>(null)
+  const [noteSaved, setNoteSaved] = useState<string | null>(null)
+  // Another account (or none): no form or "saved" of the previous one.
+  useEffect(() => { setNoteSheet(null); setNoteSaved(null) }, [accountId])
   const contentsShown = tocOpen && reading
   /** #1958: the saved words of this book, read each time the Contents panel opens (a word saved since shows). */
   const [bookWords, setBookWords] = useState<{ bookId: string; words: BookWord[] | null; failed: boolean } | null>(null)
@@ -1785,8 +1791,24 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           {discussEnd && (
             <ChapterDiscuss key={chapterKey(discussEnd)} title={discussEnd.title} state={discussStates[chapterKey(discussEnd)]} onShare={() => discussChapter(discussEnd, discussEnd.title)} onDismiss={() => dismissDiscuss(chapterKey(discussEnd))} />
           )}
+          {/* #1960: the reader's own note on this chapter, online only (the note lives on the server). */}
+          {/* One form at a time: a second would drop the first's draft. */}
+          {discussEnd && discussBook && online && !noteSheet && (
+            <ChapterNote key={`note-${chapterKey(discussEnd)}`} title={discussEnd.title} saved={noteSaved === `${discussBook.bookId}/${chapterKey(discussEnd)}`}
+              onOpen={() => setNoteSheet({ bookId: discussBook.bookId, chapterKey: chapterKey(discussEnd), title: discussEnd.title })} />
+          )}
           {finishShown && finish && <FinishBook finished={!!finish.completedAt} onFinish={finishBook} library={backUrl} />}
         </div>
+      )}
+      {/* #1960: out of the end-of-chapter block, so the draft outlives it; only for the open book. */}
+      {noteSheet && noteSheet.bookId === discussBook?.bookId && (
+        <ChapterNoteSheet key={`${noteSheet.bookId}/${noteSheet.chapterKey}`} chapter={noteSheet} onClose={() => setNoteSheet(null)}
+          onSaved={() => {
+            const saved = noteSheet
+            setNoteSaved(`${saved.bookId}/${saved.chapterKey}`)
+            setNoteSheet((now) => (now === saved ? null : now))
+            reloadInsights()
+          }} />
       )}
       {reading && (
         // Keyed: a new book language starts the card's state again.
