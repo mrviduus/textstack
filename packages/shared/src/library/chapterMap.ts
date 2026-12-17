@@ -167,3 +167,17 @@ export function chapterMap<I extends { chapterSlug: string | null }, C extends {
   for (const x of o.checkpoints) (byKey.get(topOf.get(x.chapterKey ?? '') ?? '')?.checkpoints ?? wholeBook.checkpoints).push(x)
   return { chapters, wholeBook }
 }
+
+/**
+ * #1957: the chapter a saved word keeps, from its spine file: the one entry that starts in the file, else the last that
+ * starts in an earlier file. Two or more entries in the file: null, because the file alone cannot tell which one holds
+ * the word, and a saved chapter is never a guess (D-5). ponytail: the file is the precision; the word's CFI against
+ * each entry's anchor would place it among the entries of one file.
+ */
+export function chapterOfSection(toc: MapChapter[], section: number): string | null {
+  const own = toc.filter((e) => e.section === section)
+  if (own.length) return own.length === 1 ? own[0].key : null
+  let found: MapChapter | undefined
+  for (const e of toc) if (e.section !== undefined && e.section < section && (!found || e.section >= found.section!)) found = e
+  return found?.key ?? null
+}

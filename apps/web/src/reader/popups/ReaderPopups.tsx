@@ -45,6 +45,8 @@ interface Props {
   bookId?: string
   /** Its title as the page read it (untrusted: React text, and the example's `bookTitle`, clipped by the save). */
   bookTitle?: string
+  /** #1957: the chapter key of a spine file (the synced Contents' key), or null when the file cannot tell: never a guess. */
+  chapterOf?: (section: number) => string | null
   /** The toolbar's Highlight in the colour chosen; absent where the host offers none (an image or PDF book, the server's highlights not in yet). */
   onHighlight?: (color: HighlightColor) => void
   /** #1312: the editor of the highlight tapped, when the host knows it. */
@@ -70,7 +72,7 @@ interface Props {
  * to the vocabulary only on Save. Listen (#1272): the legacy `useTts`, the page marking the range spoken. The vocabulary
  * is `useReaderVocabulary` (guests' words, the session minted on the third, nudges at 3 and 10).
  */
-export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, onHighlight, highlight, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
+export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, highlight, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
   const { t } = useTranslation()
   const { openAuthModal } = useAuth()
   const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage } = useNativeLanguage()
@@ -146,8 +148,11 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
     if (!loaded) return loadFailed ? retryLoad() : undefined
     if (!bookId || vocab.isKnown(saveText)) return
     setSaving(saveText)
+    // The tapped word's own file, not the page on screen: a turn or a scroll while the card is open changes nothing.
+    const section = popup && 'index' in popup ? popup.index : null
     addWord({
       word: saveText, language: bookLanguage, userBookId: bookId, sentence,
+      chapterId: section !== null && chapterOf ? chapterOf(section) : null,
       bookTitle: bookTitle || undefined, nativeLanguage, translation: shown && !shown.failed ? shown.text : null,
     }).then((resp) => {
       const o = saveOutcome(resp)

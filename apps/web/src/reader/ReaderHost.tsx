@@ -1,6 +1,6 @@
 import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type MouseEvent, type ReactNode } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
-import { assistantShown, capabilitiesFor, chapterMap, parseAssistant, REVIEW_ASSISTANT_KEY, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, spineIndexOf, syncTocIfMissing, syncApi, tocForServer, type Assistant, type PagePosition, type FileDetails, type MapChapter } from '@textstack/shared'
+import { assistantShown, capabilitiesFor, chapterMap, chapterOfSection, parseAssistant, REVIEW_ASSISTANT_KEY, CHAPTER_TEXT_MS, chapterNotes, createDiscussLocks, createDiscuss, fillBookMeta, runDiscuss, spineIndexOf, syncTocIfMissing, syncApi, tocForServer, type Assistant, type PagePosition, type FileDetails, type MapChapter } from '@textstack/shared'
 // Deep imports of packages/reader source: the page and its helpers live there (ADR-032).
 import { createOpenTracker, isBookKey, type Take } from '../../../../packages/reader/src/openTracker.mjs'
 import { READER_FRAME_PATH } from '../../../../packages/reader/src/framePath.mjs'
@@ -349,6 +349,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const [timePlace, setTimePlace] = useState<TimePlace | null>(null)
   /** #1915: the open file's chapters with where each starts (the page's `describe`), for the Contents panel's marks. */
   const [chapterStarts, setChapterStarts] = useState<MapChapter[]>([])
+  const chapterStartsNow = useRef(chapterStarts)
+  chapterStartsNow.current = chapterStarts
+  /** #1957: the chapter key of a spine file, for a word the reader saves: null until the chapters are in (never waited for). */
+  const chapterOf = (section: number): string | null => chapterOfSection(chapterStartsNow.current, section)
+  /** The open the chapters were asked for, so a book with no Contents asks the page once. */
+  const chaptersAsked = useRef<Opening | null>(null)
   /**
    * #1915: the furthest place of this open, jumps not counted. ponytail: not the server's frontier (both sync paths
    * would carry it): a reader who went back before this open sees the chapters after that place unread until they get
@@ -503,6 +509,15 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * the message handler, set with the state. The book's language (`opened.lang`), `en` when it says none.
    */
   const [popup, setPopupState] = useState<Popup | null>(null)
+  // #1957: a word card opened: the chapters, asked of the page once per open, are in by the time the reader taps Save.
+  useEffect(() => {
+    const open = opening.current
+    if (!popup || !open || chapterStartsNow.current.length || chaptersAsked.current === open) return
+    chaptersAsked.current = open
+    void describeOpen(open).then((d) => {
+      if (d && opening.current === open && !chapterStartsNow.current.length) setChapterStarts(tocForServer(d.toc))
+    })
+  }, [popup])
   const popupRef = useRef<Popup | null>(null)
   const setPopup = (p: Popup | null) => {
     // The highlight editor closing, whatever closes it: its changed draft is written (#1312 review).
@@ -1770,6 +1785,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           marksLanguage={marksLanguage}
           bookId={vocabBook?.id}
           bookTitle={vocabBook?.title}
+          chapterOf={chapterOf}
           onHighlight={offersHighlights ? (color) => call('highlightSelection', [color]) : undefined}
           highlight={editor}
           onMarks={(words) => {
