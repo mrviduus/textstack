@@ -5,10 +5,10 @@ using Domain.Discussion;
 namespace Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// Dapper implementation of <see cref="IBookInsightRepository"/> on <c>textstack_v2</c>; the legacy table
-/// keeps its own <c>InsightRepository</c> until M2.4. One row per (user, book, chapter) is the
-/// single unique index <c>ix_book_insight_user_id_book_id_chapter_slug</c>, NULLS NOT DISTINCT so the
-/// book-level row is one row too; the upserts use it as their conflict target.
+/// Dapper implementation of <see cref="IBookInsightRepository"/> on <c>textstack_v2</c>.
+/// One row per (user, book, source, chapter) is the unique index
+/// <c>ix_book_insight_user_id_book_id_source_chapter_slug</c> (#1959), NULLS NOT DISTINCT so the
+/// book-level row is one row too; the upsert uses it as its conflict target.
 /// </summary>
 public sealed class BookInsightRepository(AppDataSource dataSource) : IBookInsightRepository
 {
@@ -18,7 +18,7 @@ public sealed class BookInsightRepository(AppDataSource dataSource) : IBookInsig
     private const string InsertIntoSlot = """
         INSERT INTO assistant.book_insight (id, user_id, book_id, chapter_slug, text, question, source, created_at, updated_at)
         VALUES (@Id, @UserId, @BookId, @ChapterSlug, @Text, @Question, @Source, now(), now())
-        ON CONFLICT (user_id, book_id, chapter_slug)
+        ON CONFLICT (user_id, book_id, source, chapter_slug)
         """;
 
     private const string SelectForBook = $"SELECT {Columns} FROM assistant.book_insight WHERE user_id = @userId AND book_id = @bookId";

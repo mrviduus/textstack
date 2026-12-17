@@ -19,12 +19,12 @@ public sealed partial class AccountMergeRepository
         public DateTimeOffset UpdatedAt { get; init; }
     }
 
-    // One per (book, chapter) both hold (NULLS NOT DISTINCT, as the unique index). Owner decision 7: the
+    // One per (book, source, chapter) both hold (NULLS NOT DISTINCT, as the unique index). Owner decision 7: the
     // newer stays current, the other (a tie: the guest's) is kept as a checkpoint.
     private const string InsightClashes = """
         FROM assistant.book_insight g
         JOIN unnest(@guestBooks, @accountBooks) AS m(guest_book, account_book) ON g.book_id = m.guest_book
-        JOIN assistant.book_insight a ON a.user_id = @accountId AND a.book_id = m.account_book AND a.chapter_slug IS NOT DISTINCT FROM g.chapter_slug
+        JOIN assistant.book_insight a ON a.user_id = @accountId AND a.book_id = m.account_book AND a.source = g.source AND a.chapter_slug IS NOT DISTINCT FROM g.chapter_slug
         WHERE g.user_id = @guestId
         """;
     private const string GuestNewer = "g.updated_at > a.updated_at";

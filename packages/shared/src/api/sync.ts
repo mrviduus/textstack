@@ -571,7 +571,7 @@ export interface ShareWrite {
 export interface Share { id: string; bookId: string; chapterKey: string; createdAt: string }
 export const shareChapter = (bookId: string, body: ShareWrite) => authFetch<Share>(`${book(bookId)}/shares`, jsonBody('POST', body))
 
-/** A saved insight (`InsightDto`), in reading order; chapter number and title from the book's current file. No delete route. */
+/** A saved insight (`InsightDto`), in reading order; chapter number and title from the book's current file. `source`: 'mcp' (the assistant) or 'reader' (#1959). */
 export interface Insight {
   id: string
   bookId: string
@@ -585,6 +585,11 @@ export interface Insight {
   updatedAt: string
 }
 export const listInsights = (bookId: string) => authFetch<Insight[]>(`${book(bookId)}/insights`)
+/** #1959: the reader's own note on a chapter (`chapterKey`) or the whole book (null); saving again on the same one edits it. */
+export const saveNote = (bookId: string, chapterKey: string | null, text: string) =>
+  authFetch<Insight>(`${book(bookId)}/notes`, jsonBody('POST', { chapterKey, text }))
+/** Deletes an insight of either source. */
+export const deleteInsight = (id: string) => authFetch<void>(`${V2}/insights/${id}`, { method: 'DELETE' })
 
 /** A saved checkpoint (`CheckpointDto`): one stage of a talk with the assistant. Earlier ones never change. */
 export interface Checkpoint {

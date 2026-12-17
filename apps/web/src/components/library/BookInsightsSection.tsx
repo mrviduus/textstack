@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import ReactMarkdown from 'react-markdown'
 import remarkGfm from 'remark-gfm'
 import { insightChapterLabel, insightDateLabel, type BookInsight } from '@textstack/shared'
@@ -40,8 +41,8 @@ export function BookInsightsSection({ insights }: Props) {
 }
 
 /** One insight: its scope (the chapter, or none inside a chapter of the book page's list, #1907), date, question and text. */
-/** `source`: where it came from (#1954, the Notes tab), shown before its date. */
-export function InsightItem({ insight, scope, source }: { insight: BookInsight; scope?: string; source?: string }) {
+/** `source`: where it came from (#1954, the Notes tab), shown before its date. `actions`: its buttons (#1959). */
+export function InsightItem({ insight, scope, source, actions }: { insight: BookInsight; scope?: string; source?: string; actions?: ReactNode }) {
   return (
     <li className="book-insights__item">
       {/* Which chapter, decided once in the shared package — never the
@@ -57,6 +58,7 @@ export function InsightItem({ insight, scope, source }: { insight: BookInsight; 
             {insightDateLabel(insight)}
           </time>
         )}
+        {actions && <span className="book-insights__actions">{actions}</span>}
       </div>
 
       {insight.question && (

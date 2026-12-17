@@ -596,6 +596,24 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
             (kept.Topic, kept.Language, kept.ChapterKey, kept.BookId, kept.OperationId, kept.PayloadSha256));
     }
 
+    [Fact]
+    public async Task MergeAsync_GuestNoteOnTheAccountsAssistantChapter_BothStayNoCheckpoint()
+    {
+        // #1959: a note of the reader and an insight of the assistant on one chapter do not clash.
+        var (guest, account, theirs, ours) = await SameBytesAsync();
+        var insights = new BookInsightRepository(db.DataSource);
+        var note = NewInsight(theirs, "ch-2", "guest note");
+        note.Source = "reader";
+        await insights.SaveAsync(note, Ct);
+        await insights.SaveAsync(NewInsight(ours, "ch-2", "account insight"), Ct);
+
+        await MergeAsync(guest, account);
+
+        Assert.Equal([("mcp", "account insight"), ("reader", "guest note")],
+            (await insights.ListForBookAsync(account, ours.Id, Ct)).OrderBy(i => i.Source).Select(i => (i.Source, i.Text)));
+        Assert.Empty(await CheckpointsAsync(account));
+    }
+
     /// <summary>A share on <paramref name="book"/> and a checkpoint on it; the share's operation id is <paramref name="operationId"/> when given.</summary>
     private async Task<(SharedChapter Share, Guid Checkpoint)> SharedAsync(Book book, Guid? operationId = null)
     {

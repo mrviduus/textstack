@@ -42,6 +42,27 @@ public class BookInsightRepositoryTests(PostgresFixture db)
         Assert.Equal(("new", "a new question"), (row.Text, row.Question));
     }
 
+    [Theory]
+    [InlineData("ch-1")]
+    [InlineData(null)]
+    public async Task SaveAsync_ReaderNoteOnTheAssistantsChapter_BothStay(string? slug)
+    {
+        // #1959: the reader's note never replaces the assistant's insight, and the other way round.
+        var book = await db.NewReaderWithBookAsync();
+        var assistant = await _repo.SaveAsync(NewInsight(book, slug, "the assistant's"), Ct);
+        var note = NewInsight(book, slug, "mine");
+        note.Source = "reader";
+
+        await _repo.SaveAsync(note, Ct);
+        var edited = NewInsight(book, slug, "mine, edited");
+        edited.Source = "reader";
+        await _repo.SaveAsync(edited, Ct);
+
+        var rows = await _repo.ListForBookAsync(book.UserId, book.Id, Ct);
+        Assert.Equal([("mcp", "the assistant's", assistant.Id), ("reader", "mine, edited", note.Id)],
+            rows.OrderBy(r => r.Source).Select(r => (r.Source, r.Text, r.Id)));
+    }
+
     [Fact]
     public async Task DeleteAsync_OwnInsight_RemovesIt()
     {

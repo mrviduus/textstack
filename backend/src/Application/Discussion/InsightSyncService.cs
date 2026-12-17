@@ -8,8 +8,8 @@ using static Application.Sync.SyncValidation;
 namespace Application.Discussion;
 
 /// <summary>
-/// The /me/v2 insights (#1346): an assistant's conclusions on a book, one per (book, chapter), the whole book
-/// under no chapter; saving over one replaces it. The rules of legacy's <c>/me/insights</c> on V2's
+/// The /me/v2 insights (#1346): an assistant's conclusions on a book and the reader's own notes (#1959), one of each
+/// per (book, chapter), the whole book under no chapter; saving over one replaces it. The rules of legacy's <c>/me/insights</c> on V2's
 /// <c>book_insight</c>: a chapter must be in the TOC the reader synced for the book's current file (ADR-033).
 /// </summary>
 public sealed class InsightSyncService(IBookAccess library, IBookInsightRepository insights, IChapterLookup chapters)
@@ -38,7 +38,9 @@ public sealed class InsightSyncService(IBookAccess library, IBookInsightReposito
             .ToList());
     }
 
-    public async Task<SyncResult> SaveAsync(Guid userId, Guid bookId, InsightRequest r, CancellationToken ct)
+    /// <summary><paramref name="source"/>: <see cref="BookInsight.FromAssistant"/> (the assistant's route) or
+    /// <see cref="BookInsight.FromReader"/> (the notes route): a reader edits only own notes.</summary>
+    public async Task<SyncResult> SaveAsync(Guid userId, Guid bookId, InsightRequest r, string source, CancellationToken ct)
     {
         // "" means the whole book, as null: never two book-level rows.
         var chapterKey = string.IsNullOrWhiteSpace(r.ChapterKey) ? null : r.ChapterKey.Trim();
@@ -66,10 +68,14 @@ public sealed class InsightSyncService(IBookAccess library, IBookInsightReposito
             ChapterSlug = chapterKey,
             Text = r.Text!,
             Question = r.Question,
-            Source = "mcp",
+            Source = source,
         }, ct);
         return SyncResult.Written(saved.Id == id, ToDto(saved, heading));
     }
+
+    /// <summary>The reader deletes an insight of either source.</summary>
+    public async Task<SyncResult> DeleteAsync(Guid userId, Guid id, CancellationToken ct) =>
+        await insights.DeleteAsync(userId, id, ct) ? SyncResult.NoContent : SyncResult.NotFound;
 
     private static InsightDto ToDto(BookInsight r, ChapterHeadingDto? chapter) =>
         new(r.Id, r.BookId, r.ChapterSlug, chapter?.ChapterNumber, chapter?.Title, r.Text, r.Question, r.Source, r.CreatedAt, r.UpdatedAt);

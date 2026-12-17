@@ -28,7 +28,7 @@ changes its row here.
 | `social` | `friend_requests` | one request between two accounts |
 | `assistant` | `shared_chapters` | one chapter that the reader gave to their assistant |
 | | `discussion_checkpoints` | one saved stage of a talk about a book |
-| | `book_insight` | one conclusion about a book or a chapter |
+| | `book_insight` | one conclusion about a book or a chapter, of the assistant or the reader |
 | `ops` | `llm_traces` | one call of the server to a language model (Explain, Translate) |
 
 ## The links between the tables
@@ -265,8 +265,9 @@ reader. **Written by** `CheckpointRepository`, `AccountMergeRepository`.
 
 ### assistant.book_insight
 
-One conclusion of an assistant about a book (`chapter_slug` NULL) or a chapter. One per book and chapter
-(`ix_book_insight_user_id_book_id_chapter_slug`). **Written by** `BookInsightRepository`, `AccountMergeRepository`.
+One conclusion about a book (`chapter_slug` NULL) or a chapter. `source` tells who wrote it: `mcp` (an assistant)
+or `reader` (a note of the reader, #1959). One per book, source and chapter
+(`ix_book_insight_user_id_book_id_source_chapter_slug`), so a note of the reader never replaces the assistant's. **Written by** `BookInsightRepository`, `AccountMergeRepository`.
 
 **Goes away:** the reader deletes it, or with its book.
 

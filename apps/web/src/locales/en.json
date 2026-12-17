@@ -518,14 +518,22 @@
       "contents": "Contents",
       "download": "Download the file",
       "noChapters": "The chapters show here after you open the book.",
-      "noNotes": "No notes yet. What you and your assistant work out about this book shows here.",
+      "noNotes": "No notes yet. Write your own, or discuss the book with your assistant: what you work out shows here.",
       "noHighlights": "No highlights yet. Select a passage in the book to highlight it."
     },
     "notes": {
       "assistant": "From the assistant",
       "discussion": "Discussion",
       "wholeBook": "The whole book",
-      "yours": "Your note"
+      "yours": "Your note",
+      "write": "Write a note",
+      "about": "About",
+      "text": "Your note",
+      "edit": "Edit",
+      "delete": "Delete",
+      "deleteConfirm": "Delete this note? You cannot undo this.",
+      "saveFailed": "The note is not saved. Try again.",
+      "deleteFailed": "The note is not deleted. Try again."
     },
     "checkpoints": {
       "title": "Your conversations",

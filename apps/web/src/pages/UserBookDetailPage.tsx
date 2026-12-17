@@ -14,7 +14,7 @@ import { BookActionMenu } from '../components/library/BookActionMenu'
 import { COLOR_MAP } from '../reader/decorationColors'
 import { BookDescription } from '../components/library/BookDescription'
 import { useOnline } from '../hooks/useOnline'
-import { currentReviewChapter, bookPages, plural } from '@textstack/shared'
+import { currentReviewChapter, bookPages, plural, insightsApi } from '@textstack/shared'
 import { useBookReviews } from '../hooks/useBookReviews'
 import { useCoverRetry } from '../hooks/useCoverRetry'
 import { useTranslation } from '../hooks/useTranslation'
@@ -53,7 +53,7 @@ export function UserBookDetailPage() {
   const [coverHidden, onCoverError, coverSrc] = useCoverRetry(platform.library.getUserBookCoverUrl(book?.coverPath))
   const [loading, setLoading] = useState(true)
   const [error, setError] = useState<string | null>(null)
-  const { reviews, insights } = useBookReviews(isAuthenticated && book?.hasFile ? { userBookId: book.id } : null)
+  const { reviews, insights, reload: reloadInsights } = useBookReviews(isAuthenticated && book?.hasFile ? { userBookId: book.id } : null)
   const checkpoints = useCheckpoints(isAuthenticated && book ? book.id : null)
   const highlights = useBookHighlights(isAuthenticated && book?.hasFile && book.fileId ? { bookId: book.id, fileId: book.fileId } : null)
 
@@ -309,7 +309,14 @@ export function UserBookDetailPage() {
         ) : (
           <p className="book-tabs__empty">{t('library.bookTabs.noChapters')}</p>
         ))}
-        {tab === 'notes' && <BookNotes toc={toc} insights={canRead ? insights : []} checkpoints={checkpoints} />}
+        {tab === 'notes' && (
+          <BookNotes toc={toc} insights={canRead ? insights : []} checkpoints={checkpoints}
+            // #1959: the reader writes on an own book only (a friend's book has no notes of the reader), online.
+            edit={canRead && isAuthenticated && online && !book.sharedBy ? {
+              save: (chapterKey, text) => insightsApi.saveNote(book.id, chapterKey, text).then(reloadInsights),
+              remove: (id) => insightsApi.deleteInsight(id).then(reloadInsights),
+            } : undefined} />
+        )}
         {tab === 'highlights' && (highlights.length > 0 ? (
           <ol className="book-insights__list book-map__items">
             {highlights.map((h) => (
