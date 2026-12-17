@@ -127,7 +127,7 @@ function UserBookMenu({
   const isFinished = !!book.completedAt
   const [toast, setToast] = useState<Toast | null>(null)
   const [whoCanRead, setWhoCanRead] = useState(false)
-  const { user } = useAuth()
+  const { user, isAuthenticated } = useAuth()
   // #1763: only the owner of the book lets friends read it; a book a friend shares cannot be shared on.
   const canShare = capabilitiesFor(user).canUseFriends && !book.sharedBy
 
@@ -161,7 +161,8 @@ function UserBookMenu({
               {t('library.actions.viewDetails')}
             </button>
           )}
-          {isReady && book.chapterCount > 0 && (
+          {/* Completion is the server's: not offered with no session (Android, a book on the device). */}
+          {isReady && isAuthenticated && book.chapterCount > 0 && (
             <button
               className="book-card-menu__item"
               role="menuitem"
