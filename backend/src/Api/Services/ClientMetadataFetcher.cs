@@ -114,9 +114,12 @@ public sealed class ClientMetadataFetcher(HttpClient http)
     /// The HTTP handler for this client: no redirects, no proxy, and a connect callback that refuses
     /// any non-public address. Wired in <c>Program.cs</c>.
     /// </summary>
-    public static SocketsHttpHandler CreateHandler() => new()
+    /// <param name="redirects">Redirects to follow (a saved article's images, <c>ClipImages</c>): each hop connects
+    /// through the same callback, so its address is checked again; https never goes down to http.</param>
+    public static SocketsHttpHandler CreateHandler(int redirects = 0) => new()
     {
-        AllowAutoRedirect = false,
+        AllowAutoRedirect = redirects > 0,
+        MaxAutomaticRedirections = Math.Max(1, redirects),
         UseProxy = false,
         UseCookies = false,
         ConnectTimeout = TimeSpan.FromSeconds(5),
