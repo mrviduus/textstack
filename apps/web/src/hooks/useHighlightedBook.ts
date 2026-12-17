@@ -32,7 +32,7 @@ export function useHighlightedBook(): string | null {
     if (!highlightedId) return
     let attempts = 0
     const tick = () => {
-      const el = document.querySelector<HTMLElement>(`[data-book-id="${CSS.escape(highlightedId)}"]`)
+      const el = document.querySelector<HTMLElement>(`:not(.library-resume) > [data-book-id="${CSS.escape(highlightedId)}"]`)
       if (el) {
         el.scrollIntoView({ behavior: 'smooth', block: 'center' })
         return

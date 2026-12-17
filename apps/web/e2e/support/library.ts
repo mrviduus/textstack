@@ -45,7 +45,8 @@ export async function expectCover(page: Page, title: string) {
     { message: `the cover of "${title}"`, timeout: 30_000 }).toBe(true)
 }
 
-export const bookInLibrary = (page: Page, title = BOOK.title) => page.getByRole('link', { name: title, exact: true })
+// .first(): a book the reader reads now shows twice, under Continue reading and in the list (#1952).
+export const bookInLibrary = (page: Page, title = BOOK.title) => page.getByRole('link', { name: title, exact: true }).first()
 
 /** Opens the book on the reading screen, from the library, from the page of the book, or after an add. */
 export async function openBook(page: Page, title = BOOK.title) {
