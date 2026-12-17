@@ -8,9 +8,11 @@ interface Props {
   onConfirm: () => void
   onCancel: () => void
   busy?: boolean
+  /** The owner's name, when a friend shares the book (#1763): the delete ends this reader's access for good. */
+  sharedBy?: string
 }
 
-export function ConfirmDeleteModal({ open, title, bodyTitle, onConfirm, onCancel, busy }: Props) {
+export function ConfirmDeleteModal({ open, title, bodyTitle, onConfirm, onCancel, busy, sharedBy }: Props) {
   const { t } = useTranslation()
   const panelRef = useRef<HTMLDivElement>(null)
   const confirmBtn = useRef<HTMLButtonElement>(null)
@@ -57,7 +59,7 @@ export function ConfirmDeleteModal({ open, title, bodyTitle, onConfirm, onCancel
       <div className="confirm-delete-modal__panel" ref={panelRef} onClick={(e) => e.stopPropagation()}>
         <h2 id="confirm-delete-title" className="confirm-delete-modal__title">{title}</h2>
         <p className="confirm-delete-modal__body">
-          {t('library.actions.confirmDeleteBody').replace('{title}', bodyTitle)}
+          {(sharedBy ? t('library.actions.confirmDeleteBodyShared').replace('{name}', sharedBy) : t('library.actions.confirmDeleteBody')).replace('{title}', bodyTitle)}
         </p>
         <div className="confirm-delete-modal__actions">
           <button

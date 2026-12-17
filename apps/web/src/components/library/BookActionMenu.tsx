@@ -192,6 +192,7 @@ function UserBookMenu({
         open={confirmDelete}
         title={t('library.actions.confirmDeleteTitle')}
         bodyTitle={book.title}
+        sharedBy={book.sharedBy?.name}
         busy={actions.pending === 'delete'}
         onCancel={() => setConfirmDelete(false)}
         onConfirm={async () => { await actions.remove(); setConfirmDelete(false) }}
