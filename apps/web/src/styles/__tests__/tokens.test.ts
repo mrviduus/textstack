@@ -30,11 +30,16 @@ describe('CSS variables', () => {
     expect(undefinedNames).toEqual([])
   })
 
-  // #1948: theme.css defines every theme token, so a fallback (`var(--color-text, #111)`) never
-  // applies. It only hides a raw color from the next palette change. Write `var(--color-text)`.
+  // #1948: theme.css (app) and reader.css (reading screen) define every theme token, so a fallback
+  // (`var(--color-text, #111)`) never applies. It only hides a raw color from the next palette
+  // change. Write `var(--color-text)`.
   it('a theme token has no fallback', () => {
-    const theme = readFileSync(resolve(SRC, 'styles/theme.css'), 'utf8')
-    const tokens = new Set([...theme.matchAll(/^\s*(--[\w-]+)\s*:/gm)].map((m) => m[1]))
+    const names = (file: string, pattern: RegExp) =>
+      [...readFileSync(resolve(SRC, file), 'utf8').matchAll(pattern)].map((m) => m[1])
+    const tokens = new Set([
+      ...names('styles/theme.css', /^\s*(--[\w-]+)\s*:/gm),
+      ...names('styles/reader.css', /^\s*(--reader-[\w-]+)\s*:/gm),
+    ])
     const withFallback = files(SRC)
       .filter((file) => file.endsWith('.css'))
       .flatMap((file) =>

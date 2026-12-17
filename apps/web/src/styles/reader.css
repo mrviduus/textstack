@@ -218,7 +218,7 @@ body:has(.reader-page) .site-header {
 .reader-drawer-backdrop {
   position: fixed;
   inset: 0;
-  background: rgba(0, 0, 0, 0.5);
+  background: var(--color-overlay);
   z-index: 200;
 }
 
@@ -906,9 +906,9 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   overflow-y: auto;
   box-sizing: border-box;
   padding: 12px 16px;
-  background: var(--reader-bg, #fff);
+  background: var(--reader-bg);
   color: var(--reader-text);
-  border: 1px solid var(--reader-border, rgba(0, 0, 0, 0.08));
+  border: 1px solid var(--reader-border);
   border-radius: 12px;
   box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.12);
   z-index: 1100;
@@ -1048,9 +1048,9 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   gap: 4px;
   margin-top: 8px;
   padding-top: 8px;
-  border-top: 1px solid var(--reader-border, rgba(0,0,0,0.06));
+  border-top: 1px solid var(--reader-border);
   font-size: 11px;
-  color: var(--reader-secondary, #999);
+  color: var(--reader-secondary);
 }
 .word-popup__lang-change {
   background: none;
@@ -1067,8 +1067,8 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   left: 0;
   right: 0;
   margin-bottom: 4px;
-  background: var(--reader-bg, #fff);
-  border: 1px solid var(--reader-border, rgba(0,0,0,0.1));
+  background: var(--reader-bg);
+  border: 1px solid var(--reader-border);
   border-radius: 8px;
   padding: 4px;
   box-shadow: 0 4px 12px rgba(0,0,0,0.15);
@@ -1083,11 +1083,11 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   box-sizing: border-box;
   padding: 6px 10px;
   margin-bottom: 4px;
-  border: 1px solid var(--reader-border, rgba(0,0,0,0.1));
+  border: 1px solid var(--reader-border);
   border-radius: 6px;
   font-size: 12px;
-  background: var(--reader-bg, #fff);
-  color: var(--reader-text, #1a1a1a);
+  background: var(--reader-bg);
+  color: var(--reader-text);
   outline: none;
 }
 .word-popup__lang-search:focus {
@@ -1104,7 +1104,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   font-size: 10px;
   text-transform: uppercase;
   letter-spacing: 0.5px;
-  color: var(--reader-secondary, #999);
+  color: var(--reader-secondary);
   padding: 6px 10px 2px;
   font-weight: 600;
 }
@@ -1119,7 +1119,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   cursor: pointer;
   border-radius: 6px;
   white-space: nowrap;
-  color: var(--reader-text, #1a1a1a);
+  color: var(--reader-text);
   text-align: left;
 }
 .word-popup__lang-option:hover {
@@ -1129,14 +1129,14 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   font-weight: 500;
 }
 .word-popup__lang-english {
-  color: var(--reader-secondary, #999);
+  color: var(--reader-secondary);
   font-size: 11px;
   margin-left: auto;
   padding-left: 8px;
 }
 .word-popup__lang-empty {
   font-size: 12px;
-  color: var(--reader-secondary, #999);
+  color: var(--reader-secondary);
   text-align: center;
   padding: 12px;
 }
@@ -1151,7 +1151,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   border: none;
   background: none;
   font-size: 12px;
-  color: var(--reader-secondary, #999);
+  color: var(--reader-secondary);
   cursor: pointer;
   border-radius: 6px;
   text-align: left;
@@ -1159,7 +1159,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .word-popup__lang-more:hover,
 .word-popup__lang-more:focus-visible {
   background: rgba(0,0,0,0.05);
-  color: var(--reader-text, #1a1a1a);
+  color: var(--reader-text);
   outline: none;
 }
 
@@ -1187,7 +1187,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   transition: background 0.2s;
 }
 .reader-settings-drawer__toggle.active {
-  background: #4caf50;
+  background: var(--color-success);
 }
 .reader-settings-drawer__toggle-thumb {
   position: absolute;
@@ -1196,7 +1196,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   width: 20px;
   height: 20px;
   border-radius: 50%;
-  background: #fff;
+  background: var(--color-on-brand);
   transition: transform 0.2s;
 }
 .reader-settings-drawer__toggle.active .reader-settings-drawer__toggle-thumb {
@@ -1255,7 +1255,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .note-editor__delete {
   background: none;
   border: none;
-  color: #e53935;
+  color: var(--color-error);
   padding: 6px;
   cursor: pointer;
   border-radius: 4px;
@@ -1344,11 +1344,6 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   padding: 0 1px;
 }
 
-.tts-highlight-overlay__word--active {
-  background: var(--color-brand);
-  color: #fff;
-}
-
 .tts-highlight-overlay__stop {
   flex: 0 0 auto;
   width: 36px;
@@ -1388,7 +1383,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .reader-sheet .reader-settings-drawer__options button.active {
   border-color: var(--color-brand);
   background: var(--color-brand);
-  color: #fff;
+  color: var(--color-on-brand);
 }
 
 .reader-sheet .reader-settings-drawer__theme.active {
