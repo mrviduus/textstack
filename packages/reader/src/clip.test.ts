@@ -13,10 +13,22 @@ describe('HTML clips', () => {
     const { html, title } = clipDocument(bytes(article))
     expect(title).toBe('On walking')
     expect(html).toBe('<!DOCTYPE html><html><head><meta charset="utf-8"></head><body><div id="readability-page-1"><h1>On walking</h1>'
-      + '<p>Café <a href="https://e.tst/p">source</a> <a>trap</a></p>A chart<img src="data:image/png;base64,AA">kept text</div></body></html>')
+      + '<p>Café <a href="https://e.tst/p">source</a> <a>trap</a></p><a href="https://e.tst/a.png">Image: A chart ↗</a>'
+      + '<img src="data:image/png;base64,AA">kept text</div></body></html>')
     const book = clipBook(bytes(article))
     expect(book.sections).toHaveLength(1)
     expect(book.sections[0].createDocument().body.textContent).toContain('Café source trap')
+  })
+
+  it('anImageOnTheWeb_ALinkToItsSite_NamedByItsAlt', () => {
+    // The page shows no image from the web (CSP): the reader opens it on its site. Never a javascript: or relative src.
+    const article = '<p><img src="https://e.tst/b.png" alt="Image"><img src="https://e.tst/c.png"><img src="/rel.png" alt="kept alt">'
+      + '<img src="javascript:alert(1)" alt="trap"><img src="https://t.tst/pixel.gif" alt=""></p>'
+      + '<p><a href="https://e.tst/full.jpg"><img src="https://e.tst/t.jpg" alt="Map"> caption</a></p>'
+    const { html } = clipDocument(bytes(article))
+    // A decorative image (alt="") leaves nothing; one in a link stays its alt, never a link in a link.
+    expect(html).toContain('<p><a href="https://e.tst/b.png">Image ↗</a><a href="https://e.tst/c.png">Image ↗</a>kept alttrap</p>'
+      + '<p><a href="https://e.tst/full.jpg">Map caption</a></p>')
   })
 
   it('aCraftedClip_CannotHangTheReader', () => {
