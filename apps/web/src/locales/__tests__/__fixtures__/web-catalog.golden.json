@@ -252,7 +252,7 @@
   "home.answers.deleteQ": "Can I delete my account?",
   "home.answers.deleteA": "Yes, in your profile. Deletion is immediate.",
   "home.answers.more": "More answers in the help docs",
-  "library.actions.confirmDeleteBody": "This permanently removes \"{title}\" and all its data. This cannot be undone.",
+  "library.actions.confirmDeleteBody": "\"{title}\" leaves your library on all your devices. Friends you let read it can no longer open it. Your saved words stay in your vocabulary.",
   "library.actions.confirmDeleteCancel": "Keep",
   "library.actions.confirmDeleteConfirm": "Delete",
   "library.actions.confirmDeleteTitle": "Delete this book?",

@@ -228,7 +228,7 @@
       "delete": "Delete",
       "deleting": "Deleting…",
       "confirmDeleteTitle": "Delete this book?",
-      "confirmDeleteBody": "This permanently removes \"{title}\" and all its data. This cannot be undone.",
+      "confirmDeleteBody": "\"{title}\" leaves your library on all your devices. Friends you let read it can no longer open it. Your saved words stay in your vocabulary.",
       "confirmDeleteConfirm": "Delete",
       "confirmDeleteCancel": "Keep"
     },
