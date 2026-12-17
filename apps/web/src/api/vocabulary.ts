@@ -27,6 +27,7 @@ export type SaveWordRequest = WordSaveInput & { editionId?: string | null; nativ
 
 export const saveWord: Vocab['saveWord'] = (...a) => vocab().saveWord(...a)
 export const getWords: Vocab['getWords'] = (...a) => vocab().getWords(...a)
+export const getBookWords: Vocab['getBookWords'] = (...a) => vocab().getBookWords(...a)
 export const deleteWord: Vocab['deleteWord'] = (...a) => vocab().deleteWord(...a)
 export const deleteAllWords: Vocab['deleteAllWords'] = (...a) => vocab().deleteAllWords(...a)
 export const updateWord: Vocab['updateWord'] = (...a) => vocab().updateWord(...a)

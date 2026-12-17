@@ -8,6 +8,7 @@ import { COLOR_MAP } from './decorationColors'
 import { ReaderPanel } from './ReaderPanel'
 import { SearchPane, type SearchTab } from './ReaderSearch'
 import { ReaderNotes, type NotesTab } from './ReaderNotes'
+import { ReaderWords, type WordsTab } from './ReaderWords'
 
 /** `toc` through `readToc`, `tocIndex` through `readRelocate` (toc.mjs: the book is untrusted); `onGo`: the entry the reader chose. */
 interface Props {
@@ -50,17 +51,19 @@ interface BookmarksTab {
  * it): each highlight's text and note as text, in book order; a tap jumps there. With `bookmarks` (#1314) a Bookmarks
  * tab too: each bookmark's first words as text, in book order; a tap jumps there.
  */
-export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlights, bookmarks, notes, search, searchKey, searchAsked }: Props & {
+export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlights, bookmarks, notes, words, search, searchKey, searchAsked }: Props & {
   open: boolean; onClose: () => void; highlights?: HighlightsTab | null; bookmarks?: BookmarksTab | null
   /** #1956: the Notes tab, read-only (a synced book of the reader's own). */
   notes?: NotesTab | null
+  /** #1958: the Words tab, read-only (a book whose words are saved). */
+  words?: WordsTab | null
   /** #1936: the Search tab, where the book can be searched (not a CBZ or a PDF); `searchKey` is the open's (a new book's tab starts empty). */
   search?: SearchTab | null; searchKey?: number
   /** #1936: Ctrl/Cmd+F asked for the Search tab: a new number each time (the panel may be open already). */
   searchAsked?: number
 }) {
   const { t } = useTranslation()
-  const [chosenTab, setTab] = useState<'contents' | 'highlights' | 'bookmarks' | 'notes' | 'search'>('contents')
+  const [chosenTab, setTab] = useState<'contents' | 'highlights' | 'bookmarks' | 'notes' | 'words' | 'search'>('contents')
   // Set in the render that asks (not an effect): the panel's focus, taken as it opens, is the Search field's.
   const [askedSeen, setAskedSeen] = useState(searchAsked ?? 0)
   if ((searchAsked ?? 0) !== askedSeen) {
@@ -68,11 +71,11 @@ export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlight
     if (search) setTab('search')
   }
   // The tab chosen while it is offered; else Contents when the book has any, else the first list offered.
-  const offered = { contents: toc.length > 0, highlights: !!highlights, bookmarks: !!bookmarks, notes: !!notes, search: !!search }
+  const offered = { contents: toc.length > 0, highlights: !!highlights, bookmarks: !!bookmarks, notes: !!notes, words: !!words, search: !!search }
   const tab = offered[chosenTab] ? chosenTab
-    : offered.contents || (!highlights && !bookmarks && !notes && !search) ? 'contents' : highlights ? 'highlights' : bookmarks ? 'bookmarks' : notes ? 'notes' : 'search'
+    : offered.contents || (!highlights && !bookmarks && !notes && !words && !search) ? 'contents' : highlights ? 'highlights' : bookmarks ? 'bookmarks' : notes ? 'notes' : words ? 'words' : 'search'
   // Search's field takes the focus (or, opened again on results, its first result: no keyboard over the list).
-  const focus = tab === 'notes' ? '.reader-notes__scope-btn.active' : tab !== 'search' ? '[aria-current]' : search?.search.results.length ? '.reader-search-drawer__result' : '.reader-search-drawer__input'
+  const focus = tab === 'notes' || tab === 'words' ? '.reader-notes__scope-btn.active' : tab !== 'search' ? '[aria-current]' : search?.search.results.length ? '.reader-search-drawer__result' : '.reader-search-drawer__input'
   const { current } = tocAround(toc, tocIndex)
   return (
     // Focus goes to the current entry (which scrolls it into view).
@@ -86,7 +89,7 @@ export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlight
           }
         }}>
         <div className="reader-toc-drawer__header">
-          {highlights || bookmarks || notes || search ? (
+          {highlights || bookmarks || notes || words || search ? (
             <div className="reader-toc-drawer__tabs" role="tablist">
               {toc.length > 0 && (
                 <button role="tab" aria-selected={tab === 'contents'} className={`reader-toc-drawer__tab${tab === 'contents' ? ' active' : ''}`} onClick={() => setTab('contents')}>
@@ -108,6 +111,11 @@ export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlight
                   {t('reader.notes.tab')}
                 </button>
               )}
+              {words && (
+                <button role="tab" aria-selected={tab === 'words'} className={`reader-toc-drawer__tab${tab === 'words' ? ' active' : ''}`} onClick={() => setTab('words')}>
+                  {t('reader.words.tab')}
+                </button>
+              )}
               {search && (
                 <button role="tab" aria-selected={tab === 'search'} className={`reader-toc-drawer__tab${tab === 'search' ? ' active' : ''}`} onClick={() => setTab('search')} data-testid="v2-search-tab">
                   {t('v2Reader.search')}
@@ -124,6 +132,7 @@ export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlight
           </button>
         </div>
         {tab === 'notes' && notes && <ReaderNotes {...notes} />}
+        {tab === 'words' && words && <ReaderWords {...words} />}
         {tab === 'search' && search && <SearchPane key={`search-${searchKey ?? 0}`} {...search} onClose={onClose} />}
         {tab === 'highlights' && highlights && (
           <ul className="reader-toc-drawer__list" data-testid="v2-highlights-list">

@@ -166,7 +166,7 @@ export interface Platform {
    * (`api/vocabulary.ts`). Android: the store on the device. The signatures are the ones in `api/vocabulary.ts`.
    */
   vocabulary: Pick<typeof vocabulary,
-    | 'saveWord' | 'getWords' | 'deleteWord' | 'deleteAllWords' | 'updateWord' | 'restoreWord'
+    | 'saveWord' | 'getWords' | 'getBookWords' | 'deleteWord' | 'deleteAllWords' | 'updateWord' | 'restoreWord'
     | 'getReaderVocab' | 'getReviewQueue' | 'submitReview'>
   /** The highlights page: every highlight of every book. Web: the server. Android: the store on the device. */
   highlights: Pick<typeof highlightsApi, 'getAllHighlights'> & {
