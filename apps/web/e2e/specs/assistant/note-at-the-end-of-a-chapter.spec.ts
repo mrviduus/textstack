@@ -6,6 +6,9 @@ import { expectBookOpen, readToTheEndOfTheChapter } from '../../support/readingS
 // #1960: "Write a note" at the end of a chapter, next to Discuss. The note shows on the Notes tab of the book page.
 test.describe('Discuss a chapter', () => {
   test('Reader writes a note at the end of a chapter and finds it on the Notes tab', { tag: ['@story-5'] }, async ({ page, step }) => {
+    // #1984: on Android the sign-in and the first open take half of the usual time, and reading to the end of a
+    // chapter turns many pages.
+    test.slow()
     await step('Given a reader with a book open on the reading screen', async () => {
       await signedInReader(page)
       await openNewBook(page)
