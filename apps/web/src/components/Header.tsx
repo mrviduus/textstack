@@ -39,16 +39,6 @@ export function Header() {
           )}
           {isAuthenticated && (
             <LocalizedLink
-              to="/vocabulary"
-              className="site-header__nav-link"
-              title={t('nav.vocabulary')}
-              onClick={() => emit('header.click', { item: 'vocabulary' })}
-            >
-              {t('nav.vocabulary')}
-            </LocalizedLink>
-          )}
-          {isAuthenticated && (
-            <LocalizedLink
               to="/highlights"
               className="site-header__nav-link"
               title={t('nav.highlights')}

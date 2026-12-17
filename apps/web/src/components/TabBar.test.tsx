@@ -38,7 +38,9 @@ describe('the phone tab bar', () => {
   it('marks the tab of the page the reader is on', () => {
     at('/en/library')
     expect(screen.getByRole('link', { name: /library/i })).toHaveAttribute('aria-current', 'page')
-    expect(screen.getByRole('link', { name: /vocabulary/i })).not.toHaveAttribute('aria-current')
+    expect(screen.getByRole('link', { name: /profile/i })).not.toHaveAttribute('aria-current')
+    // #1962: Flashcards are in Profile, not in the bar.
+    expect(screen.queryByRole('link', { name: /flashcards|vocabulary/i })).toBeNull()
   })
 
   it('keeps the Library tab marked on a book page', () => {

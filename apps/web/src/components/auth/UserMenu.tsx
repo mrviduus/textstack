@@ -7,6 +7,7 @@ import { FeedbackDialog } from '../FeedbackDialog'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useOnline } from '../../hooks/useOnline'
 import { getUserInitials } from '../../lib/userInitials'
+import { LocalizedLink } from '../LocalizedLink'
 
 export function UserMenu() {
   const { user, logout, openAuthModal } = useAuth()
@@ -94,6 +95,10 @@ export function UserMenu() {
                 <hr className="user-menu__divider" />
               </>
             )}
+            {/* #1962: Flashcards left the header for here (the phone has them in Profile). */}
+            <LocalizedLink to="/vocabulary" className="user-menu__item" onClick={() => setOpen(false)}>
+              {t('nav.vocabulary')}
+            </LocalizedLink>
             <button
               className="user-menu__item"
               onClick={() => { setOpen(false); setShowProfile(true) }}
