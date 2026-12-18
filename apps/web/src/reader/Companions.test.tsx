@@ -16,7 +16,7 @@ describe('the top line of a shared book', () => {
       { userId: 'olha', name: 'Olha', avatarUrl: null, fraction: null, updatedAt: null },
     ])
     render(<Companions bookId="b1" />)
-    expect(await screen.findByTestId('v2-companions')).toHaveTextContent(/^Vasyl · 40%$/)
+    expect(await screen.findByTestId('v2-companions')).toHaveTextContent(/^Vasyl reads · 40%$/)
     expect(api.listCompanions).toHaveBeenCalledWith('b1')
   })
 
