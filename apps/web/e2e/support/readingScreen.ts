@@ -250,15 +250,17 @@ export async function closeWordPopup(page: Page) {
 }
 
 /**
- * The reader opens the Contents panel from the bars: the panel. #2003: every tab of the panel is on the screen, with
- * no hidden scroll. (A click scrolls a hidden tab into view by itself, so only this check sees one.)
+ * The reader opens the Contents panel from the bars: the panel. #2003: the tab row has no hidden sideways scroll.
+ * (A click scrolls a hidden tab into view by itself, so only this check sees one.)
  */
 export async function openContents(page: Page) {
   await showReadingBars(page)
   await page.getByRole('button', { name: 'Contents' }).click()
   const panel = page.getByRole('dialog', { name: 'Contents' })
   await expect(panel).toBeVisible()
-  for (const tab of await panel.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 })
+  // No sideways overflow, not "in the viewport": on a phone the sheet can scroll its header away to the current chapter.
+  const tabs = panel.getByRole('tablist')
+  if (await tabs.count()) expect(await tabs.evaluate((e) => e.scrollWidth <= e.clientWidth), 'every tab shows').toBe(true)
   return panel
 }
 
