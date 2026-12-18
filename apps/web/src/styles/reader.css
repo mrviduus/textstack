@@ -232,7 +232,7 @@ body:has(.reader-page) .site-header {
   top: 0;
   left: 0;
   bottom: 0;
-  /* #1936: room for its four tabs (Contents, Highlights, Bookmarks, Search) and the close button. */
+  /* #1936: room for the tabs and the close button. Six tabs wrap to a second line (#2003). */
   width: 380px;
   max-width: 85vw;
   background: var(--reader-bg);
@@ -254,11 +254,10 @@ body:has(.reader-page) .site-header {
 .reader-toc-drawer__tabs {
   display: flex;
   gap: 2px;
-  /* A narrow screen: the tabs scroll, the close button keeps its place. */
+  /* #2003: the tabs wrap, so every tab shows; a hidden scroll hid the last ones. The close button keeps its place. */
   flex: 1;
   min-width: 0;
-  overflow-x: auto;
-  scrollbar-width: none;
+  flex-wrap: wrap;
 }
 
 .reader-toc-drawer__tab {

@@ -249,11 +249,17 @@ export async function closeWordPopup(page: Page) {
   await page.getByRole('button', { name: 'Close', exact: true }).first().click()
 }
 
-/** The reader opens the Contents panel from the bars: the panel. */
+/**
+ * The reader opens the Contents panel from the bars: the panel. #2003: every tab of the panel is on the screen, with
+ * no hidden scroll. (A click scrolls a hidden tab into view by itself, so only this check sees one.)
+ */
 export async function openContents(page: Page) {
   await showReadingBars(page)
   await page.getByRole('button', { name: 'Contents' }).click()
-  return page.getByRole('dialog', { name: 'Contents' })
+  const panel = page.getByRole('dialog', { name: 'Contents' })
+  await expect(panel).toBeVisible()
+  for (const tab of await panel.getByRole('tab').all()) await expect(tab).toBeInViewport({ ratio: 1 })
+  return panel
 }
 
 /** #1936: the reader searches the book: Contents, then its Search tab, then the words. The results. */
