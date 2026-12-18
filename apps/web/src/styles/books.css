@@ -6,9 +6,8 @@
   padding: 0 24px;
   height: 80px;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-nav-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* Opaque: the covers of a scrolled library must not show through. */
+  background: var(--color-bg);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -1327,12 +1326,10 @@ html.dark .user-book-detail__back {
   gap: 16px;
   margin-bottom: 24px;
   border-bottom: 1px solid var(--color-border);
-  /* Sticky on scroll so users keep status filters visible while browsing
-     a long grid. .site-header is 80px at top, 64px when scrolled — using
-     80 means a small (16px) gap when the header collapses but never an
-     overlap. */
+  /* Sticky, so the status filters stay in view on a long grid. The tabs stick only after a scroll, and then
+     .site-header is 64px: no gap where covers show. The phone's header is 56px (rule below). */
   position: sticky;
-  top: 80px;
+  top: 64px;
   background: var(--color-bg);
   z-index: 5;
 }
