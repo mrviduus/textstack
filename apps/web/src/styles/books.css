@@ -1214,14 +1214,6 @@ html.dark .user-book-detail__back {
   letter-spacing: -0.02em;
 }
 
-.library-header__email {
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  font-weight: 300;
-  letter-spacing: 0.05em;
-  margin: 0;
-}
-
 /* Toolbar */
 .library-toolbar {
   display: flex;
@@ -2114,8 +2106,7 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
     margin: 0;
   }
 
-  .library-header__title,
-  .library-header__email {
+  .library-header__title {
     display: none;
   }
 

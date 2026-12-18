@@ -153,7 +153,7 @@ describe('one search field for the library and Open Library', () => {
     it('a change of shelf keeps the search field as it was', async () => {
       open('/en/library?tag=Software%20Engineering')
       await screen.findAllByText('Designing Data-Intensive Applications')
-      fireEvent.click(await screen.findByRole('button', { name: '#Philosophy' }))
+      fireEvent.click(await screen.findByRole('button', { name: 'Philosophy' }))
       expect(await screen.findByText('The Republic')).toBeInTheDocument()
       await new Promise((r) => setTimeout(r, 200))
       expect(screen.queryByText('Designing Data-Intensive Applications')).toBeNull()
