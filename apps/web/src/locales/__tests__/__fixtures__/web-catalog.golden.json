@@ -1031,7 +1031,7 @@
   "library.grants.limit": "A book can have 5 readers at most.",
   "library.grants.failed": "That did not work. Try again.",
   "library.grants.from": "From {{name}}",
-  "library.grants.companion": "{{name}} · {{percent}}%",
+  "library.grants.companion": "{{name}} reads · {{percent}}%",
   "privacy.friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. Take the access back in the book's menu, under \"Who can read\".",
   "terms.uploadsShare": "You can let up to 5 friends read a book you uploaded. You answer for the books you let friends read, as for your uploads. A valid DMCA notice for a book removes that access for your friends too.",
   "dmca.processBody3": "When we remove a book that its owner let friends read, we remove it for those friends too.",
