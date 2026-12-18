@@ -100,17 +100,29 @@ jobs:
       # The emulator from the runner's own Android SDK, with no third-party action (the repo allows only GitHub's,
       # verified and listed actions): the system image, the device, then the start in the background.
       - name: Start the emulator
+        timeout-minutes: 15
         run: |
           IMAGE='system-images;android-35;google_apis;x86_64'
           SDK="$ANDROID_HOME"
-          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
+          ADB="$SDK/platform-tools/adb"
+          yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
+          "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
           echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n e2e -k "$IMAGE" -d pixel_7_pro --force
+          "$SDK/emulator/emulator" -accel-check || true
           nohup "$SDK/emulator/emulator" -avd e2e -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect > emulator.log 2>&1 &
-          "$SDK/platform-tools/adb" wait-for-device
-          timeout 300 bash -c "until [ \"\$($SDK/platform-tools/adb shell getprop sys.boot_completed | tr -d '\r')\" = 1 ]; do sleep 5; done"
+          EMULATOR=$!
+          # At most 10 minutes, never forever: an emulator that stops or does not boot fails the step with its log.
+          for i in $(seq 1 120); do
+            if ! kill -0 "$EMULATOR" 2>/dev/null; then echo "The emulator stopped."; cat emulator.log; exit 1; fi
+            [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" = 1 ] && break
+            sleep 5
+          done
+          if [ "$("$ADB" shell getprop sys.boot_completed 2>/dev/null | tr -d '\r')" != 1 ]; then
+            echo "The emulator did not boot in 10 minutes."; cat emulator.log; exit 1
+          fi
           # No animations: a scenario waits for what it sees, never for a transition.
           for s in window_animation_scale transition_animation_scale animator_duration_scale; do
-            "$SDK/platform-tools/adb" shell settings put global "$s" 0
+            "$ADB" shell settings put global "$s" 0
           done
           # The scenarios call adb by name.
           echo "$SDK/platform-tools" >> "$GITHUB_PATH"
