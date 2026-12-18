@@ -1,12 +1,12 @@
 import { describe, it, expect, vi, afterEach } from 'vitest'
-import { render, screen, cleanup, waitFor } from '@testing-library/react'
+import { render, screen, cleanup, waitFor, fireEvent } from '@testing-library/react'
 import type { BookInsight } from '@textstack/shared'
 
 vi.mock('../../../hooks/useTranslation', () => ({
   useTranslation: () => ({ t: (k: string) => k }),
 }))
 
-import { BookInsightsSection } from '../BookInsightsSection'
+import { BookInsightsSection, InsightItem } from '../BookInsightsSection'
 
 // The section is presentational: the page's useBookReviews owns the list.
 const Host = ({ initial }: { initial: unknown[] }) => <BookInsightsSection insights={initial as BookInsight[]} />
@@ -75,5 +75,27 @@ describe('BookInsightsSection', () => {
     const { container } = render(<Host initial={[insight({ text: '<img src=x onerror="alert(1)">' })]} />)
     await waitFor(() => expect(container.querySelector('.book-insights')).toBeTruthy())
     expect(container.querySelector('img')).toBeNull()
+  })
+
+  describe('folded like a checkpoint (#2004)', () => {
+    const long = 'The pond is a **mirror**.\n\nIt shows the sky, and the reader sees themselves in it.'
+
+    it('shows one line with the question, and the text after a tap', () => {
+      render(<Host initial={[insight({ question: 'What is the pond?', text: long })]} />)
+      const summary = screen.getByText('What is the pond?')
+      expect(screen.getByText(/It shows the sky/)).not.toBeVisible()
+      fireEvent.click(summary)
+      expect(screen.getByText(/It shows the sky/)).toBeVisible()
+    })
+
+    it('with no question, the line is the first line of the text, with no Markdown marks', () => {
+      render(<Host initial={[insight({ text: '## The pond is a *mirror*\n\nMore.' })]} />)
+      expect(screen.getByText('The pond is a mirror', { selector: 'summary span' })).toBeInTheDocument()
+    })
+
+    it('keeps the buttons in the open part, so a tap on them does not fold the entry', () => {
+      render(<ol><InsightItem insight={insight({ text: long }) as BookInsight} actions={<button>Edit</button>} /></ol>)
+      expect(screen.getByRole('button', { name: 'Edit', hidden: true }).closest('summary')).toBeNull()
+    })
   })
 })

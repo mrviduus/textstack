@@ -1,6 +1,6 @@
 import { test, expect } from '../../support/test'
 import { assistantSavesInsight, expectBookInAccount, signedInReader } from '../../support/account'
-import { BOOK, backToLibrary, openBookPage, openNewBook } from '../../support/library'
+import { BOOK, backToLibrary, openBookPage, openNewBook, openNote } from '../../support/library'
 import { expectBookOpen } from '../../support/readingScreen'
 
 // #1959: the reader writes, edits and deletes an own note. A note of the reader never replaces the assistant's.
@@ -27,8 +27,8 @@ test.describe('Discuss a chapter', () => {
       await expect(notes.getByText('A plain life is a rich one.')).toBeVisible()
       await expect(notes.getByText('Your note', { exact: true })).toBeVisible()
     })
-    await step('When the reader edits the note', async () => {
-      await notes.getByRole('button', { name: 'Edit' }).click()
+    await step('When the reader opens the note and edits it', async () => {
+      await (await openNote(notes, 'Read it slowly.')).getByRole('button', { name: 'Edit' }).click()
       await notes.getByRole('textbox', { name: 'Your note' }).fill('Read it slowly, one chapter a day.')
       await notes.getByRole('button', { name: 'Save' }).click()
     })
@@ -38,6 +38,7 @@ test.describe('Discuss a chapter', () => {
     })
     await step('When the reader deletes the note and says yes', async () => {
       const own = notes.getByRole('listitem').filter({ hasText: 'one chapter a day' })
+      await openNote(notes, 'one chapter a day')
       await own.getByRole('button', { name: 'Delete' }).click()
       await own.getByRole('group', { name: 'Delete this note? You cannot undo this.' }).getByRole('button', { name: 'Delete' }).click()
     })

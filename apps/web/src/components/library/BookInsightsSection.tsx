@@ -40,36 +40,43 @@ export function BookInsightsSection({ insights }: Props) {
   )
 }
 
-/** One insight: its scope (the chapter, or none inside a chapter of the book page's list, #1907), date, question and text. */
-/** `source`: where it came from (#1954, the Notes tab), shown before its date. `actions`: its buttons (#1959). */
+/** #2004: the line of a folded insight: its question, else the first line of its text, with no Markdown marks. */
+export function insightTitle(insight: BookInsight): string {
+  if (insight.question?.trim()) return insight.question.trim()
+  const line = insight.text.split('\n').find((l) => l.trim()) ?? ''
+  return line.replace(/^[\s#>*\-+\d.]+/, '').replace(/[*_`]/g, '').trim()
+}
+
+/**
+ * One insight: its scope (the chapter, or none inside a chapter of the book page's list, #1907), source, date and one
+ * line; a tap opens its text (#2004, folded like a discussion checkpoint). `source`: where it came from (#1954).
+ * `actions`: its buttons (#1959), in the open part, so a tap on them never folds the entry.
+ */
 export function InsightItem({ insight, scope, source, actions }: { insight: BookInsight; scope?: string; source?: string; actions?: ReactNode }) {
+  const title = insightTitle(insight)
+  // A plain one-line insight with no question is all in its summary line: no body says it again.
+  const body = insight.text.trim() !== title
   return (
     <li className="book-insights__item">
-      {/* Which chapter, decided once in the shared package — never the
-          number, and falling back to the slug when a re-ingest left the
-          title unresolvable. See insightScope.ts for why both matter. */}
-      <div className="book-insights__head">
-        {scope && <div className="book-insights__scope">{scope}</div>}
-        {source && <span className="book-insights__source">{source}</span>}
-        {/* When it was last written. A note like this is read months later, and without a date it
-            cannot answer "is this what I thought then, or what I think now". */}
-        {insightDateLabel(insight) && (
-          <time className="book-insights__date" dateTime={insight.updatedAt}>
-            {insightDateLabel(insight)}
-          </time>
+      <details className="book-checkpoint">
+        {/* Which chapter, decided once in the shared package: never the number (insightScope.ts). */}
+        <summary className="book-checkpoint__summary">
+          {scope && <span className="book-insights__scope">{scope}</span>}
+          {source && <span className="book-insights__source">{source}</span>}
+          {/* When it was last written: a note like this is read months later. */}
+          {insightDateLabel(insight) && (
+            <time className="book-insights__date" dateTime={insight.updatedAt}>{insightDateLabel(insight)}</time>
+          )}
+          <span className="book-insights__question">{title}</span>
+        </summary>
+        {actions && <div className="book-insights__head"><span className="book-insights__actions">{actions}</span></div>}
+        {/* react-markdown does not parse raw HTML (no rehype-raw), so assistant output cannot inject markup. */}
+        {body && (
+          <div className="book-insights__body">
+            <ReactMarkdown remarkPlugins={[remarkGfm]}>{insight.text}</ReactMarkdown>
+          </div>
         )}
-        {actions && <span className="book-insights__actions">{actions}</span>}
-      </div>
-
-      {insight.question && (
-        <div className="book-insights__question">{insight.question}</div>
-      )}
-
-      {/* react-markdown does not parse raw HTML (no rehype-raw), so assistant
-          output cannot inject markup. No dangerouslySetInnerHTML anywhere. */}
-      <div className="book-insights__body">
-        <ReactMarkdown remarkPlugins={[remarkGfm]}>{insight.text}</ReactMarkdown>
-      </div>
+      </details>
     </li>
   )
 }
