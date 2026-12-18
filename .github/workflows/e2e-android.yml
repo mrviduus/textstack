@@ -107,7 +107,12 @@ jobs:
           ADB="$SDK/platform-tools/adb"
           yes | "$SDK/cmdline-tools/latest/bin/sdkmanager" --licenses > /dev/null || true
           "$SDK/cmdline-tools/latest/bin/sdkmanager" --install "$IMAGE" emulator platform-tools > /dev/null
-          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n e2e -k "$IMAGE" -d pixel_7_pro --force
+          # One folder for the device, named to both tools: avdmanager and the emulator look in different places
+          # by default (the emulator said "Unknown AVD name [e2e]").
+          export ANDROID_AVD_HOME="$HOME/.android/avd"
+          mkdir -p "$ANDROID_AVD_HOME"
+          echo no | "$SDK/cmdline-tools/latest/bin/avdmanager" create avd -n e2e -k "$IMAGE" -d pixel_7_pro -p "$ANDROID_AVD_HOME/e2e.avd" --force
+          "$SDK/emulator/emulator" -list-avds
           "$SDK/emulator/emulator" -accel-check || true
           nohup "$SDK/emulator/emulator" -avd e2e -no-window -no-audio -no-boot-anim -no-snapshot-save -gpu swiftshader_indirect > emulator.log 2>&1 &
           EMULATOR=$!
