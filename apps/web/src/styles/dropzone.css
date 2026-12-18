@@ -82,7 +82,7 @@
 .upload-dropzone--dragging {
   border-style: solid;
   border-color: var(--color-accent);
-  background: rgba(255, 107, 53, 0.08);
+  background: var(--color-accent-bg);
 }
 
 .upload-dropzone__icon {
