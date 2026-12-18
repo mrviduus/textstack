@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback } from 'react'
 import { useAuth } from '../context/AuthContext'
-import { OPENED_AT_KEY, capabilitiesFor, catalogApi, parseOpenedAt, resumeBook, type WishlistItem } from '@textstack/shared'
+import { OPENED_AT_KEY, catalogApi, parseOpenedAt, resumeBook, type WishlistItem } from '@textstack/shared'
 import { readItem } from '../lib/safeLocalStorage'
 import { useHighlightedBook } from '../hooks/useHighlightedBook'
 import { useLanguage } from '../context/LanguageContext'
@@ -37,7 +37,7 @@ import { TagPill } from '../components/library/TagPill'
 type ViewMode = 'list' | 'grid'
 
 export function LibraryPage() {
-  const { isAuthenticated, isLoading: authLoading, user, openAuthModal } = useAuth()
+  const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth()
   // Android lists the books on the device with no session.
   const canList = isAuthenticated || platform.library.withoutSession
   const { language } = useLanguage()
@@ -222,7 +222,6 @@ export function LibraryPage() {
           </button>
           <h1 className="library-header__title">{t('library.title')}</h1>
           {/* A guest's address is the server's placeholder, not the reader's. */}
-          {user && !capabilitiesFor(user).isGuest && <p className="library-header__email">{user.email}</p>}
         </header>
 
         {(() => {

@@ -11,7 +11,7 @@ export function TagPill({ tag, active, onClick, onRemove, removable, size = 'sm'
   const cls = `tag-pill tag-pill--${size}${active ? ' tag-pill--active' : ''}${onClick ? ' tag-pill--clickable' : ''}`
   const content = (
     <>
-      <span className="tag-pill__text" title={tag}>#{tag}</span>
+      <span className="tag-pill__text" title={tag}>{tag}</span>
       {removable && (
         <button
           type="button"

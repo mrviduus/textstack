@@ -198,8 +198,8 @@ export async function openBookPage(page: Page) {
  * they are in the side column, after "Library", with their count.
  */
 export const shelfButton = (page: Page, shelf: string) => target(page) === 'android'
-  ? page.getByRole('navigation', { name: 'Shelves' }).getByRole('button', { name: `#${shelf}`, exact: true })
-  : page.getByRole('navigation', { name: 'Library' }).getByRole('button', { name: new RegExp(`^#${shelf} \\d+$`) })
+  ? page.getByRole('navigation', { name: 'Shelves' }).getByRole('button', { name: shelf, exact: true })
+  : page.getByRole('navigation', { name: 'Library' }).getByRole('button', { name: new RegExp(`^${shelf} \\d+$`) })
 
 /** The library shows the shelf after the next sync. The reader opens the library again, as a pull does. */
 export async function expectShelfAfterSync(page: Page, shelf: string) {
