@@ -1,4 +1,6 @@
+import { NavLink } from 'react-router-dom'
 import { LocalizedLink } from './LocalizedLink'
+import { useLanguage } from '../context/LanguageContext'
 import { LoginButton } from './auth/LoginButton'
 import { UserMenu } from './auth/UserMenu'
 import { useAuth } from '../context/AuthContext'
@@ -14,6 +16,7 @@ export function Header() {
   const isScrolled = useScrolled(50)
   const { isDark, toggleTheme } = useDarkMode()
   const { t } = useTranslation()
+  const { getLocalizedPath } = useLanguage()
 
   return (
     <header className={`site-header ${isScrolled ? 'site-header--scrolled' : ''}`}>
@@ -28,24 +31,24 @@ export function Header() {
         </LocalizedLink>
         <nav className="site-header__nav-links">
           {isAuthenticated && (
-            <LocalizedLink
-              to="/library"
+            <NavLink
+              to={getLocalizedPath('/library')}
               className="site-header__nav-link"
               title={t('nav.library')}
               onClick={() => emit('header.click', { item: 'library' })}
             >
               {t('nav.library')}
-            </LocalizedLink>
+            </NavLink>
           )}
           {isAuthenticated && (
-            <LocalizedLink
-              to="/highlights"
+            <NavLink
+              to={getLocalizedPath('/highlights')}
               className="site-header__nav-link"
               title={t('nav.highlights')}
               onClick={() => emit('header.click', { item: 'highlights' })}
             >
               {t('nav.highlights')}
-            </LocalizedLink>
+            </NavLink>
           )}
           {!isAuthenticated && (
             <LocalizedLink
