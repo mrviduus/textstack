@@ -1,5 +1,5 @@
 import { describe, it, expect } from 'vitest'
-import { matchesQuery, normalizeForSearch, parseQuery } from './searchUtils'
+import { matchesQuery, normalizeForSearch, onShelf } from './searchUtils'
 
 describe('normalizeForSearch', () => {
   it('strips diacritics + lowercases', () => {
@@ -42,34 +42,26 @@ describe('matchesQuery', () => {
   })
 })
 
-describe('parseQuery', () => {
-  it('extracts tag tokens and remaining text', () => {
-    expect(parseQuery('tag:fantasy tolkien')).toEqual({ tags: ['fantasy'], text: 'tolkien' })
+describe('onShelf', () => {
+  const book = { title: 'Designing Data-Intensive Applications', author: 'Kleppmann', tags: ['Software Engineering', 'Філософія', 'C#'] }
+
+  it('matches a shelf of two words as one name (#2002)', () => {
+    expect(onShelf(book, 'Software Engineering')).toBe(true)
+    expect(onShelf(book, 'software engineering')).toBe(true)
+    expect(onShelf(book, 'Engineering')).toBe(false)
   })
-  it('handles multiple tag tokens', () => {
-    expect(parseQuery('tag:fantasy tag:2026')).toEqual({ tags: ['fantasy', '2026'], text: '' })
+  it('matches non-ASCII and symbol names', () => {
+    expect(onShelf(book, 'Філософія')).toBe(true)
+    expect(onShelf(book, 'C#')).toBe(true)
   })
-  it('lowercases tag values and strips empties', () => {
-    expect(parseQuery('TAG:FOO bar')).toEqual({ tags: ['foo'], text: 'bar' })
-  })
-  it('returns empty arrays for plain text', () => {
-    expect(parseQuery('war and peace')).toEqual({ tags: [], text: 'war and peace' })
+  it('keeps every book when no shelf is chosen', () => {
+    expect(onShelf(book, null)).toBe(true)
+    expect(onShelf({ title: 'x', tags: null }, 'C#')).toBe(false)
   })
 })
 
-describe('matchesQuery with tags', () => {
-  const book = { title: 'Lord of the Rings', author: 'Tolkien', tags: ['fantasy', 'classic'] }
-
-  it('tag: filter requires presence', () => {
-    expect(matchesQuery(book, 'tag:fantasy')).toBe(true)
-    expect(matchesQuery(book, 'tag:scifi')).toBe(false)
-  })
-  it('multiple tag: tokens are AND', () => {
-    expect(matchesQuery(book, 'tag:fantasy tag:classic')).toBe(true)
-    expect(matchesQuery(book, 'tag:fantasy tag:scifi')).toBe(false)
-  })
-  it('tag + text combine', () => {
-    expect(matchesQuery(book, 'tag:fantasy tolkien')).toBe(true)
-    expect(matchesQuery(book, 'tag:fantasy dickens')).toBe(false)
+describe('matchesQuery reads only words', () => {
+  it('treats "tag:" as a plain word, not a filter', () => {
+    expect(matchesQuery({ title: 'Dune', author: 'Herbert', tags: ['scifi'] }, 'tag:scifi')).toBe(false)
   })
 })

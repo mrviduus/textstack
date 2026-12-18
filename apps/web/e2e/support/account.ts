@@ -249,3 +249,18 @@ export async function expectHighlightPlacedInAccount(reader: Reader, id: string,
   }, { message: 'the highlight has a place in the text', timeout: 30_000 }).toBe(`epub-cfi ${note}`)
   await api.dispose()
 }
+
+/**
+ * #2002: the reader's assistant puts the book with this title on a shelf (a book tag), through the API, as MCP's
+ * tag_my_books does. The app has no screen that makes a shelf. The book must be in the account already.
+ */
+export async function assistantPutsOnShelf(reader: Reader, title: string, shelf: string) {
+  const api = await asReader(reader)
+  const response = await api.get(`${API_URL}/me/v2/library/changes`)
+  expect(response.ok(), `GET /me/v2/library/changes: ${response.status()}`).toBeTruthy()
+  const { items } = (await response.json()) as { items: { id: string; title: string; revision: number }[] }
+  const book = items.find((b) => b.title === title)
+  expect(book, `the account has no book "${title}"`).toBeTruthy()
+  await ok(api.patch(`${API_URL}/me/v2/books/${book!.id}`, { data: { expectedRevision: book!.revision, tags: [shelf] } }), 'PATCH /me/v2/books')
+  await api.dispose()
+}

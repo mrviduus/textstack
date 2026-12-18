@@ -40,10 +40,9 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
   const filterByTag = (tag: string) => {
     setSearchParams((prev) => {
       const sp = new URLSearchParams(prev)
-      sp.set('tab', 'uploads')
-      sp.set('q', `tag:${tag}`)
+      sp.set('tag', tag)
       return sp
-    }, { replace: false })
+    }, { replace: true })
   }
 
   const onChange = () => {

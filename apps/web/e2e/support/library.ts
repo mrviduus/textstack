@@ -28,7 +28,8 @@ export async function expectFirstRun(page: Page) {
 /** The file goes into the page's file field. The test cannot drive the file picker of the system. */
 export async function addBook(page: Page, file = FILE) {
   const fileField = page.locator('input[type="file"]').first()
-  const uploadButton = page.getByRole('button', { name: 'Upload book' })
+  // .first(): a wide library page has two, in the header and the floating "+".
+  const uploadButton = page.getByRole('button', { name: 'Upload book' }).first()
   await expect(fileField.or(uploadButton).first()).toBeAttached()
   // A screen with no file field: the "Upload book" button opens the dialog that has one.
   if (!(await fileField.count())) await uploadButton.click()
@@ -190,4 +191,21 @@ export async function openBookPage(page: Page) {
   await expect(bookInLibrary(page).or(bookText).first()).toBeVisible({ timeout: 30_000 })
   if (await bookText.isVisible()) await backToLibrary(page)
   await bookInLibrary(page).click()
+}
+
+/**
+ * #2002: the button of a shelf. In the Android app the shelves are a row of pills above the list; on a wide website
+ * they are in the side column, after "Library", with their count.
+ */
+export const shelfButton = (page: Page, shelf: string) => target(page) === 'android'
+  ? page.getByRole('navigation', { name: 'Shelves' }).getByRole('button', { name: `#${shelf}`, exact: true })
+  : page.getByRole('navigation', { name: 'Library' }).getByRole('button', { name: new RegExp(`^#${shelf} \\d+$`) })
+
+/** The library shows the shelf after the next sync. The reader opens the library again, as a pull does. */
+export async function expectShelfAfterSync(page: Page, shelf: string) {
+  await expect(async () => {
+    await page.reload()
+    await openLibrary(page)
+    await expect(shelfButton(page, shelf)).toBeVisible({ timeout: 5000 })
+  }).toPass({ timeout: 30_000 })
 }

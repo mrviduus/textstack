@@ -17,7 +17,7 @@ import { useLibrarySearch } from '../hooks/useLibrarySearch'
 import { NO_PROGRESS, NO_SAVED, useLibraryFind } from '../search/useLibraryFind'
 import { useSuggest } from '../search/useSuggest'
 import {
-  matchesQuery, parseQuery, buildLibraryEntries, countEntries, filterEntries, sortEntries, type LibraryEntry,
+  matchesQuery, onShelf, buildLibraryEntries, countEntries, filterEntries, sortEntries, type LibraryEntry,
 } from '@textstack/shared'
 import { UserBookCard } from '../components/library/UserBookCard'
 import { BulkActionBar } from '../components/library/BulkActionBar'
@@ -60,16 +60,8 @@ export function LibraryPage() {
   const [bulkBusy, setBulkBusy] = useState(false)
 
   const { tags: shelves } = useUserTags()
-  const chooseShelf = (next: string | null) => {
-    librarySource.setTag(next)
-    onUploadTagSelect(next)
-  }
-
-  const onUploadTagSelect = (tag: string | null) => {
-    if (!tag) { setQuery(parseQuery(queryD).text); return }
-    const text = parseQuery(queryD).text
-    setQuery(text ? `tag:${tag} ${text}` : `tag:${tag}`)
-  }
+  // #2002: the shelf lives in the address (?tag=) only. It never writes into the search field.
+  const chooseShelf = librarySource.setTag
 
   // Persist view mode
   useEffect(() => {
@@ -117,11 +109,11 @@ export function LibraryPage() {
   const sourceEntries = buildLibraryEntries(NO_SAVED, userBooks, 'uploads')
   const combinedCounts = countEntries(sourceEntries, NO_PROGRESS)
   const combinedItems = (status === 'wantToRead' ? [] : filterEntries(sourceEntries, status, NO_PROGRESS)).filter((c) =>
-    c.kind === 'upload' && (!queryD || matchesQuery({ title: c.book.title, author: c.book.author, tags: c.book.tags }, queryD)))
+    c.kind === 'upload' && onShelf(c.book, librarySource.tag) && matchesQuery(c.book, queryD))
   const renderList: LibraryEntry<never, UserBook>[] = sortEntries(combinedItems, sort, NO_PROGRESS, parseOpenedAt(readItem(OPENED_AT_KEY)))
   const sortedUserBooks: UserBook[] = renderList.flatMap(c => (c.kind === 'upload' ? [c.book] : []))
   // #1952: the book the reader reads now, first, on the whole library only (no filter, shelf or search).
-  const resume = status === 'all' && !queryD && !selection.active ? resumeBook(userBooks, parseOpenedAt(readItem(OPENED_AT_KEY))) : null
+  const resume = status === 'all' && !queryD && !librarySource.tag && !selection.active ? resumeBook(userBooks, parseOpenedAt(readItem(OPENED_AT_KEY))) : null
 
   // Bulk handlers (uploads tab) — defined here so sortedUserBooks is in scope
   const runBulk = async (op: () => Promise<void>) => {
@@ -309,7 +301,8 @@ export function LibraryPage() {
               ) : totalVisible === 0 ? (
                 <div className="library-filters__empty">
                   <p>{t('library.filter.empty')}</p>
-                  <button type="button" onClick={() => setStatus('all')}>{t('library.filter.clear')}</button>
+                  {/* #2002: a shelf first (it can be gone, with no pill to tap), then the status. One address write per tap. */}
+                  <button type="button" onClick={() => (librarySource.tag ? librarySource.setTag(null) : setStatus('all'))}>{t('library.filter.clear')}</button>
                 </div>
               ) : viewMode === 'list' ? (
                 <div className="library-list">
