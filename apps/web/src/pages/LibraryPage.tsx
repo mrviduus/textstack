@@ -139,7 +139,7 @@ export function LibraryPage() {
     })
   }
   // The one search field (#1770): with text, the library shows the matches of all tabs, then Open Library.
-  const find = useLibraryFind({ query, debouncedQuery: queryD, shelf: librarySource.tag, userBooks, wishlist, sort, onSearching: selection.exit })
+  const find = useLibraryFind({ query, debouncedQuery: queryD, userBooks, wishlist, sort, onSearching: selection.exit })
   // #1876: the books of other readers and of Open Library, while the reader types.
   const suggest = useSuggest(find.searching ? find.catalogWords : '')
 
@@ -301,7 +301,8 @@ export function LibraryPage() {
               ) : totalVisible === 0 ? (
                 <div className="library-filters__empty">
                   <p>{t('library.filter.empty')}</p>
-                  <button type="button" onClick={() => setStatus('all')}>{t('library.filter.clear')}</button>
+                  {/* #2002: a shelf first (it can be gone, with no pill to tap), then the status. One address write per tap. */}
+                  <button type="button" onClick={() => (librarySource.tag ? librarySource.setTag(null) : setStatus('all'))}>{t('library.filter.clear')}</button>
                 </div>
               ) : viewMode === 'list' ? (
                 <div className="library-list">

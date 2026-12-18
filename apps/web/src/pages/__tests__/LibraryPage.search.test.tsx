@@ -160,13 +160,18 @@ describe('one search field for the library and Open Library', () => {
       expect(field()).toHaveValue('')
     })
 
-    it('a shelf and typed words apply together', async () => {
+    it('Clear leaves a shelf that no book has now', async () => {
+      open('/en/library?tag=Gone')
+      fireEvent.click(await screen.findByRole('button', { name: 'Clear filter' }))
+      expect(await screen.findByText('The Republic')).toBeInTheDocument()
+    })
+
+    it('a search covers the whole library, also with a shelf chosen', async () => {
       open('/en/library?tag=Philosophy')
       await screen.findAllByText('The Republic')
       fireEvent.change(field(), { target: { value: 'kleppmann' } })
-      expect(await screen.findByRole('button', { name: 'Search Open Library for “kleppmann”' })).toBeInTheDocument()
-      expect(screen.queryByRole('heading', { name: /In your library/ })).toBeNull()
-      expect(field()).toHaveValue('kleppmann')
+      expect(await screen.findByRole('heading', { name: 'In your library (1)' })).toBeInTheDocument()
+      expect(screen.getByText(/Designing Data-Intensive Applications/)).toBeInTheDocument()
     })
   })
 })

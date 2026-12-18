@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  OPENED_AT_KEY, buildLibraryEntries, matchesQuery, onShelf, parseOpenedAt, sortEntries,
+  OPENED_AT_KEY, buildLibraryEntries, matchesQuery, parseOpenedAt, sortEntries,
   type LibraryEntrySort, type ReadingProgressDto, type WishlistItem,
 } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
@@ -16,12 +16,11 @@ export const NO_PROGRESS: Record<string, ReadingProgressDto> = {}
 /**
  * The one search field of the library (#1770): with free words, the library shows the matches of all tabs, then
  * a row that searches Open Library. `query` is the text as typed; `debouncedQuery` filters. `onSearching` runs
- * when the results show. `shelf` (#2002) keeps only the reader's books on that shelf.
+ * when the results show. The results cover the whole library: a chosen shelf does not narrow them (#2002).
  */
-export function useLibraryFind({ query, debouncedQuery, shelf, userBooks, wishlist, sort, onSearching }: {
+export function useLibraryFind({ query, debouncedQuery, userBooks, wishlist, sort, onSearching }: {
   query: string
   debouncedQuery: string
-  shelf: string | null
   userBooks: UserBook[]
   wishlist: WishlistItem[]
   sort: LibraryEntrySort
@@ -59,9 +58,9 @@ export function useLibraryFind({ query, debouncedQuery, shelf, userBooks, wishli
     if (!debouncedWords) return { foundBooks: [], foundWanted: [] }
     const matches = (b: { title: string; author?: string | null; tags?: string[] | null }) => matchesQuery(b, debouncedQuery)
     const books = sortEntries(buildLibraryEntries(NO_SAVED, userBooks, 'uploads'), sort, NO_PROGRESS, parseOpenedAt(readItem(OPENED_AT_KEY)))
-      .flatMap((c) => (c.kind === 'upload' && onShelf(c.book, shelf) && matches(c.book) ? [c.book] : []))
+      .flatMap((c) => (c.kind === 'upload' && matches(c.book) ? [c.book] : []))
     return { foundBooks: books, foundWanted: wishlist.filter((w) => matches({ title: w.title, author: w.author, tags: [] })) }
-  }, [debouncedWords, debouncedQuery, shelf, userBooks, wishlist, sort])
+  }, [debouncedWords, debouncedQuery, userBooks, wishlist, sort])
 
   // The results hide the list: leave selection mode, so Cmd+A never selects books the reader cannot see.
   useEffect(() => { if (searching) onSearching() }, [searching, onSearching])

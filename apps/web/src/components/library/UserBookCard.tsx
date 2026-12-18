@@ -42,7 +42,7 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
       const sp = new URLSearchParams(prev)
       sp.set('tag', tag)
       return sp
-    }, { replace: false })
+    }, { replace: true })
   }
 
   const onChange = () => {
