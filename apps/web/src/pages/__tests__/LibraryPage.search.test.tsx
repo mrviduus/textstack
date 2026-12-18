@@ -5,6 +5,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({
   withoutSession: true,
   getUserBooks: vi.fn(),
+  getUserTags: vi.fn(),
   search: vi.fn(),
   listWishlist: vi.fn(),
   auth: {
@@ -13,7 +14,7 @@ const state = vi.hoisted(() => ({
   },
 }))
 vi.mock('../../platform', () => ({
-  platform: { library: { get withoutSession() { return state.withoutSession }, getUserBooks: () => state.getUserBooks() } },
+  platform: { library: { get withoutSession() { return state.withoutSession }, getUserBooks: () => state.getUserBooks(), getUserTags: () => state.getUserTags() } },
 }))
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => state.auth }))
 vi.mock('@textstack/shared', async (original) => ({
@@ -29,12 +30,13 @@ vi.mock('../../components/library/UploadBookListItem', () => ({
 
 import { LibraryPage } from '../LibraryPage'
 import { CatalogSearchPage } from '../CatalogSearchPage'
+import { invalidateUserTagsCache } from '../../hooks/useUserTags'
 
 const book = { id: 'b1', title: 'Dune Messiah', author: 'Frank Herbert', tags: [], status: 'Ready', progressPercent: 0.42, createdAt: '2026-11-01T00:00:00Z' }
 const dune = { workKey: 'OL1W', title: 'Dune', author: 'Frank Herbert', coverId: null, firstPublishYear: 1965 }
 
-const open = () => render(
-  <MemoryRouter initialEntries={['/en/library']}>
+const open = (url = '/en/library') => render(
+  <MemoryRouter initialEntries={[url]}>
     <Routes>
       <Route path="/en/library" element={<LibraryPage />} />
       <Route path="/en/catalog" element={<CatalogSearchPage />} />
@@ -47,6 +49,7 @@ describe('one search field for the library and Open Library', () => {
   beforeEach(() => {
     state.withoutSession = true
     state.getUserBooks.mockReset().mockResolvedValue([book])
+    state.getUserTags.mockReset().mockResolvedValue([])
     state.search.mockReset().mockResolvedValue([dune])
     state.listWishlist.mockReset().mockResolvedValue([])
     state.auth.isAuthenticated = false
@@ -86,15 +89,11 @@ describe('one search field for the library and Open Library', () => {
     expect(state.search).toHaveBeenCalledWith('dune')
   })
 
-  it('keeps the normal library for a tag alone, and Enter does not search Open Library', async () => {
+  it('treats "tag:" as words now, so Enter searches Open Library for them', async () => {
     open()
     await screen.findAllByText('Dune Messiah')
     fireEvent.change(field(), { target: { value: 'tag:scifi' } })
-    fireEvent.submit(field())
-    await new Promise((r) => setTimeout(r, 200))
-    expect(screen.getByRole('tab', { name: /All/ })).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /Search Open Library/ })).toBeNull()
-    expect(state.auth.ensureSession).not.toHaveBeenCalled()
+    expect(await screen.findByRole('button', { name: 'Search Open Library for “tag:scifi”' })).toBeInTheDocument()
   })
 
   it('stays in the library and says so when no session can start', async () => {
@@ -130,5 +129,44 @@ describe('one search field for the library and Open Library', () => {
     fireEvent.submit(field())
     expect(state.auth.ensureSession).not.toHaveBeenCalled()
     expect(field()).toBeInTheDocument()
+  })
+
+  describe('shelves (#2002)', () => {
+    const ddia = { ...book, id: 'b2', title: 'Designing Data-Intensive Applications', author: 'Martin Kleppmann', tags: ['Software Engineering'] }
+    const plato = { ...book, id: 'b3', title: 'The Republic', author: 'Plato', tags: ['Philosophy'] }
+    beforeEach(() => {
+      state.getUserBooks.mockResolvedValue([book, ddia, plato])
+      state.getUserTags.mockResolvedValue([{ tag: 'Philosophy', count: 1 }, { tag: 'Software Engineering', count: 1 }])
+      invalidateUserTagsCache()
+    })
+
+    it('a shelf of two words shows its books, and no search starts', async () => {
+      open('/en/library?tag=Software%20Engineering')
+      await screen.findAllByText('Designing Data-Intensive Applications')
+      await new Promise((r) => setTimeout(r, 200))
+      expect(screen.queryByText('The Republic')).toBeNull()
+      expect(screen.queryByText('Dune Messiah')).toBeNull()
+      expect(field()).toHaveValue('')
+      expect(screen.queryByRole('button', { name: /Search Open Library/ })).toBeNull()
+    })
+
+    it('a change of shelf keeps the search field as it was', async () => {
+      open('/en/library?tag=Software%20Engineering')
+      await screen.findAllByText('Designing Data-Intensive Applications')
+      fireEvent.click(await screen.findByRole('button', { name: '#Philosophy' }))
+      expect(await screen.findByText('The Republic')).toBeInTheDocument()
+      await new Promise((r) => setTimeout(r, 200))
+      expect(screen.queryByText('Designing Data-Intensive Applications')).toBeNull()
+      expect(field()).toHaveValue('')
+    })
+
+    it('a shelf and typed words apply together', async () => {
+      open('/en/library?tag=Philosophy')
+      await screen.findAllByText('The Republic')
+      fireEvent.change(field(), { target: { value: 'kleppmann' } })
+      expect(await screen.findByRole('button', { name: 'Search Open Library for “kleppmann”' })).toBeInTheDocument()
+      expect(screen.queryByRole('heading', { name: /In your library/ })).toBeNull()
+      expect(field()).toHaveValue('kleppmann')
+    })
   })
 })

@@ -30,6 +30,23 @@ pnpm e2e:android:debug specs/library/book-page-tabs
 pnpm e2e:web:debug specs/library/book-page-tabs
 ```
 
+### Reader chooses a shelf with a name of two words, then another shelf
+
+Area: library. Runs on: Android and web. Code: [specs/library/choose-a-shelf.spec.ts](../../apps/web/e2e/specs/library/choose-a-shelf.spec.ts).
+
+1. Given a reader with two books: one on the shelf Software Engineering, one on the shelf Philosophy
+2. When the reader chooses the shelf Software Engineering
+3. Then the library shows only its book, and no search of Open Library starts
+4. When the reader chooses the shelf Philosophy
+5. Then the library shows only the Philosophy book, and the search field stays empty
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/choose-a-shelf
+pnpm e2e:web:debug specs/library/choose-a-shelf
+```
+
 ### Reader writes the description of a book on its page and sees it after opening TextStack again
 
 Area: library. Runs on: Android and web. Code: [specs/library/describe-a-book.spec.ts](../../apps/web/e2e/specs/library/describe-a-book.spec.ts).

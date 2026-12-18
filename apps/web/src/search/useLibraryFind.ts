@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
 import {
-  OPENED_AT_KEY, buildLibraryEntries, matchesQuery, parseOpenedAt, parseQuery, sortEntries,
+  OPENED_AT_KEY, buildLibraryEntries, matchesQuery, onShelf, parseOpenedAt, sortEntries,
   type LibraryEntrySort, type ReadingProgressDto, type WishlistItem,
 } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
@@ -16,11 +16,12 @@ export const NO_PROGRESS: Record<string, ReadingProgressDto> = {}
 /**
  * The one search field of the library (#1770): with free words, the library shows the matches of all tabs, then
  * a row that searches Open Library. `query` is the text as typed; `debouncedQuery` filters. `onSearching` runs
- * when the results show.
+ * when the results show. `shelf` (#2002) keeps only the reader's books on that shelf.
  */
-export function useLibraryFind({ query, debouncedQuery, userBooks, wishlist, sort, onSearching }: {
+export function useLibraryFind({ query, debouncedQuery, shelf, userBooks, wishlist, sort, onSearching }: {
   query: string
   debouncedQuery: string
+  shelf: string | null
   userBooks: UserBook[]
   wishlist: WishlistItem[]
   sort: LibraryEntrySort
@@ -30,8 +31,8 @@ export function useLibraryFind({ query, debouncedQuery, userBooks, wishlist, sor
   const { getLocalizedPath } = useLanguage()
   const navigate = useNavigate()
 
-  // The words as typed (parseQuery lowercases them), with no `tag:` filters.
-  const catalogWords = query.replace(/\btag:[a-z0-9-]+\b/gi, '').replace(/\s+/g, ' ').trim()
+  // The words as typed, for Open Library.
+  const catalogWords = query.replace(/\s+/g, ' ').trim()
   const [catalogFailed, setCatalogFailed] = useState(false)
   const catalogBusy = useRef(false)
   const searchCatalog = async () => {
@@ -47,20 +48,20 @@ export function useLibraryFind({ query, debouncedQuery, userBooks, wishlist, sor
     }
   }
 
-  // Only free words open the results; a tag alone (from the sidebar) keeps the normal, filtered library.
+  // Only words open the results; a shelf alone keeps the normal, filtered library.
   // The typed text chooses the view, not the debounced one: when the reader clears the field, the normal list is
   // back at once, and a row that the reader taps is not mounted again 150 ms later. Only the filter is debounced.
-  const searching = parseQuery(query).text !== ''
+  const searching = catalogWords !== ''
   // The matches of all tabs, filtered by the debounced text and sorted once per change. Before the first debounce
   // the text has no words: no match yet, not every book.
-  const debouncedWords = parseQuery(debouncedQuery).text !== ''
+  const debouncedWords = debouncedQuery.trim() !== ''
   const { foundBooks, foundWanted } = useMemo(() => {
     if (!debouncedWords) return { foundBooks: [], foundWanted: [] }
     const matches = (b: { title: string; author?: string | null; tags?: string[] | null }) => matchesQuery(b, debouncedQuery)
     const books = sortEntries(buildLibraryEntries(NO_SAVED, userBooks, 'uploads'), sort, NO_PROGRESS, parseOpenedAt(readItem(OPENED_AT_KEY)))
-      .flatMap((c) => (c.kind === 'upload' && matches(c.book) ? [c.book] : []))
+      .flatMap((c) => (c.kind === 'upload' && onShelf(c.book, shelf) && matches(c.book) ? [c.book] : []))
     return { foundBooks: books, foundWanted: wishlist.filter((w) => matches({ title: w.title, author: w.author, tags: [] })) }
-  }, [debouncedWords, debouncedQuery, userBooks, wishlist, sort])
+  }, [debouncedWords, debouncedQuery, shelf, userBooks, wishlist, sort])
 
   // The results hide the list: leave selection mode, so Cmd+A never selects books the reader cannot see.
   useEffect(() => { if (searching) onSearching() }, [searching, onSearching])

@@ -13,7 +13,7 @@ import { bookChip } from './bookChip'
  * with nothing in it is hidden.
  */
 export function LibrarySearchResults({ words, books, wanted, readers, catalog, language, onSearchCatalog, onBookChange }: {
-  /** The text of the field, with no `tag:` filters: the words for Open Library. */
+  /** The text of the field: the words for Open Library. */
   words: string
   books: UserBook[]
   wanted: WishlistItem[]
