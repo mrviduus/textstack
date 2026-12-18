@@ -59,6 +59,13 @@ describe('Header', () => {
     expect(screen.queryByTitle('About TextStack')).not.toBeInTheDocument()
   })
 
+  it('the link of the page the reader is on says so (aria-current), the other link does not', () => {
+    authState.isAuthenticated = true
+    renderHeader('/en/library')
+    expect(screen.getByTitle('Library')).toHaveAttribute('aria-current', 'page')
+    expect(screen.getByTitle('nav.highlights')).not.toHaveAttribute('aria-current')
+  })
+
   it('unauthenticated: hides Library/Vocabulary, keeps About', () => {
     authState.isAuthenticated = false
     renderHeader()

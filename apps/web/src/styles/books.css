@@ -69,6 +69,15 @@
   color: var(--color-text);
 }
 
+/* The page the reader is on (NavLink sets aria-current). The keyboard focus ring (#1949) stays apart from it. */
+.site-header__nav-link[aria-current="page"] {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
 .site-header__nav-link--secondary {
   font-size: 13px;
   font-weight: 400;
