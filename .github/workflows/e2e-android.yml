@@ -78,6 +78,11 @@ jobs:
       - name: Install workspace
         run: pnpm install --frozen-lockfile
 
+      # Playwright's own fixtures launch Chromium for the Android target too (its `browser` fixture).
+      - name: Install Playwright Chromium
+        working-directory: apps/web
+        run: pnpm exec playwright install chromium
+
       # Playwright under CI serves this build (`vite preview`, playwright.config.ts) even for the Android target.
       - name: Build web app
         run: pnpm -C apps/web build
