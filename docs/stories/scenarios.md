@@ -582,7 +582,7 @@ Area: assistant. Runs on: Android and web. Code: [specs/assistant/write-a-note.s
 1. Given a reader with a book, and an assistant that saved an insight on the whole book
 2. When the reader writes a note about the whole book on the Notes tab
 3. Then the note shows as the reader’s note next to the note of the assistant
-4. When the reader edits the note
+4. When the reader opens the note and edits it
 5. Then the note has the new text
 6. When the reader deletes the note and says yes
 7. Then only the note of the assistant stays

@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { fileURLToPath } from 'node:url'
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { pressBack } from './device'
 import { expect, target } from './test'
 
@@ -208,4 +208,11 @@ export async function expectShelfAfterSync(page: Page, shelf: string) {
     await openLibrary(page)
     await expect(shelfButton(page, shelf)).toBeVisible({ timeout: 5000 })
   }).toPass({ timeout: 30_000 })
+}
+
+/** #2004: the reader opens a folded note of this list by its line, if it is not open yet (a second tap folds it). */
+export async function openNote(list: Locator, text: string) {
+  const note = list.locator('details').filter({ hasText: text }).first()
+  if (!(await note.evaluate((d: HTMLDetailsElement) => d.open))) await note.locator('summary').click()
+  return note
 }

@@ -2026,6 +2026,8 @@ html.dark .user-book-detail__back {
 /* The question is the provenance stamp — what you were trying to work out. It is
    what makes the answer below worth returning to, so it reads as a heading. */
 .book-insights__question { margin-top: 2px; font-size: 15px; font-weight: 600; }
+/* #2004: the line of a folded insight: one line, cut with an ellipsis. */
+.book-insights__line { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .book-insights__body { margin-top: 8px; font-size: 15px; line-height: 1.6; }
 .book-insights__body > :first-child { margin-top: 0; }
 .book-insights__body > :last-child { margin-bottom: 0; }
