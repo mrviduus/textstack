@@ -12,6 +12,21 @@ To run a scenario and see each step in the app, read [the tests guide](../guides
 
 [A reader brings a book and starts reading](index.md#story-1-a-reader-brings-a-book-and-starts-reading)
 
+### Reader opens a book page from far down the library, goes back, and is at the same place
+
+Area: library. Runs on: Android and web. Code: [specs/library/back-to-the-same-place.spec.ts](../../apps/web/e2e/specs/library/back-to-the-same-place.spec.ts).
+
+1. Given a long library, scrolled down to its last book
+2. When the reader opens the book page and goes back
+3. Then the library is at the same place
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/back-to-the-same-place
+pnpm e2e:web:debug specs/library/back-to-the-same-place
+```
+
 ### Reader moves between the tabs of the book page and goes back to the tab before
 
 Area: library. Runs on: Android and web. Code: [specs/library/book-page-tabs.spec.ts](../../apps/web/e2e/specs/library/book-page-tabs.spec.ts).

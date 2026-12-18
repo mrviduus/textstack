@@ -1,4 +1,5 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useLocation, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { OPENED_AT_KEY, catalogApi, parseOpenedAt, resumeBook, type WishlistItem } from '@textstack/shared'
 import { readItem } from '../lib/safeLocalStorage'
@@ -84,6 +85,24 @@ export function LibraryPage() {
   useEffect(() => {
     fetchUserBooks()
   }, [fetchUserBooks])
+
+  // Back from a book page comes back to the same place. The list loads after the mount, so the browser's own
+  // restore lands on a short page (Android: always at the top). The place is saved on each tap: when a lazy page
+  // loads, the library is hidden first and the scroll is 0 by the time it unmounts. Each history entry has its own.
+  const { key: entryKey } = useLocation()
+  const navigationType = useNavigationType()
+  const backTo = useRef(navigationType === 'POP' ? Number(sessionStorage.getItem(`library-scroll:${entryKey}`)) : 0)
+  useEffect(() => {
+    const save = () => sessionStorage.setItem(`library-scroll:${entryKey}`, String(window.scrollY))
+    document.addEventListener('click', save, true)
+    return () => document.removeEventListener('click', save, true)
+  }, [entryKey])
+  useEffect(() => {
+    if (backTo.current > 0 && userBooks.length > 0) {
+      window.scrollTo(0, backTo.current)
+      backTo.current = 0
+    }
+  }, [userBooks.length])
 
   // Cross-component refresh: any add/delete/update in user-books anywhere in
   // the app (upload modal, action menu, bulk bar, detail page, etc) refetches
