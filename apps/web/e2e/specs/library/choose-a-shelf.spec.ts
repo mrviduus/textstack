@@ -11,6 +11,8 @@ test.describe('Library', () => {
       await addBook(page)
       await openBook(page)
       await backToLibrary(page)
+      // The library is loaded with the first book: a loading library has the drop zone's file field for a moment.
+      await expect(bookInLibrary(page)).toBeVisible()
       await addBook(page, BOOK_WITH_AFTERWORD.file)
       await openBook(page, BOOK_WITH_AFTERWORD.title)
       await backToLibrary(page)

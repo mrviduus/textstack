@@ -260,7 +260,7 @@
       "failed": "That did not work. Try again.",
       "noContent": "Upload the book to the server first.",
       "from": "From {{name}}",
-      "companion": "{{name}} · {{percent}}%"
+      "companion": "{{name}} reads · {{percent}}%"
     }
   },
   "privacy": {

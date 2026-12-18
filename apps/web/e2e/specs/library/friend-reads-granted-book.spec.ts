@@ -48,7 +48,7 @@ test.describe('Library', () => {
       await expectBookOpen(page)
     })
     await step('Then the reading screen shows where Vasyl is in the book', async () => {
-      await expect(page.getByText(new RegExp(`^${vasyl.name} · \\d+%$`))).toBeVisible()
+      await expect(page.getByText(new RegExp(`^${vasyl.name} reads · \\d+%$`))).toBeVisible()
     })
     await step('When Anya goes back to the library, the network goes away, and she opens the book again', async () => {
       await backToLibrary(page)
