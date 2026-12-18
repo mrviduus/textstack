@@ -111,7 +111,7 @@
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  border: 1px solid rgba(255, 152, 0, 0.4);
+  border: 1px solid var(--color-accent);
   border-radius: 8px;
   background: transparent;
   color: var(--color-accent);
@@ -124,8 +124,8 @@
 
 .site-header__upload-btn:hover,
 .site-header__upload-btn:focus-visible {
-  background: rgba(255, 152, 0, 0.1);
-  border-color: rgba(255, 152, 0, 0.6);
+  background: var(--color-accent-bg);
+  border-color: var(--color-accent);
   outline: none;
 }
 
@@ -1598,39 +1598,6 @@ html.dark .user-book-detail__back {
   align-self: center;
 }
 
-/* FAB */
-.library-fab {
-  position: fixed;
-  bottom: 32px;
-  right: 32px;
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-text);
-  color: var(--color-bg);
-  border: none;
-  border-radius: 50%;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  z-index: 50;
-}
-
-.library-fab:hover {
-  transform: scale(1.1);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
-}
-
-.library-fab:active {
-  transform: scale(0.95);
-}
-
-.library-fab .material-icons-outlined {
-  font-size: 24px;
-}
-
 /* Responsive */
 @media (max-width: 1024px) {
   .library-page--stitch {
@@ -1823,6 +1790,10 @@ html.dark .user-book-detail__back {
   white-space: nowrap;
 }
 .tag-pill--md { font-size: 12px; padding: 4px 9px; }
+/* #2005: a long shelf name ends with an ellipsis; the full name is the pill's title. */
+.tag-pill { max-width: 100%; }
+.tag-pill__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.library-shelves .tag-pill { max-width: 60vw; }
 .tag-pill--clickable { cursor: pointer; transition: background 120ms; }
 .tag-pill--clickable:hover { background: var(--color-accent-bg-hover); }
 .tag-pill--active { background: var(--color-primary); color: var(--color-on-primary); }

@@ -31,7 +31,6 @@ import { LibraryToolbar } from '../components/library/LibraryToolbar'
 import { UploadBookListItem } from '../components/library/UploadBookListItem'
 import { emitDataChanges, useDataChange } from '../lib/dataEvents'
 import { WantToReadList } from '../components/library/WantToReadList'
-import { openUpload } from '../lib/openUpload'
 import { useUserTags } from '../hooks/useUserTags'
 import { TagPill } from '../components/library/TagPill'
 
@@ -342,15 +341,6 @@ export function LibraryPage() {
       </main>
 
       {/* FAB */}
-      {!selection.active && (
-        <button
-          className="library-fab"
-          onClick={openUpload}
-          aria-label="Upload book"
-        >
-          <span className="material-icons-outlined">add</span>
-        </button>
-      )}
 
       {find.catalogFailed && <Toast message={t('catalog.unavailable')} onClose={find.clearCatalogFailed} />}
 

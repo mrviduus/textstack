@@ -135,10 +135,12 @@
   flex-shrink: 0;
 }
 
-.highlights-page__color-bar--yellow { background: #f59e0b; }
-.highlights-page__color-bar--green { background: #10b981; }
-.highlights-page__color-bar--pink { background: #ec4899; }
-.highlights-page__color-bar--blue { background: #3b82f6; }
+/* #2005: the hues of the reader's highlight swatches (ReaderCard), one step darker and solid, so a thin bar shows.
+   Yellow is yellow, not amber. */
+.highlights-page__color-bar--yellow { background: #fde047; }
+.highlights-page__color-bar--green { background: #86efac; }
+.highlights-page__color-bar--pink { background: #f9a8d4; }
+.highlights-page__color-bar--blue { background: #93c5fd; }
 
 html.dark .highlights-page__color-bar--yellow { background: #facc15; }
 html.dark .highlights-page__color-bar--green { background: #4ade80; }
