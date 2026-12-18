@@ -74,4 +74,5 @@ Recorded so they stop being re-proposed:
 - **Audiobooks.** A recurring per-book narration cost against a product whose thesis is reading; TTS already reads any selection aloud.
 - **A bot that merges its own dependency updates.** A merge deploys production; the rest of the constraints are why nothing merges itself.
 - **Majors, applied automatically.** `deps-refresh.yml` raises patch and minor in the catalog and reports majors without touching them.
+- **Paging for a big library (for now).** The library is the full sync feed, kept on the phone. On the Android emulator it is slow from 500 books: scrolling about 200ms per frame, a filter 2 to 2.6 seconds. `content-visibility: auto` on the rows gave no gain. Look again when a reader has a library that big (owner, 2026-12-18).
 - **A public catalog.** Retired at M6 ([ADR-027](architecture/adr/ADR-027-retire-public-catalog.md), #992).
