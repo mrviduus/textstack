@@ -135,11 +135,17 @@
   flex-shrink: 0;
 }
 
-/* #2005: the colors of the reader's highlights (COLOR_MAP), so a yellow highlight is the same yellow here. */
-.highlights-page__color-bar--yellow { background: var(--reader-overlay-hl-yellow); }
-.highlights-page__color-bar--green { background: var(--reader-overlay-hl-green); }
-.highlights-page__color-bar--pink { background: var(--reader-overlay-hl-pink); }
-.highlights-page__color-bar--blue { background: var(--reader-overlay-hl-blue); }
+/* #2005: the hues of the reader's highlight swatches (ReaderCard), one step darker and solid, so a thin bar shows.
+   Yellow is yellow, not amber. */
+.highlights-page__color-bar--yellow { background: #fde047; }
+.highlights-page__color-bar--green { background: #86efac; }
+.highlights-page__color-bar--pink { background: #f9a8d4; }
+.highlights-page__color-bar--blue { background: #93c5fd; }
+
+html.dark .highlights-page__color-bar--yellow { background: #facc15; }
+html.dark .highlights-page__color-bar--green { background: #4ade80; }
+html.dark .highlights-page__color-bar--pink { background: #f472b6; }
+html.dark .highlights-page__color-bar--blue { background: #60a5fa; }
 
 .highlights-page__highlight-content {
   flex: 1;
