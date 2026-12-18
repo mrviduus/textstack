@@ -93,6 +93,17 @@ describe('BookInsightsSection', () => {
       expect(screen.getByText('The pond is a mirror', { selector: 'summary span' })).toBeInTheDocument()
     })
 
+    it('keeps a number at the start of the line, and strips only list and heading marks', () => {
+      render(<Host initial={[insight({ text: '1984 is the year the story starts.\n\n- More.' })]} />)
+      expect(screen.getByText('1984 is the year the story starts.', { selector: 'summary span' })).toBeInTheDocument()
+    })
+
+    it('a long paragraph with no question keeps its body: the line only starts it', () => {
+      const paragraph = 'Thoreau argues that a simple life is a rich one, and he says it again in every chapter of the book.'
+      render(<Host initial={[insight({ text: paragraph })]} />)
+      expect(screen.getAllByText(paragraph)).toHaveLength(2)
+    })
+
     it('keeps the buttons in the open part, so a tap on them does not fold the entry', () => {
       render(<ol><InsightItem insight={insight({ text: long }) as BookInsight} actions={<button>Edit</button>} /></ol>)
       expect(screen.getByRole('button', { name: 'Edit', hidden: true }).closest('summary')).toBeNull()
