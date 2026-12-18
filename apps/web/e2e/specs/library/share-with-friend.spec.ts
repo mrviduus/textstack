@@ -49,7 +49,7 @@ test.describe('Library', () => {
       await expectBookOpen(anyaPage)
     })
     await step('Then the reading screen shows where Vasyl is in the book', async () => {
-      await expect(anyaPage.getByText(new RegExp(`^${vasyl.name} · \\d+%$`))).toBeVisible()
+      await expect(anyaPage.getByText(new RegExp(`^${vasyl.name} reads · \\d+%$`))).toBeVisible()
     })
     await step('When Vasyl unchecks Anya', async () => {
       const anyaBox = whoCanRead().getByRole('checkbox', { name: anya.name })
