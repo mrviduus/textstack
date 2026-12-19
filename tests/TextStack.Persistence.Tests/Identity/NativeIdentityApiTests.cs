@@ -405,5 +405,7 @@ public sealed class NativeIdentityApiTests(PostgresFixture db) : IAsyncDisposabl
         public string? ResetToken;
         public Task SendPasswordResetEmailAsync(string toEmail, string resetToken, CancellationToken ct) { ResetToken = resetToken; return Task.CompletedTask; }
         public Task SendAdminAlertAsync(string subject, string htmlBody, CancellationToken ct) => Task.CompletedTask;
+        public Task<EmailOutcome> SendFileAsync(string toEmail, string subject, string text, string fileName, string filePath, string idempotencyKey, CancellationToken ct) =>
+            Task.FromResult(EmailOutcome.Skipped);
     }
 }

@@ -3,14 +3,15 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useLanguage } from '../../context/LanguageContext'
 import { useBookActions } from '../../hooks/useBookActions'
-import { capabilitiesFor } from '@textstack/shared'
+import { capabilitiesFor, kindleApi } from '@textstack/shared'
 import { useAuth } from '../../context/AuthContext'
 import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 import { WhoCanRead } from './WhoCanRead'
+import { SendToKindle } from './SendToKindle'
 import type { UserBook } from '../../api/userBooks'
 
 /** What the menu reads of a book: a library row, or the book page's detail (#1953). */
-export type MenuBook = Pick<UserBook, 'id' | 'title' | 'status' | 'completedAt' | 'chapterCount' | 'sharedBy'>
+export type MenuBook = Pick<UserBook, 'id' | 'title' | 'status' | 'completedAt' | 'chapterCount' | 'sharedBy' | 'fileFormat'>
 
 type UserBookProps = {
   book: MenuBook
@@ -130,6 +131,11 @@ function UserBookMenu({
   const { user, isAuthenticated } = useAuth()
   // #1763: only the owner of the book lets friends read it; a book a friend shares cannot be shared on.
   const canShare = capabilitiesFor(user).canUseFriends && !book.sharedBy
+  const [kindle, setKindle] = useState(false)
+  // #2018: an account sends the current file. Not shown when the format is not known (a book only on this device).
+  // A friend's shared book stays in the app: the server refuses to send it (#1763).
+  const canKindle = capabilitiesFor(user).isAccount && !!book.fileFormat && !book.sharedBy
+  const kindleFormat = !!book.fileFormat && kindleApi.KINDLE_FORMATS.includes(book.fileFormat)
 
   useEffect(() => {
     if (!actions.error) return
@@ -177,6 +183,18 @@ function UserBookMenu({
               {t('library.grants.whoCanRead')}
             </button>
           )}
+          {canKindle && (
+            <button
+              className="book-card-menu__item"
+              role="menuitem"
+              aria-disabled={!kindleFormat || undefined}
+              title={kindleFormat ? undefined : t('library.kindle.formatOnly')}
+              aria-description={kindleFormat ? undefined : t('library.kindle.formatOnly')}
+              onClick={() => { if (!kindleFormat) return; close(); setKindle(true) }}
+            >
+              {t('library.kindle.send')}
+            </button>
+          )}
           <div className="book-card-menu__divider" />
           <button
             className="book-card-menu__item book-card-menu__item--danger"
@@ -186,6 +204,14 @@ function UserBookMenu({
             {t('library.actions.delete')}
           </button>
         </div>
+      )}
+      {canKindle && (
+        <SendToKindle
+          bookId={book.id}
+          open={kindle}
+          onClose={() => setKindle(false)}
+          onSent={() => setToast({ msg: t('library.kindle.sent'), tone: 'success' })}
+        />
       )}
       {canShare && <WhoCanRead bookId={book.id} open={whoCanRead} onClose={() => setWhoCanRead(false)} />}
       <ConfirmDeleteModal

@@ -100,6 +100,16 @@ public sealed class RateLimitSettings
     /// <inheritdoc cref="EffectiveGuestSessionPermitLimit"/>
     public int EffectiveMcpKeysPermitLimit => Effective(McpKeysPermitLimit, DefaultMcpKeysPermitLimit);
 
+    /// <summary>Sends to Kindle (<c>POST /me/v2/books/{id}/send-to-kindle</c>, #2018) allowed per user per day.
+    /// Production default is 20.</summary>
+    /// <remarks>Each send is a mail with a book of up to 28 MB; the e2e stack can raise it.</remarks>
+    public int SendToKindlePermitLimit { get; set; } = DefaultSendToKindlePermitLimit;
+
+    public const int DefaultSendToKindlePermitLimit = 20;
+
+    /// <inheritdoc cref="EffectiveGuestSessionPermitLimit"/>
+    public int EffectiveSendToKindlePermitLimit => Effective(SendToKindlePermitLimit, DefaultSendToKindlePermitLimit);
+
     /// <summary>Shared normalization: a configured 0 or negative is a typo, and a zero permit limit
     /// is an outage, so it degrades to the production default rather than to a lockout.</summary>
     private static int Effective(int configured, int productionDefault) =>

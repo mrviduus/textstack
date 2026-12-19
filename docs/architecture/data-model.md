@@ -105,6 +105,7 @@ One account. **Written by** `UserRepository`, `TelegramLinkRepository`, `Wishlis
 | `discoverable` | "Show me on book cards" (default false) |
 | `telegram_chat_id`, `telegram_linked_at`, `telegram_code_hash`, `telegram_code_expires_at` | the linked Telegram chat, and the one-time link code |
 | `wishlist` | the "Want to read" list, a JSON array |
+| `kindle_email` | the Kindle address for "Send to Kindle" (…@kindle.com); null when none is saved |
 | `last_active_at` | the last request (the guest cleanup reads it) |
 
 **Goes away:** the account delete, the guest merge (the guest row), the guest cleanup.
@@ -291,7 +292,7 @@ each for its reason in [ADR-039](adr/ADR-039-domain-schemas.md): `AccountMergeRe
 
 | Table | Fields | Notes |
 |-------|--------|-------|
-| `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id?, wishlist (titles) | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
+| `users` | email, name?, picture?, google_subject?, apple_subject?, last_active_at, telegram_chat_id?, kindle_email?, wishlist (titles) | Primary PII; admins are `role = 'admin'`; the Telegram chat is where friend requests go |
 | `sessions` | user id + token hash; an assistant's name and redirect URI; a phone's push token | Sign-ins, keys, assistant connections, device-flow sign-ins |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words` | user_id, examples (sentences from books) | Learning patterns |

@@ -25,6 +25,8 @@ public static partial class ServiceCollectionExtensions
             .AddSingleton<SyncReadiness>()
             .AddSingleton<LibrarySyncService>()
             .AddSingleton<LibraryContentService>()
+            // Scoped: the email client is a typed HttpClient, made per scope.
+            .AddScoped<SendToKindleService>()
             .AddSingleton<Application.Transitional.ChapterReadService>()
             .AddSingleton<Application.Transitional.IChapterLookup>(sp => sp.GetRequiredService<Application.Transitional.ChapterReadService>())
             .AddSingleton<ReadingSyncService>()

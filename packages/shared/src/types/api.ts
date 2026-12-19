@@ -218,6 +218,8 @@ export interface UserBookDto {
   /** True when the original upload is a PDF → the card can open "Original layout".
    *  Absent on older payloads → false. */
   hasOriginalPdf?: boolean
+  /** The current file's format, lowercase (`epub`, `pdf`, …). Absent when the app does not know it. */
+  fileFormat?: string | null
 }
 
 // ── Chapter review (ADR-016) — `BookInsight.review`; mirrors Contracts/ChapterReview/ChapterReviewDtos.cs ──
