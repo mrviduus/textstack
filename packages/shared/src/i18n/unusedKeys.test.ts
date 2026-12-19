@@ -23,6 +23,7 @@ const DYNAMIC = [
   /^changelog\.move\.state\.\w+$/,
   /^vocabulary\.(stages|review|filters)\.\w+$/,
   /^profile\.vocabReminder\.\w+$/,
+  /^library\.kindle\.errors\.\w+$/,
   // DeviceVerifyPage builds `${ns}.${suffix}` with ns chosen at runtime
   /^(deviceVerify|connectExtension)\./,
 ]

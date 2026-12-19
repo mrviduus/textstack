@@ -619,6 +619,8 @@ public class AuthServiceTests(PostgresFixture db)
         public Task<UserAccount?> UpdateNameAndLanguageAsync(Guid userId, string? name, string? nativeLanguage, CancellationToken ct) => inner.UpdateNameAndLanguageAsync(userId, name, nativeLanguage, ct);
         public Task<UserAccount?> SetPictureAsync(Guid userId, string? picture, CancellationToken ct) => inner.SetPictureAsync(userId, picture, ct);
         public Task<bool> TouchActiveAsync(Guid userId, DateTimeOffset now, CancellationToken ct) => inner.TouchActiveAsync(userId, now, ct);
+        public Task<string?> GetKindleAddressAsync(Guid userId, CancellationToken ct) => inner.GetKindleAddressAsync(userId, ct);
+        public Task SetKindleAddressAsync(Guid userId, string? address, CancellationToken ct) => inner.SetKindleAddressAsync(userId, address, ct);
     }
 
     /// <summary>The real sessions, except that every rotation loses to a concurrent one.</summary>

@@ -27,6 +27,14 @@ public class ResendEmailService : IEmailService
         _logger = logger;
     }
 
+    /// <summary>A short e-mail gives up after 10 s. Only a book for Send to Kindle uses the client's longer timeout.</summary>
+    private static CancellationTokenSource Fast(CancellationToken ct)
+    {
+        var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        cts.CancelAfter(TimeSpan.FromSeconds(10));
+        return cts;
+    }
+
     public async Task SendAdminAlertAsync(string subject, string htmlBody, CancellationToken ct)
     {
         if (string.IsNullOrWhiteSpace(_settings.AdminAlertEmail) || string.IsNullOrWhiteSpace(_settings.ResendApiKey))
@@ -47,7 +55,8 @@ public class ResendEmailService : IEmailService
         {
             _http.DefaultRequestHeaders.Clear();
             _http.DefaultRequestHeaders.Add("Authorization", $"Bearer {_settings.ResendApiKey}");
-            var response = await _http.PostAsJsonAsync("https://api.resend.com/emails", payload, ct);
+            using var fast = Fast(ct);
+            var response = await _http.PostAsJsonAsync("https://api.resend.com/emails", payload, fast.Token);
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(ct);
@@ -58,6 +67,42 @@ public class ResendEmailService : IEmailService
         {
             _logger.LogError(ex, "Admin alert email threw");
         }
+    }
+
+    public async Task<EmailOutcome> SendFileAsync(string toEmail, string subject, string text, string fileName, string filePath, string idempotencyKey, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(_settings.ResendApiKey))
+        {
+            _logger.LogInformation("Send to Kindle skipped (no ResendApiKey)");
+            return EmailOutcome.Skipped;
+        }
+
+        try
+        {
+            // ponytail: the file, its base64 and the JSON are in memory at once (about 150 MB for 28 MB). Stream it, or limit
+            // the sends at one time, if many readers send big books together.
+            var payload = new
+            {
+                from = _settings.FromEmail,
+                to = new[] { toEmail },
+                subject,
+                text,
+                attachments = new[] { new { filename = fileName, content = Convert.ToBase64String(await File.ReadAllBytesAsync(filePath, ct)) } },
+            };
+            // The key goes on this request only: the typed client is shared, so its default headers are not changed.
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails") { Content = JsonContent.Create(payload) };
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _settings.ResendApiKey);
+            // A send again after a slow answer (timeout → 502) must not put a second copy on the Kindle.
+            request.Headers.Add("Idempotency-Key", idempotencyKey);
+            using var response = await _http.SendAsync(request, ct);
+            if (response.IsSuccessStatusCode) return EmailOutcome.Sent;
+            _logger.LogError("Send to Kindle email failed: {Status} {Body}", response.StatusCode, await response.Content.ReadAsStringAsync(ct));
+        }
+        catch (Exception ex) when (ex is HttpRequestException or IOException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            _logger.LogError(ex, "Send to Kindle email threw");
+        }
+        return EmailOutcome.Failed;
     }
 
     public async Task SendPasswordResetEmailAsync(string toEmail, string resetToken, CancellationToken ct)
@@ -90,7 +135,8 @@ public class ResendEmailService : IEmailService
         _http.DefaultRequestHeaders.Clear();
         _http.DefaultRequestHeaders.Add("Authorization", $"Bearer {_settings.ResendApiKey}");
 
-        var response = await _http.PostAsJsonAsync("https://api.resend.com/emails", payload, ct);
+        using var fast = Fast(ct);
+        var response = await _http.PostAsJsonAsync("https://api.resend.com/emails", payload, fast.Token);
 
         if (!response.IsSuccessStatusCode)
         {

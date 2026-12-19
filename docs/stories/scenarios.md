@@ -138,6 +138,23 @@ pnpm e2e:android:debug specs/library/resume-from-the-library
 pnpm e2e:web:debug specs/library/resume-from-the-library
 ```
 
+### Reader sends a book to their Kindle, and the next time the app knows the address
+
+Area: library. Runs on: Android and web. Code: [specs/library/send-to-kindle.spec.ts](../../apps/web/e2e/specs/library/send-to-kindle.spec.ts).
+
+1. Given a reader with an account and an EPUB book in the library
+2. When the reader chooses Send to Kindle, types the Kindle address and sends
+3. Then the app says the book is sent to the Kindle
+4. When the reader chooses Send to Kindle again
+5. Then the Kindle address is already there
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/send-to-kindle
+pnpm e2e:web:debug specs/library/send-to-kindle
+```
+
 ### Guest adds a book and reads the first page
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/add-a-book.spec.ts](../../apps/web/e2e/specs/reading/add-a-book.spec.ts).
