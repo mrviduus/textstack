@@ -14,6 +14,7 @@ vi.mock('@capacitor/filesystem', () => ({
     rmdir: vi.fn(async () => { files.clear() }),
   },
 }))
+vi.mock('@textstack/shared', () => ({ syncApi: { coverUrl: (id: string, v: string) => `https://api/me/v2/books/${id}/cover?v=${v}` } }))
 vi.mock('@capacitor/core', () => ({ Capacitor: { convertFileSrc: (uri: string) => uri.replace('file:///', 'https://localhost/_capacitor_file_/') } }))
 
 import { clearImages, imageSrc, keptCoverUrl } from './imageSrc'
@@ -139,7 +140,7 @@ describe('a cover on Android', () => {
       vi.stubGlobal('fetch', vi.fn(async () => new Response('', { status: 404 })))
       await imageSrc('https://api/books/13/cover?v=2')
       await vi.waitFor(() => expect(files.has('v2/covers/api_books_13_cover')).toBe(false))
-      expect(keptCoverUrl('13')).toBeNull()
+      expect(await keptCoverUrl('13')).toBeNull()
     })
 
     it('a fetch of the previous account keeps nothing after the account changes', async () => {
@@ -151,14 +152,26 @@ describe('a cover on Android', () => {
       answer(png())
       await late
       expect(files.size).toBe(0)
-      expect(keptCoverUrl('14')).toBeNull()
+      expect(await keptCoverUrl('14')).toBeNull()
     })
 
     it('gives an offline Library row the URL of the cover the device keeps', async () => {
       vi.stubGlobal('fetch', vi.fn(async () => png()))
       await imageSrc('https://api/me/v2/books/12/cover?v=3')
-      expect(keptCoverUrl('12')).toBe('https://api/me/v2/books/12/cover?v=3')
-      expect(keptCoverUrl('1')).toBeNull()
+      expect(await keptCoverUrl('12')).toBe('https://api/me/v2/books/12/cover?v=3')
+      expect(await keptCoverUrl('1')).toBeNull()
+    })
+
+    it('shows offline when the app stopped before its list of versions was on disk (#1990)', async () => {
+      vi.stubGlobal('fetch', vi.fn(async () => png()))
+      await imageSrc('https://api/me/v2/books/15/cover?v=1')
+      restart()
+      localStorage.removeItem('v2:imageVersions')
+      vi.stubGlobal('fetch', vi.fn(async () => { throw new TypeError('offline') }))
+      const url = await keptCoverUrl('15')
+      expect(url).toBe('https://api/me/v2/books/15/cover?v=')
+      expect(await imageSrc(url!)).toBe('https://localhost/_capacitor_file_/data/v2/covers/api_me_v2_books_15_cover')
+      expect(await keptCoverUrl('16')).toBeNull()
     })
 
     it('leaves the device when the account changes', async () => {

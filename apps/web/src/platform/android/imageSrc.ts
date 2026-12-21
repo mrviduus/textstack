@@ -1,5 +1,6 @@
 import { Capacitor } from '@capacitor/core'
 import { Directory, Filesystem } from '@capacitor/filesystem'
+import { syncApi } from '@textstack/shared'
 import { APP_HEADERS, freshAccessToken } from './api'
 import { FILES_ROOT, IMAGE_VERSIONS as VERSIONS } from './deviceLibrary'
 
@@ -53,7 +54,8 @@ async function queued<T>(run: () => Promise<T>): Promise<T> {
 async function load(url: string): Promise<string | undefined> {
   const name = fileName(url)
   const version = readVersions()[name]
-  const kept = version ? await keptSrc(name) : undefined
+  // #1990: a kept file can have no version (keptCoverUrl): it shows, and the URL comes again in the background.
+  const kept = await keptSrc(name)
   if (kept) {
     if (version !== url) void queued(() => fetchAndKeep(name, url)).catch(() => {})
     return kept
@@ -97,8 +99,13 @@ async function fetchImage(url: string): Promise<Blob | 'gone' | undefined> {
 }
 
 /** The URL of the last cover of a book the device keeps, or null: an offline Library row shows it (#1857). */
-export function keptCoverUrl(bookId: string): string | null {
-  return Object.values(readVersions()).find((url) => url.split('?')[0].endsWith(`/books/${bookId}/cover`)) ?? null
+export async function keptCoverUrl(bookId: string): Promise<string | null> {
+  const listed = Object.values(readVersions()).find((url) => url.split('?')[0].endsWith(`/books/${bookId}/cover`))
+  if (listed) return listed
+  // #1990: the WebView writes localStorage to disk some seconds after a change. When the app stops sooner, the
+  // version is lost, but the file stays. A URL with no version finds that file.
+  const bare = syncApi.coverUrl(bookId, '')
+  return (await keptSrc(fileName(bare))) ? bare : null
 }
 
 /** The file of an image: its URL without the version, as a safe name. */
