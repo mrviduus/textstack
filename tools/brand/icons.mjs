@@ -1,0 +1,67 @@
+#!/usr/bin/env node
+// Makes the icon files of each platform from the one master: tools/brand/odyssey.svg (the Odyssey mark, approved by
+// the owner, #2023). Never edit an output by hand: change the master or this script, run it again, commit the files.
+//
+//   pnpm -C apps/web exec node ../../tools/brand/icons.mjs
+//
+// Chromium (Playwright, from apps/web) draws the SVG. ImageMagick (`magick`) writes the ICO and removes the alpha
+// channel of the opaque icons. ImageMagick's own SVG renderer draws this mark wrong, so it never reads the SVG.
+// It is a local tool: CI checks the outputs (apps/web/src/__tests__/brandIcons.test.ts), not this script.
+import { execFileSync } from 'node:child_process'
+import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
+import { createRequire } from 'node:module'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+
+const root = new URL('../../', import.meta.url).pathname
+const { chromium } = createRequire(join(root, 'apps/web/package.json'))('@playwright/test')
+const master = readFileSync(join(root, 'tools/brand/odyssey.svg'), 'utf8')
+
+/** The mark as supplied: the rounded square. */
+const rounded = master.replace(/\s*width="[^"]*"/, '')
+/** The same mark on a full square: for a platform that cuts its own shape (iOS, a maskable icon, Play). */
+const square = rounded.replace(/\s*rx="[^"]*"/, '')
+
+const web = join(root, 'apps/web/public')
+// [file, svg, size, opaque]. An opaque icon has no alpha channel at all.
+const PNGS = [
+  [`${web}/favicon-96x96.png`, rounded, 96, false],
+  [`${web}/apple-touch-icon.png`, square, 180, true],
+  [`${web}/web-app-manifest-192x192.png`, rounded, 192, false],
+  [`${web}/web-app-manifest-512x512.png`, rounded, 512, false],
+  [`${web}/maskable-192x192.png`, square, 192, true],
+  [`${web}/maskable-512x512.png`, square, 512, true],
+  [join(root, 'backend/src/Ai/TextStack.Ai.Mcp/icon.png'), rounded, 512, false],
+]
+const ICO = [`${web}/favicon.ico`, rounded, [16, 32, 48]]
+const SVGS = [[`${web}/favicon.svg`, rounded]]
+
+const magick = (...args) => execFileSync('magick', args, { stdio: 'inherit' })
+const browser = await chromium.launch()
+const tmp = mkdtempSync(join(tmpdir(), 'brand-'))
+try {
+  const page = await browser.newPage()
+  const draw = async (svg, size, file) => {
+    await page.setViewportSize({ width: size, height: size })
+    await page.setContent(`<body style="margin:0">${svg.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body>`)
+    await page.locator('svg').screenshot({ path: file, omitBackground: true })
+  }
+  for (const [file, svg, size, opaque] of PNGS) {
+    const raw = join(tmp, 'raw.png')
+    await draw(svg, size, raw)
+    // -strip: no time stamp, so the same master gives the same bytes.
+    magick(raw, ...(opaque ? ['-alpha', 'off', '-define', 'png:color-type=2'] : []), '-strip', file)
+  }
+  const [ico, svg, sizes] = ICO
+  const parts = []
+  for (const size of sizes) {
+    parts.push(join(tmp, `${size}.png`))
+    await draw(svg, size, parts.at(-1))
+  }
+  magick(...parts, ico)
+  for (const [file, svg] of SVGS) writeFileSync(file, `${svg.trim()}\n`)
+} finally {
+  await browser.close()
+  rmSync(tmp, { recursive: true })
+}
+console.log(`[brand] ${PNGS.length} PNG, 1 ICO, ${SVGS.length} SVG from tools/brand/odyssey.svg`)
