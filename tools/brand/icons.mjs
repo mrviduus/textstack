@@ -43,6 +43,10 @@ for (const [density, px] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhd
   PNGS.push([`${RES}/mipmap-${density}/ic_launcher.png`, rounded, px, false])
   PNGS.push([`${RES}/mipmap-${density}/ic_launcher_round.png`, circle, px, false])
 }
+// The browser extension (#2028). Chrome's 128 icon has 16 px of transparent padding: 96 px of art.
+const EXT = join(root, 'apps/browser-extension/icons')
+for (const px of [16, 32, 48]) PNGS.push([`${EXT}/icon-${px}.png`, rounded, px, false])
+PNGS.push([`${EXT}/icon-128.png`, rounded.replace('viewBox="0 0 160 160"', 'viewBox="-26.667 -26.667 213.333 213.333"'), 128, false])
 const ICO = [`${web}/favicon.ico`, rounded, [16, 32, 48]]
 const SVGS = [[`${web}/favicon.svg`, rounded]]
 // The link preview (#2026): the orbits and the wordmark (the app's serif, as in the header) on the square's color.
