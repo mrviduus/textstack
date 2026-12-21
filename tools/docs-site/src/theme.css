@@ -1,17 +1,18 @@
-/* Warm paper, like a library reading room. Accent is the TextStack orange. */
+/* Warm paper, like a library reading room. The accent is the app's green (apps/web theme.css --color-brand,
+   --color-accent-bg). */
 :root {
   --sl-font: 'Source Sans 3', system-ui, sans-serif;
-  --sl-color-accent-low: #2b2118;
-  --sl-color-accent: #ff922b;
-  --sl-color-accent-high: #ffd8a8;
+  --sl-color-accent-low: #24382C;
+  --sl-color-accent: #A5DFBC;
+  --sl-color-accent-high: #E1F1E7;
   --sl-color-black: #14161c;
   --sl-color-gray-6: #1b1e26;
   --sl-color-gray-5: #2c313d;
 }
 :root[data-theme='light'] {
-  --sl-color-accent-low: #fff1e8;
-  --sl-color-accent: #d9480f;
-  --sl-color-accent-high: #7a2a08;
+  --sl-color-accent-low: #E1F1E7;
+  --sl-color-accent: #236447;
+  --sl-color-accent-high: #1B4F38;
   --sl-color-white: #1f2430;
   --sl-color-black: #fbfaf7;
   --sl-color-gray-7: #f3f1ec;
