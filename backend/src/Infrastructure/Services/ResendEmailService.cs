@@ -115,7 +115,7 @@ public class ResendEmailService : IEmailService
               <p style="color: #64748b; font-size: 15px; line-height: 1.6;">
                 Click the button below to reset your TextStack password. This link expires in 1 hour.
               </p>
-              <a href="{resetUrl}" style="display: inline-block; background: #C4704B; color: #fff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-size: 15px; margin: 20px 0;">
+              <a href="{resetUrl}" style="display: inline-block; background: #236447; color: #fff; padding: 12px 28px; border-radius: 8px; text-decoration: none; font-size: 15px; margin: 20px 0;">
                 Reset Password
               </a>
               <p style="color: #94a3b8; font-size: 13px; margin-top: 24px;">
