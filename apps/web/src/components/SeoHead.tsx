@@ -148,11 +148,11 @@ export function SeoHead({
     }
     const ogImage = image
       ? (image.startsWith('http') ? image : `${origin}${image}`)
-      : `${origin}/web-app-manifest-512x512.png`
+      : `${origin}/og-image.png`
     setMeta('og:image', ogImage, 'property')
 
     // Twitter Card tags
-    setMeta('twitter:card', image ? 'summary_large_image' : 'summary', 'name')
+    setMeta('twitter:card', 'summary_large_image', 'name')
     setMeta('twitter:title', fullTitle, 'name')
     if (safeDescription) {
       setMeta('twitter:description', safeDescription, 'name')

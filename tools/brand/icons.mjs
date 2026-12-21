@@ -21,6 +21,9 @@ const master = readFileSync(join(root, 'tools/brand/odyssey.svg'), 'utf8')
 const rounded = master.replace(/\s*width="[^"]*"/, '')
 /** The same mark on a full square: for a platform that cuts its own shape (iOS, a maskable icon, Play). */
 const square = rounded.replace(/\s*rx="[^"]*"/, '')
+/** The orbits only, with no square: on a background of the square's color. */
+const art = rounded.replace(/<rect[^>]*\/>/, '')
+const SQUARE_COLOR = /<rect[^>]*fill="(#[0-9A-Fa-f]{6})"/.exec(master)[1]
 
 const web = join(root, 'apps/web/public')
 // [file, svg, size, opaque]. An opaque icon has no alpha channel at all.
@@ -35,6 +38,14 @@ const PNGS = [
 ]
 const ICO = [`${web}/favicon.ico`, rounded, [16, 32, 48]]
 const SVGS = [[`${web}/favicon.svg`, rounded]]
+// The link preview (#2026): the orbits and the wordmark (the app's serif, as in the header) on the square's color.
+const font = join(root, 'apps/web/src/assets/fonts/TextStack-Regular.woff2')
+const PREVIEW = [`${web}/og-image.png`, `<style>
+  @font-face { font-family: TextStack; src: url('file://${font}') format('woff2'); }
+  body { margin: 0; width: 1200px; height: 630px; background: ${SQUARE_COLOR}; display: flex; align-items: center;
+    justify-content: center; gap: 40px; }
+  span { font: 400 120px TextStack, Georgia, serif; letter-spacing: -0.02em; color: #F0F2EF; }
+</style>${art.replace('<svg ', '<svg width="300" height="300" ')}<span>TextStack</span>`]
 
 const magick = (...args) => execFileSync('magick', args, { stdio: 'inherit' })
 const browser = await chromium.launch()
@@ -60,8 +71,16 @@ try {
   }
   magick(...parts, ico)
   for (const [file, svg] of SVGS) writeFileSync(file, `${svg.trim()}\n`)
+  const [preview, body] = PREVIEW
+  await page.setViewportSize({ width: 1200, height: 630 })
+  // A file:// page, so the page may load the font file.
+  writeFileSync(join(tmp, 'preview.html'), body)
+  await page.goto(`file://${join(tmp, 'preview.html')}`)
+  await page.evaluate(() => document.fonts.ready)
+  await page.screenshot({ path: join(tmp, 'raw.png') })
+  magick(join(tmp, 'raw.png'), '-alpha', 'off', '-define', 'png:color-type=2', '-strip', preview)
 } finally {
   await browser.close()
   rmSync(tmp, { recursive: true })
 }
-console.log(`[brand] ${PNGS.length} PNG, 1 ICO, ${SVGS.length} SVG from tools/brand/odyssey.svg`)
+console.log(`[brand] ${PNGS.length + 1} PNG, 1 ICO, ${SVGS.length} SVG from tools/brand/odyssey.svg`)
