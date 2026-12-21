@@ -54,12 +54,16 @@ async function queued<T>(run: () => Promise<T>): Promise<T> {
 async function load(url: string): Promise<string | undefined> {
   const name = fileName(url)
   const version = readVersions()[name]
-  // #1990: a kept file can have no version (keptCoverUrl): it shows, and the URL comes again in the background.
-  const kept = await keptSrc(name)
+  // #1990: keptCoverUrl's URL with no version gives the kept file only. It is never fetched: it is one URL for every
+  // version, and it is for a library with no network.
+  const bare = url.endsWith('?v=')
+  if (bare) await wiped
+  const kept = version || bare ? await keptSrc(name) : undefined
   if (kept) {
-    if (version !== url) void queued(() => fetchAndKeep(name, url)).catch(() => {})
+    if (version !== url && !bare) void queued(() => fetchAndKeep(name, url)).catch(() => {})
     return kept
   }
+  if (bare) return undefined
   const fresh = await fetchAndKeep(name, url)
   return fresh && URL.createObjectURL(fresh)
 }
@@ -105,6 +109,7 @@ export async function keptCoverUrl(bookId: string): Promise<string | null> {
   // #1990: the WebView writes localStorage to disk some seconds after a change. When the app stops sooner, the
   // version is lost, but the file stays. A URL with no version finds that file.
   const bare = syncApi.coverUrl(bookId, '')
+  await wiped
   return (await keptSrc(fileName(bare))) ? bare : null
 }
 

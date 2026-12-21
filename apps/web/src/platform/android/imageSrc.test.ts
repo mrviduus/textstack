@@ -172,6 +172,7 @@ describe('a cover on Android', () => {
       expect(url).toBe('https://api/me/v2/books/15/cover?v=')
       expect(await imageSrc(url!)).toBe('https://localhost/_capacitor_file_/data/v2/covers/api_me_v2_books_15_cover')
       expect(await keptCoverUrl('16')).toBeNull()
+      expect(fetch).not.toHaveBeenCalled()
     })
 
     it('leaves the device when the account changes', async () => {
