@@ -122,7 +122,17 @@ export function strayLockfiles({ run = execFileSync } = {}) {
  * upstream the entry stops being true, and the note below it stops being an
  * excuse — so re-read these before extending the list, not after.
  */
-export const KNOWN = {}
+export const KNOWN = {
+  'GHSA-rwwr-mcmf-whxp': {
+    module: 'plist',
+    since: '2026-12-21',
+    needs: '>=5.0.1',
+    why:
+      'plist 3 comes only with @capacitor/cli (^3.1.0), native-run and xcode, a build tool on our own machines. ' +
+      'They read binary property lists for iOS projects and iOS devices only; this repository has no iOS app, ' +
+      'so the parser never reads a file. Remove this when @capacitor/cli asks for plist 5.',
+  },
+}
 
 /**
  * Every resolved package in the lockfile, as `{ name: [versions] }`.
