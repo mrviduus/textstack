@@ -1,4 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <color name="ic_launcher_background">#F3EEE7</color>
+    <!-- The square of the Odyssey mark (tools/brand/odyssey.svg) -->
+    <color name="ic_launcher_background">#101412</color>
 </resources>

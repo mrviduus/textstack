@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- The Odyssey mark (tools/brand/odyssey.svg) without its square: the launcher icon's foreground, its themed
+     (monochrome) layer, and the splash icon. The square's color is the icon's background (ic_launcher_background).
+     The master's 160 units fill the 72 dp that a launcher shows of the 108 dp layer (scale 0.45). The art then
+     reaches 27.6 dp from the center, inside the 33 dp safe circle. Change the master first, then this file. -->
+<vector xmlns:android="http://schemas.android.com/apk/res/android"
+    android:width="108dp"
+    android:height="108dp"
+    android:viewportWidth="108"
+    android:viewportHeight="108">
+    <group android:translateX="54" android:translateY="54" android:scaleX="0.45" android:scaleY="0.45">
+        <path android:strokeColor="#A5DFBC" android:strokeWidth="2" android:pathData="M-29.333,0 a29.333,29.333 0 1,0 58.666,0 a29.333,29.333 0 1,0 -58.666,0 Z" />
+        <path android:strokeColor="#A5DFBC" android:strokeWidth="1.067" android:strokeAlpha="0.35" android:pathData="M-48,0 a48,48 0 1,0 96,0 a48,48 0 1,0 -96,0 Z" />
+        <group android:rotation="-35">
+            <path android:strokeColor="#A5DFBC" android:strokeWidth="2.667" android:pathData="M-60,0 a60,18.667 0 1,0 120,0 a60,18.667 0 1,0 -120,0 Z" />
+        </group>
+        <path android:fillColor="#A5DFBC" android:strokeColor="#A5DFBC" android:strokeWidth="1" android:pathData="M-6,0 a6,6 0 1,0 12,0 a6,6 0 1,0 -12,0 Z" />
+        <path android:fillColor="#A5DFBC" android:strokeColor="#A5DFBC" android:strokeWidth="1" android:pathData="M38.667,-30.667 a5.333,5.333 0 1,0 10.666,0 a5.333,5.333 0 1,0 -10.666,0 Z" />
+    </group>
+</vector>

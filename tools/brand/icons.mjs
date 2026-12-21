@@ -36,6 +36,13 @@ const PNGS = [
   [`${web}/maskable-512x512.png`, square, 512, true],
   [join(root, 'backend/src/Ai/TextStack.Ai.Mcp/icon.png'), rounded, 512, false],
 ]
+// Android 7 (API 24–25) has no adaptive icon: a square icon and a round one at each density (#2027).
+const RES = join(root, 'apps/android/android/app/src/main/res')
+const circle = rounded.replace(/rx="[^"]*"/, 'rx="80"')
+for (const [density, px] of Object.entries({ mdpi: 48, hdpi: 72, xhdpi: 96, xxhdpi: 144, xxxhdpi: 192 })) {
+  PNGS.push([`${RES}/mipmap-${density}/ic_launcher.png`, rounded, px, false])
+  PNGS.push([`${RES}/mipmap-${density}/ic_launcher_round.png`, circle, px, false])
+}
 const ICO = [`${web}/favicon.ico`, rounded, [16, 32, 48]]
 const SVGS = [[`${web}/favicon.svg`, rounded]]
 // The link preview (#2026): the orbits and the wordmark (the app's serif, as in the header) on the square's color.

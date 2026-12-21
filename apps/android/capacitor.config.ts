@@ -22,13 +22,13 @@ const config: CapacitorConfig = {
   android: { path: 'android' },
   plugins: {
     SystemBars: { insetsHandling: 'disable' },
-    LocalNotifications: { smallIcon: 'ic_stat_reminder', iconColor: '#C4704B' },
+    LocalNotifications: { smallIcon: 'ic_stat_reminder', iconColor: '#236447' },
     SocialLogin: {
       providers: { google: true, facebook: false, apple: false, twitter: false },
     },
     // A bundle is for one native level only. Raise the level in the PR that changes the native code (a plugin,
     // the Java code, the manifest). A Play release follows each raise.
-    Shell: { nativeLevel: 4 },
+    Shell: { nativeLevel: 5 },
     LiveUpdate: {
       publicKey,
       // A bundle that does not call ready() in 30 s rolls back to the APK's bundle. The app never takes it again.
