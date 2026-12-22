@@ -1,4 +1,5 @@
 import { NavLink } from 'react-router-dom'
+import { BrandMark } from './BrandMark'
 import { LocalizedLink } from './LocalizedLink'
 import { useLanguage } from '../context/LanguageContext'
 import { LoginButton } from './auth/LoginButton'
@@ -27,6 +28,7 @@ export function Header() {
           title={t('nav.brandTitle')}
           onClick={() => emit('header.click', { item: 'logo', auth: isAuthenticated })}
         >
+          <BrandMark />
           <span className="site-header__wordmark">TextStack</span>
         </LocalizedLink>
         <nav className="site-header__nav-links">

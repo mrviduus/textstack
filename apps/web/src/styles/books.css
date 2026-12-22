@@ -27,8 +27,31 @@
 .site-header__brand {
   display: flex;
   align-items: center;
+  gap: 8px;
   text-decoration: none;
   color: inherit;
+}
+
+/* The mark (BrandMark.tsx). In the approved mark, the satellite rests 53.632 units from the center, a little inside
+   the tip of the orbit (60). Its path is the orbit at that size, so the turn starts and ends at the exact rest place.
+   Read the transform from the end: satellite to the center, out to the angle, flat as the orbit (18.667 / 60), tilt. */
+.brand-mark {
+  flex: none;
+  color: var(--color-brand);
+}
+/* Signed out on a very narrow screen, the buttons of the header take the room. */
+@media (max-width: 359px) {
+  html:not(.has-tab-bar) .brand-mark { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .brand-mark--turning .brand-mark__satellite {
+    transform-origin: 0 0;
+    animation: brand-mark-turn 24s linear;
+  }
+}
+@keyframes brand-mark-turn {
+  from { transform: rotate(-34.875deg) scaleY(0.31112) rotate(0deg) translateX(53.632px) rotate(0deg) scaleY(3.2142) translate(-44px, 30.667px); }
+  to { transform: rotate(-34.875deg) scaleY(0.31112) rotate(360deg) translateX(53.632px) rotate(-360deg) scaleY(3.2142) translate(-44px, 30.667px); }
 }
 
 .site-header__wordmark {
