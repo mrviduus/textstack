@@ -91,13 +91,33 @@ export async function wordOnScreen(page: Page, nth = 0): Promise<WordOnScreen> {
   }
   let last = ''
   let word: WordOnScreen | null = null
-  await expect.poll(async () => {
-    const before = last
-    word = await read()
-    last = JSON.stringify(word)
-    return word !== null && last === before
-  }, { message: 'a word in the middle of the first page' }).toBe(true)
+  try {
+    await expect.poll(async () => {
+      const before = last
+      word = await read()
+      last = JSON.stringify(word)
+      return word !== null && last === before
+    }, { message: 'a word in the middle of the first page' }).toBe(true)
+  } catch (e) {
+    throw new Error(`${(e as Error).message}\nSeen: ${JSON.stringify(await seen(page, width))}`)
+  }
   return word!
+}
+
+/** What the reading screen shows when no word is found: for the failure message (#1703, a CI emulator). */
+async function seen(page: Page, width: number) {
+  return Promise.all(sectionFrames(page).map(async (frame) => ({
+    box: await frame.frameElement().then((e) => e.boundingBox()).catch(() => null),
+    page: await frame.evaluate((text) => {
+      const p = Array.from(document.querySelectorAll('p')).find((e) => e.textContent?.includes(text))
+      const first = document.querySelector('p')
+      const r = p?.getBoundingClientRect()
+      return {
+        innerWidth, paragraphs: document.querySelectorAll('p').length, found: !!p, firstChild: p?.firstChild?.nodeName ?? null,
+        rect: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width)] : null, firstText: first?.textContent?.slice(0, 40) ?? null,
+      }
+    }, BOOK.firstPage).catch((e: unknown) => String(e).slice(0, 80)),
+  }))).then((frames) => ({ width, frames }))
 }
 
 /**

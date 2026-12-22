@@ -8,6 +8,11 @@ on:
   schedule:
     - cron: '0 7 * * *' # 07:00 UTC, the night in North America
   workflow_dispatch:
+    inputs:
+      specs:
+        description: 'Only these scenarios (paths under apps/web/e2e/specs/, separated by spaces). Empty: all.'
+        required: false
+        default: ''
   # A change to this workflow runs it on its pull request, so it is checked before it lands.
   pull_request:
     paths: ['.github/workflows/e2e-android.yml']
@@ -140,10 +145,12 @@ jobs:
       # android-setup.mjs sees the device, builds and installs the e2e app, and maps the app's localhost:8080 to the
       # stack (adb reverse). Playwright's global setup finds the stack up.
       - name: Scenarios on the Android target
-        run: pnpm e2e:android
+        # SPECS from the manual run's input, through the environment (not ${{ }} in the script).
+        run: pnpm e2e:android $SPECS
         env:
           CI: true
           API_URL: http://localhost:8080
+          SPECS: ${{ inputs.specs }}
 
       - name: Upload Playwright report
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
