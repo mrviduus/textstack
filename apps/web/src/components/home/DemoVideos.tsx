@@ -98,8 +98,8 @@ export function DemoVideos() {
           <div className="home-demos__item">
             <Video
               className="home-demos__video--assistant"
-              src="https://textstack.app/media/chatgpt-demo.mp4"
-              poster="https://textstack.app/media/chatgpt-demo-poster.jpg"
+              src="https://textstack.app/media/chatgpt-demo.mp4?v=2"
+              poster="https://textstack.app/media/chatgpt-demo-poster.jpg?v=2"
               aria-label={t('mcp.demo')}
               onError={() => setAssistantFailed(true)}
             />
