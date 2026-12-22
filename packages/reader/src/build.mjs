@@ -46,8 +46,8 @@ const FOLIATE_REPO = process.env.FOLIATE_REPO || 'https://github.com/mrviduus/fo
 // a stream past it refused at once after; an image over 80 M px skipped (`maxImageSize`).
 // #1921 (on #1585's): fixed layout: safe centring (a zoomed page wider than the screen pans to its left edge), the scale
 // of the last render exposed (`scale`), a new spread at its top-left, a fit measured inside the scrollbar; pdf: a page's canvas capped at 2^23 pixels, stretched.
-// #2040 (on #1921's): paginator: a page with selected text stays where it is, a turn needs a flick of 30px, `pointercancel` ends a pointer selection.
-const FOLIATE_SHA = '890131bf7959b83b183151df2df5568de7d43fc8'
+// #2040 (on #1921's): paginator: a page with selected text stays where it is, a turn needs a flick of 30px or a swipe of a quarter page, `pointercancel` ends a pointer selection.
+const FOLIATE_SHA = 'dfdb52c61eb811fc4a8f8486cc80f93a2e4adf90'
 // Unminified characters of the bundled script: a tripwire at the committed size, not a ceiling. Any
 // growth fails --check until the PR that grows the page raises it (ADR-029 Decision 3). Not
 // the retired reader engine's 64 KB budget.
@@ -209,8 +209,8 @@ const FOLIATE_SHA = '890131bf7959b83b183151df2df5568de7d43fc8'
 // +441: an image of a clip that is on the web becomes a link to it (clip.mjs `imageLink`), not only its alt text.
 // +181: a clip's size counts its text and each data: image as half a page, not its bytes (the pages, the time left).
 // +338 (owner 2026-12-17): Literata alone and the book's own font as choices; every inline font restorable.
-// +2785 (#2040, the fork's paginator): selected text holds the page, a turn needs a swipe of 30px.
-const BUDGET = 371634
+// +3092 (#2040, the fork's paginator): selected text holds the page, a turn needs a swipe of 30px.
+const BUDGET = 371941
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
