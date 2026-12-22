@@ -69,7 +69,7 @@ client would never have started a sign-in).
   `/me/oauth/grants`, and OAuth approve/deny (a token must not mint a broader credential). It is a
   deny-list on whole groups, so an endpoint added to one of them is covered; a NEW account group must
   add the call. `tsk_` keys are unchanged.
-- **One grant per app**: approving again for the same (user, client name, redirect host) revokes the
+- **One grant per app** (withdrawn, see "Amended 2026-12-22"): approving again for the same (user, client name, redirect host) revokes the
   previous grant in the same save — not matched on client_id, which DCR re-mints per connect.
 - **Refresh-token reuse revokes the whole grant** (RFC 9700 §4.14.2): the grant remembers the refresh
   token it rotated away (`previous_refresh_token_hash`); presenting it revokes access and refresh.
@@ -85,9 +85,19 @@ Decisions 5 and 7 change. The request, the code and a DCR client are signed toke
   and the issue time of the access token that approved. A deploy mid-consent loses nothing: no server state holds
   the request.
 - A request keeps no decision: until its deadline the consent page shows it as pending, also after an approve or a
-  deny (the Back button). A second approve mints a second code; its grant replaces the first (one grant per app).
+  deny (the Back button). A second approve mints a second code; its grant replaces the first (one grant per app;
+  withdrawn, see "Amended 2026-12-22").
 - A code is used once through `sessions.origin_code_hash` (unique): the grant it makes holds its hash. A refused
   exchange (a wrong verifier) does not spend the code; PKCE keeps it useless to anyone else.
 - A DCR `client_id` carries the client's name and redirect URIs, signed. A CIMD document is cached 24 hours in
   memory, with the same SSRF guard.
 - `oauth_clients` and `oauth_authorization_requests` are not used any more; migration 0032 (S8) dropped them.
+
+## Amended 2026-12-22 (#2052)
+
+"One grant per app" is withdrawn. Each connection has its own grant, and a new connection revokes no other one.
+- Why: one assistant holds several connections at once. ChatGPT's chats and OpenAI's plugin scanner both connect as
+  "ChatGPT" from `chatgpt.com`. The scanner's connection revoked the grant of the chats, and the reader saw "Your
+  TextStack connection has expired".
+- The cost: "Connected apps" can show one app more than once. The dates tell the rows apart, and the reader disconnects
+  each one. An unused grant expires after 90 days.

@@ -16,44 +16,26 @@ public sealed class OAuthRepository(AppDataSource dataSource) : IOAuthRepository
         "id, user_id, client_id, client_name, redirect_uri, resource, scopes AS scope, access_hash AS access_token_hash, access_expires_at AS access_token_expires_at, " +
         "token_hash AS refresh_token_hash, expires_at AS refresh_token_expires_at, previous_token_hash AS previous_refresh_token_hash, last_used_at, revoked_at, created_at";
 
-    // The owner filter is here; the statement below revokes only the ids this select returned.
-    // ponytail: two first connects of one app at the same instant can both stay live (as on legacy); the user row's FOR SHARE below does not order them, FOR NO KEY UPDATE would, if that ever shows up.
-    private const string SelectLiveGrantsOfClient = """
-        SELECT id, redirect_uri FROM identity.sessions
-        WHERE user_id = @userId AND kind = 'mcp_oauth' AND client_name = @clientName AND revoked_at IS NULL
-        """;
-
-    // One statement: the replaced grants are revoked exactly when the new one is stored, only for a consent the user
-    // gave after the last password reset (the code's iat against the stamp: the one guard), and only by the first use
-    // of the code (the unique origin_code_hash). The user's row FOR SHARE: a reset committing meanwhile is seen, one
-    // after it revokes the grant.
-    private const string ReplaceGrants = $"""
+    // Stored only for a consent the user gave after the last password reset (the code's iat against the stamp: the one
+    // guard), and only by the first use of the code (the unique origin_code_hash). The user's row FOR SHARE: a reset
+    // committing meanwhile is seen, one after it revokes the grant.
+    private const string InsertGrant = $"""
         WITH consenting AS (
-            SELECT u.id FROM identity.users u WHERE u.id = @UserId AND {UserRepository.NotResetSinceToken} FOR SHARE OF u),
-        connected AS (
-            INSERT INTO identity.sessions (id, user_id, kind, family_id, client_id, client_name, redirect_uri, resource, scopes, access_hash, access_expires_at, token_hash, expires_at, origin_code_hash, created_at)
-            SELECT @Id, c.id, 'mcp_oauth', @Id, @ClientId, @ClientName, @RedirectUri, @Resource, @Scope, @AccessTokenHash, @AccessTokenExpiresAt, @RefreshTokenHash, @RefreshTokenExpiresAt, @codeHash, now()
-            FROM consenting c
-            ON CONFLICT (origin_code_hash) WHERE origin_code_hash IS NOT NULL DO NOTHING
-            RETURNING user_id),
-        revoked AS (
-            UPDATE identity.sessions SET revoked_at = now() WHERE id = ANY(@ids) AND kind = 'mcp_oauth' AND user_id IN (SELECT user_id FROM connected))
-        SELECT count(*) FROM connected
+            SELECT u.id FROM identity.users u WHERE u.id = @UserId AND {UserRepository.NotResetSinceToken} FOR SHARE OF u)
+        INSERT INTO identity.sessions (id, user_id, kind, family_id, client_id, client_name, redirect_uri, resource, scopes, access_hash, access_expires_at, token_hash, expires_at, origin_code_hash, created_at)
+        SELECT @Id, c.id, 'mcp_oauth', @Id, @ClientId, @ClientName, @RedirectUri, @Resource, @Scope, @AccessTokenHash, @AccessTokenExpiresAt, @RefreshTokenHash, @RefreshTokenExpiresAt, @codeHash, now()
+        FROM consenting c
+        ON CONFLICT (origin_code_hash) WHERE origin_code_hash IS NOT NULL DO NOTHING
         """;
 
     public async Task<bool> ConnectAsync(Guid userId, DateTimeOffset approvedAt, string codeHash, OAuthTokenGrant grant, CancellationToken ct)
     {
-        // The host is compared as the consent screen shows it (OAuth.DisplayHost), which SQL cannot reproduce.
-        var host = OAuth.DisplayHost(grant.RedirectUri);
         await using var conn = await dataSource.OpenConnectionAsync(ct);
-        var live = await conn.QueryAsync<(Guid Id, string RedirectUri)>(
-            new CommandDefinition(SelectLiveGrantsOfClient, new { userId, grant.ClientName }, cancellationToken: ct));
         var args = new DynamicParameters(grant);
         args.Add("UserId", userId);
         args.Add("tokenIssuedAt", approvedAt);
         args.Add("codeHash", codeHash);
-        args.Add("ids", live.Where(g => OAuth.DisplayHost(g.RedirectUri) == host).Select(g => g.Id).ToArray());
-        return await conn.ExecuteScalarAsync<long>(new CommandDefinition(ReplaceGrants, args, cancellationToken: ct)) == 1;
+        return await conn.ExecuteAsync(new CommandDefinition(InsertGrant, args, cancellationToken: ct)) == 1;
     }
 
     private const string SelectByRefreshToken = $"SELECT {GrantColumns} FROM identity.sessions WHERE token_hash = @refreshTokenHash AND kind = 'mcp_oauth' AND revoked_at IS NULL";

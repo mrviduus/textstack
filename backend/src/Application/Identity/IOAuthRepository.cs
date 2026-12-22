@@ -10,9 +10,8 @@ namespace Application.Identity;
 public interface IOAuthRepository
 {
     /// <summary>
-    /// Stores the user's new grant from the code hashed <paramref name="codeHash"/> and, atomically with it, revokes the
-    /// user's live grants for the same app (same client name and redirect host: dynamic registration mints a new client
-    /// id on every connect), so reconnecting replaces rather than adds. False (nothing stored, nothing revoked) when the
+    /// Stores the user's new grant from the code hashed <paramref name="codeHash"/>. The user's other grants stay, also
+    /// those of the same app: one assistant holds several connections at once (#2052). False (nothing stored) when the
     /// code was used already (<c>ix_sessions_origin_code_hash</c>), the user is gone, or the user's password was reset
     /// after <paramref name="approvedAt"/> (a reset committing meanwhile included): a pre-reset consent mints no grant.
     /// </summary>

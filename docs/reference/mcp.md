@@ -274,8 +274,8 @@ GET  /me/oauth/grants · DELETE /me/oauth/grants/{id}   → "Connected apps"; re
   loopback on any port. Anything else is refused at register and at authorize.
 - A `tso_` token is **library-only**: account management (`/me/account`, `/me/profile`, `/auth/*`,
   `/me/mcp/keys`, `/me/oauth/grants`, OAuth approve/deny) answers `403 insufficient_scope`.
-- Reconnecting the same app (same name + redirect host) replaces its previous grant. Reusing a
-  rotated refresh token revokes the whole grant.
+- Each connection has its own grant. A new connection of the same app does not revoke the others, so
+  "Connected apps" can show one app more than once. Reusing a rotated refresh token revokes its grant.
 - An expired or revoked `tso_` is answered by the MCP host with `401 error="invalid_token"` (it asks
   the API's `GET /oauth/token-status`), which is what makes a client refresh.
 - Rate limits, per IP: `oauth-browser` 30/min (authorize, consent), `oauth-server` 120/min (token,

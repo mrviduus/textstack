@@ -208,9 +208,8 @@ public static class OAuthEndpoints
         if (!OAuth.VerifyPkce(f("code_verifier"), r.CodeChallenge)) return Error("invalid_grant", "PKCE verification failed");
         if (!OAuth.ResourceMatches(f("resource"), r.Resource)) return Error("invalid_target", "resource does not match");
 
-        // One grant per app: reconnecting replaces the previous grant(s) for the same app — matched on
-        // (user, client name, redirect host), not client_id, because DCR mints a new client_id on every
-        // connect. The port revokes them atomically with the insert, and spends the code with it.
+        // Each connection has its own grant and revokes no other one: ChatGPT's chats and OpenAI's plugin scanner
+        // both connect as "ChatGPT" (#2052). The insert spends the code.
         var now = clock.GetUtcNow();
         var access = OAuth.NewToken(OAuth.AccessTokenPrefix);
         var refresh = OAuth.NewToken(OAuth.RefreshTokenPrefix);
