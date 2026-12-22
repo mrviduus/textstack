@@ -133,7 +133,8 @@ html.under-bars .reader-footer { padding-bottom: var(--bars-bottom); }
 html.under-bars .v2-reader__notices { margin-top: calc(56px + var(--bars-top)); }
 html.under-bars .v2-reader__reveal--top { height: calc(56px + var(--bars-top)); }
 @media (max-width: 640px) {
-  html.under-bars .v2-reader__reveal--top { height: calc(24px + var(--bars-top)); }
+  /* The text starts 4px under the system bar (packages/reader carrier.mjs). With no system bar, for example in a split screen, the page's 24px margin stays. */
+  html.under-bars .v2-reader__reveal--top { height: max(24px, calc(4px + var(--bars-top))); }
 }
 html.under-bars .v2-reader__reveal--bottom { height: calc(56px + var(--bars-bottom)); }
 /* With the bars shown, the footer's measured height already holds the navigation bar. */

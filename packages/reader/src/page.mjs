@@ -2175,6 +2175,7 @@ addEventListener('pagehide', () => saves.flush())
 // (PDF, CBZ, a pre-paginated EPUB) always shows pages, whatever the setting.
 function markFlow() {
   document.documentElement.dataset.flow = view?.isFixedLayout ? 'paginated' : flow
+  document.documentElement.toggleAttribute('data-fixed', !!view?.isFixedLayout)
 }
 
 window.__fol = {

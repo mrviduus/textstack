@@ -65,4 +65,12 @@ describe('the text area and the system bars (#1849)', () => {
     expect(page).toContain('foliate-view{display:block;position:absolute;inset:var(--reader-safe-top,0px)')
     expect(page).toContain(':root[data-flow="scrolled"] foliate-view{top:0;bottom:0}')
   })
+
+  it('textOnAPhone_Starts20pxHigher_NotAFixedLayoutPage_AndScrolledTextStaysAtTheEdge', () => {
+    const page = html('')
+    const phone = page.indexOf('@media (max-width:640px){:root:not([data-fixed]) foliate-view{top:max(0px,calc(var(--reader-safe-top,0px) - 20px))}}')
+    expect(phone).toBeGreaterThan(0)
+    // Equal specificity: the scrolled rule comes after it and wins.
+    expect(page.indexOf(':root[data-flow="scrolled"] foliate-view')).toBeGreaterThan(phone)
+  })
 })

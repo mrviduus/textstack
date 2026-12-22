@@ -36,6 +36,9 @@ export const html = (js) => `<!doctype html><html><head><meta charset="utf-8">
 <style>
 html,body{margin:0;height:100%;background:#fbf8f3;color:#1f1b16}
 foliate-view{display:block;position:absolute;inset:var(--reader-safe-top,0px) var(--reader-safe-right,0px) var(--reader-safe-bottom,0px) var(--reader-safe-left,0px)}
+/* #2048: on a phone, text starts 4px under the system bar: 20px of the paginator's 24px margin go under it. Not a fixed
+   layout: its pages have no margin. */
+@media (max-width:640px){:root:not([data-fixed]) foliate-view{top:max(0px,calc(var(--reader-safe-top,0px) - 20px))}}
 /* #1849: scrolled text runs to the top and bottom edges; only pages keep clear of the system bars. */
 :root[data-flow="scrolled"] foliate-view{top:0;bottom:0}
 :root{--reader-edge-shadow:rgba(30,15,5,.5)}
