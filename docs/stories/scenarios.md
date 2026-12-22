@@ -155,6 +155,26 @@ pnpm e2e:android:debug specs/library/send-to-kindle
 pnpm e2e:web:debug specs/library/send-to-kindle
 ```
 
+### Guest stops the sky, reads how to connect an assistant and adds a book
+
+Area: reading. Runs on: web. Code: [specs/reading/add-a-book-from-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/add-a-book-from-the-landing-page.spec.ts).
+
+1. Given a guest on the landing page, under a sky that moves
+2. When the guest pauses the motion
+3. Then the sky stands still
+4. When the guest resumes the motion and scrolls to the end of the page
+5. Then the sky stands still while the guest does not see it
+6. When the guest asks how to connect an assistant
+7. Then TextStack shows the page about assistants
+8. When the guest goes back and adds a book file
+9. Then the guest can read the book
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/add-a-book-from-the-landing-page
+```
+
 ### Guest adds a book and reads the first page
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/add-a-book.spec.ts](../../apps/web/e2e/specs/reading/add-a-book.spec.ts).
