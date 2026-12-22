@@ -50,7 +50,6 @@ Each is a real defect, known and not yet fixed.
 - **Server hygiene:** three `.env.bak*` files with live secrets; the server's `node_modules` does not match the lockfile.
 - **Review 2026-10 P2 still open:** #16 background services inside the API, #18 auth opt-in per endpoint, #19 admin API on the public host / no audit log, #26 (GDPR delete leaves caches and backups; LLM traces carry no user id and lose their text, error included, after 30 days).
 - **Dependency advisories with no fix to apply** are listed in `KNOWN` in `tools/checks/check-advisories.mjs`.
-- **Play Console** (#916): the feature graphic and one screenshot still show "Ask this book".
 
 **Product**
 - **Web has no service worker,** so nothing is real offline in a fresh tab.
