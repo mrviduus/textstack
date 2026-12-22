@@ -208,30 +208,77 @@ html.dark .home-page {
   .sky-toggle { display: none; }
 }
 
-/* The page specimen: what the reading screen looks like, in the reader's own theme. */
-.home-reader-video {
-  display: block;
+.home-heading {
+  font: 400 clamp(2.25rem, 5vw, 3.5rem)/1.13 var(--font-serif);
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+  color: var(--color-text);
+  margin: 0;
+}
+
+/* The two demos, side by side. */
+.home-demos__intro {
+  max-width: 610px;
+  margin: 16px auto 44px;
+  text-wrap: balance;
+  color: var(--color-text-secondary);
+}
+
+.home-demos .home-heading,
+.home-demos__intro {
+  text-align: center;
+}
+
+.home-demos__pair {
+  display: grid;
+  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
+  align-items: start;
+  gap: 40px 26px;
+}
+
+.home-demos__item:only-child {
+  grid-column: 1 / -1;
   width: 100%;
   max-width: 560px;
   margin: 0 auto;
-  aspect-ratio: 1 / 1;
-  border-radius: 20px;
-  background: #fff;
-  box-shadow: 0 24px 64px -32px rgba(0, 0, 0, 0.45);
 }
 
+.home-demos__video {
+  display: block;
+  width: 100%;
+  border: 1px solid var(--color-border);
+  border-radius: 14px;
+  background: #101412;
+}
+
+.home-demos__video--reader { aspect-ratio: 1 / 1; }
+.home-demos__video--assistant { aspect-ratio: 16 / 9; }
+
+.home-demos__title {
+  font: 400 27px/1.2 var(--font-serif);
+  letter-spacing: -0.02em;
+  color: var(--color-text);
+  margin: 18px 0 6px;
+}
+
+.home-demos__text {
+  font-size: 16px;
+  line-height: 1.55;
+  color: var(--color-text-secondary);
+  margin: 0;
+}
+
+/* The page specimen: what the reading screen looks like, in the reader's own theme. */
 .home-spec {
-  position: relative;
-  max-width: 560px;
-  margin: 0 auto;
-  padding-bottom: 56px;
+  margin: 0;
 }
 
 .home-spec__page {
+  position: relative;
   background: var(--color-bg-card);
   border: 1px solid var(--color-border);
   border-radius: 6px 6px 18px 18px;
-  padding: 44px 48px 32px;
+  padding: 28px 22px 24px;
   box-shadow: 0 1px 0 var(--color-border), 0 24px 48px -32px rgba(0, 0, 0, 0.35);
 }
 
@@ -243,7 +290,7 @@ html.dark .home-page {
 }
 
 .home-spec__text {
-  font: 400 19px/1.7 var(--font-serif);
+  font: 400 17px/1.7 var(--font-serif);
   color: var(--color-text);
   margin: 0;
   hyphens: auto;
@@ -269,18 +316,18 @@ html.dark .home-page {
 }
 
 .home-spec__word {
-  position: relative;
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
 }
 
 .home-spec__popup {
+  /* It spans the page, under the line of the word. */
   position: absolute;
-  top: calc(100% + 12px);
-  left: 30%;
+  left: 16px;
+  right: 16px;
   z-index: 1;
-  width: 230px;
+  margin-top: 1.9em;
   padding: 14px 16px;
   border-radius: 12px;
   background: var(--color-text);
@@ -318,11 +365,8 @@ html.dark .home-page {
 
 /* The assistant speaks from outside the page: it is the reader's own chat, not part of TextStack. */
 .home-spec__chat {
-  position: absolute;
-  right: -20px;
-  bottom: 0;
   max-width: 300px;
-  margin: 0;
+  margin: 16px 0 0 auto;
   padding: 14px 18px;
   border-radius: 18px 18px 4px 18px;
   background: var(--color-bg);
@@ -405,29 +449,6 @@ html.dark .home-page {
 .home-map__works {
   margin-top: 6px;
   font-size: 13px;
-}
-
-/* Demo video. */
-.home-demo {
-  max-width: none;
-  margin: 96px auto 0;
-}
-
-.home-demo__video {
-  display: block;
-  width: 100%;
-  aspect-ratio: 16 / 9;
-  border-radius: 20px;
-  background: var(--color-graphite);
-  box-shadow: 0 24px 64px -32px rgba(0, 0, 0, 0.45);
-}
-
-.home-demo__caption {
-  margin-top: 12px;
-  font-size: 13px;
-  line-height: 1.5;
-  color: var(--color-text-secondary);
-  text-align: center;
 }
 
 /* Text sections: steps, reader tools, short answers. */
@@ -576,8 +597,10 @@ html.dark .home-page {
 }
 
 @media (max-width: 959px) {
-  .home-spec__chat {
-    right: 0;
+  .home-demos__pair {
+    grid-template-columns: 1fr;
+    max-width: 640px;
+    margin: 0 auto;
   }
 }
 
@@ -621,42 +644,7 @@ html.dark .home-page {
     right: 16px;
   }
 
-  .home-spec {
-    padding-bottom: 0;
-  }
-
-  .home-spec__page {
-    padding: 28px 22px 24px;
-  }
-
-  .home-spec__text {
-    font-size: 17px;
-  }
-
-  /* No room beside the word: the explanation spans the page, under the word's line. */
-  .home-spec__page {
-    position: relative;
-  }
-
-  .home-spec__word {
-    position: static;
-  }
-
-  .home-spec__popup {
-    top: auto;
-    left: 16px;
-    right: 16px;
-    width: auto;
-    margin-top: 1.9em;
-  }
-
-  .home-spec__chat {
-    position: static;
-    margin: 16px 0 0 auto;
-  }
-
   .home-map,
-  .home-demo,
   .home-text {
     margin-top: 72px;
   }
@@ -725,10 +713,6 @@ html.dark .home-page {
   .home-map__caption,
   .home-map__works {
     margin-left: 0;
-  }
-
-  .home-demo__video {
-    border-radius: 12px;
   }
 
   .home-text__heading {
