@@ -218,6 +218,7 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
           anchor={anchor}
           onClose={close}
           card={{ kind: 'text', text: {
+            tapped: popup?.kind === 'word',
             translation: targetLang && !tooLong ? { text: shown?.text ?? null, loading: !shown, failed: !!shown?.failed } : null,
             explain: { text: explain.explanation, loading: explain.isLoading, error: explainAsked ? explain.error : null },
             onExplain: () => { setExplainAsked(true); runExplain() },

@@ -8,6 +8,7 @@ vi.mock('../../hooks/useTranslation', () => ({ useTranslation: () => ({ t: (k: s
 
 const onClose = vi.fn()
 const pond: TextCard = {
+  tapped: true,
   translation: { text: 'pond', loading: false, failed: false }, explain: null, onCopy: () => {},
   language: { native: 'uk', book: 'de', confirmed: true, onChange: () => {} },
 }
@@ -48,7 +49,7 @@ describe('the card closes by itself', () => {
   })
 
   it.each([
-    ['a longer selection', 'Der Teich', {}],
+    ['a selection', 'Teich', { tapped: false }],
     ['an explanation', 'Teich', { explain: { text: 'A small lake', loading: false, error: null } }],
     ['speech', 'Teich', { speakState: 'playing' as const }],
     ['a language to choose', 'Teich', { language: { ...pond.language, confirmed: false } }],

@@ -17,6 +17,8 @@ const SPEAK_LABEL = { idle: 'reader.selectionToolbar.listen', loading: 'reader.s
 
 /** The text the card is about: a tapped word or a selection. */
 export interface TextCard {
+  /** A tapped word: its card closes by itself (#2041). A selection's card stays: closing it would end the selection. */
+  tapped: boolean
   /** Null: nothing to translate into (the book is in the reader's language). */
   translation: { text: string | null; loading: boolean; failed: boolean } | null
   explain: { text: string | null; loading: boolean; error: string | null } | null
@@ -91,12 +93,12 @@ const CLOSE_MS_MAX = 8000
 const CLOSE_MS_PER_WORD = 350
 
 /**
- * #2041: when the card of one word closes by itself: time to read what it shows. Null: it stays. A longer selection
+ * #2041: when the card of a tapped word closes by itself: time to read what it shows. Null: it stays. A selection's card
  * stays (the reader picks a colour), and so does a card that still loads, explains, speaks, or asks for a language.
  */
-export function closeAfter(text: string, card: TextCard): number | null {
+export function closeAfter(card: TextCard): number | null {
   const { translation, explain, language } = card
-  if (/\s/.test(text.trim()) || !language.confirmed) return null
+  if (!card.tapped || !language.confirmed) return null
   if (translation?.loading || explain?.loading || explain?.text || explain?.error) return null
   if (card.save?.busy || (card.speakState ?? 'idle') !== 'idle') return null
   const words = (translation?.text ?? '').split(/\s+/).filter(Boolean).length
@@ -130,7 +132,7 @@ function usePlace(anchor: Rect | null | undefined, bottomBar: number, card: Reac
  * One card for the reading screen for a tapped word, a selection and a tapped highlight: the translation
  * at once, Explain inside it, and every action in one row. At the bottom of the screen, or next to the word on a wide
  * screen with a mouse (`anchor`). Non-modal: the book stays readable and a new tap replaces what the card shows.
- * Closes on ×, Escape and a tap in the book (the host's `popupStep`), and by itself for one word the reader does not
+ * Closes on ×, Escape and a tap in the book (the host's `popupStep`), and by itself for a tapped word the reader does not
  * use the card of (`closeAfter`).
  */
 export function ReaderCard({ text, above, anchor, onClose, card }: Props) {
@@ -157,7 +159,7 @@ export function ReaderCard({ text, above, anchor, onClose, card }: Props) {
   // #2041: used once (a touch, the mouse over it, the focus in it), it is the reader's to close, until the next word.
   const [usedFor, setUsedFor] = useState<string | null>(null)
   const use = () => setUsedFor(text)
-  const wait = card.kind === 'text' && usedFor !== text ? closeAfter(text, card.text) : null
+  const wait = card.kind === 'text' && usedFor !== text ? closeAfter(card.text) : null
   const close = useRef(onClose)
   close.current = onClose
   useEffect(() => {
