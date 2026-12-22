@@ -72,11 +72,14 @@ export async function wordOnScreen(page: Page, nth = 0): Promise<WordOnScreen> {
         let skip = nth
         const p = Array.from(document.querySelectorAll('p')).find((e) => e.textContent?.includes(text))
         const node = p?.firstChild
-        if (!(node instanceof Text)) return null
-        for (const m of node.data.matchAll(/\p{L}{4,}/gu)) {
+        // nodeType, not `instanceof Text`: the reader builds its pages from a document of another window, and
+        // Android 15's WebView keeps that window's Text on the node (#1703).
+        if (node?.nodeType !== Node.TEXT_NODE) return null
+        const textNode = node as Text
+        for (const m of textNode.data.matchAll(/\p{L}{4,}/gu)) {
           const range = document.createRange()
-          range.setStart(node, m.index!)
-          range.setEnd(node, m.index! + m[0].length)
+          range.setStart(textNode, m.index!)
+          range.setEnd(textNode, m.index! + m[0].length)
           const b = range.getBoundingClientRect()
           const centre = b.left + b.width / 2 + x
           if (b.width > 0 && centre > width * 0.35 && centre < width * 0.65 && skip-- <= 0) {
@@ -115,7 +118,7 @@ async function seen(page: Page, width: number) {
       return {
         innerWidth, paragraphs: document.querySelectorAll('p').length, found: !!p, firstChild: p?.firstChild?.nodeName ?? null,
         rect: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width)] : null, firstText: first?.textContent?.slice(0, 40) ?? null,
-        words: p?.firstChild instanceof Text ? Array.from(p.firstChild.data.matchAll(/\p{L}{4,}/gu)).slice(0, 4).map((m) => {
+        words: p?.firstChild?.nodeType === Node.TEXT_NODE ? Array.from((p.firstChild as Text).data.matchAll(/\p{L}{4,}/gu)).slice(0, 4).map((m) => {
           const range = document.createRange()
           range.setStart(p.firstChild!, m.index!)
           range.setEnd(p.firstChild!, m.index! + m[0].length)
