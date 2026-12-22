@@ -115,6 +115,14 @@ async function seen(page: Page, width: number) {
       return {
         innerWidth, paragraphs: document.querySelectorAll('p').length, found: !!p, firstChild: p?.firstChild?.nodeName ?? null,
         rect: r ? [Math.round(r.left), Math.round(r.top), Math.round(r.width)] : null, firstText: first?.textContent?.slice(0, 40) ?? null,
+        words: p?.firstChild instanceof Text ? Array.from(p.firstChild.data.matchAll(/\p{L}{4,}/gu)).slice(0, 4).map((m) => {
+          const range = document.createRange()
+          range.setStart(p.firstChild!, m.index!)
+          range.setEnd(p.firstChild!, m.index! + m[0].length)
+          const b = range.getBoundingClientRect()
+          const c = range.getClientRects()[0]
+          return [m[0], Math.round(b.left), Math.round(b.width), c ? Math.round(c.left) : null, c ? Math.round(c.width) : null]
+        }) : null,
       }
     }, BOOK.firstPage).catch((e: unknown) => String(e).slice(0, 80)),
   }))).then((frames) => ({ width, frames }))
