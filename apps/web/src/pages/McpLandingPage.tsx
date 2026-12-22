@@ -111,8 +111,8 @@ export function McpLandingPage() {
             the file comes from the site: offline there is no player, and a failed load hides it. */}
         {online && <video
           className="mcp-page__demo"
-          src="https://textstack.app/media/chatgpt-demo.mp4"
-          poster="https://textstack.app/media/chatgpt-demo-poster.jpg"
+          src="https://textstack.app/media/chatgpt-demo.mp4?v=2"
+          poster="https://textstack.app/media/chatgpt-demo-poster.jpg?v=2"
           controls
           muted
           playsInline
