@@ -173,6 +173,21 @@ pnpm e2e:android:debug specs/library/send-to-kindle
 pnpm e2e:web:debug specs/library/send-to-kindle
 ```
 
+### Guest reads the landing page to its end and adds a book there
+
+Area: reading. Runs on: web. Code: [specs/reading/add-a-book-from-the-end-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/add-a-book-from-the-end-of-the-landing-page.spec.ts).
+
+1. Given a guest who reads the landing page
+2. When the guest comes to the end and adds a book file
+3. Then the guest can read the book
+4. And the library has the book
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/add-a-book-from-the-end-of-the-landing-page
+```
+
 ### Guest stops the sky, reads how to connect an assistant and adds a book
 
 Area: reading. Runs on: web. Code: [specs/reading/add-a-book-from-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/add-a-book-from-the-landing-page.spec.ts).

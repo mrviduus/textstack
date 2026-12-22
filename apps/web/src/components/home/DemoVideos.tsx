@@ -3,7 +3,7 @@ import { useOnline } from '../../hooks/useOnline'
 import { useTranslation } from '../../hooks/useTranslation'
 
 /** A page of the reading screen, drawn in HTML: a highlight, a tapped word and a note from the assistant. */
-function PageSpecimen() {
+export function PageSpecimen() {
   const { t } = useTranslation()
   return (
     <figure className="home-spec" aria-label={t('home.page.label')}>
@@ -77,7 +77,7 @@ export function DemoVideos() {
   }, [online])
 
   return (
-    <section className="home-demos" aria-labelledby="home-demos-heading">
+    <section className="home-section home-demos" aria-labelledby="home-demos-heading">
       <h2 className="home-heading" id="home-demos-heading">{t('home.demo.heading')}</h2>
       <p className="home-demos__intro">{t('home.demo.intro')}</p>
       <div className="home-demos__pair">

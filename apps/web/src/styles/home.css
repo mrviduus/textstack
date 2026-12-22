@@ -1,17 +1,12 @@
 /* The landing page at /:lang (web only; the Android app opens the library).
-   The hero is a dark sky, as wide as the window; the rest is one column.
-   One accent, from the reading screen: the highlighter. */
+   Each part is a .home-section of 1120px. A .home-band is as wide as the window.
+   The colors are the brand green of the theme, and the highlighter of the reading screen. */
 .home-page {
   --home-mark: rgba(242, 201, 76, 0.45);
-  --home-dot: #B8901A;
-  max-width: 1120px;
-  margin: 0 auto;
-  padding: 72px 24px 96px;
 }
 
 html.dark .home-page {
   --home-mark: rgba(242, 201, 76, 0.26);
-  --home-dot: #E8C547;
 }
 
 .home-sky a:focus-visible,
@@ -23,14 +18,36 @@ html.dark .home-page {
   outline-offset: 3px;
 }
 
-/* Hero: the living sky. It is dark in both themes, so it has its own values of the theme tokens. */
-.home-sky {
+.home-section {
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 96px 24px;
+}
+
+.home-band {
+  background: var(--color-bg-warm);
+  border-block: 1px solid var(--color-border);
+}
+
+.home-band--plain {
+  background: none;
+  border-bottom: 0;
+}
+
+/* Hero: the living sky. The hero and the last part of the page are dark in both themes,
+   so they have their own values of the theme tokens. */
+.home-sky,
+.home-closing {
   --color-text: #F0F2EF;
   --color-text-secondary: #A5AEA8;
   --color-error: #F0A8A0;
   --sky-mint: #A5DFBC;
-  background: radial-gradient(ellipse at 53% 43%, #1C2C24 0%, #101412 52%, #0C100E 95%);
+  background: #101412;
   color: var(--color-text);
+}
+
+.home-sky {
+  background: radial-gradient(ellipse at 53% 43%, #1C2C24 0%, #101412 52%, #0C100E 95%);
   overflow: hidden;
 }
 
@@ -79,7 +96,7 @@ html.dark .home-page {
   color: var(--color-text-secondary);
 }
 
-.home-hero__actions {
+.home-cta {
   display: flex;
   flex-wrap: wrap;
   align-items: center;
@@ -87,7 +104,7 @@ html.dark .home-page {
   margin-top: 36px;
 }
 
-.home-hero__primary {
+.home-cta__primary {
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -102,22 +119,22 @@ html.dark .home-page {
   cursor: pointer;
 }
 
-.home-hero__primary:hover {
+.home-cta__primary:hover {
   background: #BDE9CE;
 }
 
-.home-hero__primary:disabled {
+.home-cta__primary:disabled {
   opacity: 0.7;
   cursor: progress;
 }
 
-.home-hero__link,
-.home-page .home-text a {
+.home-cta__link,
+.home-section a {
   color: var(--color-text);
   text-underline-offset: 4px;
 }
 
-.home-hero__error {
+.home-cta__error {
   color: var(--color-error);
   font-size: 14px;
   margin: 12px 0 0;
@@ -385,49 +402,64 @@ html.dark .home-page {
   color: var(--color-text-secondary);
 }
 
-/* The diagram: one ring, six points. An SVG on desktop, the list on a phone
+/* The map: six points around TextStack, as a constellation. An SVG on desktop, the list on a phone
    (the list is also the screen-reader version). */
-.home-map {
-  max-width: 720px;
-  margin: 128px auto 0;
-  text-align: center;
+.home-map,
+.home-tools {
+  display: grid;
+  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
+  align-items: center;
+  gap: 60px;
+}
+
+.home-map__copy p {
+  max-width: 400px;
+  margin: 20px 0 0;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+.home-map__copy .home-map__works {
+  font-size: 13px;
 }
 
 .home-map__svg {
   display: block;
   width: 100%;
-  margin: 0 auto;
   overflow: visible;
 }
 
-.home-map__ring {
+.home-map__ring,
+.home-map__line {
   fill: none;
-  stroke: var(--color-text-secondary);
-  stroke-opacity: 0.4;
-  stroke-width: 1.5;
+  stroke: var(--color-brand);
+  opacity: 0.3;
+}
+
+.home-map__line {
+  opacity: 0.55;
+  stroke-dasharray: 3 6;
 }
 
 .home-map__dot {
-  fill: var(--home-dot);
+  fill: var(--color-brand);
 }
 
 .home-map__center {
-  font: 700 24px var(--font-serif);
+  font: 400 27px var(--font-serif);
   fill: var(--color-text);
 }
 
 .home-map__title {
-  font: 700 19px var(--font-serif);
+  font: 400 20px var(--font-serif);
   fill: var(--color-text);
 }
 
-.home-map__center-sub,
 .home-map__sub {
-  font: 400 14px var(--font-sans);
+  font: 400 13px var(--font-sans);
   fill: var(--color-text-secondary);
 }
 
-.home-map__pill,
 .home-map__list {
   position: absolute;
   width: 1px;
@@ -437,53 +469,33 @@ html.dark .home-page {
   white-space: nowrap;
 }
 
-.home-map__caption,
-.home-map__works {
-  max-width: 52ch;
-  margin: 24px auto 0;
-  font-size: 15px;
-  line-height: 1.55;
-  color: var(--color-text-secondary);
-}
-
-.home-map__works {
-  margin-top: 6px;
-  font-size: 13px;
-}
-
-/* Text sections: steps, reader tools, short answers. */
-.home-text {
-  max-width: 640px;
-  margin: 96px auto 0;
-}
-
-.home-text__heading {
-  font: 700 28px/1.2 var(--font-serif);
-  color: var(--color-text);
-  margin: 0 0 24px;
-}
-
+/* Steps, reader tools, short answers. */
 .home-steps {
   list-style: none;
-  margin: 0;
+  margin: 44px 0 0;
   padding: 0;
   display: grid;
-  gap: 24px;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 36px;
 }
 
 .home-steps__item {
-  display: grid;
-  grid-template-columns: 40px 1fr;
+  border-top: 1px solid var(--color-border);
+  padding-top: 24px;
 }
 
-.home-steps__number {
-  font: 700 28px/1 var(--font-serif);
-  color: var(--color-text-secondary);
+.home-steps__icon {
+  fill: none;
+  stroke: var(--color-brand);
+  stroke-width: 1.45;
+  stroke-linecap: round;
+  stroke-linejoin: round;
 }
 
 .home-steps__title {
-  font: 600 17px/1.4 var(--font-sans);
-  margin: 0;
+  font: 400 26px/1.2 var(--font-serif);
+  letter-spacing: -0.02em;
+  margin: 12px 0 0;
   color: var(--color-text);
 }
 
@@ -492,8 +504,35 @@ html.dark .home-page {
   font-size: 16px;
   line-height: 1.55;
   color: var(--color-text-secondary);
-  margin: 4px 0 0;
+  margin: 8px 0 0;
   max-width: 60ch;
+}
+
+.home-tools {
+  grid-template-columns: minmax(0, 0.9fr) minmax(0, 1.1fr);
+}
+
+.home-tools__intro {
+  margin: 16px 0 24px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
+
+/* The demos above show the drawn page when they have no video. One is enough. */
+.home-page:has(.home-demos .home-spec) .home-tools {
+  grid-template-columns: 1fr;
+}
+
+.home-page:has(.home-demos .home-spec) .home-tools .home-spec {
+  display: none;
+}
+
+.home-answers {
+  max-width: 768px;
+}
+
+.home-answers .home-heading {
+  margin-bottom: 30px;
 }
 
 .home-defs {
@@ -502,7 +541,7 @@ html.dark .home-page {
 
 .home-defs__row {
   display: grid;
-  grid-template-columns: 200px 1fr;
+  grid-template-columns: 130px 1fr;
   gap: 16px;
   padding: 16px 0;
   border-top: 1px solid var(--color-border);
@@ -519,9 +558,29 @@ html.dark .home-page {
   margin: 0;
 }
 
-.home-text__more {
+.home-answers .home-defs__row {
+  grid-template-columns: 220px 1fr;
+}
+
+.home-answers__more {
   margin: 16px 0 0;
   font-size: 15px;
+}
+
+.home-closing {
+  padding: 76px 24px;
+  text-align: center;
+}
+
+.home-closing__text {
+  max-width: 480px;
+  margin: 18px auto 0;
+  text-wrap: balance;
+  color: var(--sky-mint);
+}
+
+.home-closing .home-cta {
+  justify-content: center;
 }
 
 /* The native-language chip in "Tap a word". */
@@ -597,6 +656,27 @@ html.dark .home-page {
 }
 
 @media (max-width: 959px) {
+  /* Side by side, the labels of the map get too small to read. */
+  .home-map {
+    grid-template-columns: 1fr;
+    gap: 28px;
+  }
+
+  .home-map__svg {
+    max-width: 600px;
+    margin: 0 auto;
+  }
+
+  .home-tools {
+    grid-template-columns: 1fr;
+    gap: 40px;
+    max-width: 640px;
+  }
+
+  .home-tools .home-spec {
+    order: 1;
+  }
+
   .home-demos__pair {
     grid-template-columns: 1fr;
     max-width: 640px;
@@ -606,12 +686,18 @@ html.dark .home-page {
 
 /* Phone. */
 @media (max-width: 719px) {
-  .home-page {
-    padding: 32px 16px 64px;
+  .home-section {
+    padding: 64px 16px;
   }
 
-  html.has-tab-bar .home-page {
+  html.has-tab-bar .home-closing {
     padding-bottom: 120px;
+  }
+
+  .home-steps {
+    grid-template-columns: 1fr;
+    gap: 24px;
+    margin-top: 28px;
   }
 
   /* The sky goes over the headline. */
@@ -635,7 +721,7 @@ html.dark .home-page {
     margin-inline: auto;
   }
 
-  .home-hero__actions {
+  .home-cta {
     flex-direction: column;
     align-items: stretch;
   }
@@ -644,20 +730,10 @@ html.dark .home-page {
     right: 16px;
   }
 
-  .home-map,
-  .home-text {
-    margin-top: 72px;
-  }
-
-  .home-map {
-    text-align: left;
-  }
-
   .home-map__svg {
     display: none;
   }
 
-  .home-map__pill,
   .home-map__list {
     position: static;
     width: auto;
@@ -665,44 +741,34 @@ html.dark .home-page {
     overflow: visible;
     clip: auto;
     white-space: normal;
-  }
-
-  .home-map__pill {
-    margin: 0;
-    font: 700 22px var(--font-serif);
-    color: var(--color-text);
-  }
-
-  .home-map__list {
     list-style: none;
-    margin: 16px 0 0 6px;
-    padding: 4px 0;
+    margin: 0;
+    padding: 0;
     display: grid;
-    gap: 20px;
-    border-left: 1.5px solid var(--color-border);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 0 20px;
   }
 
   .home-map__item {
-    position: relative;
-    padding-left: 22px;
     display: flex;
     flex-direction: column;
-  }
-
-  .home-map__item::before {
-    content: '';
-    position: absolute;
-    left: -6.75px;
-    top: 7px;
-    width: 12px;
-    height: 12px;
-    border-radius: 50%;
-    background: var(--home-dot);
+    padding: 12px 0;
+    border-top: 1px solid var(--color-border);
   }
 
   .home-map__item strong {
-    font: 700 18px/1.3 var(--font-serif);
+    font: 400 21px/1.3 var(--font-serif);
     color: var(--color-text);
+  }
+
+  .home-map__item strong::before {
+    content: '';
+    display: inline-block;
+    width: 7px;
+    height: 7px;
+    margin: 0 8px 3px 0;
+    border-radius: 50%;
+    background: var(--color-brand);
   }
 
   .home-map__item span {
@@ -710,16 +776,8 @@ html.dark .home-page {
     color: var(--color-text-secondary);
   }
 
-  .home-map__caption,
-  .home-map__works {
-    margin-left: 0;
-  }
-
-  .home-text__heading {
-    font-size: 24px;
-  }
-
-  .home-defs__row {
+  .home-defs__row,
+  .home-answers .home-defs__row {
     grid-template-columns: 1fr;
     gap: 4px;
   }
