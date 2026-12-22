@@ -132,6 +132,24 @@ export const KNOWN = {
       'They read binary property lists for iOS projects and iOS devices only; this repository has no iOS app, ' +
       'so the parser never reads a file. Remove this when @capacitor/cli asks for plist 5.',
   },
+  'GHSA-42h4-gpjh-8xhf': {
+    module: 'domutils',
+    since: '2026-12-22',
+    needs: '>=4.1.0',
+    why:
+      'domutils 3 comes only with svgo (css-select ^6), in the docs site. svgo runs when we build the site, on the SVG ' +
+      'files of this repository, so no outside document reaches domutils. svgo 4.1.0 is the latest and has no fix. ' +
+      'Remove this when svgo takes css-select 7.',
+  },
+  'GHSA-67qx-9g9r-35qr': {
+    module: 'domutils',
+    since: '2026-12-22',
+    needs: '>=4.1.0',
+    why:
+      'domutils 3 comes only with svgo (css-select ^6), in the docs site. svgo runs when we build the site, on the SVG ' +
+      'files of this repository, so no outside document reaches domutils. svgo 4.1.0 is the latest and has no fix. ' +
+      'Remove this when svgo takes css-select 7.',
+  },
 }
 
 /**
