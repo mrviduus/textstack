@@ -27,7 +27,10 @@ vi.mock('../../api/sync', () => ({
     return { userBookId: 'b', jobId: '', status: 'Ready' }
   },
 }))
-vi.mock('./account', () => ({ storedUser: async () => null }))
+/** What reached the server, in order. */
+let calls: string[] = []
+vi.mock('./account', () => ({ storedUser: async () => ({ id: 'u1', isGuest: false }) }))
+vi.mock('./librarySync', () => ({ syncLibrary: async () => { calls.push('push'); return 'done' } }))
 vi.mock('./imageSrc', () => ({ keptCoverUrl: () => null }))
 vi.mock('./deviceDownload', () => ({ deleteBook: vi.fn(async () => {}), retainBook: vi.fn(async () => true) }))
 vi.mock('./deviceLibrary', () => ({
@@ -38,8 +41,8 @@ vi.mock('./deviceLibrary', () => ({
 vi.mock('../../api/userBooks', () => ({
   getUserBooks: () => server.books(),
   getUserBook: async () => { if (server.book) return server.book(); throw offline() },
-  unmarkUserBookComplete: async () => 'done',
-  bulkFinishUserBooks: async (ids: string[]) => ({ succeeded: ids, failed: [] }),
+  unmarkUserBookComplete: async () => { calls.push('unmark'); return 'done' },
+  bulkFinishUserBooks: async (ids: string[]) => { calls.push('unmark'); return { succeeded: ids, failed: [] } },
   getUserBookProgress: async () => { throw offline() },
   getUserTags: async () => { throw offline() },
   RATE_LIMIT_WAIT_MS: 0,
@@ -86,11 +89,13 @@ describe('the Android library (server online, the device offline)', () => {
   it.each([
     ['one book', (id: string) => library.unmarkUserBookComplete(id)],
     ['many books', (id: string) => library.bulkFinishUserBooks([id], false)],
-  ])('markUnfinished_%s_FinishNotSentYet_GoneFromThisDeviceToo', async (_name, unmark) => {
+  ])('markUnfinished_%s_FinishNotSentYet_SentFirstThenGoneFromThisDeviceToo', async (_name, unmark) => {
     const id = await bookOnDevice()
     server = { books: async () => [{ id, title: 'Dune', completedAt: null }] }
     await lib.finish(SHA, '2026-12-22T10:00:00.000Z')
+    calls = []
     await unmark(id)
+    expect(calls).toEqual(['push', 'unmark'])
     expect((await library.getUserBooks()).map((b) => b.completedAt)).toEqual([null])
     expect((await lib.state(id))!.completed_at).toBeNull()
   })

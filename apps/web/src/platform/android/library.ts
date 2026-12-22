@@ -145,6 +145,19 @@ async function withOwedFinishes<T>(work: () => Promise<T>, apply: (answer: T, ow
 const asFinished = <B extends { id: string; completedAt: string | null }>(b: B, owed: Map<string, string>): B =>
   b.completedAt || !owed.has(b.id) ? b : { ...b, completedAt: owed.get(b.id)! }
 
+/** How long "Mark as unfinished" waits for a finish that is still on its way to the server. */
+const OWED_FINISH_MS = 10_000
+
+/**
+ * #2038: before "Mark as unfinished": a finish of these books still owed is sent first. Passes run one at a time, so a
+ * write already on its way lands before the server is asked to clear it, never after.
+ */
+async function sendOwedFinishes(ids: string[]): Promise<void> {
+  const owed = await deviceLocalLibrary().owedFinishes()
+  if (!ids.some((id) => owed.has(id))) return
+  await withDeadline(syncNow(false, true), OWED_FINISH_MS).catch((e: unknown) => console.warn('[v2] owed finish not sent yet:', e))
+}
+
 export const library: Platform['library'] = {
   withoutSession: true,
   async getUserBooks() {
@@ -192,6 +205,7 @@ export const library: Platform['library'] = {
   markUserBookComplete: (id) => web.markUserBookComplete(id),
   // #2038: off this device too, or a finish still in the outbox would come back.
   async unmarkUserBookComplete(id) {
+    await sendOwedFinishes([id])
     const outcome = await web.unmarkUserBookComplete(id)
     if (outcome === 'done') await deviceLocalLibrary().unfinish(id)
     return outcome
@@ -199,6 +213,7 @@ export const library: Platform['library'] = {
   // #1917: the server's book only (the description is not kept on the device): online, as the book page shows it.
   setUserBookDescription: (id, text) => web.setUserBookDescription(id, text),
   async bulkFinishUserBooks(ids, isFinished) {
+    if (!isFinished) await sendOwedFinishes(ids)
     const result = await web.bulkFinishUserBooks(ids, isFinished)
     if (!isFinished) for (const id of result.succeeded) await deviceLocalLibrary().unfinish(id)
     return result
