@@ -2,12 +2,13 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { openNewBook } from '../../support/library'
 import { swipe } from '../../support/device'
-import { expectBookOpen, longPressWord, moveFinger, pageText, selectedText, wordOnScreen } from '../../support/readingScreen'
+import { expectBookOpen, highlightSelection, longPressWord, moveFinger, openHighlightsList, pageText, selectedText, wordOnScreen } from '../../support/readingScreen'
 
 // #2040: the page moved away under a finger that selects text. Android only: a real finger, the system's handles.
 test.describe('Select text in a book', () => {
-  test('Reader selects text with a finger and the page stays in place', { tag: ['@story-4', '@android'] }, async ({ page, step }) => {
+  test('Reader selects text with a finger, the page stays in place, and the text is highlighted', { tag: ['@story-4', '@android'] }, async ({ page, step }) => {
     let firstPage = ''
+    let selected = ''
     /** The page moves up to a second after the finger lifts: look for longer than that. */
     const pageStays = async () => {
       for (let i = 0; i < 4; i++) {
@@ -28,14 +29,24 @@ test.describe('Select text in a book', () => {
     await step('When the reader holds a finger on a word and drags the end of the selection to the edge of the screen', async () => {
       await longPressWord(page)
       await expect(page.getByRole('button', { name: 'Highlight green' })).toBeVisible()
-      const selected = (await selectedText(page))!
+      const word = (await selectedText(page))!
       const width = await page.evaluate(() => innerWidth)
-      await moveFinger(page, selected.handle, { x: width - 4 - selected.handle.x, y: 4 })
-      expect((await selectedText(page))!.text.length, 'the selection is longer').toBeGreaterThan(selected.text.length)
+      await moveFinger(page, word.handle, { x: width - 4 - word.handle.x, y: 4 })
+      expect((await selectedText(page))!.text.length, 'the selection is longer').toBeGreaterThan(word.text.length)
     })
     await step('Then the page stays in place, with the longer selection', async () => {
       await pageStays()
       expect(await selectedText(page)).not.toBeNull()
+    })
+    await step('When the reader picks a colour', async () => {
+      selected = (await selectedText(page))!.text
+      await highlightSelection(page, 'green')
+    })
+    await step('Then the whole selected text is a highlight', async () => {
+      const list = await openHighlightsList(page)
+      const shown = (await list.innerText()).replace(/\s+/g, ' ')
+      expect(shown).toContain(selected.replace(/\s+/g, ' ').trim().slice(0, 40))
+      await page.getByRole('dialog', { name: 'Contents' }).getByRole('button', { name: 'Close' }).click()
     })
     await step('And a swipe still turns the page', async () => {
       const [w, h, scale] = await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])
