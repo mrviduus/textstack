@@ -38,6 +38,8 @@ vi.mock('./deviceLibrary', () => ({
 vi.mock('../../api/userBooks', () => ({
   getUserBooks: () => server.books(),
   getUserBook: async () => { if (server.book) return server.book(); throw offline() },
+  unmarkUserBookComplete: async () => 'done',
+  bulkFinishUserBooks: async (ids: string[]) => ({ succeeded: ids, failed: [] }),
   getUserBookProgress: async () => { throw offline() },
   getUserTags: async () => { throw offline() },
   RATE_LIMIT_WAIT_MS: 0,
@@ -81,12 +83,16 @@ describe('the Android library (server online, the device offline)', () => {
     expect((await library.getUserBook(id)).completedAt).toBe(at)
   })
 
-  it('getUserBooks_FinishSentThenUndoneOnTheServer_TheServersAnswer', async () => {
+  it.each([
+    ['one book', (id: string) => library.unmarkUserBookComplete(id)],
+    ['many books', (id: string) => library.bulkFinishUserBooks([id], false)],
+  ])('markUnfinished_%s_FinishNotSentYet_GoneFromThisDeviceToo', async (_name, unmark) => {
     const id = await bookOnDevice()
     server = { books: async () => [{ id, title: 'Dune', completedAt: null }] }
     await lib.finish(SHA, '2026-12-22T10:00:00.000Z')
-    for (const item of await lib.outbox('state')) await lib.done(item)
+    await unmark(id)
     expect((await library.getUserBooks()).map((b) => b.completedAt)).toEqual([null])
+    expect((await lib.state(id))!.completed_at).toBeNull()
   })
 
   it('getUserBooks_Offline_TheBooksOnThisDevice', async () => {

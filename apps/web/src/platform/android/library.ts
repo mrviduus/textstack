@@ -134,19 +134,11 @@ async function orDevice<T>(work: () => Promise<T>, device: () => Promise<T>, any
 const deviceMayAnswer = async () => (await hasSession()) || (await signedOutMayList())
 
 /**
- * #2038: when the reader finished each book on this device, for the finishes the server has not taken yet. Only those:
- * once sent, the server's answer stands (a book marked unfinished elsewhere).
+ * #2038: `work`'s answer with the finishes the server has not taken yet. They are read first: a finish sent meanwhile
+ * is in one of the two answers.
  */
-async function owedFinishes(): Promise<Map<string, string>> {
-  const lib = deviceLocalLibrary()
-  const [owed, books] = await Promise.all([lib.outbox('state'), lib.books()])
-  const queued = new Set(owed.map((i) => i.target))
-  return new Map(books.flatMap((b) => (b.completedAt && queued.has(b.id) ? [[b.id, b.completedAt] as const] : [])))
-}
-
-/** `work`'s answer with the owed finishes. They are read first: a finish sent meanwhile is in one of the two answers. */
 async function withOwedFinishes<T>(work: () => Promise<T>, apply: (answer: T, owed: Map<string, string>) => T): Promise<T> {
-  const owed = await owedFinishes().catch(() => new Map<string, string>())
+  const owed = await deviceLocalLibrary().owedFinishes().catch(() => new Map<string, string>())
   return apply(await work(), owed)
 }
 
@@ -198,10 +190,19 @@ export const library: Platform['library'] = {
   // Off this device too (rows, queued writes, the retained file), offline and with no account; the pass pushes the removal.
   deleteUserBook: (id) => deleteBook(id, async () => {}, () => syncSoon()),
   markUserBookComplete: (id) => web.markUserBookComplete(id),
-  unmarkUserBookComplete: (id) => web.unmarkUserBookComplete(id),
+  // #2038: off this device too, or a finish still in the outbox would come back.
+  async unmarkUserBookComplete(id) {
+    const outcome = await web.unmarkUserBookComplete(id)
+    if (outcome === 'done') await deviceLocalLibrary().unfinish(id)
+    return outcome
+  },
   // #1917: the server's book only (the description is not kept on the device): online, as the book page shows it.
   setUserBookDescription: (id, text) => web.setUserBookDescription(id, text),
-  bulkFinishUserBooks: (ids, isFinished) => web.bulkFinishUserBooks(ids, isFinished),
+  async bulkFinishUserBooks(ids, isFinished) {
+    const result = await web.bulkFinishUserBooks(ids, isFinished)
+    if (!isFinished) for (const id of result.succeeded) await deviceLocalLibrary().unfinish(id)
+    return result
+  },
   // Device-first as one delete is; one pass pushes every removal. Finish and unfinish stay the server's (as in Expo).
   async bulkDeleteUserBooks(ids) {
     const result: web.BulkResult = { succeeded: [], failed: [] }

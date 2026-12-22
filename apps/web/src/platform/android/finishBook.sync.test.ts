@@ -78,6 +78,18 @@ describe('finish book on the device (#1266)', () => {
     expect(await lib.state(bookId)).toMatchObject({ revision: 2, completed_at: AT })
   })
 
+  it('owedFinishes_OnlyUntilTheServerTakesTheFinish_NotForALaterPageTurn', async () => {
+    const { lib, bookId, fileId, state } = await synced()
+    await lib.finish(SHA, AT)
+    expect(await lib.owedFinishes()).toEqual(new Map([[bookId, AT]]))
+    fakeApi({ [state]: [ok(serverState(bookId, fileId, 2, { completedAt: AT }))] })
+    await syncLibrary(lib, host())
+    // The next page turn queues the state again; the finish in it is an old one (#2038).
+    await lib.writeEntry(SHA, entry({ ...pos, fraction: 0.5, at: NOW }), newId)
+    expect(await lib.outbox('state')).toHaveLength(1)
+    expect(await lib.owedFinishes()).toEqual(new Map())
+  })
+
   it('finish_Twice_SetOnceAndQueuedOnce', async () => {
     const { lib, bookId } = await synced()
     expect(await lib.finish(SHA, AT)).toBe(true)
@@ -256,7 +268,7 @@ describe('finish book on the device (#1266)', () => {
     db.raw.exec(`CREATE TABLE reading_state (book_id TEXT PRIMARY KEY, position TEXT, file_id TEXT, revision INTEGER, revision_file_id TEXT);
       INSERT INTO reading_state (book_id, position, file_id, revision, revision_file_id) VALUES ('b1', '{"cfi":"x"}', 'f1', 7, 'f1')`)
     const first = createLocalLibrary(db)
-    expect(await first.state('b1')).toEqual({ book_id: 'b1', position: '{"cfi":"x"}', file_id: 'f1', revision: 7, revision_file_id: 'f1', completed_at: null })
+    expect(await first.state('b1')).toEqual({ book_id: 'b1', position: '{"cfi":"x"}', file_id: 'f1', revision: 7, revision_file_id: 'f1', completed_at: null, finish_unsent: 0 })
     await first.addOpened({ sha256: SHA, size: 10, title: 'T', author: '', originalName: 'b.epub', format: 'epub' }, newId)
     const bookId = (await first.localBookId(SHA))!
     expect(await first.finish(SHA, AT)).toBe(true)

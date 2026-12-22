@@ -71,7 +71,8 @@ const SCHEMA = `
     file_id TEXT,
     revision INTEGER,
     revision_file_id TEXT,
-    completed_at TEXT
+    completed_at TEXT,
+    finish_unsent INTEGER NOT NULL DEFAULT 0
   );
   CREATE TABLE IF NOT EXISTS annotations (
     id TEXT PRIMARY KEY,
@@ -133,6 +134,7 @@ const ADDED_COLUMNS = [
   'ALTER TABLE annotations ADD COLUMN note_dirty INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE annotations ADD COLUMN note_known INTEGER NOT NULL DEFAULT 1',
   'ALTER TABLE books ADD COLUMN upload_failures INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE reading_state ADD COLUMN finish_unsent INTEGER NOT NULL DEFAULT 0',
 ]
 /** SQLite's own text (sqlite3_errmsg), in node:sqlite's message and expo-sqlite's "Error code 1: …" alike. */
 const isDuplicateColumn = (e: unknown) => /duplicate column name/i.test(String((e as Error | null)?.message ?? e))
@@ -184,6 +186,8 @@ export interface StateRow {
   revision_file_id: string | null
   /** ISO time the reader finished the book (#1266); null: not finished. */
   completed_at: string | null
+  /** 1: finished on this device, and the server has not answered a write with that finish yet (#2038). */
+  finish_unsent: number
 }
 
 /** A book's last place on this device: `fraction` of the book (0..1), `at` epoch ms when the page took it (null: not said). */
@@ -663,13 +667,25 @@ export function createLocalLibrary(db: Db) {
       const b = await bookBySha(sha256)
       if (!b || (await stateOf(b.id))?.completed_at) return false
       await run(
-        `INSERT INTO reading_state (book_id, completed_at) VALUES (?, ?)
-         ON CONFLICT (book_id) DO UPDATE SET completed_at = excluded.completed_at`,
+        `INSERT INTO reading_state (book_id, completed_at, finish_unsent) VALUES (?, ?, 1)
+         ON CONFLICT (book_id) DO UPDATE SET completed_at = excluded.completed_at, finish_unsent = 1`,
         [b.id, at],
       )
       await enqueue('state', b.id)
       return true
     }),
+
+    /**
+     * #2038: when each book was finished here, for the finishes the server has not taken yet. A queued state alone
+     * does not say so: every page turn queues one, also for a finish sent long ago.
+     */
+    owedFinishes: () => job(async () => new Map((await all<{ book_id: string; completed_at: string }>(
+      `SELECT book_id, completed_at FROM reading_state WHERE finish_unsent = 1 AND completed_at IS NOT NULL
+         AND book_id IN (SELECT target FROM outbox WHERE kind = 'state')`,
+    )).map((r) => [r.book_id, r.completed_at]))),
+
+    /** #2038: marked unfinished on the server from this device: no later write carries the old finish. A queued place stays. */
+    unfinish: (bookId: string) => job(() => run('UPDATE reading_state SET completed_at = NULL, finish_unsent = 0 WHERE book_id = ?', [bookId])),
 
     /**
      * A reading session ended (#1313): kept under a new client session id and queued for the server, for the book
@@ -907,8 +923,9 @@ export function createLocalLibrary(db: Db) {
       await upsertRevision(bookId, s?.revision ?? null, s?.fileId ?? null)
       const theirs = s?.completedAt ?? null
       await run(
-        'UPDATE reading_state SET completed_at = CASE WHEN completed_at IS ? THEN ? ELSE COALESCE(?, completed_at) END WHERE book_id = ?',
-        [sent, theirs, theirs, bookId],
+        `UPDATE reading_state SET completed_at = CASE WHEN completed_at IS ? THEN ? ELSE COALESCE(?, completed_at) END,
+           finish_unsent = CASE WHEN completed_at IS ? OR ? IS NOT NULL THEN 0 ELSE finish_unsent END WHERE book_id = ?`,
+        [sent, theirs, theirs, sent, theirs, bookId],
       )
     }),
 
@@ -1008,7 +1025,10 @@ export function createLocalLibrary(db: Db) {
         // Finished here on another file version (replaced since): not this file's completion.
         const otherFile = st?.revision_file_id != null && st.revision_file_id !== s.fileId
         const completed = s.completedAt ?? (wasReset || otherFile ? null : st?.completed_at ?? null)
-        const setCompleted = () => run('UPDATE reading_state SET completed_at = ? WHERE book_id = ?', [completed, s.bookId])
+        const setCompleted = () => run(
+          'UPDATE reading_state SET completed_at = ?, finish_unsent = CASE WHEN ? THEN finish_unsent ELSE 0 END WHERE book_id = ?',
+          [completed, completed && !s.completedAt ? 1 : 0, s.bookId],
+        )
         if (book.imported_at == null) {
           await (position ? setAll() : upsertRevision(s.bookId, s.revision, s.fileId))
           await setCompleted()
