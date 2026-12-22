@@ -187,6 +187,17 @@ export const longPress = (x: number, y: number) =>
 export const swipe = (x1: number, y1: number, x2: number, y2: number) =>
   adb('shell', 'input', 'swipe', ...[x1, y1, x2, y2].map((v) => String(Math.round(v))), '300')
 
+/** A slow finger: it rests, moves in small steps, rests again and lifts. In device pixels; `hold` in seconds. */
+export function drag(from: { x: number; y: number }, to: { x: number; y: number }, hold: number) {
+  const steps = 10
+  const at = (k: number) => `${Math.round(from.x + (to.x - from.x) * k / steps)} ${Math.round(from.y + (to.y - from.y) * k / steps)}`
+  adb('shell', [
+    `input motionevent DOWN ${at(0)}`, `sleep ${hold}`,
+    ...Array.from({ length: steps }, (_, k) => `input motionevent MOVE ${at(k + 1)}`),
+    'sleep 0.2', `input motionevent UP ${at(steps)}`,
+  ].join('; '))
+}
+
 /** Opens the system shade and taps the app's notification that shows `text`. */
 export function tapNotification(text: string) {
   adb('shell', 'cmd', 'statusbar', 'expand-notifications')

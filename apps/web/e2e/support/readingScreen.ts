@@ -1,5 +1,5 @@
 import type { Frame, Locator, Page } from '@playwright/test'
-import { longPress, screenNodes, showAppAgain, swipe } from './device'
+import { drag, longPress, screenNodes, showAppAgain, swipe } from './device'
 import { expect, target } from './test'
 import { BOOK } from './library'
 
@@ -183,6 +183,30 @@ export async function longPressWord(page: Page): Promise<WordOnScreen> {
   if (!view) throw new Error('No WebView on the screen')
   longPress(view.box.x1 + word.x * scale, view.box.y1 + word.y * scale)
   return word
+}
+
+/** Android: a finger moves on the book from one point to another, in CSS px. `hold`: how long it rests first, in seconds. */
+export async function moveFinger(page: Page, from: { x: number; y: number }, by: { x: number; y: number }, hold = 0.1) {
+  const scale = await page.evaluate(() => devicePixelRatio)
+  const view = screenNodes().find((n) => n.className === 'android.webkit.WebView')
+  if (!view) throw new Error('No WebView on the screen')
+  const at = (x: number, y: number) => ({ x: view.box.x1 + x * scale, y: view.box.y1 + y * scale })
+  drag(at(from.x, from.y), at(from.x + by.x, from.y + by.y), hold)
+}
+
+/** The selected text of the book, and where its end handle is on the screen (Android draws it under the last letter). */
+export async function selectedText(page: Page): Promise<{ text: string; handle: { x: number; y: number } } | null> {
+  for (const frame of sectionFrames(page)) {
+    const box = await frame.frameElement().then((e) => e.boundingBox()).catch(() => null)
+    const end = box && await frame.evaluate(() => {
+      const selection = document.getSelection()
+      if (!selection?.rangeCount || selection.isCollapsed) return null
+      const last = Array.from(selection.getRangeAt(0).getClientRects()).at(-1)!
+      return { text: selection.toString(), x: last.right, y: last.bottom }
+    }).catch(() => null)
+    if (end) return { text: end.text, handle: { x: box.x + end.x + 6, y: box.y + end.y + 10 } }
+  }
+  return null
 }
 
 /** The reading screen's top bar, with the reading settings. Hidden bars move out of the screen. */
