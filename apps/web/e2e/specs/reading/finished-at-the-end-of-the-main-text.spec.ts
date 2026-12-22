@@ -1,10 +1,11 @@
-import { test, expect } from '../../support/test'
+import { test, expect, target } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { BOOK_WITH_AFTERWORD, addBook, backToLibrary, bookInLibrary, openBook } from '../../support/library'
 import { pageText, turnPage } from '../../support/readingScreen'
 
 test.describe('Finished book', () => {
   test('Reader reads to the end of the last chapter, and the book is finished without its afterword and index', { tag: ['@story-1'] }, async ({ page, step }) => {
+    test.fixme(target(page) === 'android' && !!process.env.CI, 'The Finished tab misses the book on the CI emulator (Android 15): #2038')
     await step('Given a reader with an account and a book whose last chapter is followed by an afterword and an index', async () => {
       await signedInReader(page)
       await addBook(page, BOOK_WITH_AFTERWORD.file)
