@@ -3,7 +3,9 @@ import { useAuth } from '../../context/AuthContext'
 import { useTranslation } from '../../hooks/useTranslation'
 import { listOAuthGrants, revokeOAuthGrant, type OAuthGrant } from '../../api/oauth'
 
-const day = (iso: string) => new Date(iso).toLocaleDateString()
+/** With the time: one assistant can have several connections made on one day (#2052). */
+const when = (iso: string) =>
+  new Date(iso).toLocaleString(undefined, { dateStyle: 'medium', timeStyle: 'short' })
 
 /**
  * Assistants the reader approved on the OAuth consent page (ADR-017). Disconnect revokes the grant;
@@ -46,8 +48,8 @@ export function ConnectedApps() {
                 <span className="mcp-connect__name">{g.clientName}</span>
                 <span className="mcp-connect__used">
                   {t('connect.apps.returnsTo')} <strong>{g.redirectHost}</strong>
-                  {' · '}{t('connect.apps.connectedOn')} {day(g.createdAt)}
-                  {' · '}{g.lastUsedAt ? `${t('connect.apps.lastUsed')} ${day(g.lastUsedAt)}` : t('connect.neverUsed')}
+                  {' · '}{t('connect.apps.connectedOn')} {when(g.createdAt)}
+                  {' · '}{g.lastUsedAt ? `${t('connect.apps.lastUsed')} ${when(g.lastUsedAt)}` : t('connect.neverUsed')}
                 </span>
               </div>
               <button type="button" className="mcp-connect__revoke" onClick={() => disconnect(g.id)}>

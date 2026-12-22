@@ -99,5 +99,5 @@ Decisions 5 and 7 change. The request, the code and a DCR client are signed toke
 - Why: one assistant holds several connections at once. ChatGPT's chats and OpenAI's plugin scanner both connect as
   "ChatGPT" from `chatgpt.com`. The scanner's connection revoked the grant of the chats, and the reader saw "Your
   TextStack connection has expired".
-- The cost: "Connected apps" can show one app more than once. The dates tell the rows apart, and the reader disconnects
-  each one. An unused grant expires after 90 days.
+- The cost: "Connected apps" can show one app more than once. The date and time tell the rows apart, and the
+  reader disconnects each one. A grant that the reader leaves behind stays valid until it is 90 days unused.
