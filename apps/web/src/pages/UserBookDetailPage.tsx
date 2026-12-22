@@ -212,7 +212,7 @@ export function UserBookDetailPage() {
             <h1 className="user-book-detail__title">{book.title}</h1>
             {canRead && (
               <BookActionMenu
-                book={{ id: book.id, title: book.title, status: book.status, completedAt: book.completedAt, chapterCount: book.chapters.length, sharedBy: book.sharedBy }}
+                book={{ id: book.id, title: book.title, status: book.status, completedAt: book.completedAt, chapterCount: book.chapters.length, sharedBy: book.sharedBy, fileFormat: book.fileFormat }}
                 onPage
                 onChange={() => platform.library.getUserBook(book.id).then(setBook, () => {})}
                 onDeleted={() => navigate(`/${language}/library`)}

@@ -236,6 +236,22 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
+            // Send to Kindle (POST /me/v2/books/{id}/send-to-kindle, #2018): 20 per day per user. Each one is a mail
+            // with a book of up to 28 MB.
+            var sendToKindlePermitLimit = rateLimits.EffectiveSendToKindlePermitLimit;
+            options.AddPolicy("send-to-kindle", httpContext =>
+            {
+                var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
+                var key = httpContext.GetUserId(auth)?.ToString()
+                    ?? IpPartitionKey(httpContext.Connection.RemoteIpAddress)
+                    ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    Window = TimeSpan.FromDays(1),
+                    PermitLimit = sendToKindlePermitLimit,
+                    QueueLimit = 0,
+                });
+            });
 
             // Friend requests (PUT /me/v2/friend-requests/{id}, #1758): 10 per day per user. A reader asks a few people;
             // a script that asks every reader of a book stops here. Per user, as catalog; a replay counts too.

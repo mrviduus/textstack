@@ -135,6 +135,22 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
         return await conn.QuerySingleOrDefaultAsync<UserAccount>(new CommandDefinition(UpdatePicture, new { userId, picture }, cancellationToken: ct));
     }
 
+    private const string SelectKindle = "SELECT kindle_email FROM identity.users WHERE id = @userId";
+
+    public async Task<string?> GetKindleAddressAsync(Guid userId, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        return await conn.QuerySingleOrDefaultAsync<string?>(new CommandDefinition(SelectKindle, new { userId }, cancellationToken: ct));
+    }
+
+    private const string UpdateKindle = "UPDATE identity.users SET kindle_email = @address WHERE id = @userId AND NOT is_guest";
+
+    public async Task SetKindleAddressAsync(Guid userId, string? address, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await conn.ExecuteAsync(new CommandDefinition(UpdateKindle, new { userId, address }, cancellationToken: ct));
+    }
+
     private const string TouchActive = "UPDATE identity.users SET last_active_at = @now WHERE id = @userId";
 
     public async Task<bool> TouchActiveAsync(Guid userId, DateTimeOffset now, CancellationToken ct)

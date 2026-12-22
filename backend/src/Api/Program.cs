@@ -399,6 +399,7 @@ app.MapSearchEndpoints();
 app.MapTelegramEndpoints();
 app.MapFriendsEndpoints();
 app.MapFeedbackEndpoints();
+app.MapKindleEndpoints();
 app.MapCompatEndpoints();
 
 // CLI: create-admin command. One role since ADR-031 decided 7 (editor and moderator collapsed to admin).

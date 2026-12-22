@@ -9,27 +9,16 @@ export interface SearchableBook {
   tags?: string[] | null
 }
 
-const TAG_RE = /\btag:([a-z0-9-]+)\b/gi
-
-export interface ParsedQuery {
-  tags: string[]
-  text: string
+/** A shelf is a book tag (#1951). The match is exact and ignores case: "Software Engineering" is one shelf (#2002). */
+export function onShelf(book: SearchableBook, shelf: string | null | undefined): boolean {
+  if (!shelf) return true
+  const wanted = shelf.toLowerCase()
+  return (book.tags ?? []).some((t) => t.toLowerCase() === wanted)
 }
 
-export function parseQuery(q: string): ParsedQuery {
-  const tags: string[] = []
-  const lowered = (q || '').toLowerCase()
-  for (const m of lowered.matchAll(TAG_RE)) tags.push(m[1])
-  const text = lowered.replace(TAG_RE, '').replace(/\s+/g, ' ').trim()
-  return { tags, text }
-}
-
+/** Every word of the query is in the title or the author. An empty query matches every book. */
 export function matchesQuery(book: SearchableBook, query: string): boolean {
-  const { tags, text } = parseQuery(query)
-  if (tags.length > 0) {
-    const bookTags = new Set((book.tags ?? []).map((t) => t.toLowerCase()))
-    if (!tags.every((t) => bookTags.has(t))) return false
-  }
+  const text = (query || '').trim()
   if (!text) return true
   const haystack = `${normalizeForSearch(book.title)} ${normalizeForSearch(book.author)}`
   return text.split(/\s+/).every((term) => haystack.includes(normalizeForSearch(term)))

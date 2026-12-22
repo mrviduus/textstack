@@ -32,7 +32,9 @@ public static partial class ServiceCollectionExtensions
             options.AdminAlertEmail = configuration["Resend:AdminAlertEmail"] ?? "";
         });
         // No retries: a POST retried without an idempotency key sends the email twice.
-        services.AddHttpClient<IEmailService, ResendEmailService>(http => http.Timeout = TimeSpan.FromSeconds(10));
+        // 90 s: a book for Send to Kindle is up to 28 MB, about 37 MB as base64 (#2018). A short e-mail stops at 10 s
+        // (ResendEmailService.Fast).
+        services.AddHttpClient<IEmailService, ResendEmailService>(http => http.Timeout = TimeSpan.FromSeconds(90));
 
         // HttpClient for translation proxy
         services.AddHttpClient();

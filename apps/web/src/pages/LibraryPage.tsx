@@ -1,6 +1,7 @@
-import { useState, useEffect, useCallback } from 'react'
+import { useState, useEffect, useCallback, useRef } from 'react'
+import { useLocation, useNavigationType } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
-import { OPENED_AT_KEY, capabilitiesFor, catalogApi, parseOpenedAt, resumeBook, type WishlistItem } from '@textstack/shared'
+import { OPENED_AT_KEY, catalogApi, parseOpenedAt, resumeBook, type WishlistItem } from '@textstack/shared'
 import { readItem } from '../lib/safeLocalStorage'
 import { useHighlightedBook } from '../hooks/useHighlightedBook'
 import { useLanguage } from '../context/LanguageContext'
@@ -17,7 +18,7 @@ import { useLibrarySearch } from '../hooks/useLibrarySearch'
 import { NO_PROGRESS, NO_SAVED, useLibraryFind } from '../search/useLibraryFind'
 import { useSuggest } from '../search/useSuggest'
 import {
-  matchesQuery, parseQuery, buildLibraryEntries, countEntries, filterEntries, sortEntries, type LibraryEntry,
+  matchesQuery, onShelf, buildLibraryEntries, countEntries, filterEntries, sortEntries, type LibraryEntry,
 } from '@textstack/shared'
 import { UserBookCard } from '../components/library/UserBookCard'
 import { BulkActionBar } from '../components/library/BulkActionBar'
@@ -31,14 +32,13 @@ import { LibraryToolbar } from '../components/library/LibraryToolbar'
 import { UploadBookListItem } from '../components/library/UploadBookListItem'
 import { emitDataChanges, useDataChange } from '../lib/dataEvents'
 import { WantToReadList } from '../components/library/WantToReadList'
-import { openUpload } from '../lib/openUpload'
 import { useUserTags } from '../hooks/useUserTags'
 import { TagPill } from '../components/library/TagPill'
 
 type ViewMode = 'list' | 'grid'
 
 export function LibraryPage() {
-  const { isAuthenticated, isLoading: authLoading, user, openAuthModal } = useAuth()
+  const { isAuthenticated, isLoading: authLoading, openAuthModal } = useAuth()
   // Android lists the books on the device with no session.
   const canList = isAuthenticated || platform.library.withoutSession
   const { language } = useLanguage()
@@ -60,16 +60,8 @@ export function LibraryPage() {
   const [bulkBusy, setBulkBusy] = useState(false)
 
   const { tags: shelves } = useUserTags()
-  const chooseShelf = (next: string | null) => {
-    librarySource.setTag(next)
-    onUploadTagSelect(next)
-  }
-
-  const onUploadTagSelect = (tag: string | null) => {
-    if (!tag) { setQuery(parseQuery(queryD).text); return }
-    const text = parseQuery(queryD).text
-    setQuery(text ? `tag:${tag} ${text}` : `tag:${tag}`)
-  }
+  // #2002: the shelf lives in the address (?tag=) only. It never writes into the search field.
+  const chooseShelf = librarySource.setTag
 
   // Persist view mode
   useEffect(() => {
@@ -94,6 +86,24 @@ export function LibraryPage() {
     fetchUserBooks()
   }, [fetchUserBooks])
 
+  // Back from a book page comes back to the same place. The list loads after the mount, so the browser's own
+  // restore lands on a short page (Android: always at the top). The place is saved on each tap: when a lazy page
+  // loads, the library is hidden first and the scroll is 0 by the time it unmounts. Each history entry has its own.
+  const { key: entryKey } = useLocation()
+  const navigationType = useNavigationType()
+  const backTo = useRef(navigationType === 'POP' ? Number(sessionStorage.getItem(`library-scroll:${entryKey}`)) : 0)
+  useEffect(() => {
+    const save = () => sessionStorage.setItem(`library-scroll:${entryKey}`, String(window.scrollY))
+    document.addEventListener('click', save, true)
+    return () => document.removeEventListener('click', save, true)
+  }, [entryKey])
+  useEffect(() => {
+    if (backTo.current > 0 && userBooks.length > 0) {
+      window.scrollTo(0, backTo.current)
+      backTo.current = 0
+    }
+  }, [userBooks.length])
+
   // Cross-component refresh: any add/delete/update in user-books anywhere in
   // the app (upload modal, action menu, bulk bar, detail page, etc) refetches
   // here. See lib/dataEvents.ts for the bus.
@@ -117,11 +127,11 @@ export function LibraryPage() {
   const sourceEntries = buildLibraryEntries(NO_SAVED, userBooks, 'uploads')
   const combinedCounts = countEntries(sourceEntries, NO_PROGRESS)
   const combinedItems = (status === 'wantToRead' ? [] : filterEntries(sourceEntries, status, NO_PROGRESS)).filter((c) =>
-    c.kind === 'upload' && (!queryD || matchesQuery({ title: c.book.title, author: c.book.author, tags: c.book.tags }, queryD)))
+    c.kind === 'upload' && onShelf(c.book, librarySource.tag) && matchesQuery(c.book, queryD))
   const renderList: LibraryEntry<never, UserBook>[] = sortEntries(combinedItems, sort, NO_PROGRESS, parseOpenedAt(readItem(OPENED_AT_KEY)))
   const sortedUserBooks: UserBook[] = renderList.flatMap(c => (c.kind === 'upload' ? [c.book] : []))
   // #1952: the book the reader reads now, first, on the whole library only (no filter, shelf or search).
-  const resume = status === 'all' && !queryD && !selection.active ? resumeBook(userBooks, parseOpenedAt(readItem(OPENED_AT_KEY))) : null
+  const resume = status === 'all' && !queryD && !librarySource.tag && !selection.active ? resumeBook(userBooks, parseOpenedAt(readItem(OPENED_AT_KEY))) : null
 
   // Bulk handlers (uploads tab) — defined here so sortedUserBooks is in scope
   const runBulk = async (op: () => Promise<void>) => {
@@ -231,7 +241,6 @@ export function LibraryPage() {
           </button>
           <h1 className="library-header__title">{t('library.title')}</h1>
           {/* A guest's address is the server's placeholder, not the reader's. */}
-          {user && !capabilitiesFor(user).isGuest && <p className="library-header__email">{user.email}</p>}
         </header>
 
         {(() => {
@@ -309,7 +318,8 @@ export function LibraryPage() {
               ) : totalVisible === 0 ? (
                 <div className="library-filters__empty">
                   <p>{t('library.filter.empty')}</p>
-                  <button type="button" onClick={() => setStatus('all')}>{t('library.filter.clear')}</button>
+                  {/* #2002: a shelf first (it can be gone, with no pill to tap), then the status. One address write per tap. */}
+                  <button type="button" onClick={() => (librarySource.tag ? librarySource.setTag(null) : setStatus('all'))}>{t('library.filter.clear')}</button>
                 </div>
               ) : viewMode === 'list' ? (
                 <div className="library-list">
@@ -349,15 +359,6 @@ export function LibraryPage() {
       </main>
 
       {/* FAB */}
-      {!selection.active && (
-        <button
-          className="library-fab"
-          onClick={openUpload}
-          aria-label="Upload book"
-        >
-          <span className="material-icons-outlined">add</span>
-        </button>
-      )}
 
       {find.catalogFailed && <Toast message={t('catalog.unavailable')} onClose={find.clearCatalogFailed} />}
 

@@ -15,11 +15,12 @@
         <item name="android:windowBackground">@color/page_background</item>
     </style>
 
-    <!-- Launch: the system splash (Android 12+; core-splashscreen below), the launcher icon on the old app's
-         splash colour. -->
-    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen">
-        <item name="windowSplashScreenBackground">@color/splash_background</item>
-        <item name="windowSplashScreenAnimatedIcon">@mipmap/ic_launcher_foreground</item>
+    <!-- Launch: the system splash (Android 12+; core-splashscreen below) in the page color of the phone's theme. The
+         mark has its own square color behind it, as on the launcher. -->
+    <style name="AppTheme.NoActionBarLaunch" parent="Theme.SplashScreen.IconBackground">
+        <item name="windowSplashScreenBackground">@color/page_background</item>
+        <item name="windowSplashScreenAnimatedIcon">@drawable/ic_launcher_foreground</item>
+        <item name="windowSplashScreenIconBackgroundColor">@color/ic_launcher_background</item>
         <item name="postSplashScreenTheme">@style/AppTheme.NoActionBar</item>
     </style>
 </resources>

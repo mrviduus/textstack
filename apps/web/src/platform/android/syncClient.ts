@@ -233,6 +233,7 @@ export async function getUserBooks(): Promise<UserBookDto[]> {
       progressLocator: state?.currentLocator.scheme === 'pdf-page' ? `page:${(state.currentLocator.value as { page: number }).page}` : null,
       progressClientUpdatedAt: state?.clientRecordedAt ?? null,
       hasOriginalPdf: isPdf(b),
+      fileFormat: b.currentFile?.format ?? null,
       sharedBy: sharedByOf(b),
     }
   })
@@ -265,6 +266,7 @@ export async function getUserBook(id: string): Promise<UserBookDetailResponse> {
     // From the reading pull (the library) or the reader's read; fetched only on a miss (#1118 puts it on the book).
     completedAt: (syncStore.states.get(id) ?? await readState(id))?.completedAt ?? null,
     hasOriginalPdf: isPdf(b),
+    fileFormat: b.currentFile?.format ?? null,
     hasFile: !!b.currentFile?.hasContent,
     originalFileBytes: isPdf(b) ? b.currentFile!.byteSize : null,
     pageCount: b.currentFile?.pageCount ?? null,

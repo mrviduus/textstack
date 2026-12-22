@@ -249,11 +249,19 @@ export async function closeWordPopup(page: Page) {
   await page.getByRole('button', { name: 'Close', exact: true }).first().click()
 }
 
-/** The reader opens the Contents panel from the bars: the panel. */
+/**
+ * The reader opens the Contents panel from the bars: the panel. #2003: the tab row has no hidden sideways scroll.
+ * (A click scrolls a hidden tab into view by itself, so only this check sees one.)
+ */
 export async function openContents(page: Page) {
   await showReadingBars(page)
   await page.getByRole('button', { name: 'Contents' }).click()
-  return page.getByRole('dialog', { name: 'Contents' })
+  const panel = page.getByRole('dialog', { name: 'Contents' })
+  await expect(panel).toBeVisible()
+  // No sideways overflow, not "in the viewport": on a phone the sheet can scroll its header away to the current chapter.
+  const tabs = panel.getByRole('tablist')
+  if (await tabs.count()) expect(await tabs.evaluate((e) => e.scrollWidth <= e.clientWidth), 'every tab shows').toBe(true)
+  return panel
 }
 
 /** #1936: the reader searches the book: Contents, then its Search tab, then the words. The results. */

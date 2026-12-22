@@ -52,7 +52,7 @@ export function LibrarySidebar({
               onClick={() => onTagChange(tag === entry.tag ? null : entry.tag)}
             >
               <span className="library-sidebar-v3__tag-dot" />
-              <span className="library-sidebar-v3__label">#{entry.tag}</span>
+              <span className="library-sidebar-v3__label">{entry.tag}</span>
               <span className="library-sidebar-v3__count">{entry.count}</span>
             </button>
           ))}

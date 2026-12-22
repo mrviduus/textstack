@@ -58,9 +58,6 @@
   --color-bg-card: #ffffff;
   --color-surface: #ffffff;
 
-  /* Nav */
-  --color-nav-bg: rgba(250, 250, 249, 0.8);
-
   /* The other names that the screens use (#1947). Each one is a token above, or a value with
    * its dark pair below. A new color goes here, not into a screen's CSS. */
   --color-accent: var(--color-brand);
@@ -108,7 +105,6 @@ html.dark {
   --color-bg-warm: #141715;
   --color-bg-card: #181C1A;
   --color-surface: #181C1A;
-  --color-nav-bg: rgba(16, 18, 17, 0.8);
   --color-accent-bg: #24382C;
   --color-accent-bg-hover: #2C4436;
   --color-border-hover: #78857C;

@@ -57,6 +57,12 @@ public interface IUserRepository
     /// <summary>Records that the user was active at <paramref name="now"/> (what the guest sweep reads); the caller debounces. False when there is no such account.</summary>
     Task<bool> TouchActiveAsync(Guid userId, DateTimeOffset now, CancellationToken ct);
 
+    /// <summary>The account's Kindle address (#2018); null when none is saved or there is no such account.</summary>
+    Task<string?> GetKindleAddressAsync(Guid userId, CancellationToken ct);
+
+    /// <summary>Saves (or, with null, clears) the Kindle address of an account, never of a guest. The caller normalises it.</summary>
+    Task SetKindleAddressAsync(Guid userId, string? address, CancellationToken ct);
+
     /// <summary>
     /// Deletes the account and, by the schema's cascades, every row it owns (ADR-031 rule 9); its LLM
     /// traces stay, they have no FK by design. False when there was no such account.

@@ -115,4 +115,41 @@ public abstract class UserRepositoryContract(IIdentityFixture db, IUserRepositor
 
         Assert.Null(await db.ScalarAsync<DateTimeOffset?>("SELECT last_active_at FROM users WHERE id = @bob", new { bob }));
     }
+
+    [Fact]
+    public async Task SetKindleAddressAsync_Reader_SavesReadsAndClearsIt()
+    {
+        var user = await db.NewReaderAsync();
+        Assert.Null(await _repo.GetKindleAddressAsync(user, Ct));
+
+        await _repo.SetKindleAddressAsync(user, "reader@kindle.com", Ct);
+        Assert.Equal("reader@kindle.com", await _repo.GetKindleAddressAsync(user, Ct));
+
+        await _repo.SetKindleAddressAsync(user, null, Ct);
+        Assert.Null(await _repo.GetKindleAddressAsync(user, Ct));
+    }
+
+    [Fact]
+    public async Task SetKindleAddressAsync_Guest_SavesNothing()
+    {
+        var guest = await db.NewReaderAsync(isGuest: true);
+
+        await _repo.SetKindleAddressAsync(guest, "guest@kindle.com", Ct);
+
+        Assert.Null(await _repo.GetKindleAddressAsync(guest, Ct));
+    }
+
+    [Fact]
+    public async Task SetKindleAddressAsync_Alice_LeavesBobAsHeWas()
+    {
+        var (alice, bob) = (await db.NewReaderAsync(), await db.NewReaderAsync());
+
+        await _repo.SetKindleAddressAsync(alice, "alice@kindle.com", Ct);
+
+        Assert.Null(await _repo.GetKindleAddressAsync(bob, Ct));
+    }
+
+    [Fact]
+    public async Task GetKindleAddressAsync_NoSuchAccount_ReturnsNull() =>
+        Assert.Null(await _repo.GetKindleAddressAsync(Guid.NewGuid(), Ct));
 }

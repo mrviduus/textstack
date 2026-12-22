@@ -28,6 +28,8 @@ for (const page of Object.keys(PAGES)) {
   const steps = [
     [/<title>[^<]*<\/title>/, `<title>${escape(title)}</title>`],
     [/<meta name="description" content="[^"]*">/, `<meta name="description" content="${escape(description)}">`],
+    [/<meta property="og:title" content="[^"]*" \/>/, `<meta property="og:title" content="${escape(title)}" />`],
+    [/<meta property="og:description" content="[^"]*" \/>/, `<meta property="og:description" content="${escape(description)}" />`],
     ['</head>', `  <link rel="canonical" href="https://textstack.app${url}" />\n  </head>`],
     // email_off: Cloudflare must not rewrite the contact address into a link that needs a script.
     ['<div id="root"></div>', `<div id="root"><!--email_off-->${body}<!--email_on--></div>`],

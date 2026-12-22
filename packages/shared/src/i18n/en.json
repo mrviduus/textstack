@@ -260,7 +260,25 @@
       "failed": "That did not work. Try again.",
       "noContent": "Upload the book to the server first.",
       "from": "From {{name}}",
-      "companion": "{{name}} · {{percent}}%"
+      "companion": "{{name}} reads · {{percent}}%"
+    },
+    "kindle": {
+      "send": "Send to Kindle",
+      "formatOnly": "Kindle takes EPUB and PDF only",
+      "address": "Your Kindle address",
+      "guide": "On Amazon, open Manage Your Content and Devices → Preferences → Personal Document Settings, and add noreply@textstack.app to the approved e-mail list.",
+      "submit": "Send",
+      "sent": "Sent to your Kindle. It shows there in a few minutes.",
+      "errors": {
+        "kindle_address_invalid": "Use your Kindle address. It ends with @kindle.com.",
+        "kindle_address_missing": "Type your Kindle address first.",
+        "no_content": "Upload the book to the server first.",
+        "format_not_accepted": "Kindle takes EPUB and PDF only",
+        "file_too_large": "The file is too large for e-mail. The limit is 28 MB.",
+        "send_failed": "The e-mail did not go. Try again later.",
+        "rate_limited": "You sent many books today. Try again tomorrow.",
+        "failed": "That did not work. Try again."
+      }
     }
   },
   "privacy": {

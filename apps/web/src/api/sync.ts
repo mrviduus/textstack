@@ -123,6 +123,7 @@ function baseBook(b: Book) {
     errorMessage: null,
     createdAt: b.createdAt,
     hasOriginalPdf: isPdf(b),
+    fileFormat: b.currentFile?.format ?? null,
     sharedBy: sharedByOf(b),
   }
 }

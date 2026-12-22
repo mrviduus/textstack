@@ -6,9 +6,8 @@
   padding: 0 24px;
   height: 80px;
   border-bottom: 1px solid var(--color-border);
-  background: var(--color-nav-bg);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  /* Opaque: the covers of a scrolled library must not show through. */
+  background: var(--color-bg);
   position: sticky;
   top: 0;
   z-index: 100;
@@ -69,6 +68,15 @@
   color: var(--color-text);
 }
 
+/* The page the reader is on (NavLink sets aria-current). The keyboard focus ring (#1949) stays apart from it. */
+.site-header__nav-link[aria-current="page"] {
+  color: var(--color-text);
+  text-decoration: underline;
+  text-decoration-color: var(--color-accent);
+  text-decoration-thickness: 2px;
+  text-underline-offset: 6px;
+}
+
 .site-header__nav-link--secondary {
   font-size: 13px;
   font-weight: 400;
@@ -111,7 +119,7 @@
   gap: 6px;
   height: 36px;
   padding: 0 14px;
-  border: 1px solid rgba(255, 152, 0, 0.4);
+  border: 1px solid var(--color-accent);
   border-radius: 8px;
   background: transparent;
   color: var(--color-accent);
@@ -124,8 +132,8 @@
 
 .site-header__upload-btn:hover,
 .site-header__upload-btn:focus-visible {
-  background: rgba(255, 152, 0, 0.1);
-  border-color: rgba(255, 152, 0, 0.6);
+  background: var(--color-accent-bg);
+  border-color: var(--color-accent);
   outline: none;
 }
 
@@ -1214,14 +1222,6 @@ html.dark .user-book-detail__back {
   letter-spacing: -0.02em;
 }
 
-.library-header__email {
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  font-weight: 300;
-  letter-spacing: 0.05em;
-  margin: 0;
-}
-
 /* Toolbar */
 .library-toolbar {
   display: flex;
@@ -1335,12 +1335,10 @@ html.dark .user-book-detail__back {
   gap: 16px;
   margin-bottom: 24px;
   border-bottom: 1px solid var(--color-border);
-  /* Sticky on scroll so users keep status filters visible while browsing
-     a long grid. .site-header is 80px at top, 64px when scrolled — using
-     80 means a small (16px) gap when the header collapses but never an
-     overlap. */
+  /* Sticky, so the status filters stay in view on a long grid. The tabs stick only after a scroll, and then
+     .site-header is 64px: no gap where covers show. The phone's header is 56px (rule below). */
   position: sticky;
-  top: 80px;
+  top: 64px;
   background: var(--color-bg);
   z-index: 5;
 }
@@ -1598,39 +1596,6 @@ html.dark .user-book-detail__back {
   align-self: center;
 }
 
-/* FAB */
-.library-fab {
-  position: fixed;
-  bottom: 32px;
-  right: 32px;
-  width: 56px;
-  height: 56px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  background: var(--color-text);
-  color: var(--color-bg);
-  border: none;
-  border-radius: 50%;
-  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.2);
-  cursor: pointer;
-  transition: transform 0.2s ease, box-shadow 0.2s ease;
-  z-index: 50;
-}
-
-.library-fab:hover {
-  transform: scale(1.1);
-  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.25);
-}
-
-.library-fab:active {
-  transform: scale(0.95);
-}
-
-.library-fab .material-icons-outlined {
-  font-size: 24px;
-}
-
 /* Responsive */
 @media (max-width: 1024px) {
   .library-page--stitch {
@@ -1823,6 +1788,10 @@ html.dark .user-book-detail__back {
   white-space: nowrap;
 }
 .tag-pill--md { font-size: 12px; padding: 4px 9px; }
+/* #2005: a long shelf name ends with an ellipsis; the full name is the pill's title. */
+.tag-pill { max-width: 100%; }
+.tag-pill__text { min-width: 0; overflow: hidden; text-overflow: ellipsis; }
+.library-shelves .tag-pill { max-width: 60vw; }
 .tag-pill--clickable { cursor: pointer; transition: background 120ms; }
 .tag-pill--clickable:hover { background: var(--color-accent-bg-hover); }
 .tag-pill--active { background: var(--color-primary); color: var(--color-on-primary); }
@@ -2055,6 +2024,8 @@ html.dark .user-book-detail__back {
 /* The question is the provenance stamp — what you were trying to work out. It is
    what makes the answer below worth returning to, so it reads as a heading. */
 .book-insights__question { margin-top: 2px; font-size: 15px; font-weight: 600; }
+/* #2004: the line of a folded insight: one line, cut with an ellipsis. */
+.book-insights__line { display: block; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 .book-insights__body { margin-top: 8px; font-size: 15px; line-height: 1.6; }
 .book-insights__body > :first-child { margin-top: 0; }
 .book-insights__body > :last-child { margin-bottom: 0; }
@@ -2141,8 +2112,7 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
     margin: 0;
   }
 
-  .library-header__title,
-  .library-header__email {
+  .library-header__title {
     display: none;
   }
 

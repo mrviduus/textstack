@@ -12,6 +12,21 @@ To run a scenario and see each step in the app, read [the tests guide](../guides
 
 [A reader brings a book and starts reading](index.md#story-1-a-reader-brings-a-book-and-starts-reading)
 
+### Reader opens a book page from far down the library, goes back, and is at the same place
+
+Area: library. Runs on: Android and web. Code: [specs/library/back-to-the-same-place.spec.ts](../../apps/web/e2e/specs/library/back-to-the-same-place.spec.ts).
+
+1. Given a long library, scrolled down to its last book
+2. When the reader opens the book page and goes back
+3. Then the library is at the same place
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/back-to-the-same-place
+pnpm e2e:web:debug specs/library/back-to-the-same-place
+```
+
 ### Reader moves between the tabs of the book page and goes back to the tab before
 
 Area: library. Runs on: Android and web. Code: [specs/library/book-page-tabs.spec.ts](../../apps/web/e2e/specs/library/book-page-tabs.spec.ts).
@@ -28,6 +43,23 @@ Step by step:
 ```bash
 pnpm e2e:android:debug specs/library/book-page-tabs
 pnpm e2e:web:debug specs/library/book-page-tabs
+```
+
+### Reader chooses a shelf with a name of two words, then another shelf
+
+Area: library. Runs on: Android and web. Code: [specs/library/choose-a-shelf.spec.ts](../../apps/web/e2e/specs/library/choose-a-shelf.spec.ts).
+
+1. Given a reader with two books: one on the shelf Software Engineering, one on the shelf Philosophy
+2. When the reader chooses the shelf Software Engineering
+3. Then the library shows only its book, and no search of Open Library starts
+4. When the reader chooses the shelf Philosophy
+5. Then the library shows only the Philosophy book, and the search field stays empty
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/choose-a-shelf
+pnpm e2e:web:debug specs/library/choose-a-shelf
 ```
 
 ### Reader writes the description of a book on its page and sees it after opening TextStack again
@@ -104,6 +136,23 @@ Step by step:
 ```bash
 pnpm e2e:android:debug specs/library/resume-from-the-library
 pnpm e2e:web:debug specs/library/resume-from-the-library
+```
+
+### Reader sends a book to their Kindle, and the next time the app knows the address
+
+Area: library. Runs on: Android and web. Code: [specs/library/send-to-kindle.spec.ts](../../apps/web/e2e/specs/library/send-to-kindle.spec.ts).
+
+1. Given a reader with an account and an EPUB book in the library
+2. When the reader chooses Send to Kindle, types the Kindle address and sends
+3. Then the app says the book is sent to the Kindle
+4. When the reader chooses Send to Kindle again
+5. Then the Kindle address is already there
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/send-to-kindle
+pnpm e2e:web:debug specs/library/send-to-kindle
 ```
 
 ### Guest adds a book and reads the first page
@@ -565,7 +614,7 @@ Area: assistant. Runs on: Android and web. Code: [specs/assistant/write-a-note.s
 1. Given a reader with a book, and an assistant that saved an insight on the whole book
 2. When the reader writes a note about the whole book on the Notes tab
 3. Then the note shows as the reader’s note next to the note of the assistant
-4. When the reader edits the note
+4. When the reader opens the note and edits it
 5. Then the note has the new text
 6. When the reader deletes the note and says yes
 7. Then only the note of the assistant stays
