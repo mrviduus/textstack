@@ -695,6 +695,10 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   z-index: 40;
 }
 .v2-reader__reveal--top { top: 0; }
+/* #2042: on a phone the text starts under the page's own margin (24px): a tap on its first line is the book's. */
+@media (max-width: 640px) {
+  .v2-reader__reveal--top { height: 24px; }
+}
 .v2-reader__reveal--bottom { bottom: var(--cookie-banner-height, 0px); }
 
 /* Smooth transitions for bars */

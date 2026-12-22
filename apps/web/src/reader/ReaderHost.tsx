@@ -236,7 +236,7 @@ interface Props {
   onChapterShown?: () => void
 }
 
-/** The bars are 56px high and float over the book, a phone's top bar too. The page's own text margin is 24px (page.mjs). */
+/** The bars are 56px high and float over the book. The page's own text margin is 24px (page.mjs). */
 const BAR_CLEARANCE = 56 - 24
 /** The side arrows (#1911) take 8px + 56px at each edge: the text keeps clear of them. */
 const WIDE_SIDE_CLEARANCE = 64 - 24
@@ -244,14 +244,13 @@ const NO_INSETS: BarInsets = { top: 0, right: 0, bottom: 0, left: 0 }
 
 /**
  * Where the text keeps clear of (the page's `insets`): the system bars in the Android app, and on a wide screen
- * also the top and bottom bars and the side arrows; on a phone (#1943) the top bar too: its first line never hides
- * under it. The phone's bottom bar stays over the text (owner's choice: a compact bar). The bars come and go, the
- * insets do not: the book never re-lays out under them.
+ * also the top and bottom bars and the side arrows. On a phone the bars go over the text while they show (owner's
+ * choice, #2042: more text, less empty room). The bars come and go, the insets do not: the book never re-lays out under them.
  * The paginated flow only: the scrolled flow's text runs under the bars (carrier.mjs).
  */
 export function textInsets(systemBars: BarInsets | null, phone: boolean): BarInsets {
   const bars = systemBars ?? NO_INSETS
-  return phone ? { ...bars, top: bars.top + BAR_CLEARANCE } : {
+  return phone ? bars : {
     top: bars.top + BAR_CLEARANCE, bottom: bars.bottom + BAR_CLEARANCE,
     left: bars.left + WIDE_SIDE_CLEARANCE, right: bars.right + WIDE_SIDE_CLEARANCE,
   }
@@ -487,6 +486,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * in the settings; a selection has its own Highlight. The bottom bar has a progress line and two chevrons.
    */
   const phone = usePhone()
+  const phoneRef = useRef(phone)
+  phoneRef.current = phone
   // The text keeps clear of the bars (the page's `insets`). The Android app: the book is under the system bars.
   const barInsets = useUnderBars(barsHidden && reading)
   const insets = useMemo(() => textInsets(barInsets, phone), [barInsets, phone])
@@ -642,17 +643,22 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     call(name)
     hideBars()
   }
-  /** A bar button or the taken offer moving the book: the bars stay. */
+  /** A bar button or the taken offer moving the book: the bars stay; on a phone a jump hides them (#2042: its place can be the first line). */
   const hostMove = (name: string, args: unknown[] = []) => {
     hostMoves.start()
     if (name === 'goTo') jumped.current = true
     call(name, args)
+    if (name === 'goTo' && phoneRef.current) hideBars()
   }
   /** A tap, word or selection from the page (validated): what is open, and what the tap zones do (`popupStep`). */
   const onPopupEvent = (e: PopupEvent) => {
     // Desktop: no tap zones (scrolled flow has none), and the mouse, not a click, shows the bars.
     const { popup: next, turn } = popupStep(popupRef.current, e, { width: frame.current?.clientWidth, flow: mouse ? 'scrolled' : effectiveFlow(), dir: pageDir.current })
+    const opens = next && !popupRef.current
     setPopup(next)
+    // #2042: on a phone the bars go over the text: a card that opens clears the first line of them. One that stays
+    // open (the same selection sent again, a move) leaves the bars as they are.
+    if (opens && phoneRef.current) hideBars()
     if (turn === 'toggle' && mouse) return
     if (turn === 'toggle') return barsHiddenRef.current ? showBars() : hideBars()
     if (!turn) return
