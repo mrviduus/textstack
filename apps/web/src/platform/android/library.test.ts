@@ -8,7 +8,7 @@ import { memoryDb } from './sqliteShim'
 let lib: LocalLibrary
 let token: string | null = 'at'
 let mayList = true
-let server: { books: () => Promise<unknown[]> } = { books: async () => [] }
+let server: { books: () => Promise<unknown[]>; book?: () => Promise<unknown> } = { books: async () => [] }
 /** What the shared client throws when the request never reached the server. */
 const offline = () => Object.assign(new ApiError(0, 'Failed to fetch'), { isNetworkError: true })
 
@@ -27,7 +27,10 @@ vi.mock('../../api/sync', () => ({
     return { userBookId: 'b', jobId: '', status: 'Ready' }
   },
 }))
-vi.mock('./account', () => ({ storedUser: async () => null }))
+/** What reached the server, in order. */
+let calls: string[] = []
+vi.mock('./account', () => ({ storedUser: async () => ({ id: 'u1', isGuest: false }) }))
+vi.mock('./librarySync', () => ({ syncLibrary: async () => { calls.push('push'); return 'done' } }))
 vi.mock('./imageSrc', () => ({ keptCoverUrl: () => null }))
 vi.mock('./deviceDownload', () => ({ deleteBook: vi.fn(async () => {}), retainBook: vi.fn(async () => true) }))
 vi.mock('./deviceLibrary', () => ({
@@ -37,7 +40,9 @@ vi.mock('./deviceLibrary', () => ({
 }))
 vi.mock('../../api/userBooks', () => ({
   getUserBooks: () => server.books(),
-  getUserBook: async () => { throw offline() },
+  getUserBook: async () => { if (server.book) return server.book(); throw offline() },
+  unmarkUserBookComplete: async () => { calls.push('unmark'); return 'done' },
+  bulkFinishUserBooks: async (ids: string[]) => { calls.push('unmark'); return { succeeded: ids, failed: [] } },
   getUserBookProgress: async () => { throw offline() },
   getUserTags: async () => { throw offline() },
   RATE_LIMIT_WAIT_MS: 0,
@@ -67,6 +72,32 @@ describe('the Android library (server online, the device offline)', () => {
     server = { books: async () => [{ id, title: 'Dune' }, { id: 'b2', title: 'Emma' }] }
     await lib.removeBook(id)
     expect((await library.getUserBooks()).map((b) => b.id)).toEqual(['b2'])
+  })
+
+  it('getUserBooks_FinishedHereAndNotSentYet_ListedAsFinished', async () => {
+    const id = await bookOnDevice()
+    const at = '2026-12-22T10:00:00.000Z'
+    server = {
+      books: async () => [{ id, title: 'Dune', completedAt: null }, { id: 'b2', title: 'Emma', completedAt: null }],
+      book: async () => ({ id, title: 'Dune', completedAt: null }),
+    }
+    await lib.finish(SHA, at)
+    expect((await library.getUserBooks()).map((b) => b.completedAt)).toEqual([at, null])
+    expect((await library.getUserBook(id)).completedAt).toBe(at)
+  })
+
+  it.each([
+    ['one book', (id: string) => library.unmarkUserBookComplete(id)],
+    ['many books', (id: string) => library.bulkFinishUserBooks([id], false)],
+  ])('markUnfinished_%s_FinishNotSentYet_SentFirstThenGoneFromThisDeviceToo', async (_name, unmark) => {
+    const id = await bookOnDevice()
+    server = { books: async () => [{ id, title: 'Dune', completedAt: null }] }
+    await lib.finish(SHA, '2026-12-22T10:00:00.000Z')
+    calls = []
+    await unmark(id)
+    expect(calls).toEqual(['push', 'unmark'])
+    expect((await library.getUserBooks()).map((b) => b.completedAt)).toEqual([null])
+    expect((await lib.state(id))!.completed_at).toBeNull()
   })
 
   it('getUserBooks_Offline_TheBooksOnThisDevice', async () => {

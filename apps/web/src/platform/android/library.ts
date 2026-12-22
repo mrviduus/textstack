@@ -133,20 +133,48 @@ async function orDevice<T>(work: () => Promise<T>, device: () => Promise<T>, any
 /** #1608: with no session the device's rows are listed only while no sign-out wipe is owed (they are another's then). */
 const deviceMayAnswer = async () => (await hasSession()) || (await signedOutMayList())
 
+/**
+ * #2038: `work`'s answer with the finishes the server has not taken yet. They are read first: a finish sent meanwhile
+ * is in one of the two answers.
+ */
+async function withOwedFinishes<T>(work: () => Promise<T>, apply: (answer: T, owed: Map<string, string>) => T): Promise<T> {
+  const owed = await deviceLocalLibrary().owedFinishes().catch(() => new Map<string, string>())
+  return apply(await work(), owed)
+}
+
+const asFinished = <B extends { id: string; completedAt: string | null }>(b: B, owed: Map<string, string>): B =>
+  b.completedAt || !owed.has(b.id) ? b : { ...b, completedAt: owed.get(b.id)! }
+
+/** How long "Mark as unfinished" waits for a finish that is still on its way to the server. */
+const OWED_FINISH_MS = 10_000
+
+/**
+ * #2038: before "Mark as unfinished": a finish of these books still owed is sent first. Passes run one at a time, so a
+ * write already on its way lands before the server is asked to clear it, never after.
+ */
+async function sendOwedFinishes(ids: string[]): Promise<void> {
+  const owed = await deviceLocalLibrary().owedFinishes()
+  if (!ids.some((id) => owed.has(id))) return
+  await withDeadline(syncNow(false, true), OWED_FINISH_MS).catch((e: unknown) => console.warn('[v2] owed finish not sent yet:', e))
+}
+
 export const library: Platform['library'] = {
   withoutSession: true,
   async getUserBooks() {
     return orDevice(
       async () => {
         // #1189: a book deleted here whose removal the server has not taken yet stays hidden.
-        const [books, removed] = await Promise.all([web.getUserBooks(), deviceRemovals().catch(() => new Set<string>())])
+        const [books, removed] = await Promise.all([
+          withOwedFinishes(web.getUserBooks, (list, owed) => list.map((b) => asFinished(b, owed))),
+          deviceRemovals().catch(() => new Set<string>()),
+        ])
         return books.filter((b) => !removed.has(b.id))
       },
       async () => ((await deviceMayAnswer()) ? deviceShelf() : []),
     )
   },
   async getUserBook(id) {
-    return orDevice(() => web.getUserBook(id), async () => {
+    return orDevice(() => withOwedFinishes(() => web.getUserBook(id), asFinished), async () => {
       const b = (await deviceMayAnswer()) ? (await deviceLocalLibrary().books()).find((x) => x.id === id && x.local) : undefined
       if (!b) throw Object.assign(new Error('Book not found'), { status: 404 })
       return { ...cachedUserBookDetail(b), coverPath: await keptCoverUrl(b.id), toc: null, status: 'Ready' } as UserBookDetail
@@ -175,10 +203,21 @@ export const library: Platform['library'] = {
   // Off this device too (rows, queued writes, the retained file), offline and with no account; the pass pushes the removal.
   deleteUserBook: (id) => deleteBook(id, async () => {}, () => syncSoon()),
   markUserBookComplete: (id) => web.markUserBookComplete(id),
-  unmarkUserBookComplete: (id) => web.unmarkUserBookComplete(id),
+  // #2038: off this device too, or a finish still in the outbox would come back.
+  async unmarkUserBookComplete(id) {
+    await sendOwedFinishes([id])
+    const outcome = await web.unmarkUserBookComplete(id)
+    if (outcome === 'done') await deviceLocalLibrary().unfinish(id)
+    return outcome
+  },
   // #1917: the server's book only (the description is not kept on the device): online, as the book page shows it.
   setUserBookDescription: (id, text) => web.setUserBookDescription(id, text),
-  bulkFinishUserBooks: (ids, isFinished) => web.bulkFinishUserBooks(ids, isFinished),
+  async bulkFinishUserBooks(ids, isFinished) {
+    if (!isFinished) await sendOwedFinishes(ids)
+    const result = await web.bulkFinishUserBooks(ids, isFinished)
+    if (!isFinished) for (const id of result.succeeded) await deviceLocalLibrary().unfinish(id)
+    return result
+  },
   // Device-first as one delete is; one pass pushes every removal. Finish and unfinish stay the server's (as in Expo).
   async bulkDeleteUserBooks(ids) {
     const result: web.BulkResult = { succeeded: [], failed: [] }
