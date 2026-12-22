@@ -132,6 +132,9 @@ html.under-bars .reader-top-bar { height: calc(56px + var(--bars-top)); padding-
 html.under-bars .reader-footer { padding-bottom: var(--bars-bottom); }
 html.under-bars .v2-reader__notices { margin-top: calc(56px + var(--bars-top)); }
 html.under-bars .v2-reader__reveal--top { height: calc(56px + var(--bars-top)); }
+@media (max-width: 640px) {
+  html.under-bars .v2-reader__reveal--top { height: calc(24px + var(--bars-top)); }
+}
 html.under-bars .v2-reader__reveal--bottom { height: calc(56px + var(--bars-bottom)); }
 /* With the bars shown, the footer's measured height already holds the navigation bar. */
 html.under-bars .immersive-mode .v2-reader__finish,

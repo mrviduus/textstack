@@ -33,7 +33,7 @@ function fromPage(m: object) {
 function opened(reflowable = true, dir?: string) {
   const view = mount()
   fromPage({ type: 'ready' })
-  fromPage({ type: 'opened', title: 'Walden', reflowable, dir, book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
+  fromPage({ type: 'opened', title: 'Walden', reflowable, dir, toc: [{ label: 'The Pond', href: 'c1.xhtml', depth: 0 }], book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
   posted = []
   return view
 }
@@ -355,5 +355,24 @@ describe('ReaderHost image lightbox (#1265)', () => {
     fromPage({ type: 'opened', title: 'Walden', book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
     press('ArrowRight')
     expect(turns()).toEqual(['next', 'next'])
+  })
+
+  it('phone_CardOpens_BarsHide_TheSameSelectionAgainLeavesThem_AJumpHidesThem', () => {
+    // #2042: on a phone the bars go over the first line of the page.
+    vi.stubGlobal('matchMedia', (q: string) => ({ matches: q.includes('max-width: 640px'), addEventListener: () => {}, removeEventListener: () => {} }))
+    try {
+      opened()
+      const selection = (y: number) => ({ type: 'selection', text: 'by the pond', sentence: 'By the pond.', cfi: 'epubcfi(/6/2)', index: 0, rect: { x: 400, y, w: 200, h: 10 } })
+      fromPage(selection(100))
+      expect(bars()).toBe('hidden')
+      act(() => { screen.getByTestId('v2-reveal-top').click() })
+      expect(bars()).toBe('shown')
+      fromPage(selection(60))
+      expect(bars()).toBe('shown')
+      act(() => { screen.getByRole('button', { name: 'Contents' }).click() })
+      act(() => { screen.getByRole('button', { name: /The Pond/ }).click() })
+      expect(calls('goTo')).toHaveLength(1)
+      expect(bars()).toBe('hidden')
+    } finally { vi.unstubAllGlobals() }
   })
 })
