@@ -210,7 +210,8 @@ const FOLIATE_SHA = 'dfdb52c61eb811fc4a8f8486cc80f93a2e4adf90'
 // +181: a clip's size counts its text and each data: image as half a page, not its bytes (the pages, the time left).
 // +338 (owner 2026-12-17): Literata alone and the book's own font as choices; every inline font restorable.
 // +3092 (#2040, the fork's paginator): selected text holds the page, a turn needs a swipe of 30px.
-const BUDGET = 371941
+// +108 (#2048): a fixed layout marked on <html> (`data-fixed`): only text starts higher on a phone (carrier.mjs).
+const BUDGET = 372049
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
