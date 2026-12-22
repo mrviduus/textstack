@@ -33,22 +33,20 @@ public abstract class OAuthRepositoryContract(IIdentityFixture db, IOAuthReposit
         db.ScalarAsync<DateTimeOffset>("SELECT revoked_at FROM sessions WHERE id = @Id", grant);
 
     [Fact]
-    public async Task ConnectAsync_SameAppAgain_ReplacesTheGrantOfThatHostOnly()
+    // Story (#2052): the reader chats with an assistant, then another part of the same assistant connects (a plugin
+    // scanner, a second device). The chats still refresh their token. The reader disconnects one; the other stays.
+    public async Task ConnectAsync_SameAppAgain_BothConnectionsWorkUntilTheReaderDisconnectsOne()
     {
-        var (user, first) = await ConnectedAsync();
-        var second = NewGrant();
+        var (user, chats) = await ConnectedAsync();
+        var scanner = NewGrant();
 
-        await _repo.ConnectAsync(user, DateTimeOffset.UtcNow, NewHash(), second, Ct);
+        Assert.True(await _repo.ConnectAsync(user, DateTimeOffset.UtcNow, NewHash(), scanner, Ct));
 
-        Assert.Equal(second.Id, Assert.Single(await LiveAsync(user)).Id);
+        Assert.Equal(2, (await LiveAsync(user)).Count);
+        Assert.True(await RotateAsync(chats));
 
-        // "Claude" on localhost (Claude Code) is another app to the reader: both stay connected.
-        await _repo.ConnectAsync(user, DateTimeOffset.UtcNow, NewHash(), NewGrant("http://localhost:33418/callback"), Ct);
-
-        var live = (await LiveAsync(user)).Select(g => g.Id).ToList();
-        Assert.Equal(2, live.Count);
-        Assert.Contains(second.Id, live);
-        Assert.DoesNotContain(first.Id, live);
+        Assert.True(await _repo.RevokeAsync(user, scanner.Id, Ct));
+        Assert.Equal(chats.Id, Assert.Single(await LiveAsync(user)).Id);
     }
 
     [Fact]

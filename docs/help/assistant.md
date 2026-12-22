@@ -23,7 +23,8 @@ to your "Want to read" list, and saves three words to your vocabulary. A new cha
    - ChatGPT: Plugins → Add → Create MCP App → paste the address → Connect → Allow.
 4. Sign in to TextStack and allow the connection.
 
-To stop it, select **Disconnect** next to the assistant on the same page.
+To stop it, select **Disconnect** next to the assistant on the same page. If the assistant is there more than once,
+disconnect every row.
 
 ## Talk about a chapter
 

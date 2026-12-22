@@ -178,7 +178,7 @@ public class OAuthFlowTests : IClassFixture<LiveApiFixture>, IDisposable
     }
 
     [Fact]
-    public async Task Approve_SameAppAgain_ReplacesThePreviousGrant()
+    public async Task Approve_SameAppAgain_BothConnectionsWork()
     {
         var owner = await SignUpAsync();
         Assert.SkipWhen(owner is null, "registration unavailable");
@@ -188,9 +188,9 @@ public class OAuthFlowTests : IClassFixture<LiveApiFixture>, IDisposable
         var (second, _, secondClient) = await FullGrantAsync(owner!);
         Assert.NotEqual(firstClient, secondClient);
 
-        Assert.Equal(HttpStatusCode.Unauthorized, await TokenStatusAsync(first));
+        Assert.Equal(HttpStatusCode.NoContent, await TokenStatusAsync(first));
         Assert.Equal(HttpStatusCode.NoContent, await TokenStatusAsync(second));
-        Assert.Single((await ListGrantsAsync(owner!)).EnumerateArray());
+        Assert.Equal(2, (await ListGrantsAsync(owner!)).GetArrayLength());
     }
 
     // ── an assistant's token reaches the library, never the account ─────────────
