@@ -133,20 +133,43 @@ async function orDevice<T>(work: () => Promise<T>, device: () => Promise<T>, any
 /** #1608: with no session the device's rows are listed only while no sign-out wipe is owed (they are another's then). */
 const deviceMayAnswer = async () => (await hasSession()) || (await signedOutMayList())
 
+/**
+ * #2038: when the reader finished each book on this device, for the finishes the server has not taken yet. Only those:
+ * once sent, the server's answer stands (a book marked unfinished elsewhere).
+ */
+async function owedFinishes(): Promise<Map<string, string>> {
+  const lib = deviceLocalLibrary()
+  const [owed, books] = await Promise.all([lib.outbox('state'), lib.books()])
+  const queued = new Set(owed.map((i) => i.target))
+  return new Map(books.flatMap((b) => (b.completedAt && queued.has(b.id) ? [[b.id, b.completedAt] as const] : [])))
+}
+
+/** `work`'s answer with the owed finishes. They are read first: a finish sent meanwhile is in one of the two answers. */
+async function withOwedFinishes<T>(work: () => Promise<T>, apply: (answer: T, owed: Map<string, string>) => T): Promise<T> {
+  const owed = await owedFinishes().catch(() => new Map<string, string>())
+  return apply(await work(), owed)
+}
+
+const asFinished = <B extends { id: string; completedAt: string | null }>(b: B, owed: Map<string, string>): B =>
+  b.completedAt || !owed.has(b.id) ? b : { ...b, completedAt: owed.get(b.id)! }
+
 export const library: Platform['library'] = {
   withoutSession: true,
   async getUserBooks() {
     return orDevice(
       async () => {
         // #1189: a book deleted here whose removal the server has not taken yet stays hidden.
-        const [books, removed] = await Promise.all([web.getUserBooks(), deviceRemovals().catch(() => new Set<string>())])
+        const [books, removed] = await Promise.all([
+          withOwedFinishes(web.getUserBooks, (list, owed) => list.map((b) => asFinished(b, owed))),
+          deviceRemovals().catch(() => new Set<string>()),
+        ])
         return books.filter((b) => !removed.has(b.id))
       },
       async () => ((await deviceMayAnswer()) ? deviceShelf() : []),
     )
   },
   async getUserBook(id) {
-    return orDevice(() => web.getUserBook(id), async () => {
+    return orDevice(() => withOwedFinishes(() => web.getUserBook(id), asFinished), async () => {
       const b = (await deviceMayAnswer()) ? (await deviceLocalLibrary().books()).find((x) => x.id === id && x.local) : undefined
       if (!b) throw Object.assign(new Error('Book not found'), { status: 404 })
       return { ...cachedUserBookDetail(b), coverPath: await keptCoverUrl(b.id), toc: null, status: 'Ready' } as UserBookDetail

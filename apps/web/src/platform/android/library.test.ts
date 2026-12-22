@@ -8,7 +8,7 @@ import { memoryDb } from './sqliteShim'
 let lib: LocalLibrary
 let token: string | null = 'at'
 let mayList = true
-let server: { books: () => Promise<unknown[]> } = { books: async () => [] }
+let server: { books: () => Promise<unknown[]>; book?: () => Promise<unknown> } = { books: async () => [] }
 /** What the shared client throws when the request never reached the server. */
 const offline = () => Object.assign(new ApiError(0, 'Failed to fetch'), { isNetworkError: true })
 
@@ -37,7 +37,7 @@ vi.mock('./deviceLibrary', () => ({
 }))
 vi.mock('../../api/userBooks', () => ({
   getUserBooks: () => server.books(),
-  getUserBook: async () => { throw offline() },
+  getUserBook: async () => { if (server.book) return server.book(); throw offline() },
   getUserBookProgress: async () => { throw offline() },
   getUserTags: async () => { throw offline() },
   RATE_LIMIT_WAIT_MS: 0,
@@ -67,6 +67,26 @@ describe('the Android library (server online, the device offline)', () => {
     server = { books: async () => [{ id, title: 'Dune' }, { id: 'b2', title: 'Emma' }] }
     await lib.removeBook(id)
     expect((await library.getUserBooks()).map((b) => b.id)).toEqual(['b2'])
+  })
+
+  it('getUserBooks_FinishedHereAndNotSentYet_ListedAsFinished', async () => {
+    const id = await bookOnDevice()
+    const at = '2026-12-22T10:00:00.000Z'
+    server = {
+      books: async () => [{ id, title: 'Dune', completedAt: null }, { id: 'b2', title: 'Emma', completedAt: null }],
+      book: async () => ({ id, title: 'Dune', completedAt: null }),
+    }
+    await lib.finish(SHA, at)
+    expect((await library.getUserBooks()).map((b) => b.completedAt)).toEqual([at, null])
+    expect((await library.getUserBook(id)).completedAt).toBe(at)
+  })
+
+  it('getUserBooks_FinishSentThenUndoneOnTheServer_TheServersAnswer', async () => {
+    const id = await bookOnDevice()
+    server = { books: async () => [{ id, title: 'Dune', completedAt: null }] }
+    await lib.finish(SHA, '2026-12-22T10:00:00.000Z')
+    for (const item of await lib.outbox('state')) await lib.done(item)
+    expect((await library.getUserBooks()).map((b) => b.completedAt)).toEqual([null])
   })
 
   it('getUserBooks_Offline_TheBooksOnThisDevice', async () => {
