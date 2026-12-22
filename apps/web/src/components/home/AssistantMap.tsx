@@ -11,57 +11,62 @@ const NODES = [
   { key: 'discover', angle: 210 },
 ] as const
 
-const CX = 360
-const CY = 225
-const R = 150
+const CX = 280
+const CY = 230
+const R = 138
 
 /** Where the point sits on the ring, and where its label goes: outside the ring, away from the center. */
 function place(angle: number) {
   const a = (angle * Math.PI) / 180
   const x = CX + R * Math.cos(a)
   const y = CY + R * Math.sin(a)
-  if (angle === -90) return { x, y, lx: x, ly: y - 42, anchor: 'middle' as const }
+  if (angle === -90) return { x, y, lx: x, ly: y - 40, anchor: 'middle' as const }
   if (angle === 90) return { x, y, lx: x, ly: y + 30, anchor: 'middle' as const }
   const right = Math.cos(a) > 0
   return { x, y, lx: x + (right ? 18 : -18), ly: y - 4, anchor: right ? ('start' as const) : ('end' as const) }
 }
 
+const PLACES = NODES.map(n => ({ key: n.key, ...place(n.angle) }))
+
+/** The six things as a constellation around TextStack. */
 export function AssistantMap() {
   const { t } = useTranslation()
 
   return (
-    <section className="home-map" aria-labelledby="home-map-center">
-      <svg className="home-map__svg" viewBox="0 0 720 450" aria-hidden="true">
-        <circle className="home-map__ring" cx={CX} cy={CY} r={R} />
-        <text className="home-map__center" x={CX} y={CY - 2} textAnchor="middle">{t('home.map.center')}</text>
-        <text className="home-map__center-sub" x={CX} y={CY + 22} textAnchor="middle">{t('home.map.centerSub')}</text>
-        {NODES.map(n => {
-          const p = place(n.angle)
-          return (
-            <g key={n.key}>
-              <circle className="home-map__dot" cx={p.x} cy={p.y} r={6} />
-              <text className="home-map__title" x={p.lx} y={p.ly} textAnchor={p.anchor}>{t(`home.map.${n.key}`)}</text>
-              <text className="home-map__sub" x={p.lx} y={p.ly + 19} textAnchor={p.anchor}>{t(`home.map.${n.key}Sub`)}</text>
+    <section className="home-band" aria-labelledby="home-map-heading">
+      <div className="home-section home-map">
+        <div className="home-map__copy">
+          <h2 className="home-heading" id="home-map-heading">{t('home.map.heading')}</h2>
+          <p>{t('home.map.text')}</p>
+          <p>{t('home.map.caption')}</p>
+          <p className="home-map__works">{t('home.map.worksWith')}</p>
+        </div>
+
+        <svg className="home-map__svg" viewBox="0 0 560 460" aria-hidden="true">
+          <circle className="home-map__ring" cx={CX} cy={CY} r={R} />
+          <circle className="home-map__ring" cx={CX} cy={CY} r={91} strokeDasharray="2 7" />
+          <polygon className="home-map__line" points={PLACES.map(p => `${p.x},${p.y}`).join(' ')} />
+          <text className="home-map__center" x={CX} y={CY - 4} textAnchor="middle">{t('home.map.center')}</text>
+          <text className="home-map__sub" x={CX} y={CY + 20} textAnchor="middle">{t('home.map.centerSub')}</text>
+          {PLACES.map(p => (
+            <g key={p.key}>
+              <circle className="home-map__dot" cx={p.x} cy={p.y} r={5} />
+              <text className="home-map__title" x={p.lx} y={p.ly} textAnchor={p.anchor}>{t(`home.map.${p.key}`)}</text>
+              <text className="home-map__sub" x={p.lx} y={p.ly + 19} textAnchor={p.anchor}>{t(`home.map.${p.key}Sub`)}</text>
             </g>
-          )
-        })}
-      </svg>
+          ))}
+        </svg>
 
-      {/* The accessible version on desktop, the visible layout on a phone. */}
-      <p className="home-map__pill" id="home-map-center">
-        {t('home.map.center')} {t('home.map.centerSub')}
-      </p>
-      <ul className="home-map__list">
-        {NODES.map(n => (
-          <li key={n.key} className="home-map__item">
-            <strong>{t(`home.map.${n.key}`)}</strong>
-            <span>{t(`home.map.${n.key}Sub`)}</span>
-          </li>
-        ))}
-      </ul>
-
-      <p className="home-map__caption">{t('home.map.caption')}</p>
-      <p className="home-map__works">{t('home.map.worksWith')}</p>
+        {/* The accessible version on desktop, the visible layout on a phone. */}
+        <ul className="home-map__list">
+          {NODES.map(n => (
+            <li key={n.key} className="home-map__item">
+              <strong>{t(`home.map.${n.key}`)}</strong>
+              <span>{t(`home.map.${n.key}Sub`)}</span>
+            </li>
+          ))}
+        </ul>
+      </div>
     </section>
   )
 }

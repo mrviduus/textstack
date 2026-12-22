@@ -11,7 +11,7 @@ const epub = (name: string) => ({
   mimeType: 'application/epub+zip',
   buffer: readFileSync(fileURLToPath(new URL(`../fixtures/${name}`, import.meta.url))),
 })
-const FILE = epub('v2-sync.epub')
+export const FILE = epub('v2-sync.epub')
 /** A book with a cover picture. */
 export const BOOK_WITH_COVER = { title: 'Frankenstein; Or, The Modern Prometheus', file: epub('frankenstein.epub') }
 /** A book whose main text is one chapter (The Pond, a few screens), then a long Afterword and an Index: its back matter. */
@@ -21,7 +21,7 @@ export const BOOK_WITH_AFTERWORD = { title: 'E2E Afterword', file: epub('afterwo
 export async function expectFirstRun(page: Page) {
   const invitation = target(page) === 'android'
     ? page.getByRole('heading', { name: 'Your reader is ready' })
-    : page.getByRole('button', { name: 'Add a book' })
+    : page.getByRole('button', { name: 'Add a book' }).first() // the hero and the end of the page have one each
   await expect(invitation).toBeVisible()
 }
 

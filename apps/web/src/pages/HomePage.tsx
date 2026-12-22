@@ -1,5 +1,5 @@
 import { SeoHead } from '../components/SeoHead'
-import { HeroSection } from '../components/home/HeroSection'
+import { Closing, HeroSection } from '../components/home/HeroSection'
 import { DemoVideos } from '../components/home/DemoVideos'
 import { AssistantMap } from '../components/home/AssistantMap'
 import { HowItWorks, ReaderTools, ShortAnswers } from '../components/home/HowItWorks'
@@ -19,6 +19,7 @@ export function HomePage() {
         <HowItWorks />
         <ReaderTools />
         <ShortAnswers />
+        <Closing />
       </div>
     </>
   )
