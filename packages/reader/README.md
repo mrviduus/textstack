@@ -74,7 +74,7 @@ pnpm -C apps/web check:reader-formats   # CI: every format opens as Formats says
 node packages/reader/src/build.mjs --repro   # + .vendor/readerPage.repro.html (test only)
 ```
 
-- **foliate-js fork** `https://github.com/mrviduus/foliate-js` @ `614a7495cacc721d6c93be96def17c4e9ca8e359`
+- **foliate-js fork** `https://github.com/mrviduus/foliate-js` @ `dfdb52c61eb811fc4a8f8486cc80f93a2e4adf90`
   (branch `textstack-pin` = upstream `78914aef` 2026-05-01 + our commits, ADR-032), cloned into the gitignored
   `.vendor/`. Every build checks out the pin and resets the tree (`git checkout -- .`); an untracked file in
   that tree fails the build by name (delete `.vendor/` to rebuild from the pin). A bump is a PR that re-runs
@@ -105,6 +105,11 @@ node packages/reader/src/build.mjs --repro   # + .vendor/readerPage.repro.html (
 - **Fork commits of #1921** (zoom): `75d00f8` fixed layout: safe centring (a page wider than the box pans to its
   left edge), the scale of the last render (`scale`), a new spread at its top-left; pdf: a page's canvas at most
   2^23 pixels, stretched to its size; `614a749` fixed layout: a fit measures the box inside the scrollbar's room.
+- **Fork commit of #2040** (paginator): `4a2dc5c` a page with selected text stays where it is (a touch move scrolls
+  nothing, a scroll the browser makes near an edge is put back), a turn needs a swipe of 30px, and `pointercancel`
+  (a long press) ends a pointer selection; `890131b` a selection
+  left on another page ends with the next swipe; `dfdb52c` a flick is measured where the finger lifts, and a swipe of a
+  quarter of the page turns it at any speed (a busy page gets the moves late).
 - esbuild comes from `apps/web` (no new dependency). Target `chrome90`, not the engine bundle's es2017: foliate
   uses private methods, static blocks and `\p{}` regexes. view.js's own format imports, PDF and TTS are
   stubbed out of the page; MOBI/FB2/CBZ/PDF come in as format readers (Formats). The fork's `search.js` is in the

@@ -478,6 +478,25 @@ Step by step:
 pnpm e2e:android:debug specs/reading/select-text-no-system-menu
 ```
 
+### Reader selects text with a finger, the page stays in place, and the text is highlighted
+
+Area: reading. Runs on: Android. Code: [specs/reading/select-text-page-stays.spec.ts](../../apps/web/e2e/specs/reading/select-text-page-stays.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When a finger moves a little on the text before the long press
+3. Then the page stays in place
+4. When the reader holds a finger on a word and drags the end of the selection to the edge of the screen
+5. Then the page stays in place, with the longer selection
+6. When the reader picks a colour
+7. Then the whole selected text is a highlight
+8. And a swipe still turns the page
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/select-text-page-stays
+```
+
 ## Story 5
 
 [A reader talks about a chapter with their assistant](index.md#story-5-a-reader-talks-about-a-chapter-with-their-assistant)
