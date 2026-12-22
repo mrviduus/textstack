@@ -153,4 +153,4 @@ CI runs `list-scenarios.mjs --check`: it fails when a rule is broken or when the
 
 ## What CI runs
 
-The `e2e` job runs the `web` target. The Android target runs on a developer's computer.
+The `e2e` job runs the `web` target on each pull request. The Android target runs every night on `main`, and on demand, in `.github/workflows/e2e-android.yml` (an emulator, API 35, x86_64): `gh workflow run e2e-android.yml`. A failure is a red run; its Playwright report is an artifact of the run.
