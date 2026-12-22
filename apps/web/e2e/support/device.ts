@@ -179,9 +179,9 @@ export function systemTextMenuShown(): boolean {
   return windows.some(([, attrs, nodes]) => attrs.includes('title="Popup Window"') && nodes.includes('class="android.widget.LinearLayout"'))
 }
 
-/** A long press, as a finger holds the screen, at a point in device pixels. */
+/** A long press, as a finger holds the screen, at a point in device pixels. 2 s: a busy app gets a short one late, as a tap. */
 export const longPress = (x: number, y: number) =>
-  adb('shell', 'input', 'swipe', String(Math.round(x)), String(Math.round(y)), String(Math.round(x)), String(Math.round(y)), '1000')
+  adb('shell', 'input', 'swipe', String(Math.round(x)), String(Math.round(y)), String(Math.round(x)), String(Math.round(y)), '2000')
 
 /** A finger drag from one point to another, in device pixels. */
 export const swipe = (x1: number, y1: number, x2: number, y2: number) =>
