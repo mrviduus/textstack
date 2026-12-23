@@ -59,22 +59,22 @@ code. The [glossary](glossary.md) gives one word for each thing.
 
 <div class="cards">
   <a class="card card-icon" href="start/run-locally.md">
-    <img src="assets/pixel-icons/start-here.svg" alt="">
+    <img src="assets/icons/start-here.svg" alt="">
     <strong>Run it locally</strong>
     <span>Three short lessons, from a copy of the code to a book open on your screen. <em class="lesson-progress" data-lessons="run" data-total="3"></em></span>
   </a>
   <a class="card card-icon" href="start/first-pr.md">
-    <img src="assets/pixel-icons/contribute.svg" alt="">
+    <img src="assets/icons/contribute.svg" alt="">
     <strong>Ship a first pull request</strong>
     <span>Three short lessons: pick the work, change and check, open the pull request. <em class="lesson-progress" data-lessons="pr" data-total="3"></em></span>
   </a>
   <a class="card card-icon" href="architecture/story.md">
-    <img src="assets/pixel-icons/architecture.svg" alt="">
+    <img src="assets/icons/architecture.svg" alt="">
     <strong>See how it works</strong>
     <span>A book's journey through TextStack, as a short story with pictures.</span>
   </a>
   <a class="card card-icon" href="self-host/index.md">
-    <img src="assets/pixel-icons/self-host.svg" alt="">
+    <img src="assets/icons/self-host.svg" alt="">
     <strong>Self-host</strong>
     <span>What works on your own server today, and what is missing.</span>
   </a>

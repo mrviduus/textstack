@@ -23,6 +23,8 @@ const rounded = master.replace(/\s*width="[^"]*"/, '')
 const square = rounded.replace(/\s*rx="[^"]*"/, '')
 /** The orbits only, with no square: on a background of the square's color. */
 const art = rounded.replace(/<rect[^>]*\/>/, '')
+/** The orbits, cut close: for a header. */
+const mark = art.replace('viewBox="0 0 160 160"', 'viewBox="28 28 104 104" width="28" height="28"')
 const SQUARE_COLOR = /<rect[^>]*fill="(#[0-9A-Fa-f]{6})"/.exec(master)[1]
 
 const web = join(root, 'apps/web/public')
@@ -52,6 +54,9 @@ const SVGS = [
   [`${web}/favicon.svg`, rounded],
   [join(root, 'apps/admin/public/favicon/favicon.svg'), rounded], // #2029
   [join(root, 'tools/docs-site/public/favicon.svg'), rounded],
+  // The header of the docs site (#2059): the orbits in the brand color of each theme, cut as in BrandMark.tsx.
+  [join(root, 'tools/docs-site/src/mark-dark.svg'), mark],
+  [join(root, 'tools/docs-site/src/mark-light.svg'), mark.replaceAll('#A5DFBC', '#236447')],
 ]
 // The link preview (#2026): the orbits and the wordmark (the app's serif, as in the header) on the square's color.
 const font = join(root, 'apps/web/src/assets/fonts/TextStack-Regular.woff2')

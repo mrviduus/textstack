@@ -1,6 +1,6 @@
 # Architecture
 
-<img src="../assets/pixel-icons/architecture.svg" width="48" height="48" alt="">
+<img src="../assets/icons/architecture.svg" width="48" height="48" alt="">
 
 New here? Read [a book's journey](story.md) first. It tells the same thing as a short story with
 pictures. This page gives the technical names.

@@ -27,7 +27,10 @@ export default defineConfig({
     },
     starlight({
       title: 'TextStack docs',
-      customCss: ['./src/theme.css'],
+      logo: { light: './src/mark-light.svg', dark: './src/mark-dark.svg', alt: '' },
+      // The app's own font files: Source Sans 3 here, the TextStack serif in theme.css.
+      customCss: ['../../apps/web/src/styles/fonts.android.css', './src/theme.css'],
+      expressiveCode: { styleOverrides: { borderRadius: '0.5rem' } },
       social: [{ icon: 'github', label: 'GitHub', href: 'https://github.com/mrviduus/textstack' }],
       editLink: { baseUrl: 'https://github.com/mrviduus/textstack/edit/main/tools/docs-site/' },
       sidebar: [

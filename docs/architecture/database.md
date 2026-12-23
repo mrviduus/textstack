@@ -16,13 +16,13 @@ flowchart LR
     O["ops<br/>logs of the server's calls to a language model"]:::ops
     F[("files on disk<br/>not in the database")]:::files
     I ~~~ R ~~~ W ~~~ S ~~~ A ~~~ O ~~~ F
-    classDef identity fill:#dbeafe,stroke:#2563eb,color:#0f172a
-    classDef reading fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef words fill:#fef3c7,stroke:#d97706,color:#0f172a
-    classDef social fill:#fce7f3,stroke:#db2777,color:#0f172a
-    classDef assistant fill:#ede9fe,stroke:#7c3aed,color:#0f172a
-    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
-    classDef files fill:#ffedd5,stroke:#ea580c,color:#0f172a
+    classDef identity fill:#E3EBF3,stroke:#4A6D92,color:#202622
+    classDef reading fill:#E1F1E7,stroke:#236447,color:#202622
+    classDef words fill:#F6EED6,stroke:#8F6B1E,color:#202622
+    classDef social fill:#F5E6EB,stroke:#9A4F6A,color:#202622
+    classDef assistant fill:#EAE6F2,stroke:#6A5794,color:#202622
+    classDef ops fill:#EEEFEA,stroke:#58645C,color:#202622
+    classDef files fill:#F7E7DB,stroke:#A05A34,color:#202622
 ```
 
 ## 1. The big picture
@@ -64,16 +64,16 @@ flowchart LR
     Worker --> DB
     Worker --> Lib
     Worker --> Sto
-    style Devices fill:#f8fafc,stroke:#94a3b8,color:#0f172a
-    style DB fill:#f8fafc,stroke:#94a3b8,color:#0f172a
-    classDef app fill:#ffffff,stroke:#334155,color:#0f172a
-    classDef identity fill:#dbeafe,stroke:#2563eb,color:#0f172a
-    classDef reading fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef words fill:#fef3c7,stroke:#d97706,color:#0f172a
-    classDef social fill:#fce7f3,stroke:#db2777,color:#0f172a
-    classDef assistant fill:#ede9fe,stroke:#7c3aed,color:#0f172a
-    classDef ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
-    classDef files fill:#ffedd5,stroke:#ea580c,color:#0f172a
+    style Devices fill:#F5F6F3,stroke:#7D897F,color:#202622
+    style DB fill:#F5F6F3,stroke:#7D897F,color:#202622
+    classDef app fill:#ffffff,stroke:#58645C,color:#202622
+    classDef identity fill:#E3EBF3,stroke:#4A6D92,color:#202622
+    classDef reading fill:#E1F1E7,stroke:#236447,color:#202622
+    classDef words fill:#F6EED6,stroke:#8F6B1E,color:#202622
+    classDef social fill:#F5E6EB,stroke:#9A4F6A,color:#202622
+    classDef assistant fill:#EAE6F2,stroke:#6A5794,color:#202622
+    classDef ops fill:#EEEFEA,stroke:#58645C,color:#202622
+    classDef files fill:#F7E7DB,stroke:#A05A34,color:#202622
 ```
 
 Two rules come from this picture:
@@ -126,18 +126,18 @@ flowchart TB
     identity ~~~ reading
     words ~~~ assistant
     social ~~~ ops
-    style identity fill:#dbeafe,stroke:#2563eb,color:#0f172a
-    style reading fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    style words fill:#fef3c7,stroke:#d97706,color:#0f172a
-    style social fill:#fce7f3,stroke:#db2777,color:#0f172a
-    style assistant fill:#ede9fe,stroke:#7c3aed,color:#0f172a
-    style ops fill:#e5e7eb,stroke:#4b5563,color:#0f172a
-    classDef identity fill:#ffffff,stroke:#2563eb,color:#0f172a
-    classDef reading fill:#ffffff,stroke:#16a34a,color:#0f172a
-    classDef words fill:#ffffff,stroke:#d97706,color:#0f172a
-    classDef social fill:#ffffff,stroke:#db2777,color:#0f172a
-    classDef assistant fill:#ffffff,stroke:#7c3aed,color:#0f172a
-    classDef ops fill:#ffffff,stroke:#4b5563,color:#0f172a
+    style identity fill:#E3EBF3,stroke:#4A6D92,color:#202622
+    style reading fill:#E1F1E7,stroke:#236447,color:#202622
+    style words fill:#F6EED6,stroke:#8F6B1E,color:#202622
+    style social fill:#F5E6EB,stroke:#9A4F6A,color:#202622
+    style assistant fill:#EAE6F2,stroke:#6A5794,color:#202622
+    style ops fill:#EEEFEA,stroke:#58645C,color:#202622
+    classDef identity fill:#ffffff,stroke:#4A6D92,color:#202622
+    classDef reading fill:#ffffff,stroke:#236447,color:#202622
+    classDef words fill:#ffffff,stroke:#8F6B1E,color:#202622
+    classDef social fill:#ffffff,stroke:#9A4F6A,color:#202622
+    classDef assistant fill:#ffffff,stroke:#6A5794,color:#202622
+    classDef ops fill:#ffffff,stroke:#58645C,color:#202622
 ```
 
 The ledger of the migrations, `public.schema_migrations`, is the 14th table. It is not an app table: it only
@@ -167,11 +167,11 @@ flowchart LR
     B --> SC["shared_chapters"]:::assistant
     B --> DC["discussion_checkpoints"]:::assistant
     B --> BI["book_insight"]:::assistant
-    classDef identity fill:#dbeafe,stroke:#2563eb,color:#0f172a
-    classDef reading fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef words fill:#fef3c7,stroke:#d97706,color:#0f172a
-    classDef social fill:#fce7f3,stroke:#db2777,color:#0f172a
-    classDef assistant fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+    classDef identity fill:#E3EBF3,stroke:#4A6D92,color:#202622
+    classDef reading fill:#E1F1E7,stroke:#236447,color:#202622
+    classDef words fill:#F6EED6,stroke:#8F6B1E,color:#202622
+    classDef social fill:#F5E6EB,stroke:#9A4F6A,color:#202622
+    classDef assistant fill:#EAE6F2,stroke:#6A5794,color:#202622
 ```
 
 How the database makes sure of this:
@@ -203,8 +203,8 @@ flowchart LR
     Book --> F2
     F2 -->|"server_storage_key"| Bytes
     Book -->|"cover_key"| Cover
-    classDef reading fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef files fill:#ffedd5,stroke:#ea580c,color:#0f172a
+    classDef reading fill:#E1F1E7,stroke:#236447,color:#202622
+    classDef files fill:#F7E7DB,stroke:#A05A34,color:#202622
 ```
 
 The details:
@@ -288,7 +288,7 @@ flowchart LR
     Turn -->|"when the reader stops"| RSS["reading_sessions<br/>started_at, ended_at<br/>duration, words read<br/>from 40% to 42%"]:::reading
     RSS --> Stats["the reading stats<br/>(minutes per day)"]
     RS --> Other["the other device<br/>opens at the same place"]
-    classDef reading fill:#dcfce7,stroke:#16a34a,color:#0f172a
+    classDef reading fill:#E1F1E7,stroke:#236447,color:#202622
 ```
 
 - **The position** is a *locator*: a small JSON object that says where in the file the reader is. Its form is
@@ -321,7 +321,7 @@ flowchart LR
     Card --> Due["the review queue<br/>(next_review_at)"]
     Due --> Answer["the reader answers"]
     Answer -->|"the server moves the word"| Card
-    classDef words fill:#fef3c7,stroke:#d97706,color:#0f172a
+    classDef words fill:#F6EED6,stroke:#8F6B1E,color:#202622
 ```
 
 - **One row per word.** The key is (account, language, `word_key`). "Spice" and "spice" are the same word.
@@ -340,7 +340,7 @@ flowchart TB
     U --> AD["sessions · kind admin<br/>the admin panel"]:::identity
     U --> K["sessions · kind mcp_key<br/>a key tsk_…<br/>for the reader's assistant"]:::identity
     U --> G["sessions · kind mcp_oauth<br/>an assistant connected by OAuth<br/>(Claude, ChatGPT)"]:::identity
-    classDef identity fill:#dbeafe,stroke:#2563eb,color:#0f172a
+    classDef identity fill:#E3EBF3,stroke:#4A6D92,color:#202622
 ```
 
 - **A guest is a real account** with `is_guest = true`. A reader can read and upload with no sign-up. When the
@@ -484,8 +484,8 @@ flowchart LR
     AB --> AF
     BF --> Bytes
     AF --> Bytes
-    classDef reading fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef files fill:#ffedd5,stroke:#ea580c,color:#0f172a
+    classDef reading fill:#E1F1E7,stroke:#236447,color:#202622
+    classDef files fill:#F7E7DB,stroke:#A05A34,color:#202622
 ```
 
 - At most 5 friends can read one book.
@@ -521,8 +521,8 @@ flowchart LR
     SC --> Talk["the talk, in the reader's<br/>own assistant"]:::app
     Talk --> DC["discussion_checkpoints<br/>a saved stage: thoughts,<br/>suggestions, open questions"]:::assistant
     Talk --> BI["book_insight<br/>a conclusion about the book<br/>or a chapter"]:::assistant
-    classDef assistant fill:#ede9fe,stroke:#7c3aed,color:#0f172a
-    classDef app fill:#ffffff,stroke:#334155,color:#0f172a
+    classDef assistant fill:#EAE6F2,stroke:#6A5794,color:#202622
+    classDef app fill:#ffffff,stroke:#58645C,color:#202622
 ```
 
 - A shared chapter is a copy made at that moment. A later change to the book does not change it.
@@ -570,7 +570,7 @@ There are two ways: the reader does something, or the daily cleanup runs.
 flowchart LR
     Reader(["The reader"]):::app -->|"at once"| Now["the row is deleted,<br/>or marked as deleted"]:::app
     Worker(["The Worker<br/>once a day"]):::app -->|"after a time"| Old["old rows and old files<br/>are deleted"]:::app
-    classDef app fill:#ffffff,stroke:#334155,color:#0f172a
+    classDef app fill:#ffffff,stroke:#58645C,color:#202622
 ```
 
 **What the reader does:**
