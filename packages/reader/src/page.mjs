@@ -1414,20 +1414,30 @@ const awaited = (name) => !!self.__TS_PARTS?.[name] && !self.__TS_FORMATS[name]
 const partLoads = new Map()
 /**
  * Part `name` in `__TS_FORMATS`, loaded if it is not there: a script file under the page's nonce, pinned by its
- * integrity, so no CSP directive is widened. A part that failed is asked for again on the next call.
+ * integrity, so no CSP directive is widened. Asked for again after each of PART_RETRY_MS (a short network failure), then on
+ * the next call. The error carries `retry`: the book is good, so the host offers to open it again.
  */
+const PART_RETRY_MS = [500, 2000]
 function part(name) {
   if (!awaited(name)) return Promise.resolve()
-  if (!partLoads.has(name)) partLoads.set(name, new Promise((resolve, reject) => {
-    const s = document.createElement('script')
-    s.nonce = NONCE
-    s.integrity = self.__TS_PARTS[name].integrity
-    s.onload = resolve
-    s.onerror = () => reject(new Error(`the ${name} part of the reader did not load`))
-    s.src = self.__TS_PARTS[name].src
-    document.head.append(s)
-  }).finally(() => partLoads.delete(name)))
+  if (!partLoads.has(name)) partLoads.set(name, loadPart(name).finally(() => partLoads.delete(name)))
   return partLoads.get(name)
+}
+async function loadPart(name) {
+  for (const wait of [...PART_RETRY_MS, null]) {
+    const loaded = await new Promise((resolve) => {
+      const s = document.createElement('script')
+      s.nonce = NONCE
+      s.integrity = self.__TS_PARTS[name].integrity
+      s.onload = () => resolve(true)
+      s.onerror = () => resolve(false)
+      s.src = self.__TS_PARTS[name].src
+      document.head.append(s)
+    })
+    if (loaded) return
+    if (wait == null) throw Object.assign(new Error(`a part of the reader did not load (${name})`), { retry: true })
+    await new Promise((r) => setTimeout(r, wait))
+  }
 }
 
 function formatModule(name) {
@@ -1480,6 +1490,8 @@ async function makeBookFor(bytes, name, kind) {
       const f = made[k]
       made[k] = (href) => f(href).catch(() => null)
     }
+    // The two parts a later page may need, now: pdf.js does not ask again for one that failed.
+    for (const name of ['pdfwasm', 'pdfcmaps']) part(name).catch(() => {})
     return { format: 'pdf', book: made }
   }
   // An HTML clip: one section, sanitized (clip.mjs).
@@ -2138,8 +2150,8 @@ function endSelection() {
   selectionSent = null
 }
 
-const openFailed = (name, error) => {
-  post({ type: 'open-failed', name, error })
+const openFailed = (name, error, retry = false) => {
+  post({ type: 'open-failed', name, error, ...(retry && { retry }) })
   // The view still on screen (a superseded open failed, before any swap): what it said that its host dropped meanwhile.
   const { toc, stopped } = view?.tsSaid ?? {}
   if (toc) post(toc)
@@ -2159,7 +2171,7 @@ function openFor(bytes, name, mine, fileFormat) {
   return open(bytes, name, kind, mine).catch((e) => {
     log('error', `open: ${e?.stack ?? e}`)
     // Failed before the swap: the book on screen never stopped reading (its view is still `viewSeq`).
-    if (mine === openSeq) openFailed(name, String(e?.message ?? e).slice(0, 200))
+    if (mine === openSeq) openFailed(name, String(e?.message ?? e).slice(0, 200), e?.retry)
   })
 }
 

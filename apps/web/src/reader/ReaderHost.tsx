@@ -371,6 +371,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const jumped = useRef(false)
   const [restored, setRestored] = useState('')
   const [error, setError] = useState<string | null>(null)
+  /** The open failed on the reader's side, not the book's (a part of the page did not load): Retry is offered. */
+  const [canRetry, setCanRetry] = useState(false)
   /** A deadline the frame missed (deadlines.mjs); a late answer clears it. */
   const [overdue, setOverdue] = useState<Overdue>(null)
   /** #1204: the open PDF's reader was terminated (a page that never finished): its pages stay blank until Retry reopens it. */
@@ -972,7 +974,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           // The old book may still post a relocate until the page takes up this open (bytes read +
           // messages in flight); a failure must not leave it standing after the open cleared it (#1168).
           setStatus('')
-          opening.current = null
+          // Kept for a retry: `reloadFrame` asks for its bytes again.
+          const retry = m.retry === true && !f.take
+          setCanRetry(retry)
+          if (!retry) opening.current = null
           // The page kept a book on screen that answered meanwhile: it is the one read now.
           if (f.take) takeOpened(f.take)
           return
@@ -1703,7 +1708,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             <button inert={lightboxOpen} onClick={reloadFrame}>{t('v2Reader.retry')}</button>
           </span>
         )}
-        {error && <span role="alert">{error}</span>}
+        {error && (
+          <span role="alert">
+            {error}{canRetry && <>{' '}<button inert={lightboxOpen} onClick={() => { setError(null); setCanRetry(false); reloadFrame() }}>{t('v2Reader.retry')}</button></>}
+          </span>
+        )}
         {children}
       </div>
       {/* allow-same-origin is required: foliate reads its section frames' documents, and under an opaque

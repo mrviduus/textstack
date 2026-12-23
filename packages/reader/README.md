@@ -925,7 +925,7 @@ equal. The frame always comes from the APK: there is no live update of the web b
   placeholder). Sent `no-store` with a fresh nonce per response (16 random bytes, hex, nginx's `$request_id`;
   `fillNonce` takes nothing else) and its own headers (`READER_FRAME_HEADERS`: `frame-ancestors 'self'`,
   `no-store, no-transform`, nosniff, `no-referrer`, `X-Robots-Tag: noindex`).
-- **the page script**, `/reader/page.<first 16 hex of its SHA-384>.js` (374,881 bytes, 99 KB gzipped, #2082): the
+- **the page script**, `/reader/page.<first 16 hex of its SHA-384>.js` (about 375 KB, 99 KB gzipped, #2082): the
   page's code, without the format readers and the fonts. Sent `public, max-age=31536000, immutable`,
   `text/javascript; charset=utf-8` (it is not ASCII), nosniff. A book open fetches the shell only; the script
   comes from the HTTP cache (ADR-029 Decision 4 as amended 2026-11-11). `integrity` pins the script to the shell
@@ -936,8 +936,10 @@ equal. The frame always comes from the APK: there is no live update of the web b
   wider. The file only puts the part's string in `__TS_FORMATS`. Then it runs as on the inline page: an inline script
   under the nonce that page.mjs reads from `document.currentScript` (an external script has it too; the check opens a
   MOBI to prove it). An EPUB needs its font only (the default: 656 KB gzipped), and the open waits for it for
-  2 s at most (`FONT_WAIT_MS`). A part that fails to load is asked for again on the next use: a book
-  without its font opens in a fallback font, and a book without its reader says `open-failed`.
+  2 s at most (`FONT_WAIT_MS`). A part that fails to load is asked for twice more (`PART_RETRY_MS`), then on the next use: a book
+  without its font opens in a fallback font, and a book without its reader says
+  `open-failed` with `retry`, so the host shows Retry. After a PDF opens, the page loads `pdfwasm` and `pdfcmaps` in the
+  background: pdf.js does not ask again for one that failed.
 
 `serveReaderFrame` is the one handler: the Vite dev server (from source) and `vite preview` (from the built
 `dist/reader/`, `readerDistFiles`, so CI's e2e runs what nginx ships) through plugin `reader-frame`, which

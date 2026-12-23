@@ -168,7 +168,7 @@ async function runLostParts(browser) {
   const got = (type, n = 1) => page.waitForFunction(([t, n]) => window.__msgs.filter((x) => x === t).length >= n, [type, n], { timeout: STEP_MS }).then(() => true, () => false)
   check(report, await got('opened'), 'lost parts: an EPUB opens without its font')
   await page.evaluate(() => window.__open('/book.pdf', 'tsjpx.pdf'))
-  check(report, await got('open-failed'), 'lost parts: a PDF says open-failed')
+  check(report, await got('open-failed'), 'lost parts: a PDF says open-failed, after its retries')
   lostParts = false
   await page.evaluate(() => window.__open('/book.pdf', 'tsjpx.pdf'))
   check(report, await got('opened', 2), 'lost parts: the same PDF opens when its parts are there again')

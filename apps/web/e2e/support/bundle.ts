@@ -67,10 +67,10 @@ export async function publishNewBundle(): Promise<string> {
   }
   if (times.size !== 1) throw new Error(`The bundle has ${times.size} build times, not one: ${[...times].join(', ')}.`)
   const reader = join(root, 'reader')
-  const script = readdirSync(reader).find((f) => /^page\..+\.js$/.test(f))
+  const frame = join(reader, 'frame.html')
+  const script = /src="\/reader\/(page\.[0-9a-f]+\.js)"/.exec(readFileSync(frame, 'utf8'))?.[1]
   if (!script) throw new Error('The bundle has no reader page script.')
   renameSync(join(reader, script), join(reader, `new-${script}`))
-  const frame = join(reader, 'frame.html')
   writeFileSync(frame, readFileSync(frame, 'utf8').replace(`/reader/${script}`, `/reader/new-${script}`))
   return publish(root)
 }

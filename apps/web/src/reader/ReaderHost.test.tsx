@@ -187,6 +187,23 @@ describe('ReaderHost', () => {
     expect(screen.queryByRole('alert')).toBeNull()
   })
 
+  it('openFailed_APartOfTheReaderDidNotLoad_RetryOpensTheBookAgain', () => {
+    const onReload = vi.fn()
+    mount(book('a.pdf'), { onReload })
+    fromPage({ type: 'ready' })
+    fromPage({ type: 'open-failed', name: '1/a.pdf', error: 'a part of the reader did not load (pdf)', retry: true })
+    act(() => { screen.getByRole('button', { name: 'Retry' }).click() })
+    expect(onReload).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('alert')).toBeNull()
+  })
+
+  it('openFailed_ABadBook_NoRetry', () => {
+    mount(book('broken.epub'))
+    fromPage({ type: 'ready' })
+    fromPage({ type: 'open-failed', name: '1/broken.epub', error: 'not a zip' })
+    expect(screen.queryByRole('button', { name: 'Retry' })).toBeNull()
+  })
+
   it('openFailedInTime_NoOpenDeadlineLater', () => {
     vi.useFakeTimers()
     mount(book('broken.epub'))
