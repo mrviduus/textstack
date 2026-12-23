@@ -62,8 +62,12 @@ export function openBookHost(openSha: () => string | null, reader: () => OpenRea
   }
 }
 
-/** `refused`: the library belongs to another real account (#1070 rule D); nothing pulled, pushed or recorded. */
-export type SyncResult = 'off' | 'done' | 'dropped' | 'failed' | 'refused'
+/**
+ * `refused`: the library belongs to another real account (#1070 rule D); nothing pulled, pushed or recorded.
+ * `stopped`: the pass ended early (offline, the server down, a pull that broke), counted against no entry: a new pass
+ * soon can do it. `failed`: the pass went to its end, but an entry was not taken (counted: MAX_FAILURES).
+ */
+export type SyncResult = 'off' | 'done' | 'dropped' | 'failed' | 'stopped' | 'refused'
 
 /** Thrown to end a pass whose session changed: nothing more of it may land. */
 const DROPPED = Symbol('dropped')
@@ -216,7 +220,7 @@ async function pass(lib: LocalLibrary, host: SyncHost, reset: Reset, pushOnly = 
     if (e === REFUSED) return 'refused'
     if (e === DROPPED || reset()) return 'dropped'
     console.warn('[v2 sync] pass ended:', brief(e))
-    return 'failed'
+    return 'stopped'
   }
 }
 

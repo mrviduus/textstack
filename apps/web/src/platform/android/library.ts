@@ -29,11 +29,40 @@ let busy = 0
 /** The account of the last pass: a new account never sees the old one's "Could not sync". */
 let lastUser: string | null = null
 
+/**
+ * #2077: a phone often has no network for the first seconds after the app opens. A full pass that stopped
+ * early runs again after each of these waits. In a long outage they are used once: then the usual triggers go on.
+ */
+const RETRY_MS = [2_000, 5_000, 15_000]
+let retries = 0
+let retry: ReturnType<typeof setTimeout> | undefined
+
+/**
+ * No try waits any more, and the next failure has all of them again: a new trigger, another account. `hidden`: it has
+ * none (a pass that still runs when the app is hidden can stop later); the return of the app gives them back.
+ */
+export function resetRetry(hidden = false) {
+  clearTimeout(retry)
+  retry = undefined
+  retries = hidden ? RETRY_MS.length : 0
+}
+
+/** Passes come close together at start: one that fails while a try waits changes nothing. */
+function retryLater() {
+  if (retry !== undefined || retries >= RETRY_MS.length) return
+  retry = setTimeout(() => { retry = undefined; retries++; syncSoon() }, RETRY_MS[retries])
+}
+
 /** What the Library shows (#1861): a full pass with all done is the "Synced" time; any pass may change the rest. */
 function ended(result: SyncResult, pushOnly: boolean) {
   if (result === 'dropped') return
+  // A push-only pass pulls nothing: the full pass that failed is still owed.
+  if (!pushOnly) {
+    if (result === 'stopped') retryLater()
+    else resetRetry()
+  }
   refused = result === 'refused'
-  failed = result === 'failed'
+  failed = result === 'failed' || result === 'stopped'
   off = result === 'off'
   if (result === 'done' && !pushOnly) localStorage.setItem(LAST_SYNC, String(Date.now()))
   emitDataChange('sync')
@@ -48,7 +77,8 @@ function ended(result: SyncResult, pushOnly: boolean) {
 export async function syncNow(retryFailed = false, pushOnly = false): Promise<SyncResult> {
   const user = await storedUser()
   if (!user) return 'off'
-  if (user.id !== lastUser) { lastUser = user.id; failed = false }
+  if (user.id !== lastUser) { lastUser = user.id; failed = false; resetRetry() }
+  if (retryFailed) resetRetry()
   busy++
   emitDataChange('sync-status')
   try {
@@ -61,10 +91,10 @@ export async function syncNow(retryFailed = false, pushOnly = false): Promise<Sy
 
 /**
  * What the sync status says (#1861, #1872): when a full pass last ended with everything sent and pulled, how many
- * changes still wait in the outbox, if the library is another account's, if a pass runs now, if the last one failed, and if the server has the sync off.
+ * changes still wait in the outbox, if the library is another account's, if a pass runs now, if one will try again soon, if the last one failed, and if the server has the sync off.
  */
 export async function syncStatus(): Promise<SyncStatus> {
-  return { last: Number(localStorage.getItem(LAST_SYNC)) || null, pending: (await deviceLocalLibrary().outbox()).length, refused, running: busy > 0, failed, off }
+  return { last: Number(localStorage.getItem(LAST_SYNC)) || null, pending: (await deviceLocalLibrary().outbox()).length, refused, running: busy > 0, retrying: retry !== undefined, failed, off }
 }
 
 /** A pass that only warns: the triggers (a session, the network back, the app shown or hidden) wait for nothing. */

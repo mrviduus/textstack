@@ -9,7 +9,7 @@ import { google } from './android/google'
 import { haptic } from './android/haptics'
 import { clearImages, imageSrc } from './android/imageSrc'
 import { installMove } from './android/installMove'
-import { library, syncNow, syncSoon, syncStatus } from './android/library'
+import { library, resetRetry, syncNow, syncSoon, syncStatus } from './android/library'
 import { NetInfo } from './android/native'
 import { withDeadline } from './android/deadline'
 import { highlights, vocabulary } from './android/vocabulary'
@@ -28,7 +28,10 @@ void getAccessToken().catch(() => {})
 // A library pass when the network comes back (#1598): once, not at each of the repeated "connected" events (#1861).
 let online: boolean | null = null
 NetInfo.addEventListener((s) => {
-  if (s.isConnected && online !== true) syncSoon()
+  if (s.isConnected && online !== true) {
+    resetRetry()
+    syncSoon()
+  }
   online = s.isConnected
 })
 // The app shown again: a full pass, with every failed change tried again (the old "Sync now"). The app hidden: the
@@ -44,6 +47,7 @@ const onHidden = new Set<() => void>()
 void import('@capacitor/app').then(({ App }) => {
   void App.addListener('pause', () => {
     active = false
+    resetRetry(true)
     // A handler that throws never holds back the push.
     for (const h of onHidden) {
       try { h() } catch (e) { console.warn('[app] a save on hide failed:', e) }

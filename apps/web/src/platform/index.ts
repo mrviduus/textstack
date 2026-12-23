@@ -18,7 +18,7 @@ import type * as vocabulary from '../api/vocabulary'
 /** Android: what the sync status shows (#1861, #1872). `last`: when a full pass last ended with everything sent and
  * pulled, or null. `pending`: the changes that wait on this device. `refused`: this device's library is another
  * account's. `running`: a pass runs now. `failed`: the last pass ended with an error. `off`: the server has the sync off. */
-export interface SyncStatus { last: number | null; pending: number; refused: boolean; running: boolean; failed: boolean; off: boolean }
+export interface SyncStatus { last: number | null; pending: number; refused: boolean; running: boolean; /** The last pass stopped early; the app tries again in some seconds (#2077). */ retrying: boolean; failed: boolean; off: boolean }
 
 export interface VocabReminderSettings { enabled: boolean; hour: number; minute: number }
 export interface VocabReminder {

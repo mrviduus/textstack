@@ -23,7 +23,7 @@ function stateOf(s: Status, online: boolean): State {
   if (s.off) return 'off'
   if (s.refused) return 'refused'
   if (!online) return 'offline'
-  if (s.running) return 'running'
+  if (s.running || s.retrying) return 'running'
   if (s.failed) return 'failed'
   if (s.pending) return 'pending'
   return s.last ? 'synced' : 'never'
@@ -61,8 +61,8 @@ export function SyncStatus() {
     never: t('library.sync.never'),
   }[state]
   // A pass can do nothing with the sync off, for another account's library or with no network; one that runs takes
-  // no second tap.
-  const idle = state !== 'off' && state !== 'refused' && state !== 'offline' && state !== 'running'
+  // no second tap. A tap while the app waits to try again starts the pass at once (#2077).
+  const idle = state !== 'off' && state !== 'refused' && state !== 'offline' && !status.running
   const mark = MARK[state]
   const run = () => { void platform.sync?.run().catch(() => {}) }
 
