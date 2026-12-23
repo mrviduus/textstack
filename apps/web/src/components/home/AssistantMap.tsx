@@ -42,7 +42,7 @@ export function AssistantMap() {
           <p className="home-map__works">{t('home.map.worksWith')}</p>
         </div>
 
-        <svg className="home-map__svg" viewBox="0 0 560 460" aria-hidden="true">
+        <svg className="home-map__svg" viewBox="0 20 560 417" aria-hidden="true">
           <circle className="home-map__ring" cx={CX} cy={CY} r={R} />
           <circle className="home-map__ring" cx={CX} cy={CY} r={91} strokeDasharray="2 7" />
           <polygon className="home-map__line" points={PLACES.map(p => `${p.x},${p.y}`).join(' ')} />

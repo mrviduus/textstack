@@ -1,7 +1,7 @@
 import { useTranslation } from '../../hooks/useTranslation'
 import { LocalizedLink } from '../LocalizedLink'
-import { PageSpecimen } from './DemoVideos'
 import { NativeLanguageChip } from './NativeLanguageChip'
+import { PageSpecimen } from './PageSpecimen'
 
 /** Each step with the path of its line icon. */
 const STEPS = [
