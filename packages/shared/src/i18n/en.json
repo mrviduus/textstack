@@ -173,6 +173,7 @@
       "discussNotes": "Discuss my notes on this book",
       "reviewCurrent": "Discuss current chapter",
       "chatIn": "Chat in",
+      "opensIn": "Opens in {{assistant}}",
       "pickTitle": "Open in",
       "claude": "Claude",
       "chatgpt": "ChatGPT"

@@ -15,7 +15,7 @@ export function ChapterNote({ title, saved, onOpen }: { title: string | null; sa
   return (
     <span className="v2-reader__note" data-testid="v2-note">
       {saved && <span role="status">{t('v2Reader.noteSaved')} </span>}
-      <button type="button" onClick={onOpen} aria-label={title ? t('v2Reader.noteAria', { title }) : undefined}>
+      <button type="button" className="assistant-btn" onClick={onOpen} aria-label={title ? t('v2Reader.noteAria', { title }) : undefined}>
         {t('v2Reader.note')}
       </button>
     </span>

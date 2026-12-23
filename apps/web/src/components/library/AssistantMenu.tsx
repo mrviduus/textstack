@@ -1,7 +1,9 @@
-import { useEffect, useRef, useState, type ReactNode } from 'react'
-import { buildChapterDiscussBrief, buildHandoffBrief, buildNotesDiscussBrief, type Assistant, type HandoffBook } from '@textstack/shared'
+import { useState, type ReactNode } from 'react'
+import { buildChapterDiscussBrief, buildHandoffBrief, buildNotesDiscussBrief, chooseChat, type Assistant, type HandoffBook } from '@textstack/shared'
 import { useAssistantLauncher } from '../../hooks/useAssistantLauncher'
 import { useTranslation } from '../../hooks/useTranslation'
+import { AssistantLogo } from '../../reader/assistant/AssistantLogo'
+import { AssistantPanel, AssistantPick } from './AssistantPanel'
 import { ConnectAssistantDialog } from './ReviewChapterButton'
 
 /**
@@ -28,20 +30,6 @@ export function AssistantMenu({ book, current, iconLabel, icon, onOpenChange }: 
   const launcher = useAssistantLauncher({ eager: false })
   const [open, setOpenState] = useState(false)
   const setOpen = (next: boolean) => { setOpenState(next); onOpenChange?.(next) }
-  const root = useRef<HTMLSpanElement>(null)
-
-  useEffect(() => {
-    if (!open) return
-    const onDown = (e: MouseEvent) => { if (!root.current?.contains(e.target as Node)) close() }
-    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') close() }
-    // A tap in the reader's book frame never reaches this document: the window loses focus instead.
-    const onBlur = () => close()
-    document.addEventListener('mousedown', onDown)
-    document.addEventListener('keydown', onKey)
-    window.addEventListener('blur', onBlur)
-    return () => { document.removeEventListener('mousedown', onDown); document.removeEventListener('keydown', onKey); window.removeEventListener('blur', onBlur) }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open])
 
   const close = () => { setOpen(false); launcher.cancelPick() }
 
@@ -64,76 +52,72 @@ export function AssistantMenu({ book, current, iconLabel, icon, onOpenChange }: 
     chapterSlug: slug, chapterTitle: title,
   })
 
+  // Which chat an item opens, once the grants are known (the launcher's own rule).
+  const choice = launcher.grants && chooseChat(launcher.grants, launcher.remembered, { requireConnection: false })
   const chat = (a: Assistant) => t(a === 'claude' ? 'library.assistant.claude' : 'library.assistant.chatgpt')
 
-  return (
-    <span className="assistant-menu" ref={root}>
-      {iconLabel ? (
-        <button type="button" className="reader-top-bar__btn" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={iconLabel} title={iconLabel}>
-          {icon ?? (
-            // The ✦ of the book page's button, drawn inline as the other bar icons: the icon font does not load offline.
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
-              <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" />
-            </svg>
-          )}
-        </button>
-      ) : (
-        <button
-          type="button"
-          className="assistant-menu__btn"
-          onClick={toggle}
-          aria-haspopup="menu"
-          aria-expanded={open}
-        >
-          <span aria-hidden="true">✦ </span>{t('library.assistant.button')}<span aria-hidden="true"> ▾</span>
-        </button>
+  const label = iconLabel ?? t('library.assistant.button')
+  const button = iconLabel ? (
+    <button type="button" className="reader-top-bar__btn" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={iconLabel} title={iconLabel}>
+      {icon ?? (
+        // The ✦ of the book page's button, drawn inline as the other bar icons: the icon font does not load offline.
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">
+          <path d="M12 3l2.2 6.8L21 12l-6.8 2.2L12 21l-2.2-6.8L3 12l6.8-2.2z" />
+        </svg>
       )}
-      {open && (
-        <div className={`assistant-menu__list${iconLabel ? ' assistant-menu__list--end' : ''}`} role="menu" aria-label={t('library.assistant.button')}>
-          {launcher.pending ? (
-            <>
-              <span className="assistant-menu__title">{t('library.assistant.pickTitle')}</span>
-              {(['claude', 'chatgpt'] as const).map(a => (
-                <button key={a} type="button" role="menuitem" className="assistant-menu__item"
-                  onClick={() => { launcher.pick(a); setOpen(false) }}>
-                  {chat(a)}
-                </button>
-              ))}
-            </>
-          ) : (
-            <>
-              {current ? (
-                <button type="button" role="menuitem" className="assistant-menu__item"
-                  onClick={() => void run(discussChapter(current.slug, current.title))}>
+    </button>
+  ) : (
+    <button type="button" className="assistant-menu__btn" onClick={toggle} aria-haspopup="menu" aria-expanded={open}>
+      <span aria-hidden="true">✦ </span>{label}<span aria-hidden="true"> ▾</span>
+    </button>
+  )
+
+  return (
+    <>
+      <AssistantPanel open={open} onClose={close} button={button} role="menu" label={label} reader={!!iconLabel}>
+        {launcher.pending ? (
+          <AssistantPick onPick={(a) => { launcher.pick(a); setOpen(false) }} />
+        ) : (
+          <>
+            {current ? (
+              <button type="button" role="menuitem" className="assistant-btn assistant-btn--primary assistant-btn--row"
+                onClick={() => void run(discussChapter(current.slug, current.title))}>
+                <span className="assistant-menu__item">
                   {t('library.assistant.reviewCurrent')}
                   <span className="assistant-menu__sub">{current.title}</span>
-                </button>
-              ) : (
-                <button type="button" role="menuitem" className="assistant-menu__item" onClick={() => void run(discuss)}>
-                  {t('library.assistant.discuss')}
-                </button>
-              )}
-              {/* #1961: the reader's own records of an upload (its id line names them), never its text. */}
-              {book.bookId && (
-                <button type="button" role="menuitem" className="assistant-menu__item" onClick={() => void run(() => buildNotesDiscussBrief(book))}>
-                  {t('library.assistant.discussNotes')}
-                </button>
-              )}
-              {launcher.canSwitch && (
-                <div className="assistant-menu__chat" role="group" aria-label={t('library.assistant.chatIn')}>
-                  <span>{t('library.assistant.chatIn')}</span>
-                  {(['claude', 'chatgpt'] as const).map(a => (
-                    <button key={a} type="button" aria-pressed={launcher.remembered === a} onClick={() => launcher.remember(a)}>
-                      {chat(a)}
-                    </button>
-                  ))}
-                </div>
-              )}
-            </>
-          )}
-        </div>
-      )}
+                </span>
+              </button>
+            ) : (
+              <button type="button" role="menuitem" className="assistant-btn assistant-btn--primary assistant-btn--row" onClick={() => void run(discuss)}>
+                {t('library.assistant.discuss')}
+              </button>
+            )}
+            {/* #1961: the reader's own records of an upload (its id line names them), never its text. */}
+            {book.bookId && (
+              <button type="button" role="menuitem" className="assistant-btn assistant-btn--row" onClick={() => void run(() => buildNotesDiscussBrief(book))}>
+                {t('library.assistant.discussNotes')}
+              </button>
+            )}
+            {launcher.canSwitch ? (
+              <div className="assistant-menu__chat" role="group" aria-label={t('library.assistant.chatIn')}>
+                <span className="assistant-menu__title">{t('library.assistant.chatIn')}</span>
+                {(['claude', 'chatgpt'] as const).map(a => (
+                  <button key={a} type="button" className="assistant-btn" aria-pressed={launcher.remembered === a} onClick={() => launcher.remember(a)}>
+                    <AssistantLogo assistant={a} size={16} />
+                    {chat(a)}
+                  </button>
+                ))}
+              </div>
+            ) : (
+              // Always there, so the panel keeps its height when the answer comes.
+              <span className="assistant-menu__title">
+                {choice?.kind === 'open' && t('library.assistant.opensIn', { assistant: chat(choice.assistant) })}
+              </span>
+            )}
+          </>
+        )}
+      </AssistantPanel>
       {launcher.connect && <ConnectAssistantDialog onClose={launcher.closeConnect} />}
-    </span>
+    </>
   )
 }

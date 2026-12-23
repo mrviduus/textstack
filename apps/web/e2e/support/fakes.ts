@@ -35,8 +35,10 @@ export async function fakeAssistant(page: Page) {
  * address would go to the real service): there the check stops at the control that opens the chat.
  */
 export async function expectTheChatOpens(page: Page, about: { book: string; chapter: string }) {
-  const open = page.getByRole('button', { name: /Open the chat/ }).or(page.getByRole('link', { name: /Open the chat/ })).first()
+  // #2068: the button names the assistant, and all of it is on the screen.
+  const open = page.getByRole('button', { name: 'Open in Claude' })
   await expect(open).toBeVisible()
+  await expect(open).toBeInViewport({ ratio: 1 })
   if (target(page) === 'android') return
   const tab = page.waitForEvent('popup')
   await open.click()

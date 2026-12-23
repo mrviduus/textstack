@@ -328,6 +328,21 @@ describe('ReaderHost discuss chapter (#1316)', () => {
     expect(opened.mock.calls.map(([url]) => String(url))).toEqual([expect.stringContaining(encodeURIComponent('(TextStack: book b1, share '))])
   })
 
+  it('barDiscuss_NoAssistantConnected_AtTheEndOfTheChapter_OneConnectDialog_ItsCloseLeavesNoPanel', async () => {
+    listOAuthGrants.mockResolvedValue([])
+    const { relocate } = await reader()
+    await relocate({ tocIndex: 1, chapterEnd: { tocIndex: 1, section: 0, title: 'Beta' } })
+    await act(async () => {
+      screen.getByRole('button', { name: 'Discuss with your assistant' }).click()
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    const dialog = screen.getByRole('dialog', { name: 'Connect Claude or ChatGPT in a minute' })
+    expect(dialog).toHaveClass('reader-sheet')
+    await act(async () => { screen.getByRole('button', { name: 'Close' }).click() })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(screen.queryByRole('group', { name: 'Discuss with your assistant' })).toBeNull()
+  })
+
   // Review 6: only the share landing while the block is on screen takes the focus.
   it('ready_TheBlockShownAgainAfterPagingAway_FocusNotTaken', async () => {
     const { relocate, click, answer } = await reader()

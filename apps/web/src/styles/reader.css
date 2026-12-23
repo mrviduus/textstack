@@ -768,13 +768,16 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   flex-wrap: wrap;
   gap: 8px;
   justify-content: center;
+  align-items: flex-end;
   padding: 0 16px;
   pointer-events: none;
   transition: bottom 0.3s ease;
 }
 
-/* #1316: the assistant menu opens upward: the pill sits at the bottom of the screen, below it is off screen. */
-.v2-reader__discuss { position: relative; }
+/* #1316, #2068: the text, then the button with its switch, then the choice of the assistant, each on its own line. */
+.v2-reader__discuss { display: flex; flex-direction: column; gap: 8px; }
+.v2-reader__discuss-open { display: flex; gap: 8px; }
+.v2-reader__discuss-open > .assistant-btn--primary { flex: 1; }
 /* #1960: the note form of a chapter: a sheet at the bottom, over the reading screen, out of the end-of-chapter block. */
 .v2-reader__note-sheet {
   position: fixed;
@@ -806,7 +809,6 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   padding: 8px;
   resize: vertical;
 }
-.v2-reader__discuss .review-chapter__menu { top: auto; bottom: calc(100% + 4px); right: auto; left: 50%; transform: translateX(-50%); max-width: calc(100vw - 32px); }
 
 .v2-reader__finish > * {
   pointer-events: auto;
@@ -823,6 +825,16 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   backdrop-filter: blur(10px);
   font-size: 14px;
 }
+
+/* #2068: a button alone needs no pill around it: only a text or a choice beside it does. */
+.v2-reader__finish > :not(:has([role])) {
+  padding: 0;
+  border: 0;
+  background: none;
+  backdrop-filter: none;
+}
+.v2-reader__finish > .v2-reader__discuss { align-items: stretch; padding: 12px; border-radius: 16px; text-align: center; }
+.v2-reader__finish > .v2-reader__discuss:not(:has([role])) { padding: 0; }
 
 @media (prefers-reduced-motion: reduce) {
   .v2-reader__finish {
@@ -1536,6 +1548,11 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
     min-height: 40px;
   }
 
+  .reader-top-bar__right .assistant-menu .reader-top-bar__btn {
+    min-width: 48px;
+    min-height: 48px;
+  }
+
   .reader-footer__info {
     grid-template-columns: 44px minmax(0, 1fr) 44px;
     gap: 4px;
@@ -1547,14 +1564,6 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   }
 }
 
-/* #1885: the assistant menu in the reader's bar takes the reader's theme, not the app's. */
-.reader-top-bar .assistant-menu__list { background: var(--reader-bg); color: var(--reader-text); border-color: var(--reader-border); }
-.reader-top-bar .assistant-menu__sub, .reader-top-bar .assistant-menu__title, .reader-top-bar .assistant-menu__chat { color: var(--reader-secondary); }
-.reader-top-bar .reader-bar-discuss { gap: 6px; padding: 10px; min-width: 280px; max-width: calc(100vw - 32px); }
-/* The status and "Open the chat" side by side; a button's label stays on one line (#1889 test: it wrapped to three). */
-.reader-top-bar .reader-bar-discuss .v2-reader__discuss { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; }
-.reader-top-bar .reader-bar-discuss button { white-space: nowrap; }
-
 /* A wide screen's page turns: two big arrows at the edges, in the middle of the height, over the frame's margins. */
 .v2-reader__side { position: fixed; top: 50%; z-index: 5; transform: translateY(-50%); display: flex; align-items: center; justify-content: center; width: 56px; height: 120px; padding: 0; border: 0; border-radius: 12px; background: none; color: var(--color-text-secondary); opacity: 0.45; cursor: pointer; transition: opacity 0.15s, background-color 0.15s; }
 .v2-reader__side--prev { left: 8px; }
@@ -1562,13 +1571,21 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 .v2-reader__side:hover, .v2-reader__side:focus-visible { opacity: 1; background: var(--color-bg-secondary); }
 
 /* #1956: the Notes tab of the Contents panel. It sits on the reader theme's background, so the book page's note
-   styles read the reader theme's colors here (the app theme and the reader theme are set apart). */
-.reader-notes {
+   styles read the reader theme's colors here (the app theme and the reader theme are set apart).
+   #2068: the same for the assistant's panel, sheet and end-of-chapter block. */
+.reader-notes,
+.reader-assistant {
   --color-text: var(--reader-text);
   --color-text-secondary: var(--reader-secondary);
   --color-border: var(--reader-border);
-  --color-bg-secondary: color-mix(in srgb, var(--reader-text) 6%, transparent);
+  --color-bg: var(--reader-bg);
+  --color-bg-secondary: color-mix(in srgb, var(--reader-text) 6%, var(--reader-bg));
   --color-surface: var(--reader-bg);
+  --color-primary: var(--reader-text);
+  --color-primary-hover: color-mix(in srgb, var(--reader-text) 85%, var(--reader-bg));
+  --color-on-primary: var(--reader-bg);
+}
+.reader-notes {
   padding: 8px 16px 16px;
   color: var(--reader-text);
 }

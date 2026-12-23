@@ -31,6 +31,8 @@ import { createSessionTracker, SESSION_HEARTBEAT_MS, type EndedSession } from '.
 import { useAuth } from '../context/AuthContext'
 import { FeedbackDialog } from '../components/FeedbackDialog'
 import { AssistantMenu } from '../components/library/AssistantMenu'
+import { READER_SHEET } from '../components/library/AssistantPanel'
+import { ConnectAssistantDialog } from '../components/library/ReviewChapterButton'
 import { useOnline } from '../hooks/useOnline'
 import { useBookReviews } from '../hooks/useBookReviews'
 import { useCheckpoints } from '../components/library/BookCheckpointsSection'
@@ -1323,7 +1325,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       set(state)
     }).finally(release)
   }
-  /** The connect dialog closed (or anything else the reader dismisses): the chapter's block is idle again. */
+  /** The chapter whose share found no assistant connected: the connect dialog is open. Its close makes the chapter idle again. */
+  const connectFor = Object.keys(discussStates).find((key) => discussStates[key].phase === 'connect')
   const dismissDiscuss = (key: string) => setDiscussStates(({ [key]: _, ...rest }) => rest)
   // #1316 review: another account (or none): a share in flight under the previous one shows nothing and holds
   // nothing, so the block is usable at once without reopening the book.
@@ -1614,7 +1617,6 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               title={currentChapter.title ?? discussBook.title}
               state={discussStates[chapterKey(currentChapter)]}
               onShare={() => discussChapter(currentChapter, currentChapter.title)}
-              onDismiss={() => dismissDiscuss(chapterKey(currentChapter))}
               onOpenChange={(o) => { if (o) showBars() }}
             />
           )}
@@ -1794,9 +1796,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           must never resize the frame, or foliate re-lays out, `atEnd` turns false, the block hides, and it loops. */}
       {(finishShown || discussEnd) && (
         // Hidden and inert under the lightbox (#1267 review), kept mounted: a write in flight or its failure stays.
-        <div className="v2-reader__finish" data-testid="v2-finish-block" inert={lightboxOpen} style={{ '--v2-finish-above': `${barsHidden ? 0 : footerHeight}px`, visibility: lightboxOpen ? 'hidden' : undefined } as CSSProperties}>
+        <div className="v2-reader__finish reader-assistant" data-testid="v2-finish-block" inert={lightboxOpen} style={{ '--v2-finish-above': `${barsHidden ? 0 : footerHeight}px`, visibility: lightboxOpen ? 'hidden' : undefined } as CSSProperties}>
           {discussEnd && (
-            <ChapterDiscuss key={chapterKey(discussEnd)} title={discussEnd.title} state={discussStates[chapterKey(discussEnd)]} onShare={() => discussChapter(discussEnd, discussEnd.title)} onDismiss={() => dismissDiscuss(chapterKey(discussEnd))} />
+            <ChapterDiscuss key={chapterKey(discussEnd)} title={discussEnd.title} state={discussStates[chapterKey(discussEnd)]} onShare={() => discussChapter(discussEnd, discussEnd.title)} />
           )}
           {/* #1960: the reader's own note on this chapter, online only (the note lives on the server). */}
           {/* One form at a time: a second would drop the first's draft. */}
@@ -1807,6 +1809,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           {finishShown && finish && <FinishBook finished={!!finish.completedAt} onFinish={finishBook} library={backUrl} />}
         </div>
       )}
+      {connectFor && <ConnectAssistantDialog className={READER_SHEET} onClose={() => dismissDiscuss(connectFor)} />}
       {/* #1960: out of the end-of-chapter block, so the draft outlives it; only for the open book. */}
       {noteSheet && noteSheet.bookId === discussBook?.bookId && (
         <ChapterNoteSheet key={`${noteSheet.bookId}/${noteSheet.chapterKey}`} chapter={noteSheet} onClose={() => setNoteSheet(null)}
