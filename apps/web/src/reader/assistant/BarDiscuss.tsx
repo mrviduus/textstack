@@ -20,7 +20,8 @@ export function BarDiscuss({ label, title, state, onShare, onOpenChange, assista
 }) {
   const [open, setOpenState] = useState(false)
   const setOpen = (next: boolean) => { setOpenState(next); onOpenChange?.(next) }
-  // No assistant connected: the host shows the connect dialog in place of this panel.
+  // No assistant connected: the host shows the connect dialog in place of this panel. The panel goes in the same render
+  // (`open && !connect`): two sheets at once would fight for the focus and the scroll lock.
   const connect = state?.phase === 'connect'
   useEffect(() => { if (connect && open) setOpen(false) }, [connect])
 
@@ -32,7 +33,7 @@ export function BarDiscuss({ label, title, state, onShare, onOpenChange, assista
   }
 
   return (
-    <AssistantPanel open={open} onClose={() => setOpen(false)} role="group" label={label} reader button={
+    <AssistantPanel open={open && !connect} onClose={() => setOpen(false)} role="group" label={label} reader button={
       <button type="button" className="reader-top-bar__btn" onClick={tap} aria-expanded={open} aria-label={label} title={label}>
         <AssistantLogo assistant={assistant} />
       </button>

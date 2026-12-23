@@ -412,6 +412,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const [discussBook, setDiscussBook] = useState<{ bookId: string; fileId: string; title: string; author: string | null; language: string | null } | null>(null)
   const [discussStates, setDiscussStates] = useState<Record<string, DiscussState>>({})
   const [discussLocks] = useState(createDiscussLocks)
+  /** What a share can still answer to: the bar's panel is open; the chapter whose end is on screen. */
+  const barDiscussOpen = useRef(false)
+  const endShown = useRef<string | null>(null)
   const [discuss] = useState(() => createDiscuss({
     askPage: (request, c) => call('chapterText', [request, c.tocIndex, c.section]),
     share: (bookId, body) => discussApi.shareChapter(bookId, body),
@@ -1322,7 +1325,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       if (state?.phase === 'failed') console.warn('[v2] chapter not shared:', state.reason)
       // #1938: the grants this share read (an assistant connected from its dialog): the bar's logo follows.
       if (state?.phase === 'ready' && current()) setBarGrants(state.grants)
-      set(state)
+      // A slow answer never puts the connect dialog over a page the reader turned to meanwhile.
+      set(state?.phase === 'connect' && !barDiscussOpen.current && endShown.current !== key ? undefined : state)
     }).finally(release)
   }
   /** The chapter whose share found no assistant connected: the connect dialog is open. Its close makes the chapter idle again. */
@@ -1337,6 +1341,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   }, [accountId])
   /** Discuss is offered for the chapter the page says ended (its title the page's too), by the hosts' one rule. */
   const discussEnd = discussBook && offersDiscuss(chapterEnd) ? chapterEnd : null
+  endShown.current = discussEnd ? chapterKey(discussEnd) : null
   const finishShown = !!finish && finish.completedAt !== undefined && showsFinishBook({ atEnd, format: finish.format })
 
   /** Finish book: through the open book's session; an answer for a book no longer the open one changes nothing. */
@@ -1617,7 +1622,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               title={currentChapter.title ?? discussBook.title}
               state={discussStates[chapterKey(currentChapter)]}
               onShare={() => discussChapter(currentChapter, currentChapter.title)}
-              onOpenChange={(o) => { if (o) showBars() }}
+              onOpenChange={(o) => { barDiscussOpen.current = o; if (o) showBars() }}
             />
           )}
           {reading && discussBook && online && !offersBarDiscuss && (

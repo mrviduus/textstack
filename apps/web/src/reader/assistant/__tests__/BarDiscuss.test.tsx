@@ -67,6 +67,10 @@ describe('BarDiscuss (#1885)', () => {
     expect(screen.getByRole('button', { name: 'Open in Claude' })).toBeVisible()
     // The switch stays: the other assistant is one choice away.
     fireEvent.click(screen.getByRole('button', { name: 'Choose Claude or ChatGPT' }))
+    // The named button does what it says while the choice is open.
+    fireEvent.click(screen.getByRole('button', { name: 'Open in Claude' }))
+    expect(open).toHaveBeenCalledTimes(2)
+    fireEvent.click(screen.getByRole('button', { name: 'Choose Claude or ChatGPT' }))
     fireEvent.click(screen.getByRole('menuitem', { name: 'ChatGPT' }))
     expect(screen.getByRole('button', { name: 'Open in ChatGPT' })).toBeVisible()
   })

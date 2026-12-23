@@ -61,9 +61,9 @@ export function ChapterDiscuss({ title, state, onShare }: {
     const two = connectedAssistants(state.grants).length === 2
     const choice = chooseChat(state.grants, remembered())
     const open = () => {
-      if (picking) return setPicking(false)
-      if (choice.kind === 'open') openChat(choice.assistant, brief)
-      else setPicking(true)
+      if (choice.kind !== 'open') return setPicking((p) => !p)
+      setPicking(false)
+      openChat(choice.assistant, brief)
     }
     const pick = (a: Assistant) => {
       remember(a)

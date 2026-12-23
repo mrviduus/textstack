@@ -343,6 +343,35 @@ describe('ReaderHost discuss chapter (#1316)', () => {
     expect(screen.queryByRole('group', { name: 'Discuss with your assistant' })).toBeNull()
   })
 
+  it('barDiscuss_NoAssistantConnected_OnAPhone_TheDialogHasTheFocus_AndThePageScrollsAfterIt', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    listOAuthGrants.mockResolvedValue([])
+    const { relocate } = await reader()
+    await relocate({ tocIndex: 1 })
+    await act(async () => {
+      screen.getByRole('button', { name: 'Discuss with your assistant' }).click()
+      await new Promise((r) => setTimeout(r, 0))
+    })
+    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement)
+    await act(async () => { screen.getByRole('button', { name: 'Close' }).click() })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    expect(document.body.style.overflow).toBe('')
+    vi.unstubAllGlobals()
+  })
+
+  it('discuss_NoAssistantConnected_TheReaderTurnedThePageBeforeTheAnswer_NoDialogOverTheBook', async () => {
+    let land: (g: object[]) => void = () => {}
+    const { relocate, click } = await reader()
+    await relocate({ chapterEnd: { tocIndex: 1, section: 0, title: 'Beta' } })
+    listOAuthGrants.mockImplementation(() => new Promise((r) => { land = r }))
+    await click('v2-discuss-share')
+    await relocate({ chapterEnd: null })
+    await act(async () => { land([]); await new Promise((r) => setTimeout(r, 0)) })
+    expect(screen.queryByRole('dialog')).toBeNull()
+    await relocate({ chapterEnd: { tocIndex: 1, section: 0, title: 'Beta' } })
+    expect(screen.getByTestId('v2-discuss-share')).toBeEnabled()
+  })
+
   // Review 6: only the share landing while the block is on screen takes the focus.
   it('ready_TheBlockShownAgainAfterPagingAway_FocusNotTaken', async () => {
     const { relocate, click, answer } = await reader()
