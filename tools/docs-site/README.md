@@ -11,7 +11,7 @@ Run it:
 
 ```bash
 cd tools/docs-site
-pnpm install --ignore-workspace
+pnpm install
 pnpm dev                              # http://localhost:4321
 DOCS_BASE=/textstack pnpm build       # what CI checks: links still work under a sub-path
 ```
@@ -20,4 +20,5 @@ Live at https://docs.textstack.app (GitHub Pages, `.github/workflows/docs-site.y
 is a `CNAME docs → mrviduus.github.io`, DNS only, in Cloudflare. The old address
 `mrviduus.github.io/textstack` redirects here.
 
-`--ignore-workspace` matters: this folder has its own lockfile and is not part of the apps' workspace.
+This folder has its own `pnpm-workspace.yaml` and lockfile. It is not part of the apps' workspace. Do not use
+`--ignore-workspace`: pnpm then skips the `overrides` in that file.

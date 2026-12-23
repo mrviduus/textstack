@@ -43,7 +43,7 @@ jobs:
         uses: actions/configure-pages@45bfe0192ca1faeb007ade9deae92b16b8254a0d # v6.0.0
       - name: Install
         working-directory: tools/docs-site
-        run: pnpm install --ignore-workspace --frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Build
         working-directory: tools/docs-site
         env:
