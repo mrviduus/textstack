@@ -55,5 +55,10 @@ export function useFocusTrap(open: boolean) {
     }
   }, [open])
 
+  // A dialog that is removed while open: the same restore, unless the focus is already somewhere else.
+  useEffect(() => () => {
+    if (document.activeElement === document.body && previousActiveRef.current?.isConnected) previousActiveRef.current.focus()
+  }, [])
+
   return containerRef
 }

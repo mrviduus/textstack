@@ -166,4 +166,28 @@ describe('AssistantMenu', () => {
     expect(screen.queryByRole('menu')).toBeNull()
     expect(changed).toHaveBeenLastCalledWith(false)
   })
+
+  it('says which chat opens: the connected one, or ChatGPT with none connected', async () => {
+    listOAuthGrants.mockResolvedValue([{ id: 'g', clientName: 'Claude' }])
+    const { unmount } = renderMenu()
+    await openMenu()
+    expect(await screen.findByText('Opens in Claude')).toBeInTheDocument()
+    unmount()
+    __resetAssistantGrants()
+    listOAuthGrants.mockResolvedValue([])
+    renderMenu()
+    await openMenu()
+    expect(await screen.findByText('Opens in ChatGPT')).toBeInTheDocument()
+  })
+
+  it('on a phone the menu is a sheet with the same items; a choice opens the chat and closes the sheet', async () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    listOAuthGrants.mockResolvedValue([{ id: 'g', clientName: 'Claude' }])
+    renderMenu()
+    await openMenu()
+    expect(screen.getByRole('dialog', { name: 'Assistant' })).toContainElement(item(/Discuss current chapter/))
+    fireEvent.click(item(/Discuss current chapter/))
+    expect(open).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull())
+  })
 })

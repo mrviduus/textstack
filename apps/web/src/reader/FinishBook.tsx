@@ -35,7 +35,7 @@ export function FinishBook({ finished, onFinish, library }: { finished: boolean;
   return (
     <span data-testid="v2-finish">
       {(state === 'failed' || state === 'noPlace') && <span role="alert">{t(state === 'noPlace' ? 'v2Reader.finishNoPlace' : 'v2Reader.finishFailed')} </span>}
-      <button onClick={finish} disabled={state === 'saving'}>
+      <button className="assistant-btn" onClick={finish} disabled={state === 'saving'}>
         {state === 'saving' ? t('v2Reader.finishing') : state === 'idle' ? t('v2Reader.finishBook') : t('v2Reader.retry')}
       </button>
     </span>

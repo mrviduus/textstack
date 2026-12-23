@@ -85,8 +85,9 @@
     background: radial-gradient(ellipse 18px 2px at center, var(--color-text-secondary) 98%, transparent 100%) no-repeat center;
     opacity: 0.5;
   }
-  .sheet__close { top: 24px; }
-  .sheet__title { font-size: 18px; padding-right: 40px; }
+  /* 48px for a finger; the cross stays where it was. */
+  .sheet__close { top: 18px; right: 4px; width: 48px; height: 48px; padding: 0; }
+  .sheet__title { font-size: 18px; padding-right: 48px; }
 }
 
 @media (prefers-reduced-motion: reduce) {

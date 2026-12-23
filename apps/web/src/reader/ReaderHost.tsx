@@ -31,6 +31,8 @@ import { createSessionTracker, SESSION_HEARTBEAT_MS, type EndedSession } from '.
 import { useAuth } from '../context/AuthContext'
 import { FeedbackDialog } from '../components/FeedbackDialog'
 import { AssistantMenu } from '../components/library/AssistantMenu'
+import { READER_SHEET } from '../components/library/AssistantPanel'
+import { ConnectAssistantDialog } from '../components/library/ReviewChapterButton'
 import { useOnline } from '../hooks/useOnline'
 import { useBookReviews } from '../hooks/useBookReviews'
 import { useCheckpoints } from '../components/library/BookCheckpointsSection'
@@ -410,6 +412,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const [discussBook, setDiscussBook] = useState<{ bookId: string; fileId: string; title: string; author: string | null; language: string | null } | null>(null)
   const [discussStates, setDiscussStates] = useState<Record<string, DiscussState>>({})
   const [discussLocks] = useState(createDiscussLocks)
+  /** What a share can still answer to: the bar's panel is open; the chapter whose end is on screen. */
+  const barDiscussOpen = useRef(false)
+  const endShown = useRef<string | null>(null)
   const [discuss] = useState(() => createDiscuss({
     askPage: (request, c) => call('chapterText', [request, c.tocIndex, c.section]),
     share: (bookId, body) => discussApi.shareChapter(bookId, body),
@@ -1320,10 +1325,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       if (state?.phase === 'failed') console.warn('[v2] chapter not shared:', state.reason)
       // #1938: the grants this share read (an assistant connected from its dialog): the bar's logo follows.
       if (state?.phase === 'ready' && current()) setBarGrants(state.grants)
-      set(state)
+      // A slow answer never puts the connect dialog over a page the reader turned to meanwhile.
+      set(state?.phase === 'connect' && !barDiscussOpen.current && endShown.current !== key ? undefined : state)
     }).finally(release)
   }
-  /** The connect dialog closed (or anything else the reader dismisses): the chapter's block is idle again. */
+  /** The chapter whose share found no assistant connected: the connect dialog is open. Its close makes the chapter idle again. */
+  const connectFor = Object.keys(discussStates).find((key) => discussStates[key].phase === 'connect')
   const dismissDiscuss = (key: string) => setDiscussStates(({ [key]: _, ...rest }) => rest)
   // #1316 review: another account (or none): a share in flight under the previous one shows nothing and holds
   // nothing, so the block is usable at once without reopening the book.
@@ -1517,7 +1524,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       .catch(() => {})
     return () => { live = false }
   }, [discussBookId, online, isGuest, accountId])
-  // Worked out each render: a choice made in a share's menu (remembered) shows at once.
+  // Worked out each render: a choice made in a share's menu (remembered, and `setChosen` renders) shows at once.
+  const [, setChosen] = useState<Assistant | null>(null)
   const barAssistant: Assistant | null = assistantShown(barGrants, parseAssistant(readItem(REVIEW_ASSISTANT_KEY)))
   const assistantName = barAssistant === 'claude' ? 'Claude' : barAssistant === 'chatgpt' ? 'ChatGPT' : null
   const discussLabel = assistantName ? t('v2Reader.discussWith', { assistant: assistantName }) : t('v2Reader.discussAssistant')
@@ -1528,6 +1536,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   /** #1960: the chapter whose note form is open, and the last chapter (`book/key`) whose note was saved. */
   const [noteSheet, setNoteSheet] = useState<NoteChapter | null>(null)
   const [noteSaved, setNoteSaved] = useState<string | null>(null)
+  // While the note form is open, the connect dialog would take the focus from what the reader writes.
+  endShown.current = discussEnd && !noteSheet ? chapterKey(discussEnd) : null
   // Another account (or none): no form or "saved" of the previous one.
   useEffect(() => { setNoteSheet(null); setNoteSaved(null) }, [accountId])
   const contentsShown = tocOpen && reading
@@ -1614,8 +1624,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               title={currentChapter.title ?? discussBook.title}
               state={discussStates[chapterKey(currentChapter)]}
               onShare={() => discussChapter(currentChapter, currentChapter.title)}
-              onDismiss={() => dismissDiscuss(chapterKey(currentChapter))}
-              onOpenChange={(o) => { if (o) showBars() }}
+              onPick={setChosen}
+              onOpenChange={(o) => { barDiscussOpen.current = o; if (o) showBars() }}
             />
           )}
           {reading && discussBook && online && !offersBarDiscuss && (
@@ -1794,9 +1804,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           must never resize the frame, or foliate re-lays out, `atEnd` turns false, the block hides, and it loops. */}
       {(finishShown || discussEnd) && (
         // Hidden and inert under the lightbox (#1267 review), kept mounted: a write in flight or its failure stays.
-        <div className="v2-reader__finish" data-testid="v2-finish-block" inert={lightboxOpen} style={{ '--v2-finish-above': `${barsHidden ? 0 : footerHeight}px`, visibility: lightboxOpen ? 'hidden' : undefined } as CSSProperties}>
+        <div className="v2-reader__finish reader-assistant" data-testid="v2-finish-block" inert={lightboxOpen} style={{ '--v2-finish-above': `${barsHidden ? 0 : footerHeight}px`, visibility: lightboxOpen ? 'hidden' : undefined } as CSSProperties}>
           {discussEnd && (
-            <ChapterDiscuss key={chapterKey(discussEnd)} title={discussEnd.title} state={discussStates[chapterKey(discussEnd)]} onShare={() => discussChapter(discussEnd, discussEnd.title)} onDismiss={() => dismissDiscuss(chapterKey(discussEnd))} />
+            <ChapterDiscuss key={chapterKey(discussEnd)} title={discussEnd.title} state={discussStates[chapterKey(discussEnd)]} onShare={() => discussChapter(discussEnd, discussEnd.title)} onPick={setChosen} />
           )}
           {/* #1960: the reader's own note on this chapter, online only (the note lives on the server). */}
           {/* One form at a time: a second would drop the first's draft. */}
@@ -1807,6 +1817,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           {finishShown && finish && <FinishBook finished={!!finish.completedAt} onFinish={finishBook} library={backUrl} />}
         </div>
       )}
+      {connectFor && <ConnectAssistantDialog className={READER_SHEET} onClose={() => dismissDiscuss(connectFor)} />}
       {/* #1960: out of the end-of-chapter block, so the draft outlives it; only for the open book. */}
       {noteSheet && noteSheet.bookId === discussBook?.bookId && (
         <ChapterNoteSheet key={`${noteSheet.bookId}/${noteSheet.chapterKey}`} chapter={noteSheet} onClose={() => setNoteSheet(null)}

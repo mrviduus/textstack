@@ -173,6 +173,7 @@
       "discussNotes": "Discuss my notes on this book",
       "reviewCurrent": "Discuss current chapter",
       "chatIn": "Chat in",
+      "opensIn": "Opens in {{assistant}}",
       "pickTitle": "Open in",
       "claude": "Claude",
       "chatgpt": "ChatGPT"
@@ -485,8 +486,7 @@
       "lead": "TextStack works inside your own Claude or ChatGPT — connect it once, it takes a minute. Paste this address, sign in and allow:",
       "copy": "Copy URL",
       "copied": "Copied",
-      "more": "Open the connect page",
-      "close": "Close"
+      "more": "Open the connect page"
     }
   },
   "catalog": {

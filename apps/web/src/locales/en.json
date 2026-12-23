@@ -448,6 +448,7 @@
     "discussShared": "The chapter is shared with your assistant.",
     "discussCut": "This chapter is long: only its first part was shared with your assistant.",
     "discussOpen": "Open the chat",
+    "discussOpenIn": "Open in {{assistant}}",
     "discussEmpty": "This chapter has no text to share.",
     "discussUnavailable": "This chapter could not be read, so nothing was shared. Try again.",
     "discussOffline": "You are offline, so the chapter was not shared. Try again when you are connected.",

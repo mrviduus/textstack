@@ -26,9 +26,9 @@
 }
 .review-chapter__menu button:hover { background: var(--color-bg-secondary); }
 
+.review-connect__lead { margin: 0; }
 .review-connect__url { display: flex; align-items: center; gap: 8px; margin: 12px 0; flex-wrap: wrap; }
-.review-connect__url code { padding: 6px 10px; border-radius: 6px; background: var(--color-bg-secondary); font-size: 13px; }
-.review-connect__steps { padding-left: 18px; font-size: 14px; line-height: 1.5; }
-.review-connect__more { font-size: 14px; }
+.review-connect__url code { flex: 1; padding: 12px; border-radius: 8px; background: var(--color-bg-secondary); font-size: 13px; }
+.review-connect__steps { margin: 12px 0 16px; padding-left: 18px; font-size: 14px; line-height: 1.5; }
 
 .chapter-review { max-width: 760px; margin: 0 auto; padding: 24px 16px 64px; }
