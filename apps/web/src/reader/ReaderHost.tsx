@@ -30,6 +30,7 @@ import { parseZoom, readZoom, zoomKey, type Zoom } from '../../../../packages/re
 import { createSessionTracker, SESSION_HEARTBEAT_MS, type EndedSession } from '../../../../packages/reader/src/sessionTracker.mjs'
 import { useAuth } from '../context/AuthContext'
 import { FeedbackDialog } from '../components/FeedbackDialog'
+import { holdReload } from '../lib/lazyPage'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { READER_SHEET } from '../components/library/AssistantPanel'
 import { ConnectAssistantDialog } from '../components/library/ConnectAssistantDialog'
@@ -800,7 +801,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       opening.current = current
       // The previous take's last writes go out; a later open of the same book reads after them (readerSync), another never waits.
       flushDraft()
-      void sync.current?.close()
+      void holdReload(sync.current?.close())
       sync.current = null
       retryRead.current = null
       setSaveStatus('saved')
@@ -1223,7 +1224,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       removeEventListener('pagehide', onPageHide)
       // Leaving the route (SPA navigation): the session's last pass still writes what is unsaved.
       flushDraft()
-      void sync.current?.close()
+      void holdReload(sync.current?.close())
       sync.current = null
       endSession(sessions.end(Date.now()))
     }
