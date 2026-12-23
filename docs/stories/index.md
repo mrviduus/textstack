@@ -42,6 +42,8 @@ The tests of this story: [the scenarios](scenarios.md#story-1).
 4. The Reader opens the book. (today)
 5. The *reading screen* shows the first page. (today)
 6. TextStack remembers the *reading position* as the reader moves. (today)
+7. The site gets a new version while a tab is open. The next screen opens in the new version, with no error
+   screen. (owner, 2026-12-23)
 
 **After the move:** the book opens straight from the file on the device. The reader does not wait
 for TextStack to prepare it, and does not need an account or a network. (owner)

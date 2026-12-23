@@ -1,4 +1,4 @@
-import { lazy, Suspense } from 'react'
+import { Suspense } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { LanguageProvider, isValidLanguage } from './context/LanguageContext'
@@ -19,19 +19,20 @@ import { DeviceVerifyPage } from './pages/DeviceVerifyPage'
 import { ChangelogPage } from './pages/ChangelogPage'
 import { NotFoundPage } from './pages/NotFoundPage'
 // User-only / heavy routes — lazy so they ship in separate chunks.
-const ReaderPage = lazy(() => import('./pages/ReaderPage').then(m => ({ default: m.ReaderPage })))
-const LibraryPage = lazy(() => import('./pages/LibraryPage').then(m => ({ default: m.LibraryPage })))
-const UserBookDetailPage = lazy(() => import('./pages/UserBookDetailPage').then(m => ({ default: m.UserBookDetailPage })))
-const ProfilePage = lazy(() => import('./pages/ProfilePage').then(m => ({ default: m.ProfilePage })))
-const VocabularyPage = lazy(() => import('./pages/VocabularyPage').then(m => ({ default: m.VocabularyPage })))
-const VocabularyReviewPage = lazy(() => import('./pages/VocabularyReviewPage').then(m => ({ default: m.VocabularyReviewPage })))
-const CatalogSearchPage = lazy(() => import('./pages/CatalogSearchPage').then(m => ({ default: m.CatalogSearchPage })))
-const CatalogWorkPage = lazy(() => import('./pages/CatalogWorkPage').then(m => ({ default: m.CatalogWorkPage })))
-const CatalogTitlePage = lazy(() => import('./pages/CatalogTitlePage').then(m => ({ default: m.CatalogTitlePage })))
-const HighlightsPage = lazy(() => import('./pages/HighlightsPage').then(m => ({ default: m.HighlightsPage })))
+const ReaderPage = lazyPage(() => import('./pages/ReaderPage').then(m => m.ReaderPage))
+const LibraryPage = lazyPage(() => import('./pages/LibraryPage').then(m => m.LibraryPage))
+const UserBookDetailPage = lazyPage(() => import('./pages/UserBookDetailPage').then(m => m.UserBookDetailPage))
+const ProfilePage = lazyPage(() => import('./pages/ProfilePage').then(m => m.ProfilePage))
+const VocabularyPage = lazyPage(() => import('./pages/VocabularyPage').then(m => m.VocabularyPage))
+const VocabularyReviewPage = lazyPage(() => import('./pages/VocabularyReviewPage').then(m => m.VocabularyReviewPage))
+const CatalogSearchPage = lazyPage(() => import('./pages/CatalogSearchPage').then(m => m.CatalogSearchPage))
+const CatalogWorkPage = lazyPage(() => import('./pages/CatalogWorkPage').then(m => m.CatalogWorkPage))
+const CatalogTitlePage = lazyPage(() => import('./pages/CatalogTitlePage').then(m => m.CatalogTitlePage))
+const HighlightsPage = lazyPage(() => import('./pages/HighlightsPage').then(m => m.HighlightsPage))
 import { Layout } from './components/Layout'
 import { AuthModal } from './components/auth/AuthModal'
 import { platform } from './platform'
+import { lazyPage } from './lib/lazyPage'
 import { CookieBanner } from './components/CookieBanner'
 import { AndroidAppBanner } from './components/AndroidAppBanner'
 import { Toast } from './components/Toast'

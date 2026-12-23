@@ -1,3 +1,4 @@
+import { holdReload } from '../lib/lazyPage'
 import type { UserBookDetailResponse, UserBookProgressDto } from '@textstack/shared'
 import { trackBookUploaded } from '../lib/analytics'
 import { refreshToken } from './auth'
@@ -123,10 +124,14 @@ async function withOneRetry(request: () => Promise<string>): Promise<string> {
   }
 }
 
-export async function uploadUserBook(
+export function uploadUserBook(
   file: File,
   onProgress?: (percent: number) => void
 ): Promise<UploadResponse & { existing?: boolean }> {
+  return holdReload(upload(file, onProgress))
+}
+
+async function upload(file: File, onProgress?: (percent: number) => void): Promise<UploadResponse & { existing?: boolean }> {
   let server = await syncSwitch()
   if (!server.enabled) server = await startSyncProbe() // a failed probe is asked again
   if (!server.enabled) throw new UploadError('Upload failed: the server is unavailable, try again later', 503)
@@ -208,11 +213,11 @@ async function eachBook(ids: string[], action: (id: string) => Promise<unknown>)
 }
 
 export function bulkFinishUserBooks(ids: string[], isFinished: boolean): Promise<BulkResult> {
-  return eachBook(ids, isFinished ? completeBook : uncompleteBook)
+  return holdReload(eachBook(ids, isFinished ? completeBook : uncompleteBook))
 }
 
 export function bulkDeleteUserBooks(ids: string[]): Promise<BulkResult> {
-  return eachBook(ids, removeBook)
+  return holdReload(eachBook(ids, removeBook))
 }
 
 // Progress API

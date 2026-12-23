@@ -121,6 +121,20 @@ pnpm e2e:android:debug specs/library/open-a-chapter-from-the-book-page
 pnpm e2e:web:debug specs/library/open-a-chapter-from-the-book-page
 ```
 
+### Reader with an old tab opens the library after the site got a new version
+
+Area: library. Runs on: web. Code: [specs/library/open-the-library-after-an-update.spec.ts](../../apps/web/e2e/specs/library/open-the-library-after-an-update.spec.ts).
+
+1. Given a reader on the landing page, in a tab from before the last update
+2. When the reader opens the library
+3. Then the library opens, with no error screen
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/library/open-the-library-after-an-update
+```
+
 ### Reader continues the book they read now from the top of the library
 
 Area: library. Runs on: Android and web. Code: [specs/library/resume-from-the-library.spec.ts](../../apps/web/e2e/specs/library/resume-from-the-library.spec.ts).
