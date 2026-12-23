@@ -201,9 +201,14 @@ let viewSeq = 0
 let readySeq = 0
 const saves = createSaveScheduler(post)
 
+/** How long an open waits for the chosen font before it draws the book in the fallback one. */
+const FONT_WAIT_MS = 2000
+/** The chosen font's part, there or loaded; never rejects (`fontUrl` says why a font is missing). */
+const fontPart = () => part(FONT_CHUNK[look.fontFamily]).catch(() => {})
+
 /**
- * Reader fonts as blob: URLs (font-src blob:), from embedded family chunks. Each family is loaded
- * once when chosen; no network, including on Android. Null only if loading fails.
+ * Reader fonts as blob: URLs (font-src blob:), from the family parts. Each family is loaded once when chosen. Null while
+ * its part loads (the look is applied again when it is there) and if it fails (the next change of a setting asks again).
  */
 const fontUrls = new Map()
 function fontUrl() {
@@ -211,6 +216,10 @@ function fontUrl() {
   const chunk = FONT_CHUNK[look.fontFamily]
   if (!chunk) return null
   if (fontUrls.has(chunk)) return fontUrls.get(chunk)
+  if (awaited(chunk)) {
+    part(chunk).then(applyLook, (e) => log('warn', `${chunk} font not loaded: ${e?.message ?? e}`))
+    return null
+  }
   try {
     const fonts = formatModule(chunk)
     const faces = chunk === 'dyslexic' ? { regular: fonts.woff2 } : fonts
@@ -1399,6 +1408,28 @@ function removeHighlight(id) {
  */
 const NONCE = document.currentScript?.nonce
 const formats = (window.__tsFormats = {})
+
+/** `name` is a file of its own (frame.mjs `__TS_PARTS`) that has not loaded yet. Never so on a page that carries all. */
+const awaited = (name) => !!self.__TS_PARTS?.[name] && !self.__TS_FORMATS[name]
+const partLoads = new Map()
+/**
+ * Part `name` in `__TS_FORMATS`, loaded if it is not there: a script file under the page's nonce, pinned by its
+ * integrity, so no CSP directive is widened. A part that failed is asked for again on the next call.
+ */
+function part(name) {
+  if (!awaited(name)) return Promise.resolve()
+  if (!partLoads.has(name)) partLoads.set(name, new Promise((resolve, reject) => {
+    const s = document.createElement('script')
+    s.nonce = NONCE
+    s.integrity = self.__TS_PARTS[name].integrity
+    s.onload = resolve
+    s.onerror = () => reject(new Error(`the ${name} part of the reader did not load`))
+    s.src = self.__TS_PARTS[name].src
+    document.head.append(s)
+  }).finally(() => partLoads.delete(name)))
+  return partLoads.get(name)
+}
+
 function formatModule(name) {
   if (!formats[name]) {
     const s = document.createElement('script')
@@ -1426,6 +1457,7 @@ async function makeBookFor(bytes, name, kind) {
     // pdf.js clones with structuredClone, which pdfPolyfills.mjs cannot stand in for, and needs a Worker: refused
     // here, before the swap, instead of an open that never answers.
     if (typeof structuredClone !== 'function' || typeof Worker !== 'function') throw new Error('this WebView is too old to read PDF')
+    await Promise.all([part('pdf'), part('pdfworker')])
     const { makePDF, css } = formatModule('pdf')
     // A worker silent for PDF_SILENCE_MS while it owes answers is terminated (the fork's watchdog: pdf.js answers one
     // call at a time, so a wait in its queue is no sign of trouble). With the book on screen that leaves blank pages:
@@ -1453,11 +1485,15 @@ async function makeBookFor(bytes, name, kind) {
   // An HTML clip: one section, sanitized (clip.mjs).
   if (kind === 'html') return { format: 'html', book: clipBook(bytes) }
   if (kind === 'mobi') {
+    await part('mobi')
     const { MOBI, unzlibSync } = formatModule('mobi')
     // MOBI6 or KF8 (AZW3, or a MOBI/KF8 combo's KF8 half), foliate's choice; formats.mjs checked its header.
     return { format: 'mobi', book: await new MOBI({ unzlib: unzlibSync }).open(new File([bytes], name)) }
   }
-  const fb2Of = (b) => formatModule('fb2').makeFB2(new Blob([fb2AsUtf8(b)]))
+  const fb2Of = async (b) => {
+    await part('fb2')
+    return formatModule('fb2').makeFB2(new Blob([fb2AsUtf8(b)]))
+  }
   if (kind === 'fb2') return { format: 'fb2', book: await fb2Of(bytes) }
   configure({ useWebWorkers: false })
   const entries = await new ZipReader(new BlobReader(new Blob([bytes]))).getEntries()
@@ -1483,6 +1519,7 @@ async function makeBookFor(bytes, name, kind) {
       names.add(n)
     }
     const comic = { ...loader, entries: [...names].map((filename) => ({ filename })), loadBlob: (n, type) => loader.loadBlob(n, type ?? imageType(n)) }
+    await part('cbz')
     return { format: 'cbz', book: formatModule('cbz').makeComicBook(comic, { name: '' }) }
   }
   // FBZ: the FB2 inside.
@@ -1498,6 +1535,7 @@ async function makeBookFor(bytes, name, kind) {
  */
 class PdfCMaps {
   async fetch({ name }) {
+    await part('pdfcmaps')
     const b64 = formatModule('pdfcmaps')[name]
     if (!b64) throw new Error(`unknown CMap ${String(name).slice(0, 40)}`)
     return { cMapData: fromBase64(b64), isCompressed: true }
@@ -1512,6 +1550,7 @@ class PdfCMaps {
 class PdfWasm {
   async fetch({ filename }) {
     if (filename !== 'openjpeg.wasm') throw new Error(`no ${String(filename).slice(0, 40)}`)
+    await part('pdfwasm')
     return fromBase64(formatModule('pdfwasm')[filename])
   }
 }
@@ -1572,7 +1611,10 @@ async function open(bytes, name, kind, mine) {
   if (mine !== openSeq) return false
   // Made before the open book is touched: a file its reader cannot make a book of (a password-protected
   // or broken PDF, a damaged index) fails here, and the book on screen keeps reading and saving (openFor).
+  // The font meanwhile, so the text does not change its look once shown; a slow one is not waited for. A PDF has none.
+  const font = kind !== 'pdf' && Promise.race([fontPart(), new Promise((r) => setTimeout(r, FONT_WAIT_MS))])
   const made = await makeBookFor(bytes, name, kind)
+  await font
   // Superseded while it was made, or nothing to show: destroyed, never swapped in (a pdf.js document
   // holds the whole file).
   const empty = !made.book.sections?.length
@@ -2253,7 +2295,7 @@ window.__fol = {
   __testPdfSilence: (ms) => { testPdfSilence = ms },
   // #1260: the whole settings object, read through settings.mjs (closed lists, a clamped size): nothing of the
   // host's reaches the CSS as it came. Applied live; before `opened` it sets what the next open uses.
-  settings: (raw) => { look = readSettings(raw); applyLook(); return look },
+  settings: (raw) => { look = readSettings(raw); fontPart(); applyLook(); return look },
   // Insets affect the text viewport only; the shell's paper and edge shading remain full-screen.
   insets: (raw) => {
     for (const side of ['top', 'right', 'bottom', 'left']) {

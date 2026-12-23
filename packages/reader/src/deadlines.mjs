@@ -7,7 +7,7 @@
 
 /** `ready` from a page the host carries (Android's inline page, the dev server's frame): ~3.7 MB of script to parse, nothing to fetch. */
 export const READY_DEADLINE_MS = 10_000
-/** `ready` from a frame fetched over the network (the web production route: the shell, and the 1.6 MB gzipped page script on a cold cache). */
+/** `ready` from a frame fetched over the network (the web production route: the shell, and the 99 KB gzipped page script on a cold cache). */
 export const READY_DEADLINE_NETWORK_MS = 30_000
 /**
  * `opened` after the open is sent: the page reads the bytes, hashes them (pure-JS SHA-256), parses the book.

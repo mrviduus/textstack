@@ -1,6 +1,6 @@
 // Fails the production build if the V2 reader is in dist/ other than as the production route ships it (#1225):
-//   - dist/reader/ holds exactly the frame shell (frame.html) and one content-hashed page script, and the
-//     shell names that script with its SHA-384 and carries the unfilled nonce placeholder (nginx fills it per
+//   - dist/reader/ holds exactly the frame shell (frame.html), the content-hashed page script and its parts; the
+//     shell names the page script with its SHA-384, the page script names each part with its own, and the shell carries the unfilled nonce placeholder (nginx fills it per
 //     response; an unfilled shell runs nothing), never the page's own placeholder or page code;
 //   - no other file carries the dev route (R5, #1037: main.tsx keeps it behind import.meta.env.DEV) or the
 //     3.75 MB page code: the app's chunks only name /reader/frame.html.
@@ -26,21 +26,26 @@ for (const f of readdirSync(dist, { recursive: true })) {
 const dir = join(dist, readerDir)
 const files = existsSync(dir) ? readdirSync(dir, { recursive: true }).sort() : []
 const scripts = files.filter((f) => READER_SCRIPT_PATH.test(`${READER_DIR}${f}`))
-if (files.length !== 2 || !files.includes('frame.html') || scripts.length !== 1)
-  problems.push(`${readerDir}/ must hold frame.html and one page.<hash>.js, holds: [${files.join(', ')}]`)
+if (!scripts.length || files.length !== scripts.length + 1 || !files.includes('frame.html'))
+  problems.push(`${readerDir}/ must hold frame.html and page.<hash>.js files only, holds: [${files.join(', ')}]`)
 else {
   const shell = readFileSync(join(dist, READER_FRAME_PATH), 'utf8')
-  const script = readFileSync(join(dir, scripts[0]))
-  const sha = createHash('sha384').update(script).digest()
+  const main = shell.match(/src="\/reader\/(page\.[0-9a-f]{16}\.js)" integrity=/)?.[1]
   if (shell.split(PLACEHOLDER).length - 1 !== 3) problems.push(`frame.html: the nonce placeholder must be in its CSP and both scripts`)
   if (LEAK.test(shell)) problems.push('frame.html: carries the page code or the page\'s own placeholder')
-  if (`page.${sha.toString('hex').slice(0, 16)}.js` !== scripts[0]) problems.push(`${scripts[0]}: its name is not its content hash`)
-  if (!shell.includes(`src="${READER_DIR}${scripts[0]}" integrity="sha384-${sha.toString('base64')}"`))
-    problems.push(`frame.html: does not load ${scripts[0]} with its integrity`)
+  const page = scripts.includes(main) ? readFileSync(join(dir, main), 'utf8') : ''
+  if (!page) problems.push(`frame.html: names a page script that is not there (${main})`)
+  for (const f of scripts) {
+    const sha = createHash('sha384').update(readFileSync(join(dir, f))).digest()
+    if (`page.${sha.toString('hex').slice(0, 16)}.js` !== f) problems.push(`${f}: its name is not its content hash`)
+    const integrity = `sha384-${sha.toString('base64')}`
+    const named = f === main ? shell.includes(`src="${READER_DIR}${f}" integrity="${integrity}"`) : page.includes(`"src":"${READER_DIR}${f}","integrity":"${integrity}"`)
+    if (!named) problems.push(`${f}: ${f === main ? 'frame.html' : 'the page script'} does not name it with its integrity`)
+  }
 }
 
 if (problems.length) {
   console.error(`[assert-no-dev-reader] the V2 reader in ${distName}/ is not what the production route ships:\n  ${problems.join('\n  ')}`)
   process.exit(1)
 }
-console.log(`[assert-no-dev-reader] ${distName}/ has no dev route; ${readerDir}/ = frame.html + ${scripts[0]}.`)
+console.log(`[assert-no-dev-reader] ${distName}/ has no dev route; ${readerDir}/ = frame.html + ${scripts.length} scripts.`)

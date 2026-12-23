@@ -8,10 +8,10 @@ import { READER_DIR, READER_FRAME_PATH } from '../../packages/reader/src/framePa
 const __dirname = path.dirname(fileURLToPath(import.meta.url))
 
 /**
- * The V2 reader frame (#1219, #1225): a no-store shell + the content-hashed page script, under /reader/.
+ * The V2 reader frame (#1219, #1225): a no-store shell, the content-hashed page script and its parts, under /reader/.
  * Both servers answer it with frame.mjs `serveReaderFrame` (the handler prodCsp.check.mjs tests; it fills a
  * fresh nonce per response, as nginx does in production): the dev server from source, `vite preview` from the
- * built dist/reader/ (CI's e2e then runs the bytes nginx ships). A build writes the two files there.
+ * built dist/reader/ (CI's e2e then runs the bytes nginx ships). A build writes the files there.
  * frame.mjs carries the 3.75 MB page: imported on the first reader request or at the end of a build, never
  * into the app's own chunks (scripts/assert-no-dev-reader.mjs).
  */
@@ -34,9 +34,9 @@ const readerFrame = (): Plugin => ({
   },
   async generateBundle() {
     const { readerFrameFiles } = await loadFrame()
-    const { shell, script, scriptPath } = readerFrameFiles()
+    const { shell, scripts } = readerFrameFiles()
     this.emitFile({ type: 'asset', fileName: READER_FRAME_PATH.slice(1), source: shell })
-    this.emitFile({ type: 'asset', fileName: scriptPath.slice(1), source: script })
+    for (const [path, source] of Object.entries(scripts)) this.emitFile({ type: 'asset', fileName: path.slice(1), source })
   },
 })
 
