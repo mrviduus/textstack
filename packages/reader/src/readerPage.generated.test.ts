@@ -109,7 +109,7 @@ describe('readerPageHtml', () => {
     // #1128 S5: the book is made before the swap; a superseded or empty one is destroyed and never swapped
     // in; at the swap the book on screen's pending save is flushed under its own key, then forgotten (#1286 review: flush()
     // hands a host nothing of a previous open), then the new one is assigned.
-    expect(html).toMatch(/const made = await makeBookFor\(bytes, name, kind\);\s*const empty = [^;]*;\s*if \(mine !== openSeq \|\| empty\) destroy\(made\.book\);\s*if \(mine !== openSeq\) return false;\s*if \(empty\) throw [^;]*;\s*saves\.flush\(\);\s*saves\.forget\(\);\s*endSession\(\);\s*book = \{ sha256/)
+    expect(html).toMatch(/const made = await makeBookFor\(bytes, name, kind\);\s*await font;\s*const empty = [^;]*;\s*if \(mine !== openSeq \|\| empty\) destroy\(made\.book\);\s*if \(mine !== openSeq\) return false;\s*if \(empty\) throw [^;]*;\s*saves\.flush\(\);\s*saves\.forget\(\);\s*endSession\(\);\s*book = \{ sha256/)
     // The replaced book is destroyed (view.close() leaves it alive).
     expect(html).toMatch(/view\.close\(\);\s*\} catch \(\w+\) \{[\s\S]{0,200}?\}\s*destroy\(view == null \? void 0 : view\.book\);/)
     expect(html).not.toContain('saves.cancel')
@@ -145,7 +145,7 @@ describe('readerPageHtml', () => {
     expect(html).toMatch(/view\.renderer\) == null \? void 0 : (\w+)\.setStyles\) == null \? void 0 : \w+\.call\(\1, settingsCss\(look, fontUrl\(\), glossRoom\)\)/)
     expect(html).toMatch(/view\.renderer\.setAttribute\("margin", "24px"\);\s*applyLook\(\);\s*await view\.init\(/)
     // #1260: whatever the host sends is read through settings.mjs before it is the page's, and before any CSS is built from it.
-    expect(html).toMatch(/settings: \((\w+)\) => \{\s*look = readSettings\(\1\);\s*applyLook\(\);\s*return look;\s*\}/)
+    expect(html).toMatch(/settings: \((\w+)\) => \{\s*look = readSettings\(\1\);\s*fontPart\(\);\s*applyLook\(\);\s*return look;\s*\}/)
     expect(html).toMatch(/function settingsCss\((\w+), fontUrl2?, glosses = false\) \{\s*const (\w+) = readSettings\(\1\);/)
     // A position is reported restored only if the renderer really shows that section, a fraction's too (#1187).
     expect(html).toContain('result.position = arrivedAt(index) ? "restored" : "navigation failed, stayed at start"')

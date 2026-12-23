@@ -866,7 +866,7 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
 **Deadlines and states** (#1227, `deadlines.mjs`; the numbers are its named constants):
 
 - `ready` is due a fixed time after each page load: `READY_DEADLINE_MS` 10 s for the dev server's frame,
-  `READY_DEADLINE_NETWORK_MS` 30 s for the production route (`ReaderPage.tsx`; shell + a cold-cache 1.6 MB gzipped
+  `READY_DEADLINE_NETWORK_MS` 30 s for the production route (`ReaderPage.tsx`; shell + a cold-cache 99 KB gzipped
   script). A reload (Retry, a renderer crash) starts a new wait and ends an open's.
 - `opened` (or `open-failed`) is due after the open is sent: `OPENED_FLOOR_MS` 20 s + `OPENED_MS_PER_MB` 1 s per
   MiB, capped at `OPENED_CAP_MS` 180 s. The R4 gate opened 87 MB in ~7 s on the emulator (~12 MB/s); the rule
@@ -910,12 +910,12 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
   Space on a button or link and every key in a field, so after a click on a bar button the arrows still turn; Escape
   always shows the bars). A held key turns once per press on both paths.
 
-**The Android shell's frame** (ADR-035): the shell runs the web host, so the page runs in the same two-file frame as
+**The Android shell's frame** (ADR-035): the shell runs the web host, so the page runs in the same frame as
 on the web (below). `ReaderFrameClient.java` (`apps/android`) serves `/reader/frame.html` from the APK with a fresh
 nonce per load and the headers of `frame.mjs`, as nginx does on the web; `pnpm -C apps/android check:reader-frame` holds the two
 equal. The frame always comes from the APK: there is no live update of the web bundle.
 
-**Web, its own document** (#1219, production route #1225): `frame.mjs` splits the page into two files under
+**Web, its own document** (#1219, production route #1225): `frame.mjs` splits the page into files under
 `/reader/` (paths: `framePath.mjs`):
 
 - **the shell**, `/reader/frame.html` (1,326 bytes, #1312): the page's head (its meta CSP), the host shim inline, and
@@ -925,22 +925,30 @@ equal. The frame always comes from the APK: there is no live update of the web b
   placeholder). Sent `no-store` with a fresh nonce per response (16 random bytes, hex, nginx's `$request_id`;
   `fillNonce` takes nothing else) and its own headers (`READER_FRAME_HEADERS`: `frame-ancestors 'self'`,
   `no-store, no-transform`, nosniff, `no-referrer`, `X-Robots-Tag: noindex`).
-- **the page script**, `/reader/page.<first 16 hex of its SHA-384>.js` (3,865,725 bytes; 1,775,611 gzipped by node's zlib default, #1315; #1260: OpenDyslexic adds about 120 KB of it):
-  the page's one script, byte for byte what the inline page runs, sent `public, max-age=31536000, immutable`,
+- **the page script**, `/reader/page.<first 16 hex of its SHA-384>.js` (about 375 KB, 99 KB gzipped, #2082): the
+  page's code, without the format readers and the fonts. Sent `public, max-age=31536000, immutable`,
   `text/javascript; charset=utf-8` (it is not ASCII), nosniff. A book open fetches the shell only; the script
-  comes from the HTTP cache (ADR-029 Decision 4 as amended 2026-11-11). The format readers stay inside it as
-  strings and run as inline scripts under the same nonce, which page.mjs reads from `document.currentScript`
-  (an external script has it too; the check opens a MOBI to prove it). `integrity` pins the script to the shell
+  comes from the HTTP cache (ADR-029 Decision 4 as amended 2026-11-11). `integrity` pins the script to the shell
   that names it: a swapped file is refused, not run under the nonce.
+- **the parts** (#2082), one file for each format reader and font family, with the same form of name and the same
+  headers. The page script carries each part's path and `integrity` (`__TS_PARTS`). page.mjs `part(name)` loads a
+  part with a `<script src>` under the page's nonce when a book or a setting needs it, so no CSP directive is
+  wider. The file only puts the part's string in `__TS_FORMATS`. Then it runs as on the inline page: an inline script
+  under the nonce that page.mjs reads from `document.currentScript` (an external script has it too; the check opens a
+  MOBI to prove it). An EPUB needs its font only (the default: 656 KB gzipped), and the open waits for it for
+  2 s at most (`FONT_WAIT_MS`). A part that fails to load is asked for twice more (`PART_RETRY_MS`), then on the next use: a book
+  without its font opens in a fallback font, and a book without its reader says
+  `open-failed` with `retry`, so the host shows Retry. After a PDF opens, the page loads `pdfwasm` and `pdfcmaps` in the
+  background: pdf.js does not ask again for one that failed.
 
 `serveReaderFrame` is the one handler: the Vite dev server (from source) and `vite preview` (from the built
 `dist/reader/`, `readerDistFiles`, so CI's e2e runs what nginx ships) through plugin `reader-frame`, which
 loads frame.mjs on the first `/reader/` request, and the check use it; any other path under `/reader/` is a 404,
-never the SPA. A production build writes the same two files to `dist/reader/` (`readerFrameFiles`), the
+never the SPA. A production build writes the same files to `dist/reader/` (`readerFrameFiles`), the
 shell unfilled; nginx fills it (`location = /reader/frame.html`, `sub_filter … $request_id`) and serves the
 script (`location ~ ^/reader/page\.[0-9a-f]{16}\.js$`, server-level headers, `$cache_immutable`).
-`apps/web/scripts/assert-no-dev-reader.mjs` fails the build unless `dist/reader/` is exactly those two files
-(the name is the hash, the shell pins it) and no other file carries the page code or the dev route.
+`apps/web/scripts/assert-no-dev-reader.mjs` fails the build unless `dist/reader/` is exactly those files
+(each name is the hash, the shell pins the page script, the page script pins the parts) and no other file carries the page code or the dev route.
 
 One host component, `apps/web/src/reader/ReaderHost.tsx`, serves the dev route (`/dev/reader`, a
 picked file, dev server only) and the production route (`/:lang/library/my/:id/read`, `/read-v2` an alias:

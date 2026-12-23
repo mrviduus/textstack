@@ -29,6 +29,21 @@ export const ANDROID_CSP = policy(`blob: data: ${BOOK_CONNECT_SRC}`)
  */
 export const formatsJs = (chunks) => `var __TS_FORMATS = {${Object.entries(chunks).map(([k, v]) => `${k}: ${JSON.stringify(v).replace(/</g, '\\u003c')}`).join(',\n')}};\n`
 
+/**
+ * `formatsJs` undone, for a page whose parts are files of their own (frame.mjs): each carried string by name, as the JS
+ * literal it was written as, and the script after them. A literal holds no raw newline, so the separators are exact.
+ */
+export function splitFormats(script) {
+  const open = 'var __TS_FORMATS = {', close = '};\n'
+  const end = script.indexOf(close)
+  if (!script.startsWith(open) || end < 0) throw new Error('splitFormats: the script does not start with its formats')
+  const parts = script.slice(open.length, end).split(',\n').map((line) => {
+    const at = line.indexOf(': ')
+    return [line.slice(0, at), line.slice(at + 2)]
+  })
+  return { parts, page: script.slice(end + close.length) }
+}
+
 /** The page: `js` in its one nonce'd script, any `</script` in it escaped (case kept). */
 export const html = (js) => `<!doctype html><html><head><meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">

@@ -75,7 +75,11 @@ const nginxLocations = [READER_DIR].map((dir) => {
   }
 })
 
-const { shell: SHELL, script: SCRIPT, scriptPath: SCRIPT_PATH } = readerFrameFiles()
+const { shell: SHELL, scripts: SCRIPTS, scriptPath: SCRIPT_PATH } = readerFrameFiles()
+const SCRIPT = SCRIPTS[SCRIPT_PATH]
+/** The name of the part each file carries. */
+const PART_OF = Object.fromEntries(Object.entries(SCRIPTS).filter(([path]) => path !== SCRIPT_PATH)
+  .map(([path, body]) => [path, body.match(/^__TS_FORMATS\.(\w+) = /)[1]]))
 // The web frame's own CSP (#1228): connect-src is blob:/data: only; the Android page's book origin is not in it.
 const FRAME_CONNECT = SHELL.match(/connect-src ([^;"]*)/)?.[1]
 if (FRAME_CONNECT !== 'blob: data:') { console.error(`the web frame's connect-src is "${FRAME_CONNECT}", not "blob: data:"`); process.exit(2) }
@@ -119,6 +123,8 @@ if (p.get('mode') === 'src') f.src = frameUrl;
 else f.srcdoc = await (await fetch(frameUrl)).text();
 document.body.append(f);`
 
+/** The parts answer 404 (`runLostParts`, alone: after the rows). */
+let lostParts = false
 const server = createServer((req, res) => {
   const url = new URL(req.url, 'http://x')
   const row = ROWS.find((r) => r.id === url.searchParams.get('row'))
@@ -137,6 +143,7 @@ const server = createServer((req, res) => {
     return res.writeHead(200, READER_FRAME_HEADERS).end(row.shell(fillNonce(SHELL, randomBytes(16).toString('hex'))))
   if (row?.id === 'tampered' && url.pathname === SCRIPT_PATH)
     return res.writeHead(200, READER_SCRIPT_HEADERS).end(`${SCRIPT};`)
+  if (lostParts && url.pathname in PART_OF) return res.writeHead(404).end()
   if (row?.serve === 'server-headers') {
     // The handler's own document, with the headers a location that sets none of its own would send.
     const writeHead = res.writeHead.bind(res)
@@ -153,6 +160,21 @@ const report = []
 const check = (log, ok, what) => { log.push(`  ${ok ? 'ok  ' : 'FAIL'}  ${what}`); if (!ok) failures.push(what) }
 const sleep = (ms) => new Promise((r) => setTimeout(r, ms))
 
+/** Every part answers 404: an EPUB still opens (in a fallback font), a PDF says `open-failed`, and opens once the part is back. */
+async function runLostParts(browser) {
+  lostParts = true
+  const page = await browser.newPage()
+  await page.goto(`${base}/host?row=frame&mode=src`)
+  const got = (type, n = 1) => page.waitForFunction(([t, n]) => window.__msgs.filter((x) => x === t).length >= n, [type, n], { timeout: STEP_MS }).then(() => true, () => false)
+  check(report, await got('opened'), 'lost parts: an EPUB opens without its font')
+  await page.evaluate(() => window.__open('/book.pdf', 'tsjpx.pdf'))
+  check(report, await got('open-failed'), 'lost parts: a PDF says open-failed, after its retries')
+  lostParts = false
+  await page.evaluate(() => window.__open('/book.pdf', 'tsjpx.pdf'))
+  check(report, await got('opened', 2), 'lost parts: the same PDF opens when its parts are there again')
+  await page.close()
+}
+
 async function runRow(browser, row) {
   const log = [`\n(${row.id}) ${row.mode === 'src' ? '<iframe src>' : 'srcdoc'}, host ${row.foreign ? 'on another origin, ' : ''}`
     + `${!row.host ? 'no CSP' : row.host === APP_CSP ? 'app CSP (verbatim)' : "app CSP + frame-src 'self'"}; frame served by ${row.serve}`]
@@ -164,6 +186,9 @@ async function runRow(browser, row) {
     if (/Content Security Policy|X-Frame-Options/i.test(m.text())) violations.push(`console: ${m.text().slice(0, 220)}`)
     if (/'integrity' attribute/.test(m.text())) violations.push(`integrity: ${m.text().slice(0, 220)}`)
   })
+  // The parts asked for (#2082): which files under /reader/ the frame loaded besides its shell and page script.
+  const asked = []
+  page.on('request', (r) => { const at = new URL(r.url()).pathname; if (at in SCRIPTS && at !== SCRIPT_PATH) asked.push(PART_OF[at]) })
   await page.exposeBinding('__violation', ({ frame }, s) => violations.push(`${s} (in ${frame.url().split(/[?#]/)[0].replace(base, '') || frame.url()})`))
   // In every frame, by CDP, past any CSP.
   await page.addInitScript(() => addEventListener('securitypolicyviolation', (e) =>
@@ -201,6 +226,7 @@ async function runRow(browser, row) {
   const ready = await until(async () => (await msgs()).includes('ready'), READY_MS)
   if (row.works) {
     const renders = ready && await until(async () => (await msgs()).includes('opened') && (await text()).includes(BOOK_TEXT))
+    const forEpub = [...asked]
     let css = false, font = false
     if (renders) {
       await page.evaluate(() => window.__open('/fonts.epub', 'tsfonts.epub'))
@@ -221,6 +247,7 @@ async function runRow(browser, row) {
       }).catch(() => false)))).some(Boolean)))
     for (const v of violations) log.push(`    violation: ${v}`)
     check(log, ready && renders, `${row.id}: ready, opens, renders the book text`)
+    check(log, forEpub.join() === 'serif', `${row.id}: an EPUB loads the chosen font's part and no other (${forEpub})`)
     check(log, css && font, `${row.id}: book CSS applied (${css}) and book font loaded (${font}) from blob:`)
     check(log, mobi, `${row.id}: a MOBI opens (its format reader runs under the page's nonce)`)
     check(log, pdfDrawn, `${row.id}: a PDF opens in a Worker and draws its text and JPEG 2000 image`)
@@ -270,6 +297,7 @@ try {
       `nginx ${dir}: the script location matches this script, immutable, JS utf-8, server-level headers (nosniff) kept`)
   }
   await Promise.all(ROWS.map((row) => runRow(browser, row)))
+  await runLostParts(browser)
 } finally {
   await browser.close()
   server.close()

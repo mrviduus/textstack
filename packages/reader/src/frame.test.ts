@@ -2,16 +2,21 @@ import { createHash } from 'node:crypto'
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
 import { tmpdir } from 'node:os'
 import { join } from 'node:path'
+import { runInNewContext } from 'node:vm'
 import { describe, expect, it } from 'vitest'
 import {
   FRAME_NONCE_PLACEHOLDER, READER_FRAME_HEADERS, READER_FRAME_PATH, READER_SCRIPT_HEADERS, READER_SCRIPT_PATH,
   fillNonce, serveReaderFrame, readerDistFiles, readerFrameFiles,
 } from './frame.mjs'
+import { formatsJs } from './carrier.mjs'
 import { readerPageHtml } from './readerPage.generated'
 
 // #1225: the web frame is a no-store shell (CSP, shim, nonce) + the page code as one content-hashed script.
 const NONCE = '0123456789abcdef0123456789abcdef'
-const { shell, script, scriptPath } = readerFrameFiles()
+const { shell, scripts, scriptPath } = readerFrameFiles()
+const script = scripts[scriptPath]
+const PARTS_LINE = /^var __TS_FORMATS = \{\}, __TS_PARTS = (\{.*\});\n/
+const parts: Record<string, { src: string; integrity: string }> = JSON.parse(script.match(PARTS_LINE)![1])
 const count = (s: string, sub: string) => s.split(sub).length - 1
 
 /** A fake Node response: what the handler wrote. */
@@ -34,11 +39,26 @@ describe('readerFrameFiles (frame.mjs)', () => {
     expect(shell.length).toBeLessThan(4096)
   })
 
-  it('shellAndScript_ReassembleTheInlinePage_ByteForByte', () => {
+  it('shellScriptAndParts_ReassembleTheInlinePage_ByteForByte', () => {
     const filled = fillNonce(shell, NONCE)
     const tags = filled.match(/<script nonce="[0-9a-f]{32}">[\s\S]*?<\/script><script [^>]*><\/script>/)
     expect(tags).not.toBeNull()
-    expect(filled.replace(tags![0], () => `<script nonce="${NONCE}">${script}</script>`)).toBe(readerPageHtml(NONCE))
+    const ctx: { __TS_FORMATS: Record<string, string> } = { __TS_FORMATS: {} }
+    for (const { src } of Object.values(parts)) runInNewContext(scripts[src], ctx)
+    const whole = formatsJs(ctx.__TS_FORMATS) + script.replace(PARTS_LINE, '')
+    expect(filled.replace(tags![0], () => `<script nonce="${NONCE}">${whole}</script>`)).toBe(readerPageHtml(NONCE))
+  })
+
+  it('pageScript_CarriesNoPart_AndPinsEachOneByItsHash', () => {
+    expect(Object.keys(parts).sort()).toEqual(['cbz', 'dyslexic', 'fb2', 'mobi', 'pdf', 'pdfcmaps', 'pdfwasm', 'pdfworker', 'sans', 'serif'])
+    expect(Object.keys(scripts).sort()).toEqual([scriptPath, ...Object.values(parts).map((p) => p.src)].sort())
+    for (const { src, integrity } of Object.values(parts)) {
+      expect(src).toMatch(READER_SCRIPT_PATH)
+      expect(integrity).toBe(`sha384-${createHash('sha384').update(scripts[src]).digest('base64')}`)
+      expect(serve(src)).toEqual({ handled: true, status: 200, headers: READER_SCRIPT_HEADERS, body: scripts[src] })
+    }
+    // What every book open waits for: the page alone, not the 5.7 MB with its readers and fonts.
+    expect(script.length).toBeLessThan(500_000)
   })
 
   it('scriptPath_IsItsContentHash_AndTheShellPinsItsIntegrity', () => {
@@ -99,7 +119,8 @@ describe('readerDistFiles (frame.mjs): vite preview serves the build', () => {
     writeFileSync(join(dist, 'reader/frame.html'), shell.replace('<body>', '<body><!--built-->'))
     writeFileSync(join(dist, `reader/page.${'a'.repeat(16)}.js`), 'built script')
     const files = readerDistFiles(dist)
-    expect(files.scriptPath).toBe(`/reader/page.${'a'.repeat(16)}.js`)
+    const built = `/reader/page.${'a'.repeat(16)}.js`
+    expect(Object.keys(files.scripts)).toEqual([built])
     const req = (url: string) => {
       const out: { status?: number; body?: unknown } = {}
       const res = { writeHead(status: number) { out.status = status; return res }, end(b?: unknown) { out.body = b } }
@@ -109,7 +130,7 @@ describe('readerDistFiles (frame.mjs): vite preview serves the build', () => {
     const page = req(READER_FRAME_PATH)
     expect(String(page.body)).toContain('<!--built-->')
     expect(String(page.body)).toMatch(/script-src 'nonce-[0-9a-f]{32}'/)
-    expect(String(req(files.scriptPath).body)).toBe('built script')
+    expect(String(req(built).body)).toBe('built script')
     expect(req(scriptPath).status).toBe(404) // the source's name, not the build's
     rmSync(dist, { recursive: true, force: true })
   })

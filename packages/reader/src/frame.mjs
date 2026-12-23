@@ -1,17 +1,20 @@
-// The web host's frame (#1219, #1225): the generated page split in two files, served as its own same-origin
+// The web host's frame (#1219, #1225): the generated page split in files, served as its own same-origin
 // document and embedded with `<iframe src>`. Not srcdoc: a srcdoc frame inherits the app's CSP, which refuses
 // the page's nonce'd scripts (prodCsp.check.mjs, README "Web, its own document").
 //   - the shell, READER_FRAME_PATH: the page's head (its CSP), the host shim inline, and a `<script src>` of
 //     the page code, all under one nonce placeholder filled per response. Small and `no-store`.
-//   - the page script, `page.<hash>.js`: the page's one script, unchanged, content-hashed and `immutable`, so
-//     opening a book does not download 3.75 MB again (ADR-029 Decision 4 as amended 2026-11-11).
+//   - the page script, `page.<hash>.js`: the page's code without the format readers and the fonts, content-hashed
+//     and `immutable`, so opening a book does not download it again (ADR-029 Decision 4 as amended 2026-11-11).
+//   - the parts, `page.<hash>.js` too: one file per format reader and font family. The page loads a part with a
+//     `<script src>` under its own nonce when a book or a setting needs it (page.mjs `part`).
 // `serveReaderFrame` is the one place that serves both: the Vite dev and preview servers use it and the check
-// tests it; the production build writes the same two files (`readerFrameFiles`) for nginx.
-// The Android shell (apps/android) ships the two files and serves the shell itself, as nginx does: ReaderFrameClient.java,
+// tests it; the production build writes the same files (`readerFrameFiles`) for nginx.
+// The Android shell (apps/android) ships the files and serves the shell itself, as nginx does: ReaderFrameClient.java,
 // held equal to the path, the placeholder and READER_FRAME_HEADERS here by apps/android check-reader-frame.mjs.
 import { createHash, randomBytes } from 'node:crypto'
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
+import { splitFormats } from './carrier.mjs'
 import { READER_DIR, READER_FRAME_PATH, READER_SCRIPT_PATH } from './framePath.mjs'
 import { readerPageHtml } from './readerPage.generated.ts'
 
@@ -81,11 +84,12 @@ addEventListener('message', (e) => {
 const PAGE_TAIL = '</script></body></html>'
 let files
 /**
- * The two files: `shell` (FRAME_NONCE_PLACEHOLDER in its CSP and both script tags), `script` (the page's one
- * script, byte for byte what the inline page runs) and `scriptPath`. The script tag carries `integrity`: the
- * shell is the only thing that names the script, so a swapped file is refused rather than run under the nonce.
- * The format readers stay inside the script as strings and run as inline scripts under the same nonce
- * (page.mjs reads it from `document.currentScript`, which an external script has as well).
+ * The files: `shell` (FRAME_NONCE_PLACEHOLDER in its CSP and both script tags), `scriptPath` (the page script the
+ * shell loads) and `scripts` (the page script and every part, by path). The script tag carries `integrity`, and the
+ * page script carries each part's path and `integrity` (`__TS_PARTS`), so a swapped file is refused rather than run
+ * under the nonce. A part only puts its string in `__TS_FORMATS`, where the inline page has it from the start. The
+ * page runs it as an inline script under the same nonce (page.mjs reads it from `document.currentScript`, which an
+ * external script has as well).
  */
 export function readerFrameFiles() {
   if (files) return files
@@ -97,25 +101,32 @@ export function readerFrameFiles() {
   const at = page.indexOf(open)
   if (page.split(sentinel).length !== 3 || at < 0 || !page.endsWith(PAGE_TAIL))
     throw new Error('readerFrameFiles: the page must be its head, then <body> with one nonce\'d script and nothing after it')
-  const script = page.slice(at + open.length, -PAGE_TAIL.length)
-  const sha384 = createHash('sha384').update(script).digest()
-  const scriptPath = `${READER_DIR}page.${sha384.toString('hex').slice(0, 16)}.js`
+  const { parts, page: code } = splitFormats(page.slice(at + open.length, -PAGE_TAIL.length))
+  const scripts = {}
+  const add = (body) => {
+    const sha384 = createHash('sha384').update(body).digest()
+    const src = `${READER_DIR}page.${sha384.toString('hex').slice(0, 16)}.js`
+    scripts[src] = body
+    return { src, integrity: `sha384-${sha384.toString('base64')}` }
+  }
+  const named = Object.fromEntries(parts.map(([name, text]) => [name, add(`__TS_FORMATS.${name} = ${text};\n`)]))
+  const { src: scriptPath, integrity } = add(`var __TS_FORMATS = {}, __TS_PARTS = ${JSON.stringify(named)};\n${code}`)
   const head = page.slice(0, at).split(sentinel).join(FRAME_NONCE_PLACEHOLDER)
   const N = FRAME_NONCE_PLACEHOLDER
   const shell = `${head}<body><script nonce="${N}">${HOST_SHIM}</script>`
-    + `<script nonce="${N}" src="${scriptPath}" integrity="sha384-${sha384.toString('base64')}"></script></body></html>`
-  return (files = { shell, script, scriptPath })
+    + `<script nonce="${N}" src="${scriptPath}" integrity="${integrity}"></script></body></html>`
+  return (files = { shell, scriptPath, scripts })
 }
 
 /**
- * The two files as a build wrote them to `<distDir>/reader/`, in `readerFrameFiles`' shape: what `vite
+ * The files as a build wrote them to `<distDir>/reader/`, as `serveReaderFrame` takes them: what `vite
  * preview` serves (`serveReaderFrame(req, res, files)`), so CI's e2e runs the bytes nginx ships, not the source.
  */
 export function readerDistFiles(distDir) {
   const dir = join(distDir, READER_DIR)
-  const name = readdirSync(dir).find((f) => READER_SCRIPT_PATH.test(`${READER_DIR}${f}`))
-  if (!name) throw new Error(`readerDistFiles: no page.<hash>.js in ${dir}`)
-  return { shell: readFileSync(join(dir, 'frame.html'), 'utf8'), script: readFileSync(join(dir, name)), scriptPath: `${READER_DIR}${name}` }
+  const names = readdirSync(dir).filter((f) => READER_SCRIPT_PATH.test(`${READER_DIR}${f}`))
+  if (!names.length) throw new Error(`readerDistFiles: no page.<hash>.js in ${dir}`)
+  return { shell: readFileSync(join(dir, 'frame.html'), 'utf8'), scripts: Object.fromEntries(names.map((f) => [`${READER_DIR}${f}`, readFileSync(join(dir, f))])) }
 }
 
 /** The shell, nonce unfilled: what the build writes and nginx fills. */
@@ -131,7 +142,7 @@ export function fillNonce(template, nonce) {
 
 /**
  * Serves anything under READER_DIR (any query): GET/HEAD of the shell, with its headers and a fresh nonce
- * per response; of the current page script, with its immutable headers; 404 for any other path there (a stale
+ * per response; of the current page script and parts, with their immutable headers; 404 for any other path there (a stale
  * script name, never the SPA's index.html). Returns false outside READER_DIR (the caller goes on). Node
  * `http` request/response, as a Vite (connect) middleware or a plain server gets them. `files`: the source's
  * (`readerFrameFiles`, the default) or a build's (`readerDistFiles`).
@@ -143,10 +154,10 @@ export function serveReaderFrame(req, res, files) {
     res.writeHead(405, { Allow: 'GET, HEAD' }).end()
     return true
   }
-  const { shell, script, scriptPath } = files ?? readerFrameFiles()
+  const { shell, scripts } = files ?? readerFrameFiles()
   const body = (b) => (req.method === 'HEAD' ? undefined : b)
   if (path === READER_FRAME_PATH) res.writeHead(200, READER_FRAME_HEADERS).end(body(fillNonce(shell, randomBytes(16).toString('hex'))))
-  else if (path === scriptPath) res.writeHead(200, READER_SCRIPT_HEADERS).end(body(script))
+  else if (Object.hasOwn(scripts, path)) res.writeHead(200, READER_SCRIPT_HEADERS).end(body(scripts[path]))
   else res.writeHead(404, { 'Content-Type': 'text/plain; charset=utf-8', 'Cache-Control': 'no-store' }).end(body('not found'))
   return true
 }

@@ -101,6 +101,10 @@ origin to book content, so it cannot inherit the production reader's safety argu
    served unfilled runs nothing), and `integrity` pins the script to the shell that names it. Android keeps the
    inline page (`v2ReaderPageHtml(nonce)`). Files and checks: `packages/reader/src/frame.mjs`,
    `prodCsp.check.mjs`, the README's "Web, its own document".
+   **Amended 2026-12-23 (#2082):** each format reader and font family is a file of its own, no longer a string in the page
+   script. The page loads it with a `<script src>` under its nonce, pinned by `integrity`, when a book or a setting needs
+   it. The CSP does not change. Why: the first book open waited for 3.0 MB (gzipped); now it waits for 99 KB and the font.
+
    **Amended 2026-11-11 (owner decision; Android, #1228): no `file://`.** The R4 recommendation, built: the Android
    page loads under `https://appassets.androidplatform.net/` and reads its book by XHR from a native interceptor, a
    `pnpm patch` of react-native-webview (`patches/react-native-webview@13.16.1.patch`). It serves exactly
