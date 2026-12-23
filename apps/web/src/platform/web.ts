@@ -3,7 +3,6 @@ import type { Platform } from '.'
 import { API_BASE } from '../api/base'
 import * as auth from '../api/auth'
 import { settleSyncSession, startSyncProbe, syncStore } from '../api/sync'
-import { replayAllPendingHighlights } from '../lib/highlightSync'
 import { applyMergeMap } from '../lib/mergeMap'
 import { initGoogleSignIn, renderGoogleButton, signOutOfGoogle } from '../lib/googleSignIn'
 import * as userBooks from '../api/userBooks'
@@ -29,12 +28,8 @@ export const platform: Platform = {
     userSet: () => { void startSyncProbe() },
     settled: () => settleSyncSession(),
     accountChanged: () => syncStore.reset(),
-    // The in-memory cache was emptied by the account change; then the highlights made without a session go out.
-    signedIn: async (merge) => {
-      if (merge) await applyMergeMap(merge)
-      void replayAllPendingHighlights()
-    },
-    restored: () => replayAllPendingHighlights(),
+    signedIn: async (merge) => { if (merge) await applyMergeMap(merge) },
+    restored: async () => {},
   },
   siteChrome: true,
   appShell: false,

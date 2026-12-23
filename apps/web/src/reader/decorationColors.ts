@@ -1,4 +1,4 @@
-import type { HighlightColor } from '../lib/offlineDb'
+import type { HighlightColor } from '../../../../packages/reader/src/highlights.mjs'
 
 // The fills the engine paints (reflow and PDF). CSS-var-driven: reader.css overrides them per theme.
 

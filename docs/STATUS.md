@@ -52,7 +52,6 @@ Each is a real defect, known and not yet fixed.
 - **Dependency advisories with no fix to apply** are listed in `KNOWN` in `tools/checks/check-advisories.mjs`.
 
 **Product**
-- **Web has no service worker,** so nothing is real offline in a fresh tab.
 - **A new user is shown nothing that explains the app** (`onboarding/language` only asks the native language; guests are not asked).
 - **iOS Universal Links were never configured**, and iOS has no app.
 - **Login answers 500, not 401,** when a stored password hash is malformed (BCrypt throws); only reachable with bad data.
@@ -68,6 +67,7 @@ Nothing open.
 Recorded so they stop being re-proposed:
 
 - **Z-Library integration.**
+- **Offline reading on the web.** The web app needs a network and has no service worker. The Android app is the product that reads offline (owner, 2026-12-23).
 - **Billing / Stripe / tier upgrade from the UI.** Tiers exist; monetization does not.
 - **Python anywhere.**
 - **Audiobooks.** A recurring per-book narration cost against a product whose thesis is reading; TTS already reads any selection aloud.

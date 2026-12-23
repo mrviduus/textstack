@@ -1,57 +1,3 @@
-import { translationApi, type PdfAnchor, type TranslateContext } from '@textstack/shared'
-
-export type HighlightColor = 'yellow' | 'green' | 'pink' | 'blue'
-
-export interface TextAnchor {
-  prefix: string
-  exact: string
-  suffix: string
-  startOffset: number
-  endOffset: number
-  chapterId: string
-}
-
-// Reflow highlights carry a text-offset TextAnchor; Original-layout PDF
-// highlights carry a quad-rect PdfAnchor (discriminated by `kind:"pdf"`).
-export type HighlightAnchor = TextAnchor | PdfAnchor
-
-export interface StoredHighlight {
-  id: string
-  editionId: string
-  chapterId: string
-  userBookId?: string
-  userChapterId?: string
-  anchor: HighlightAnchor
-  color: HighlightColor
-  selectedText: string
-  noteText?: string
-  syncStatus: 'pending' | 'synced'
-  /** The note was edited or cleared while pending, so replay must send it. Without it replay
-   *  leaves the server's note alone — it may have been written on another device. */
-  noteEdited?: boolean
-  /** The last server-synced state, captured when a synced row first goes pending. Replay
-   *  three-way-merges against it (highlightSync.replayUpdateBody): a field the server changed
-   *  since `base` is someone else's edit and is not overwritten. Absent on rows that have
-   *  never been on the server, and on pending rows written before it existed. */
-  base?: { version: number; color: HighlightColor; noteText?: string }
-  /** Tombstone: deleted locally, server delete not yet confirmed. Hidden from the UI. */
-  deleted?: boolean
-  version: number
-  createdAt: number
-  updatedAt: number
-}
-
-export interface CachedTranslation {
-  key: string // compact hash of fullKey
-  /** TR-1: translateCacheKey(...) — checked on read, so a hash collision is a miss. */
-  fullKey?: string
-  sourceText: string
-  translatedText: string
-  sourceLang: string
-  targetLang: string
-  cachedAt: number
-}
-
 export interface CachedTtsAudio {
   key: string // `${lang}:${hash(text)}`
   audioData: ArrayBuffer
@@ -85,6 +31,8 @@ export interface PendingVocabWord {
 }
 
 const DB_NAME = 'textstack-reader'
+// The stores `bookmarks`, `highlights` and `translations` have no code any more. They stay: a new version would lock out
+// the older bundle that an Android live update rolls back to, and with it the queue of saved words.
 const DB_VERSION = 11
 const HIGHLIGHTS_STORE = 'highlights'
 const TRANSLATIONS_STORE = 'translations'
@@ -177,162 +125,6 @@ export function openOfflineDb(): Promise<IDBDatabase> {
   return dbPromise
 }
 
-// ============ HIGHLIGHTS ============
-
-export async function getHighlightsForEdition(
-  editionId: string
-): Promise<StoredHighlight[]> {
-  const db = await openOfflineDb()
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(HIGHLIGHTS_STORE, 'readonly')
-    const store = tx.objectStore(HIGHLIGHTS_STORE)
-    const index = store.index('editionId')
-    const request = index.getAll(editionId)
-
-    request.onsuccess = () => {
-      const highlights = request.result as StoredHighlight[]
-      highlights.sort((a, b) => b.createdAt - a.createdAt)
-      resolve(highlights)
-    }
-    request.onerror = () => reject(request.error)
-  })
-}
-
-export async function saveHighlight(
-  highlight: StoredHighlight
-): Promise<StoredHighlight> {
-  const db = await openOfflineDb()
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(HIGHLIGHTS_STORE, 'readwrite')
-    const store = tx.objectStore(HIGHLIGHTS_STORE)
-    const request = store.put(highlight)
-
-    request.onsuccess = () => resolve(highlight)
-    request.onerror = () => reject(request.error)
-  })
-}
-
-export async function deleteHighlight(id: string): Promise<void> {
-  const db = await openOfflineDb()
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(HIGHLIGHTS_STORE, 'readwrite')
-    const store = tx.objectStore(HIGHLIGHTS_STORE)
-    const request = store.delete(id)
-
-    request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error)
-  })
-}
-
-export async function getAllStoredHighlights(): Promise<StoredHighlight[]> {
-  const db = await openOfflineDb()
-
-  return new Promise((resolve, reject) => {
-    const request = db.transaction(HIGHLIGHTS_STORE, 'readonly').objectStore(HIGHLIGHTS_STORE).getAll()
-    request.onsuccess = () => resolve(request.result as StoredHighlight[])
-    request.onerror = () => reject(request.error)
-  })
-}
-
-export async function getHighlightsForUserBook(
-  userBookId: string
-): Promise<StoredHighlight[]> {
-  const db = await openOfflineDb()
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(HIGHLIGHTS_STORE, 'readonly')
-    const store = tx.objectStore(HIGHLIGHTS_STORE)
-    const index = store.index('userBookId')
-    const request = index.getAll(userBookId)
-
-    request.onsuccess = () => {
-      const highlights = request.result as StoredHighlight[]
-      highlights.sort((a, b) => b.createdAt - a.createdAt)
-      resolve(highlights)
-    }
-    request.onerror = () => reject(request.error)
-  })
-}
-
-// ============ TRANSLATIONS CACHE ============
-
-function hashText(text: string): string {
-  // Simple hash for cache key
-  let hash = 0
-  for (let i = 0; i < text.length; i++) {
-    const char = text.charCodeAt(i)
-    hash = ((hash << 5) - hash) + char
-    hash = hash & hash
-  }
-  return hash.toString(36)
-}
-
-// TR-1: the shared key rule — includes the sentence exactly as sent, keeps the text's case.
-const fullTranslationKey = (sourceLang: string, targetLang: string, text: string, ctx?: TranslateContext) =>
-  translationApi.translateCacheKey(text, sourceLang, targetLang, ctx)
-// Stored key: compact (a sentence can make the full key ~1 KB); the row carries the full one.
-const makeTranslationKey = (full: string) => `t:${hashText(full)}:${full.length.toString(36)}`
-
-export async function getCachedTranslation(
-  sourceLang: string,
-  targetLang: string,
-  text: string,
-  ctx?: TranslateContext
-): Promise<CachedTranslation | null> {
-  const db = await openOfflineDb()
-  const fullKey = fullTranslationKey(sourceLang, targetLang, text, ctx)
-  const key = makeTranslationKey(fullKey)
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(TRANSLATIONS_STORE, 'readonly')
-    const store = tx.objectStore(TRANSLATIONS_STORE)
-    const request = store.get(key)
-
-    request.onsuccess = () => {
-      const result = request.result as CachedTranslation | undefined
-      // Check cache validity (7 days)
-      if (result && result.fullKey === fullKey && Date.now() - result.cachedAt < 7 * 24 * 60 * 60 * 1000) {
-        resolve(result)
-      } else {
-        resolve(null)
-      }
-    }
-    request.onerror = () => reject(request.error)
-  })
-}
-
-export async function cacheTranslation(
-  sourceLang: string,
-  targetLang: string,
-  sourceText: string,
-  translatedText: string,
-  ctx?: TranslateContext
-): Promise<void> {
-  const db = await openOfflineDb()
-  const fullKey = fullTranslationKey(sourceLang, targetLang, sourceText, ctx)
-  const cached: CachedTranslation = {
-    key: makeTranslationKey(fullKey),
-    fullKey,
-    sourceText,
-    translatedText,
-    sourceLang,
-    targetLang,
-    cachedAt: Date.now(),
-  }
-
-  return new Promise((resolve, reject) => {
-    const tx = db.transaction(TRANSLATIONS_STORE, 'readwrite')
-    const store = tx.objectStore(TRANSLATIONS_STORE)
-    const request = store.put(cached)
-
-    request.onsuccess = () => resolve()
-    request.onerror = () => reject(request.error)
-  })
-}
-
 async function deleteOlderThan(storeName: string, maxAgeMs: number): Promise<void> {
   const db = await openOfflineDb()
   const range = IDBKeyRange.upperBound(Date.now() - maxAgeMs)
@@ -352,18 +144,25 @@ async function deleteOlderThan(storeName: string, maxAgeMs: number): Promise<voi
   })
 }
 
-export function clearOldTranslations(maxAgeMs = 7 * 24 * 60 * 60 * 1000): Promise<void> {
-  return deleteOlderThan(TRANSLATIONS_STORE, maxAgeMs)
-}
-
-/** Evict TTS / explain entries past their 30-day TTL. Reads already skip them;
- *  this frees the storage. Called once per app start (main.tsx). */
+/** Evict TTS / explain entries past their 30-day TTL, and the rows of the retired translation cache. Reads already
+ *  skip them; this frees the storage. Called once per app start (main.tsx). */
 export async function clearExpiredCaches(): Promise<void> {
   const ttl = 30 * 24 * 60 * 60 * 1000
-  await Promise.allSettled([TTS_STORE, EXPLAIN_STORE].map(s => deleteOlderThan(s, ttl)))
+  await Promise.allSettled([TTS_STORE, EXPLAIN_STORE, TRANSLATIONS_STORE].map(s => deleteOlderThan(s, ttl)))
 }
 
 // ============ TTS AUDIO CACHE ============
+
+function hashText(text: string): string {
+  // Simple hash for cache key
+  let hash = 0
+  for (let i = 0; i < text.length; i++) {
+    const char = text.charCodeAt(i)
+    hash = ((hash << 5) - hash) + char
+    hash = hash & hash
+  }
+  return hash.toString(36)
+}
 
 /**
  * One cache entry per language, speed and text (#1272: the key was the language and text alone, so a changed speed

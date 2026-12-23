@@ -80,7 +80,7 @@ export interface ReaderSyncApi {
 export const readerSyncApi: ReaderSyncApi = {
   getReadingState: (id) => syncApi.getReadingState(id),
   // A fresh pull, never one in flight (pullFeed's): a reopen must see the previous session's writes.
-  // ponytail: the whole annotations feed per open, as highlightSync; a per-book list when the API has one.
+  // ponytail: the whole annotations feed per open; a per-book list when the API has one.
   annotations: async () => (await syncApi.pullAll<Annotation>('annotations')).items,
   putReadingState: syncApi.putReadingState,
   putAnnotation: syncApi.putAnnotation,

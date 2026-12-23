@@ -60,9 +60,9 @@ export interface Platform {
     settled(): void
     /** The account changed (sign-out, another account): drop the previous account's data in memory. */
     accountChanged(): void
-    /** After a sign-in: re-key the local stores by the merge map, then send what was made without a session. */
+    /** After a sign-in: re-key the local queues by the merge map. */
     signedIn(merge: MergeMap | undefined): Promise<void>
-    /** A real (not guest) session was restored at start: send what was made without a session. */
+    /** A real (not guest) session was restored at start. Android: starts a sync. Web: nothing. */
     restored(): Promise<void>
   }
   /**
