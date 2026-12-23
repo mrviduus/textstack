@@ -7,7 +7,7 @@
  */
 import {
   syncApi, ApiError, SYNC_OFF, shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError, mb, sha256Of, sharedByOf,
-  type Book, type FileChapters, type ReadingState, type Annotation, type Word,
+  type Book, type FileChapters, type ReadingState, type Word,
   type SyncSwitch,
 } from '@textstack/shared'
 import { API_BASE } from './client'
@@ -65,13 +65,10 @@ export const syncStore = {
   states: new Map<string, { revision: number | null; fileId: string; bookFraction: number }>(),
   /** The vocabulary cards last read or written, by id (the shared V2 vocabulary's). */
   cards: new Map<string, Word>(),
-  /** The annotations as last pulled or written, by id; and the books pulled at least once. */
-  annotations: new Map<string, Annotation>(),
-  pulled: new Set<string>(),
   /** Bumped by `reset()`: an answer that outlived it is the previous account's (`whileCurrent`). */
   epoch: 0,
   reset() {
-    for (const cache of [this.books, this.chapters, this.states, this.cards, this.annotations, this.pulled]) cache.clear()
+    for (const cache of [this.books, this.chapters, this.states, this.cards]) cache.clear()
     syncApi.forgetPulls()
     this.epoch++
   },

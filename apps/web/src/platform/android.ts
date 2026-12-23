@@ -94,7 +94,7 @@ export const platform: Platform = {
     // The covers held in memory are the previous account's.
     accountChanged: clearImages,
     // account.ts already claimed the device library and adopted a guest's. The web stores in the WebView
-    // (localStorage progress, offlineDb queues) are re-keyed as on the web.
+    // (queued words, queued sessions) are re-keyed as on the web.
     signedIn: async (merge) => { if (merge) await applyMergeMap(merge) },
     restored: async () => syncSoon(true),
   },

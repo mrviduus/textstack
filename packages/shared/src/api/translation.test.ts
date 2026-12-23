@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { translateBody, translateCacheKey } from './translation'
+import { translateBody } from './translation'
 
 describe('translateBody', () => {
   it('TR-1: a tapped word sends its sentence and bookId', () => {
@@ -19,26 +19,12 @@ describe('translateBody', () => {
     expect(translateBody(s, 'en', 'pt', { sentence: s }).sentence).toBeUndefined()
   })
 
+  it('TR-1: the text is sent trimmed', () => {
+    expect(translateBody(' wound\n', 'en', 'pt').text).toBe('wound')
+  })
+
   it('TR-1: no context sends only text and languages', () => {
     expect(translateBody('hello', 'en', 'uk', { sentence: '  ', bookId: null }))
       .toEqual({ text: 'hello', sourceLang: 'en', targetLang: 'uk' })
-  })
-})
-
-describe('translateCacheKey', () => {
-  it('TR-1: key includes the sentence as sent and keeps the text case', () => {
-    const k = (text: string, sentence?: string) => translateCacheKey(text, 'en', 'pt', { sentence })
-    expect(k('wound', 'The wound bled.')).not.toBe(k('wound', 'Later she wound the clock.'))
-    expect(k('wound', ' The wound bled. ')).toBe(k('wound', 'The wound bled.'))
-    expect(k('US')).not.toBe(k('us'))
-    // A passage is sent without its sentence, so the sentence is not in its key.
-    expect(k('He pocketed the coins and', 'He pocketed the coins and left.')).toBe(k('He pocketed the coins and'))
-  })
-
-  it('TR-1: the body sends the text trimmed exactly as the key keys it', () => {
-    const body = translateBody(' wound\n', 'en', 'pt', { sentence: 'Later she wound the clock.' })
-    expect(body.text).toBe('wound')
-    expect(JSON.parse(translateCacheKey(' wound\n', 'en', 'pt', { sentence: 'Later she wound the clock.' }))[2])
-      .toBe(body.text)
   })
 })

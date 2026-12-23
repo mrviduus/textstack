@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo } from 'react'
+import { useState, useEffect } from 'react'
 import { useParams, Link, useNavigate, useSearchParams } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
@@ -22,13 +22,6 @@ import { useTranslation } from '../hooks/useTranslation'
 /** #1953: the book page's tabs, in order; the first is the page with no `tab` in the address. */
 const BOOK_TABS = ['chapters', 'notes', 'highlights', 'about'] as const
 type BookTab = typeof BOOK_TABS[number]
-
-interface SavedProgress {
-  chapterSlug?: string
-  chapterNumber?: number // legacy format
-  page: number
-  percent: number
-}
 
 export function UserBookDetailPage() {
   const { t } = useTranslation()
@@ -57,9 +50,7 @@ export function UserBookDetailPage() {
   const checkpoints = useCheckpoints(isAuthenticated && book ? book.id : null)
   const highlights = useBookHighlights(isAuthenticated && book?.hasFile && book.fileId ? { bookId: book.id, fileId: book.fileId } : null)
 
-  // The server's position is the truth (the library card already shows it); localStorage only
-  // knows what THIS browser read, so on any other device a 44%-read book said "Start Reading" and
-  // the Assistant menu had no current chapter.
+  // The server's position, as the library card shows it.
   const [serverProgress, setServerProgress] = useState<{ chapterSlug: string | null; percent: number | null } | null>(null)
   useEffect(() => {
     if (!id || !canView) return
@@ -68,38 +59,8 @@ export function UserBookDetailPage() {
     return () => { live = false }
   }, [id, canView, isAuthenticated])
 
-  const savedProgress = useMemo((): SavedProgress | null => {
-    if (!id) return null
-    if (serverProgress?.chapterSlug) {
-      return { chapterSlug: serverProgress.chapterSlug, page: 0, percent: serverProgress.percent ?? 0 }
-    }
-    try {
-      const stored = localStorage.getItem(`userbook.progress.${id}`)
-      if (!stored) return null
-      return JSON.parse(stored) as SavedProgress
-    } catch {
-      return null
-    }
-  }, [id, serverProgress])
-
-  // Determine continue reading target
-  const continueReadingSlug = useMemo(() => {
-    if (!savedProgress || !book?.chapters) return null
-
-    // New format: chapterSlug
-    if (savedProgress.chapterSlug) {
-      const chapter = book.chapters.find(c => c.slug === savedProgress.chapterSlug)
-      if (chapter) return chapter.slug || String(chapter.chapterNumber)
-    }
-
-    // Legacy format: chapterNumber
-    if (savedProgress.chapterNumber) {
-      const chapter = book.chapters.find(c => c.chapterNumber === savedProgress.chapterNumber)
-      if (chapter) return chapter.slug || String(chapter.chapterNumber)
-    }
-
-    return null
-  }, [savedProgress, book?.chapters])
+  const savedProgress = serverProgress?.chapterSlug ? serverProgress : null
+  const continueReadingSlug = book?.chapters?.find((c) => c.slug && c.slug === savedProgress?.chapterSlug)?.slug ?? null
 
   useEffect(() => {
     if (!id || !canView) return
@@ -266,7 +227,7 @@ export function UserBookDetailPage() {
                   title: book.title,
                   author: book.author,
                   bookId: book.id,
-                  progressFraction: savedProgress?.percent ?? null,
+                  progressFraction: savedProgress ? savedProgress.percent ?? 0 : null,
                   chapterTitle: book.chapters.find(c => c.slug === continueReadingSlug)?.title ?? null,
                 }}
                 current={currentReviewChapter(book.chapters, continueReadingSlug, reviews)}

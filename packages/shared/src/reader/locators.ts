@@ -1,16 +1,13 @@
 /**
  * The transitional reader's places on V2 (M2.7, ADR-031 "Locator schemes"): the legacy progress
- * record (`chapterSlug`, `page:N`, a serialized `TextPosition`) and highlight anchor (`TextAnchor`,
- * `PdfAnchor`) as V2 locators, and back. **Never a CFI from or to a `textstack-*` locator**: an
+ * record (`chapterSlug`, `page:N`, a serialized `TextPosition`) as V2 locators, and back. **Never a CFI from or to a `textstack-*` locator**: an
  * `epub-cfi` (the V2 reader's) has no legacy place, and resumes from `bookFraction`.
  */
 import type { Locator } from '../api/sync'
 import { parsePdfPageLocator } from './pdfProgress'
 import { parseTextPosition } from './textPosition'
-import { clip, type TextAnchor } from './textAnchor'
-import { isPdfAnchor, type PdfAnchor } from './pdfHighlightAnchor'
 
-/** `SyncLimits.MaxSelectedText`: a highlight's selection and its anchor's quote share it. */
+/** `SyncLimits.MaxSelectedText`: the longest selection of a highlight. */
 export const MAX_SELECTED_TEXT = 4000
 
 /** A legacy progress write's place. */
@@ -44,38 +41,4 @@ export function locatorToPlace(locator: Locator): { chapterSlug: string | null; 
   const value = locator.value as { chapterSlug: string; anchor?: unknown }
   // A position with an anchor is the TextPosition the reader serialized; scroll-only has none.
   return { chapterSlug: value.chapterSlug, locator: null, positionJson: value.anchor ? JSON.stringify(value) : null }
-}
-
-/**
- * A highlight's anchor as its V2 locator: a reflow `TextAnchor` is `textstack-anchor-v1` naming the
- * chapter key it was made in (its `chapterId` on V2); a PDF one is `pdf-page`, the `PdfAnchor` as
- * stored. `exact` is cut as `selectedText` is. Throws on an anchor without a `startOffset` (one
- * parsed from an old `{prefix, exact, suffix}` JSON): the server refuses it (#1139), so never send it.
- */
-export function anchorToLocator(anchor: (TextAnchor & { chapterId: string }) | PdfAnchor): Locator {
-  if (isPdfAnchor(anchor)) return { version: 1, scheme: 'pdf-page', value: anchor }
-  if (!Number.isInteger(anchor.startOffset) || anchor.startOffset < 0) {
-    throw new Error('A textstack-anchor-v1 needs an integer startOffset >= 0')
-  }
-  const exact = clip(anchor.exact, MAX_SELECTED_TEXT)
-  return {
-    version: 1,
-    scheme: 'textstack-anchor-v1',
-    value: {
-      chapterKey: anchor.chapterId, prefix: anchor.prefix, exact, suffix: anchor.suffix,
-      startOffset: anchor.startOffset, endOffset: anchor.startOffset + exact.length,
-    },
-  }
-}
-
-/** A V2 annotation locator as the anchor the transitional reader draws; null when it cannot (an `epub-cfi`, or none). */
-export function locatorToAnchor(locator: Locator | null): (TextAnchor & { chapterId: string }) | PdfAnchor | null {
-  if (locator?.scheme === 'textstack-anchor-v1') {
-    const { chapterKey, prefix, exact, suffix, startOffset, endOffset } = locator.value as {
-      chapterKey: string; prefix: string; exact: string; suffix: string; startOffset: number; endOffset: number
-    }
-    return { chapterId: chapterKey, prefix, exact, suffix, startOffset, endOffset }
-  }
-  if (locator?.scheme === 'pdf-page') return { ...(locator.value as PdfAnchor), v: 1, kind: 'pdf' }
-  return null
 }

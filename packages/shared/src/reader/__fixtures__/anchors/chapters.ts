@@ -5,10 +5,10 @@
  * WebView, or written blind by an assistant over MCP. Each producer's anchors
  * for these selections are frozen next to this file:
  *   - `web.json`    — the old web reader's `createTextAnchor`, frozen (deleted with it in Phase 6;
- *                     web now makes anchors through the engine, `locatorToAnchor`)
+ *                     web now makes its places through the engine)
  *   - `mobile.json` — the phone's offset-less `{prefix, exact, suffix}` from before #1139, frozen
  *                     (still in stored rows). Since #1139 the phone posts web's anchor without its
- *                     chapterId (`locatorToAnchor`). The Expo app that wrote these is deleted (#1645).
+ *                     chapterId. The Expo app that wrote these is deleted (#1645).
  *   - `mcp.json`    — mirrors `SynthesizeAnchor` in McpToolCatalog.cs, by hand
  *
  * Every consumer must resolve every producer's anchor to the same text.

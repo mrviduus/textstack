@@ -28,12 +28,6 @@ export function translateBody(text: string, source: string, target: string, ctx?
   return body
 }
 
-/** TR-1: the one client cache key — built from the body actually sent, text case kept. */
-export function translateCacheKey(text: string, source: string, target: string, ctx?: TranslateContext) {
-  const body = translateBody(text, source, target, ctx)
-  return JSON.stringify([source, target, body.text, body.sentence ?? '', body.bookId ?? ''])
-}
-
 export function translate(text: string, source: string, target: string, signal?: AbortSignal, ctx?: TranslateContext) {
   const opts = jsonBody('POST', translateBody(text, source, target, ctx))
   if (signal) opts.signal = signal
