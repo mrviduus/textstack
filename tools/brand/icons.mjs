@@ -66,6 +66,25 @@ const PREVIEW = [`${web}/og-image.png`, `<style>
     justify-content: center; gap: 40px; }
   span { font: 400 120px TextStack, Georgia, serif; letter-spacing: -0.02em; color: #F0F2EF; }
 </style>${art.replace('<svg ', '<svg width="300" height="300" ')}<span>TextStack</span>`]
+// The banner of the GitHub README (#2059): the link preview's dark sky, wide, with the tagline. It has its own background
+// and rounded corners, so one file is right in the light and the dark theme. The type is large: a phone shows it at 30%.
+const star = ([x, y, r]) => `<circle cx="${x}" cy="${y}" r="${r}"/>`
+const lines = [ // constellations, as on the landing page
+  [[760, 92, 3], [826, 50, 4], [888, 98, 3], [866, 160, 3.4]],
+  [[1120, 330, 3], [1176, 282, 3.6], [1226, 326, 3]],
+]
+const dots = [[70, 60, 1.6], [214, 36, 1.2], [392, 70, 1.8], [560, 40, 1.3], [668, 140, 1.5], [716, 300, 1.4], [640, 356, 1.8],
+  [420, 350, 1.2], [180, 364, 1.6], [48, 300, 1.3], [1010, 34, 1.5], [1150, 70, 1.8], [1232, 130, 1.3], [1246, 220, 1.6], [800, 352, 1.6]]
+const BANNER = [join(root, 'docs/assets/readme-banner.png'), `<style>
+  @font-face { font-family: TextStack; src: url('file://${font}') format('woff2'); }
+  body { margin: 0; }
+  main { position: relative; width: 1280px; height: 400px; border-radius: 24px; background: ${SQUARE_COLOR}; overflow: hidden; }
+  main > svg { position: absolute; }
+  div { position: absolute; left: 84px; top: 92px; font: 400 132px/1 TextStack, Georgia, serif; letter-spacing: -0.02em; color: #F0F2EF; }
+  p { margin: 28px 0 0; font-size: 54px; letter-spacing: -0.01em; color: #A5DFBC; }
+</style><main><svg width="1280" height="400" fill="#A5DFBC"><g opacity=".5">${dots.map(star).join('')}</g>
+  ${lines.map((l) => `<g opacity=".4"><polyline fill="none" stroke="#A5DFBC" points="${l.map(([x, y]) => `${x},${y}`).join(' ')}"/>${l.map(star).join('')}</g>`).join('')}</svg>
+  ${art.replace('<svg ', '<svg width="400" height="400" style="left:810px;top:0" ')}<div>TextStack<p>Beyond the last page.</p></div></main>`]
 
 const magick = (...args) => execFileSync('magick', args, { stdio: 'inherit' })
 const browser = await chromium.launch()
@@ -99,8 +118,15 @@ try {
   await page.evaluate(() => document.fonts.ready)
   await page.screenshot({ path: join(tmp, 'raw.png') })
   magick(join(tmp, 'raw.png'), '-alpha', 'off', '-define', 'png:color-type=2', '-strip', preview)
+  const [banner, html] = BANNER
+  const wide = await browser.newPage({ viewport: { width: 1280, height: 400 }, deviceScaleFactor: 2 })
+  writeFileSync(join(tmp, 'banner.html'), html)
+  await wide.goto(`file://${join(tmp, 'banner.html')}`)
+  await wide.evaluate(() => document.fonts.ready)
+  await wide.screenshot({ path: join(tmp, 'raw.png'), omitBackground: true })
+  magick(join(tmp, 'raw.png'), '-strip', banner)
 } finally {
   await browser.close()
   rmSync(tmp, { recursive: true })
 }
-console.log(`[brand] ${PNGS.length + 1} PNG, 1 ICO, ${SVGS.length} SVG from tools/brand/odyssey.svg`)
+console.log(`[brand] ${PNGS.length + 2} PNG, 1 ICO, ${SVGS.length} SVG from tools/brand/odyssey.svg`)

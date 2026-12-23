@@ -1,10 +1,12 @@
+<p align="center">
+  <img src="docs/assets/readme-banner.png" alt="TextStack. Beyond the last page." width="100%">
+</p>
+
 # TextStack
 
-[![Web](https://img.shields.io/badge/Web-textstack.app-2ea44f?logo=googlechrome&logoColor=white)](https://textstack.app)
-[![Google Play](https://img.shields.io/badge/Android-Google%20Play-3DDC84?logo=googleplay&logoColor=white)](https://play.google.com/store/apps/details?id=app.textstack.mobile)
-[![License: AGPL v3](https://img.shields.io/badge/License-AGPL_v3-blue.svg)](LICENSE)
+A free reader for your own books. Look up what you do not understand, discuss a chapter with your AI assistant, and keep what you learn with the book.
 
-Free reader for real books. Look up and explain what you don't understand, discuss it with your own AI assistant, save what you learn back into the book.
+[Open the web app](https://textstack.app) · [Get it on Google Play](https://play.google.com/store/apps/details?id=app.textstack.mobile) · [Read the docs](https://docs.textstack.app) · [See what changed](https://textstack.app/en/changelog)
 
 <p align="center">
   <img src="docs/assets/demo.gif" alt="TextStack: select a phrase in the reader, get a short contextual explanation" width="800">
@@ -20,7 +22,7 @@ Connect TextStack to ChatGPT or Claude. The assistant resumes your book with you
 
 ## Get TextStack
 
-- **Web**: [textstack.app](https://textstack.app). No signup needed: you start as a guest.
+- **Web**: [textstack.app](https://textstack.app). You can start as a guest, with no sign-up.
 - **Android**: [Google Play](https://play.google.com/store/apps/details?id=app.textstack.mobile).
 - **Self-host**: see [Run locally](#run-locally).
 
@@ -28,21 +30,23 @@ Connect TextStack to ChatGPT or Claude. The assistant resumes your book with you
 
 | Feature | Description |
 |---|---|
-| **Library and uploads** | Upload your own EPUB, MOBI, AZW3, FB2, CBZ or PDF and read it at once. |
-| **Kindle-like reader** | Themes, fonts, fullscreen, keyboard shortcuts, bookmarks, highlights, reading stats. |
-| **Explain and translate** | Select a phrase and get a short explanation or translation that takes the book's context into account. |
-| **Vocabulary review** | Words you look up are saved with their sentence and reviewed with spaced repetition. |
-| **Read aloud** | Text-to-speech with adjustable speed. |
-| **Offline and sync** | Download books for offline reading on web and Android; progress syncs across devices. |
-| **AI assistant (MCP)** | Connect your own AI assistant to your library. See below. |
+| **Library** | Add your own EPUB, MOBI, AZW3, FB2, CBZ or PDF, and read it at once. |
+| **Reading screen** | Light, sepia and dark themes, fonts, bookmarks, highlights with notes, keyboard page turns, reading stats. |
+| **Explain and translate** | Select a word or a phrase. The short explanation or translation fits the book. |
+| **Vocabulary review** | TextStack saves a word with its sentence, and shows it again with spaced repetition. |
+| **Read aloud** | Listen to a word or a passage. |
+| **Sync, and offline on Android** | Your place, highlights and notes are the same on each device. On Android, a book on the phone opens with no network. |
+| **AI assistant (MCP)** | Connect your own assistant to your library. See the next section. |
 
 ## Read with your AI assistant
 
 TextStack is a [Model Context Protocol](https://modelcontextprotocol.io) server, so an assistant you already use (Claude, ChatGPT, Cursor) can work with your books:
 
-1. **Read**: the assistant searches your library and reads the chapter you are on.
+1. **Share**: the assistant finds the book in your library, and reads only the chapters that you share.
 2. **Discuss**: ask about the chapter, an argument or a hard passage.
-3. **Save back**: conclusions go into the book as insights, highlights, chapter reviews and vocabulary. Chapter reviews and vocabulary are saved only after you say yes.
+3. **Save back**: the assistant saves conclusions, highlights and discussion checkpoints with the book, and new words to your vocabulary.
+
+You need an account to connect an assistant.
 
 Setup, tools and auth: [docs/reference/mcp.md](docs/reference/mcp.md).
 
@@ -64,6 +68,7 @@ packages/
   reader/              Shared book renderer and reader protocol
   shared/              API client, types and other shared logic
 tools/
+  brand/               The Odyssey mark, and the script that makes every icon from it
   docs-site/           Documentation website builder
   checks/              Repository checks and changelog generation
   dependencies/        Dependency updates and drift reports
@@ -84,7 +89,7 @@ Start with the web reader's [page](apps/web/src/pages/ReaderPage.tsx) and
 
 - [Docs index](docs/README.md) and [architecture](docs/architecture/index.md)
 - [Deployment](docs/internal/ops/deployment.md), [backup and restore](docs/internal/ops/backup.md), [incident runbook](docs/internal/ops/incident-runbook.md)
-- [Changelog](CHANGELOG.md)
+- [Changelog](https://textstack.app/en/changelog), and [the history before 2026-11-11](CHANGELOG.md)
 
 ## Contributing
 
