@@ -1,6 +1,6 @@
 # Self-hosting: where it stands
 
-<img src="../assets/pixel-icons/self-host.svg" width="48" height="48" alt="">
+<img src="../assets/icons/self-host.svg" width="48" height="48" alt="">
 
 **Short answer: TextStack runs on your own machine today. Running it as a public server is not
 packaged yet.** This page says what works, what is missing and when that changes. Status as of

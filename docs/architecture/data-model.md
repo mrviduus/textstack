@@ -66,11 +66,11 @@ erDiagram
     shared_chapters:::assistant
     discussion_checkpoints:::assistant
     book_insight:::assistant
-    classDef identity fill:#dbeafe,stroke:#2563eb,color:#0f172a
-    classDef reading fill:#dcfce7,stroke:#16a34a,color:#0f172a
-    classDef words fill:#fef3c7,stroke:#d97706,color:#0f172a
-    classDef social fill:#fce7f3,stroke:#db2777,color:#0f172a
-    classDef assistant fill:#ede9fe,stroke:#7c3aed,color:#0f172a
+    classDef identity fill:#E3EBF3,stroke:#4A6D92,color:#202622
+    classDef reading fill:#E1F1E7,stroke:#236447,color:#202622
+    classDef words fill:#F6EED6,stroke:#8F6B1E,color:#202622
+    classDef social fill:#F5E6EB,stroke:#9A4F6A,color:#202622
+    classDef assistant fill:#EAE6F2,stroke:#6A5794,color:#202622
 ```
 
 The colours are the schemas, as in [the guide](database.md): blue `identity`, green `reading`, yellow `words`,

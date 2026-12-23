@@ -1,5 +1,5 @@
-// #2029: the admin shell and the docs site show the Odyssey mark (tools/brand/odyssey.svg) in the browser tab, and
-// the docs site has the app's green accent, not the old orange.
+// #2029, #2059: the admin shell and the docs site show the Odyssey mark (tools/brand/odyssey.svg), and the docs site
+// has the colors of the app.
 import { describe, expect, it } from 'vitest'
 import { existsSync, readFileSync } from 'node:fs'
 
@@ -22,6 +22,14 @@ describe('admin and docs brand', () => {
     const css = read('tools/docs-site/src/theme.css')
     expect(css).toContain(`--sl-color-accent: ${token('--color-brand', true)};`)
     expect(css).toContain(`--sl-color-accent: ${token('--color-brand')};`)
-    expect(css).not.toMatch(/#ff922b|#d9480f/i)
+  })
+
+  it('the docs site uses only colors of the app, and the mark of the header is the master', () => {
+    const css = read('tools/docs-site/src/theme.css')
+    const app = new Set(theme.match(/#[0-9A-Fa-f]{6}\b/g))
+    expect(css.match(/#[0-9A-Fa-f]{6}\b/g).filter((c) => !app.has(c))).toEqual([])
+    const shapes = (svg) => /<g .*<\/g>/.exec(svg)[0]
+    expect(shapes(read('tools/docs-site/src/mark-dark.svg'))).toBe(shapes(mark))
+    expect(shapes(read('tools/docs-site/src/mark-light.svg'))).toBe(shapes(mark).replaceAll('#A5DFBC', token('--color-brand')))
   })
 })
