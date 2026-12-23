@@ -341,16 +341,17 @@ Sources: the live updates plan (#1762).
 
 The tests of this story: [the scenarios](scenarios.md#story-15).
 
-1. The **Reader** with an account taps the "Send feedback" icon in the header (for the beta; on the web also in the account menu), writes what is wrong and taps Send.
-   (owner, 2026-12-05, #1790)
+1. The **Reader** with an account taps the "Send feedback" icon in the header (for the beta; on the web also in the account menu), writes what is on their mind and sends it.
+   (owner, 2026-12-05, #1790) They can first choose "Report a bug" or "Share an idea". The title of the issue then
+   starts with that word. The form keeps the text and the choice when it closes. (owner, 2026-12-23)
 2. TextStack makes a GitHub issue from it, with the label `feedback`. The issue has the text, the app and its
    version, and "from an account". It has no email, no name and no account id: issues are public. (owner, 2026-12-05)
 3. The Reader can also tell an assistant connected through MCP to send the feedback. The issue is the same.
    (owner, 2026-12-05)
-   In the feedback sheet, "Write it with an assistant" opens the connected Claude or ChatGPT with the draft. The
+   In the feedback sheet, "Write with your assistant" opens the connected Claude or ChatGPT with the draft. The
    assistant asks short questions, shows the final text and sends it when the Reader agrees. With no assistant
    connected, it opens ChatGPT, as the book's Discuss does. (owner, 2026-12-06, #1824)
-4. When GitHub does not answer, the app says so and keeps the text. The Reader taps Send again. (owner, 2026-12-05)
+4. When GitHub does not answer, the app says so and keeps the text. The Reader sends it again. (owner, 2026-12-05)
 5. A guest cannot send feedback. One account sends at most 10 a day. (owner, 2026-12-05)
 
 Sources: #1790, #1824.

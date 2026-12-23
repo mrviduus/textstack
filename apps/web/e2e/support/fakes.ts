@@ -60,8 +60,9 @@ export async function fakeChatGpt(page: Page) {
  * assistant is asked to send the report; one with no connector, to give the text back. On Android the check stops at the control, as in {@link expectTheChatOpens}.
  */
 export async function expectFeedbackChatOpens(page: Page, draft: string, assistant: 'Claude' | 'ChatGPT') {
-  const write = page.getByRole('button', { name: `Write it with ${assistant}` })
-  await expect(write).toBeVisible()
+  const write = page.getByRole('button', { name: 'Write with your assistant' })
+  await expect(page.getByText(`Opens in ${assistant}`)).toBeVisible()
+  await expect(write).toBeEnabled()
   if (target(page) === 'android') return
   const tab = page.waitForEvent('popup')
   await write.click()

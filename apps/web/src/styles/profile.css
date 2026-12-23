@@ -575,26 +575,41 @@ div.profile-page__row {
   cursor: default;
 }
 
-/* "Send feedback" (#1790, #1824): the form in its sheet. */
-.profile-page__feedback {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
+/* The form of the "Send to Kindle" sheet. */
+.profile-page__feedback { display: flex; flex-direction: column; gap: 8px; }
 
-/* "Write it with an assistant" (#1824): a quiet text button under Send; the pick menu opens under it. */
-.feedback-sheet__assistant { position: relative; align-self: center; }
-.feedback-sheet__with {
-  border: 0;
-  background: none;
-  padding: 6px 8px;
-  font-size: 14px;
-  color: var(--color-text-secondary);
-  text-decoration: underline;
-  text-underline-offset: 3px;
-  cursor: pointer;
+/* "Send feedback" (B4.1): the form in its sheet. Its buttons are the shared .assistant-btn (books.css). */
+.feedback-sheet__form { display: flex; flex-direction: column; gap: 12px; }
+.feedback-sheet__hint { margin: 0; font-size: 14px; line-height: 1.4; color: var(--color-text-secondary); }
+.feedback-sheet__kinds { display: grid; grid-template-columns: 1fr 1fr; gap: 8px; }
+.feedback-sheet__kind { padding-inline: 8px; }
+.feedback-sheet__kind .material-icons-outlined { font-size: 20px; color: var(--color-text-secondary); }
+.feedback-sheet__kind[aria-pressed="true"],
+.feedback-sheet__kind[aria-pressed="true"]:hover:not(:disabled) { border-color: var(--color-accent); background: var(--color-accent-bg); }
+.feedback-sheet__kind[aria-pressed="true"] .material-icons-outlined { color: var(--color-accent); }
+/* 16px: a phone browser zooms into a smaller field. */
+.feedback-sheet__words { width: 100%; min-height: 128px; padding: 12px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-surface); color: var(--color-text); font-size: 16px; line-height: 1.5; resize: vertical; }
+.feedback-sheet__words::placeholder { color: var(--color-text-secondary); opacity: 1; }
+.feedback-sheet__words:focus { border-color: var(--color-accent); outline: 1px solid var(--color-accent); outline-offset: 0; }
+.feedback-sheet__words[aria-invalid="true"] { border-color: var(--color-error); }
+.feedback-sheet__words:read-only { opacity: 0.6; }
+.feedback-sheet__problem { margin: 0; font-size: 14px; line-height: 1.4; color: var(--color-error); }
+.feedback-sheet__form [aria-disabled="true"] { cursor: progress; }
+.feedback-sheet__spinner { width: 16px; height: 16px; border: 2px solid currentColor; border-top-color: transparent; border-radius: 50%; }
+.feedback-sheet__assistant { display: flex; flex-direction: column; gap: 8px; padding-top: 12px; border-top: 1px solid var(--color-border); }
+.feedback-sheet__assistant .feedback-sheet__hint { text-align: center; text-wrap: balance; }
+.feedback-sheet__pick { display: flex; flex-direction: column; gap: 8px; }
+.feedback-sheet__sent { display: flex; flex-direction: column; align-items: center; gap: 12px; padding: 16px 0 8px; text-align: center; }
+.feedback-sheet__sent .material-icons-outlined { font-size: 48px; color: var(--color-accent); }
+.feedback-sheet__sent p { margin: 0; font-size: 16px; }
+.feedback-sheet__sent .assistant-btn { width: 100%; }
+
+@media (prefers-reduced-motion: no-preference) {
+  .feedback-sheet .assistant-btn { transition: background 0.15s, border-color 0.15s, transform 0.1s; }
+  .feedback-sheet .assistant-btn:active:not(:disabled):not([aria-disabled="true"]) { transform: scale(0.98); }
+  .feedback-sheet__words { transition: border-color 0.15s, opacity 0.15s; }
+  .feedback-sheet__problem, .feedback-sheet__pick, .feedback-sheet__sent { animation: feedback-in 0.2s ease-out; }
+  .feedback-sheet__spinner { animation: feedback-spin 0.8s linear infinite; }
 }
-.feedback-sheet__with:hover { color: var(--color-text); }
-.feedback-sheet__with:disabled { opacity: 0.5; cursor: default; }
-/* Upward: the button is the last thing in a sheet that scrolls, so a menu below it would be cut off. */
-.feedback-sheet__assistant .review-chapter__menu { left: 50%; right: auto; top: auto; bottom: calc(100% + 4px); transform: translateX(-50%); }
+@keyframes feedback-in { from { opacity: 0; transform: translateY(4px); } }
+@keyframes feedback-spin { to { transform: rotate(360deg); } }
