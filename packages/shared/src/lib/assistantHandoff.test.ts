@@ -109,6 +109,14 @@ describe('feedbackBrief', () => {
     expect(brief).toContain('If you cannot send it, give me the final text')
   })
 
+  it('names the category when the reader chose one, and asks an idea its own questions', () => {
+    expect(feedbackBrief('it jumps', 'web')).toContain('I want to send feedback about the TextStack app (web).')
+    expect(feedbackBrief('it jumps', 'web', true, 'bug')).toContain('I want to report a bug in the TextStack app (web).')
+    const idea = feedbackBrief('poems', 'web', true, 'idea')
+    expect(idea).toContain('I want to share an idea for the TextStack app (web).')
+    expect(idea).not.toContain('what happened')
+  })
+
   it('with no connector, asks for a text to paste back, not for a send', () => {
     const brief = feedbackBrief('it jumps', 'web', false)
     expect(brief).toContain('paste it into the TextStack app')

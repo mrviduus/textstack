@@ -20,11 +20,11 @@ test.describe('Account', () => {
         await page.getByRole('button', { name: 'Send feedback' }).click()
       })
       await step('Then the sheet says the assistant can write it too', async () => {
-        await expect(page.getByText('your assistant asks a few questions')).toBeVisible()
+        await expect(page.getByText('It asks a few questions')).toBeVisible()
       })
-      await step('When the reader writes what is wrong and taps Send', async () => {
-        await page.getByRole('textbox', { name: 'What is wrong?' }).fill(text)
-        await page.getByRole('button', { name: 'Send', exact: true }).click()
+      await step('When the reader writes what is wrong and sends it', async () => {
+        await page.getByRole('textbox', { name: 'Tell us what\'s on your mind' }).fill(text)
+        await page.getByRole('dialog').getByRole('button', { name: 'Send feedback' }).click()
       })
       await step('Then the app thanks the reader, and the book is still open behind the sheet', async () => {
         await expect(page.getByText('Thank you! We got it.')).toBeVisible()

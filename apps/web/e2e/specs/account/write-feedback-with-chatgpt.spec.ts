@@ -10,9 +10,9 @@ test.describe('Account', () => {
     })
     await step('When the reader taps Send feedback in the header and writes a draft', async () => {
       await page.getByRole('button', { name: 'Send feedback' }).click()
-      await page.getByRole('textbox', { name: 'What is wrong?' }).fill('the list jumps')
+      await page.getByRole('textbox', { name: 'Tell us what\'s on your mind' }).fill('the list jumps')
     })
-    await step('Then Write it with ChatGPT opens a chat that has the draft, as the book Discuss does', async () => {
+    await step('Then Write with your assistant opens ChatGPT, with the draft, as the book Discuss does', async () => {
       await expectFeedbackChatOpens(page, 'the list jumps', 'ChatGPT')
     })
   })

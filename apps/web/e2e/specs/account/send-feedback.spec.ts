@@ -12,18 +12,18 @@ test.describe('Account', () => {
         reader = await signedInReader(page)
         github.down()
       })
-      await step('When the reader taps Send feedback in the header, writes what is wrong and taps Send', async () => {
+      await step('When the reader taps Send feedback in the header, writes what is wrong and sends it', async () => {
         await page.getByRole('button', { name: 'Send feedback' }).click()
-        await page.getByRole('textbox', { name: 'What is wrong?' }).fill(text)
-        await page.getByRole('button', { name: 'Send', exact: true }).click()
+        await page.getByRole('textbox', { name: 'Tell us what\'s on your mind' }).fill(text)
+        await page.getByRole('dialog').getByRole('button', { name: 'Send feedback' }).click()
       })
       await step('Then the app says that it could not send, and the text stays', async () => {
         await expect(page.getByRole('alert')).toContainText('Could not send')
-        await expect(page.getByRole('textbox', { name: 'What is wrong?' })).toHaveValue(text)
+        await expect(page.getByRole('textbox', { name: 'Tell us what\'s on your mind' })).toHaveValue(text)
       })
-      await step('When GitHub answers again and the reader taps Send again', async () => {
+      await step('When GitHub answers again and the reader sends it again', async () => {
         github.up()
-        await page.getByRole('button', { name: 'Send', exact: true }).click()
+        await page.getByRole('dialog').getByRole('button', { name: 'Send feedback' }).click()
       })
       await step('Then the app thanks the reader', async () => {
         await expect(page.getByText('Thank you! We got it.')).toBeVisible()

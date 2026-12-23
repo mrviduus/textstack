@@ -1050,7 +1050,7 @@ Area: account. Runs on: Android and web. Code: [specs/account/send-feedback-from
 1. Given a reader with an account and a book open on the reading screen
 2. When the reader taps Send feedback in the bar of the reading screen
 3. Then the sheet says the assistant can write it too
-4. When the reader writes what is wrong and taps Send
+4. When the reader writes what is wrong and sends it
 5. Then the app thanks the reader, and the book is still open behind the sheet
 6. And GitHub has the report, and it says it came from the reading screen
 
@@ -1066,9 +1066,9 @@ pnpm e2e:web:debug specs/account/send-feedback-from-the-book
 Area: account. Runs on: Android and web. Code: [specs/account/send-feedback.spec.ts](../../apps/web/e2e/specs/account/send-feedback.spec.ts).
 
 1. Given a reader with an account in the library, and GitHub does not answer
-2. When the reader taps Send feedback in the header, writes what is wrong and taps Send
+2. When the reader taps Send feedback in the header, writes what is wrong and sends it
 3. Then the app says that it could not send, and the text stays
-4. When GitHub answers again and the reader taps Send again
+4. When GitHub answers again and the reader sends it again
 5. Then the app thanks the reader
 6. And GitHub has one issue with the text and the label feedback, and no email, name or account id
 
@@ -1079,13 +1079,32 @@ pnpm e2e:android:debug specs/account/send-feedback
 pnpm e2e:web:debug specs/account/send-feedback
 ```
 
+### Reader shares an idea, closes the form by mistake and sends it later
+
+Area: account. Runs on: Android and web. Code: [specs/account/share-an-idea.spec.ts](../../apps/web/e2e/specs/account/share-an-idea.spec.ts).
+
+1. Given a reader with an account and the feedback form open
+2. When the reader sends the form with no words
+3. Then the form asks for a few words, and nothing is sent
+4. When the reader chooses Share an idea, writes it and closes the form
+5. Then the words and the choice are there when the form opens again
+6. When the reader sends the form
+7. Then the app thanks the reader, and GitHub has one issue that says it is an idea
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/share-an-idea
+pnpm e2e:web:debug specs/account/share-an-idea
+```
+
 ### Reader with no connected assistant writes the feedback with ChatGPT
 
 Area: account. Runs on: Android and web. Code: [specs/account/write-feedback-with-chatgpt.spec.ts](../../apps/web/e2e/specs/account/write-feedback-with-chatgpt.spec.ts).
 
 1. Given a reader with an account and no connected assistant
 2. When the reader taps Send feedback in the header and writes a draft
-3. Then Write it with ChatGPT opens a chat that has the draft, as the book Discuss does
+3. Then Write with your assistant opens ChatGPT, with the draft, as the book Discuss does
 
 Step by step:
 
@@ -1100,7 +1119,7 @@ Area: account. Runs on: Android and web. Code: [specs/account/write-feedback-wit
 
 1. Given a reader with an account and Claude connected
 2. When the reader taps Send feedback in the header and writes a draft
-3. Then Write it with Claude opens a chat that has the draft and asks Claude to send the report
+3. Then Write with your assistant opens Claude with the draft and asks it to send the report
 
 Step by step:
 

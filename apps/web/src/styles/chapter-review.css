@@ -1,18 +1,4 @@
-/* The choice of Claude or ChatGPT in the feedback dialog, and the connect dialog. */
-
-.review-chapter__menu {
-  position: absolute; right: 0; top: calc(100% + 4px); z-index: 20; display: flex; flex-direction: column; min-width: 140px;
-  padding: 6px; border-radius: 10px; border: 1px solid var(--color-border); background: var(--color-bg);
-  /* Text from the same theme as the background: in the reader `inherit` picked up the reading
-     theme's dark text over the site's dark-mode menu, and the items were invisible. */
-  color: var(--color-text);
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.12);
-}
-.review-chapter__menu-title { font-size: 11px; color: var(--color-text-secondary); padding: 2px 8px 4px; }
-.review-chapter__menu button {
-  text-align: left; white-space: nowrap; padding: 6px 8px; border: 0; background: none; border-radius: 6px; cursor: pointer; color: inherit; font-size: 14px;
-}
-.review-chapter__menu button:hover { background: var(--color-bg-secondary); }
+/* The connect dialog. */
 
 .review-connect__lead { margin: 0; }
 .review-connect__url { display: flex; align-items: center; gap: 8px; margin: 12px 0; flex-wrap: wrap; }

@@ -126,21 +126,27 @@ export function handoffUrl(assistant: Assistant, brief: string): string {
     : `https://chatgpt.com/?q=${q}`
 }
 
+/** The optional category of a feedback. */
+export type FeedbackKind = 'bug' | 'idea'
+
 /** How much of a feedback draft travels in the link: the rest of the brief fits beside it under the cap. */
 const MAX_DRAFT_CHARS = 700
 
 /**
- * The opening message of "Write it with an assistant" in the feedback sheet (#1824). The assistant asks the reader
+ * The opening message of "Write with your assistant" in the feedback sheet (#1824). The assistant asks the reader
  * short questions and shows the final text. `connected`: the assistant has the TextStack connector, so it sends the
  * text when the reader agrees (send_feedback). Without it, the reader pastes the text back into the sheet.
- * `app` is where the reader is ("android 1.2.0 (121)", "web").
+ * `app` is where the reader is ("android 1.2.0 (121)", "web"). `kind`: the category, when the reader chose one.
  */
-export function feedbackBrief(draft: string, app: string, connected = true): string {
+export function feedbackBrief(draft: string, app: string, connected = true, kind: FeedbackKind | null = null): string {
+  const topic = kind === 'bug' ? 'report a bug in' : kind === 'idea' ? 'share an idea for' : 'send feedback about'
   const note = draft.trim()
   const lines = [
-    `I want to send feedback about the TextStack app (${app}).`,
+    `I want to ${topic} the TextStack app (${app}).`,
     note ? `My draft: "${clipText(note, MAX_DRAFT_CHARS)}".` : null,
-    'Ask me short questions until the report is clear: what I did, what I expected, what happened.',
+    kind === 'idea'
+      ? 'Ask me short questions until the idea is clear: what I want to do, and how it would help me.'
+      : 'Ask me short questions until the report is clear: what I did, what I expected, what happened.',
     connected
       ? 'Show me the final text. When I agree, send it to TextStack as feedback. If you cannot send it, give me the final text in one block to paste into the app.'
       : 'Then give me the final text in one block, so I can paste it into the TextStack app.',
