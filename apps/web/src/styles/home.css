@@ -162,6 +162,22 @@ html.dark .home-page {
   fill: none;
 }
 
+/* The brighter sky near the pointer (LivingSky.tsx). It is off until the pointer comes. */
+.sky__lit {
+  fill: #F0F7F2;
+  opacity: 0;
+}
+
+.sky__lit-constellation {
+  fill: var(--sky-mint);
+  stroke: var(--sky-mint);
+  stroke-width: 1.1;
+}
+
+.sky__lit-constellation polyline {
+  fill: none;
+}
+
 .sky__orbits {
   fill: none;
   stroke: var(--sky-mint);
@@ -181,6 +197,10 @@ html.dark .home-page {
   .sky__satellite { animation: sky-satellite 26s linear infinite; }
   .sky__moon { animation: sky-moon 100s linear infinite; }
   .sky--still * { animation-play-state: paused !important; }
+
+  .sky__lit { transition: opacity 0.9s ease-out; }
+  .sky:not(.sky--still) .sky__lit[data-on] { opacity: 0.85; transition-duration: 0.4s; }
+  .sky__lit[data-on] .sky__light { transition: transform 0.35s ease-out; }
 }
 
 @keyframes sky-twinkle {
@@ -644,6 +664,9 @@ html.dark .home-page {
     order: -1;
     max-height: 190px;
   }
+
+  /* The sky is small here, and a finger covers the middle of the light. */
+  .sky__light { r: 170px; }
 
   .home-hero__title {
     font-size: clamp(3rem, 15vw, 4.5rem);

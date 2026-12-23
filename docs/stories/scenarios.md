@@ -240,6 +240,26 @@ Step by step:
 pnpm e2e:web:debug specs/reading/jump-and-go-back
 ```
 
+### Guest moves the pointer over the sky, and the stars near it get brighter
+
+Area: reading. Runs on: web. Code: [specs/reading/light-the-sky-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/light-the-sky-of-the-landing-page.spec.ts).
+
+1. Given a guest on the landing page, away from the sky
+2. When the guest moves the pointer to a constellation
+3. Then its stars and lines get brighter
+4. When the pointer leaves the sky
+5. Then the sky is as before
+6. When the guest pauses the motion and points at the constellation again
+7. Then the sky does not answer
+8. When the guest resumes the motion, but the device asks for reduced motion
+9. Then the sky does not answer
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/light-the-sky-of-the-landing-page
+```
+
 ### Reader turns pages, closes TextStack and continues from the same reading position
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/reading-position.spec.ts](../../apps/web/e2e/specs/reading/reading-position.spec.ts).
