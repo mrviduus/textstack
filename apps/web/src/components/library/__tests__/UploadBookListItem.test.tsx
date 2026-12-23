@@ -33,4 +33,10 @@ describe('UploadBookListItem', () => {
     renderRow(book({ status: 'Failed' }))
     expect(screen.getByText('My PDF').closest('a')).toBeNull()
   })
+
+  // #2076: a library of 200 books sent 200 cover requests at once.
+  it('the cover loads only when the row comes near the screen', () => {
+    renderRow(book({ coverPath: '/api/cover.jpg' }))
+    expect(screen.getByRole('img', { name: 'My PDF' }).getAttribute('loading')).toBe('lazy')
+  })
 })

@@ -39,41 +39,23 @@ export function UploadBookListItem({
   const showContinue = readable && !!continueHref && !book.completedAt
   const coverUrl = platform.library.getUserBookCoverUrl(book.coverPath)
   const [coverHidden, onCoverError, coverSrc] = useCoverRetry(coverUrl)
+  const cover = (
+    <>
+      {/* Lazy: a library of 200 books loads only the covers near the screen (#2076). `loading` before `src`: Safari starts the load at `src`. */}
+      {!coverHidden && <img loading="lazy" src={coverSrc} alt={book.title} onError={onCoverError} />}
+      <div
+        className={`library-list-item__cover-placeholder ${coverHidden ? '' : 'hidden'}`}
+        style={{ backgroundColor: stringToColor(book.title) }}
+      >
+        {book.title?.[0] || '?'}
+      </div>
+    </>
+  )
   return (
     <article data-book-id={book.id} className={`library-list-item${highlighted ? ' library-list-item--highlighted' : ''}`}>
-      {readable ? (
-        <Link to={destination} className="library-list-item__cover">
-          {!coverHidden ? (
-            <img
-              src={coverSrc}
-              alt={book.title}
-              onError={onCoverError}
-            />
-          ) : null}
-          <div
-            className={`library-list-item__cover-placeholder ${coverHidden ? '' : 'hidden'}`}
-            style={{ backgroundColor: stringToColor(book.title) }}
-          >
-            {book.title?.[0] || '?'}
-          </div>
-        </Link>
-      ) : (
-        <div className="library-list-item__cover library-list-item__cover--disabled">
-          {!coverHidden ? (
-            <img
-              src={coverSrc}
-              alt={book.title}
-              onError={onCoverError}
-            />
-          ) : null}
-          <div
-            className={`library-list-item__cover-placeholder ${coverHidden ? '' : 'hidden'}`}
-            style={{ backgroundColor: stringToColor(book.title) }}
-          >
-            {book.title?.[0] || '?'}
-          </div>
-        </div>
-      )}
+      {readable
+        ? <Link to={destination} className="library-list-item__cover">{cover}</Link>
+        : <div className="library-list-item__cover library-list-item__cover--disabled">{cover}</div>}
       <div className="library-list-item__content">
         {readable ? (
           <Link to={destination} className="library-list-item__title">
