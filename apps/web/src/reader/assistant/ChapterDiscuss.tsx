@@ -37,10 +37,12 @@ const openChat = (a: Assistant, brief: string) => { window.open(handoffUrl(a, br
  * asks again. `title` is the contents entry's label, a book's own
  * text: rendered as text only.
  */
-export function ChapterDiscuss({ title, state, onShare }: {
+export function ChapterDiscuss({ title, state, onShare, onPick }: {
   title: string | null
   state: DiscussState | undefined
   onShare: () => void
+  /** The reader chose the assistant: the host draws again, so each place that names the assistant follows. */
+  onPick?: (assistant: Assistant) => void
 }) {
   const { t } = useTranslation()
   const root = useRef<HTMLSpanElement>(null)
@@ -67,6 +69,7 @@ export function ChapterDiscuss({ title, state, onShare }: {
     }
     const pick = (a: Assistant) => {
       remember(a)
+      onPick?.(a)
       setPicking(false)
       openChat(a, brief)
     }

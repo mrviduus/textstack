@@ -2111,6 +2111,9 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
 .assistant-menu__sub { font-size: 12px; font-weight: 400; opacity: 0.8; overflow-wrap: anywhere; }
 .assistant-menu__title { min-height: 18px; font-size: 12px; line-height: 18px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
 .assistant-menu__chat { display: flex; flex-wrap: wrap; gap: 8px; padding-top: 8px; border-top: 1px solid var(--color-border); }
+.assistant-menu__list > .assistant-menu__title:empty { display: none; }
+/* A sheet grows upward: the choice comes late, so it goes above the items, and no item moves under the finger. */
+.sheet .assistant-menu__chat { order: -1; padding: 0 0 8px; border-top: 0; border-bottom: 1px solid var(--color-border); }
 .assistant-menu__chat .assistant-menu__title { flex: 1 1 100%; }
 .assistant-menu__chat .assistant-btn { flex: 1; }
 .assistant-menu__chat .assistant-btn[aria-pressed="true"] { border-color: var(--color-text); box-shadow: inset 0 0 0 1px var(--color-text); }

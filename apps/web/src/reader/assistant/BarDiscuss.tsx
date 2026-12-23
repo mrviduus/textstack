@@ -9,13 +9,14 @@ import { AssistantLogo } from './AssistantLogo'
  * in (the end-of-chapter flow, `onShare`), and a panel (`AssistantPanel`) shows that flow: sharing, then "Open in
  * Claude" (a second tap, so no popup blocker eats the chat). `onOpenChange` lets the reader keep its bars shown meanwhile.
  */
-export function BarDiscuss({ label, title, state, onShare, onOpenChange, assistant = null }: {
+export function BarDiscuss({ label, title, state, onShare, onPick, onOpenChange, assistant = null }: {
   label: string
   /** #1938: the connected assistant whose logo the button shows; null: a neutral chat icon. */
   assistant?: Assistant | null
   title: string
   state: DiscussState | undefined
   onShare: () => void
+  onPick?: (assistant: Assistant) => void
   onOpenChange?: (open: boolean) => void
 }) {
   const [open, setOpenState] = useState(false)
@@ -24,6 +25,9 @@ export function BarDiscuss({ label, title, state, onShare, onOpenChange, assista
   // (`open && !connect`): two sheets at once would fight for the focus and the scroll lock.
   const connect = state?.phase === 'connect'
   useEffect(() => { if (connect && open) setOpen(false) }, [connect])
+
+  // The button can go while the panel is open (offline, a page with no Discuss): the host hears of the close.
+  useEffect(() => () => onOpenChange?.(false), [])
 
   const tap = () => {
     if (open) return setOpen(false)
@@ -39,7 +43,7 @@ export function BarDiscuss({ label, title, state, onShare, onOpenChange, assista
       </button>
     }>
       <span className="assistant-menu__title">{title}</span>
-      <ChapterDiscuss title={title} state={state} onShare={onShare} />
+      <ChapterDiscuss title={title} state={state} onShare={onShare} onPick={onPick} />
     </AssistantPanel>
   )
 }

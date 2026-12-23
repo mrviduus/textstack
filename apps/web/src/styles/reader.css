@@ -827,7 +827,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 }
 
 /* #2068: a button alone needs no pill around it: only a text or a choice beside it does. */
-.v2-reader__finish > :not(:has([role])) {
+.v2-reader__finish > :not([role]):not(:has([role])) {
   padding: 0;
   border: 0;
   background: none;

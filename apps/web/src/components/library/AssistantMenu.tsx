@@ -98,7 +98,11 @@ export function AssistantMenu({ book, current, iconLabel, icon, onOpenChange }: 
                 {t('library.assistant.discussNotes')}
               </button>
             )}
-            {launcher.canSwitch ? (
+            {/* Always there, so the items keep their place when the answer comes. */}
+            <span className="assistant-menu__title">
+              {!launcher.canSwitch && choice?.kind === 'open' && t('library.assistant.opensIn', { assistant: chat(choice.assistant) })}
+            </span>
+            {launcher.canSwitch && (
               <div className="assistant-menu__chat" role="group" aria-label={t('library.assistant.chatIn')}>
                 <span className="assistant-menu__title">{t('library.assistant.chatIn')}</span>
                 {(['claude', 'chatgpt'] as const).map(a => (
@@ -108,11 +112,6 @@ export function AssistantMenu({ book, current, iconLabel, icon, onOpenChange }: 
                   </button>
                 ))}
               </div>
-            ) : (
-              // Always there, so the panel keeps its height when the answer comes.
-              <span className="assistant-menu__title">
-                {choice?.kind === 'open' && t('library.assistant.opensIn', { assistant: chat(choice.assistant) })}
-              </span>
             )}
           </>
         )}

@@ -1,5 +1,5 @@
 import { ApiError, CHAPTER_TEXT_MS, type Share, type ShareWrite } from '@textstack/shared'
-import { act, render, screen } from '@testing-library/react'
+import { act, render, screen, within } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { MemoryRouter } from 'react-router-dom'
 import { syncStore } from '../api/sync'
@@ -76,7 +76,7 @@ async function reader(o: { toc?: object[]; dev?: boolean; title?: string } = {})
   })
   return { share, opened, relocate, click, asked, answer, openBook, startOpen, fromPage, signIn }
 }
-const block = () => screen.queryByTestId('v2-discuss')
+const block = () => screen.queryAllByTestId('v2-discuss').slice(-1)[0] ?? null
 
 describe('ReaderHost discuss chapter (#1316)', () => {
   it('relocate_ChapterEndThenAway_BlockShownForThatEntryThenHidden_NeverGuessedFromTheEntryOrTheFraction', async () => {
@@ -349,6 +349,8 @@ describe('ReaderHost discuss chapter (#1316)', () => {
     const { relocate } = await reader()
     await relocate({ tocIndex: 1 })
     await act(async () => {
+      // A tap in a browser gives the button the focus; jsdom does not.
+      screen.getByRole('button', { name: 'Discuss with your assistant' }).focus()
       screen.getByRole('button', { name: 'Discuss with your assistant' }).click()
       await new Promise((r) => setTimeout(r, 0))
     })
@@ -356,7 +358,34 @@ describe('ReaderHost discuss chapter (#1316)', () => {
     await act(async () => { screen.getByRole('button', { name: 'Close' }).click() })
     expect(screen.queryByRole('dialog')).toBeNull()
     expect(document.body.style.overflow).toBe('')
+    expect(screen.getByRole('button', { name: 'Discuss with your assistant' })).toHaveFocus()
     vi.unstubAllGlobals()
+  })
+
+  it('discuss_NoAssistantConnected_TheReaderWritesANoteBeforeTheAnswer_NoDialogOverTheForm', async () => {
+    let land: (g: object[]) => void = () => {}
+    const { relocate, click } = await reader()
+    await relocate({ chapterEnd: { tocIndex: 1, section: 0, title: 'Beta' } })
+    listOAuthGrants.mockImplementation(() => new Promise((r) => { land = r }))
+    await click('v2-discuss-share')
+    await act(async () => { screen.getByRole('button', { name: 'Write a note on the chapter Beta' }).click() })
+    await act(async () => { land([]); await new Promise((r) => setTimeout(r, 0)) })
+    expect(screen.queryByRole('dialog', { name: /Connect/ })).toBeNull()
+    expect(screen.getByTestId('v2-note-sheet')).toBeInTheDocument()
+  })
+
+  it('twoAssistants_ChosenInTheBar_TheEndOfTheChapterNamesTheSameOne', async () => {
+    listOAuthGrants.mockReset().mockResolvedValue([{ id: '1', clientName: 'Claude' }, { id: '2', clientName: 'ChatGPT' }])
+    localStorage.removeItem('chapterReview.assistant')
+    const { relocate, click, answer } = await reader()
+    await relocate({ tocIndex: 1, chapterEnd: { tocIndex: 1, section: 0, title: 'Beta' } })
+    await click('v2-discuss-share')
+    await answer({ text: 'Beta begins.' })
+    await act(async () => { screen.getByRole('button', { name: /^Discuss with/ }).click() })
+    const panel = within(screen.getByRole('group', { name: /^Discuss with/ }))
+    await act(async () => { panel.getByRole('button', { name: 'Open the chat' }).click() })
+    await act(async () => { panel.getByRole('menuitem', { name: 'ChatGPT' }).click() })
+    expect(within(block()!).getByRole('button', { name: 'Open in ChatGPT' })).toBeInTheDocument()
   })
 
   it('discuss_NoAssistantConnected_TheReaderTurnedThePageBeforeTheAnswer_NoDialogOverTheBook', async () => {
