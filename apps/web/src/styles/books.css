@@ -2036,7 +2036,6 @@ html.dark .user-book-detail__back {
    Styled as a quiet document, not a card grid — this is prose to be read. */
 .book-insights { margin: 24px 0; padding: 20px; background: var(--color-surface); border: 1px solid var(--color-border); border-radius: 12px; }
 .book-insights__title { margin: 0 0 4px; font-size: 18px; }
-.book-insights__lead { margin: 0 0 16px; font-size: 13px; color: var(--color-text-secondary); }
 .book-insights__list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 20px; }
 .book-insights__item { padding-left: 14px; border-left: 3px solid var(--color-border); }
 .book-insights__head { display: flex; align-items: center; gap: 8px; }

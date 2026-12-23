@@ -8,7 +8,7 @@ import { fileURLToPath } from 'node:url'
  *
  * Until 2026-10 it could not: the shared `authFetch` read its config from `initApi()`, which only
  * mobile called, and it sent a Bearer header while the web's session is a cookie. A shared call from
- * the web threw "API not initialized" — `BookInsightsSection` swallowed exactly that and the
+ * the web threw "API not initialized" — the insights list swallowed exactly that and the
  * конспект never rendered — so every `/me/*` endpoint was written twice.
  *
  * Now the platform (`platform/web.ts`) calls `initApi({ credentials: 'include', ... })` on load,

@@ -3,7 +3,7 @@ import { reviewsBySlug, insightsApi, type BookInsight } from '@textstack/shared'
 
 /**
  * The book's insights and, from them, which chapters have a structured review. One `/me/v2/books/{id}/insights`
- * call — the same list `BookInsightsSection` renders (ADR-016: no separate read endpoint).
+ * call — the same list the book page renders (ADR-016: no separate read endpoint).
  * Pass null to skip (signed out, book not loaded yet).
  *
  * `loading` is derived from WHICH target the data belongs to, not from a flag set in the effect:

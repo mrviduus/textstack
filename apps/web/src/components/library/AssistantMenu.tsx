@@ -4,13 +4,13 @@ import { useAssistantLauncher } from '../../hooks/useAssistantLauncher'
 import { useTranslation } from '../../hooks/useTranslation'
 import { AssistantLogo } from '../../reader/assistant/AssistantLogo'
 import { AssistantPanel, AssistantPick } from './AssistantPanel'
-import { ConnectAssistantDialog } from './ReviewChapterButton'
+import { ConnectAssistantDialog } from './ConnectAssistantDialog'
 
 /**
  * "✦ Assistant ▾" next to Continue Reading — the one way from a book page into the reader's own
  * Claude or ChatGPT. ONE discuss item: the chapter the reader is on when there is one, else the
  * whole book. Never both.
- * Both go through `useAssistantLauncher`, the same path as the chapter-row Discuss.
+ * Both go through `useAssistantLauncher`, the same path as the feedback dialog.
  */
 interface Props {
   /** The book and where the reader is — `buildHandoffBrief` input. Upload: bookId; catalog: editionId + slug. */

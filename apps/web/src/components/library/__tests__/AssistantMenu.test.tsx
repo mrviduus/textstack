@@ -8,6 +8,9 @@ vi.mock('../../../context/LanguageContext', () => ({
   useLanguage: () => ({ language: 'en', getLocalizedPath: (p: string) => `/en${p}` }),
 }))
 
+let isGuest = false
+vi.mock('../../../context/AuthContext', () => ({ useAuth: () => ({ isGuest }) }))
+
 import { AssistantMenu } from '../AssistantMenu'
 import { __resetAssistantGrants } from '../../../hooks/useAssistantLauncher'
 
@@ -30,6 +33,7 @@ const item = (name: RegExp) => screen.getByRole('menuitem', { name })
 
 beforeEach(() => {
   __resetAssistantGrants()
+  isGuest = false
   listOAuthGrants.mockReset()
   open.mockReset()
   vi.stubGlobal('open', open)
@@ -103,6 +107,24 @@ describe('AssistantMenu', () => {
       })
     })
   }
+
+  it('a guest opens ChatGPT without asking for account-only grants', () => {
+    isGuest = true
+    renderMenu()
+    fireEvent.click(screen.getByRole('button', { name: /Assistant/ }))
+    fireEvent.click(item(/Discuss current chapter/))
+    expect(listOAuthGrants).not.toHaveBeenCalled()
+    expect(String(open.mock.calls[0][0])).toMatch(/^https:\/\/chatgpt\.com\/\?q=/)
+  })
+
+  it('a failed grants call still opens ChatGPT', async () => {
+    listOAuthGrants.mockRejectedValue(new Error('403'))
+    renderMenu()
+    await openMenu()
+    fireEvent.click(item(/Discuss current chapter/))
+    await waitFor(() => expect(open).toHaveBeenCalledTimes(1))
+    expect(String(open.mock.calls[0][0])).toMatch(/^https:\/\/chatgpt\.com\/\?q=/)
+  })
 
   it('the briefs: book discuss is the humanized handoff, chapter discuss names the chapter', async () => {
     listOAuthGrants.mockResolvedValue([{ id: 'g', clientName: 'Claude' }])

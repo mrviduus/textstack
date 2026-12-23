@@ -2,8 +2,8 @@ import { useState } from 'react'
 import { chapterMap, chapterRows, insightChapterLabel, type BookInsight, type Checkpoint, type MapChapter } from '@textstack/shared'
 import { useTranslation } from '../hooks/useTranslation'
 import { BookNotes } from '../components/library/BookNotes'
-import { InsightItem } from '../components/library/BookInsightsSection'
-import { CheckpointItem } from '../components/library/BookCheckpointsSection'
+import { InsightItem } from '../components/library/InsightItem'
+import { CheckpointItem } from '../components/library/CheckpointItem'
 
 /** #1956: what the Notes tab of the Contents panel reads. */
 export interface NotesTab {
