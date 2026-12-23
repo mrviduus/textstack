@@ -243,7 +243,7 @@ describe('V2 local library sync (R6)', () => {
       const { lib, bookId, fileId } = await synced()
       await lib.writeEntry(SHA, entry({ ...pos, fraction: 0.6, at: NOW - 500 }, [{ ...highlight, color: 'green' }]), newId)
       fakeApi({ [`PUT /books/${bookId}/reading-state`]: [{ status: 503, body: { code: 'v2_unavailable', message: 'paused' } }] })
-      expect(await syncLibrary(lib, host())).toBe('failed')
+      expect(await syncLibrary(lib, host())).toBe('stopped')
       // Both writes had landed (revision 2): the replay is told stale_revision with its own row as current.
       const sentState = { ...serverState(bookId, fileId, 2), bookFraction: 0.6, clientRecordedAt: new Date(NOW - 500).toISOString() }
       const calls = fakeApi({
@@ -908,7 +908,7 @@ describe('V2 local library sync (R6)', () => {
       const lib = createLocalLibrary(memoryDb())
       const bad = { ...serverBook('aaaaaaaa-0000-4000-8000-000000000001', 'aaaaaaaa-0000-4000-8000-000000000002'), title: null } // title NOT NULL
       fakeApi({ 'GET /library/changes': [ok({ items: [bad], cursor: 'c1', hasMore: false })] })
-      expect(await syncLibrary(lib, host())).toBe('failed')
+      expect(await syncLibrary(lib, host())).toBe('stopped')
       expect(await lib.cursor('library')).toBeNull()
     })
 
@@ -1102,7 +1102,7 @@ describe('V2 local library sync (R6)', () => {
     it('pull_Answered503_ThePassEnds_AsForAnyPull', async () => {
       const lib = createLocalLibrary(memoryDb())
       fakeApi({ 'GET /vocabulary/changes': [{ status: 503 }] })
-      expect(await syncLibrary(lib, host())).toBe('failed')
+      expect(await syncLibrary(lib, host())).toBe('stopped')
     })
 
     it('signOutWipe_WordsGo_NothingCountedAsLost', async () => {
@@ -1826,7 +1826,7 @@ describe('V2 local library sync (R6)', () => {
           ok({ items: [bad], cursor: 'p2', hasMore: false }),
         ],
       })
-      expect(await syncLibrary(lib, host())).toBe('failed')
+      expect(await syncLibrary(lib, host())).toBe('stopped')
       expect(await lib.cursor('library')).toBe('p1')
       expect((await lib.books()).map((b) => b.id)).toEqual([sid])
     })
@@ -1966,14 +1966,14 @@ describe('V2 local library sync (R6)', () => {
       const { lib, bookId } = await synced()
       await lib.writeEntry(SHA, entry({ ...pos, fraction: 0.5, at: NOW - 100 }), newId)
       fakeApi({ [`PUT /books/${bookId}/reading-state`]: [{ status: 503 }] })
-      expect(await syncLibrary(lib, host())).toBe('failed')
+      expect(await syncLibrary(lib, host())).toBe('stopped')
       fakeApi({})
       const online = globalThis.fetch
       vi.stubGlobal('fetch', vi.fn(async (url: string, init: RequestInit = {}) => {
         if (init.method === 'PUT') throw new TypeError('Network request failed')
         return online(url, init)
       }))
-      expect(await syncLibrary(lib, host())).toBe('failed')
+      expect(await syncLibrary(lib, host())).toBe('stopped')
       expect(await resetMidCall(() => syncStore.reset(), {
         'GET /status': ok({ maxPartBytes: 1024 }),
         'GET /library/changes': feed()[0], 'GET /reading/changes': feed()[0], 'GET /annotations/changes': feed()[0], 'GET /vocabulary/changes': feed()[0],
@@ -2344,7 +2344,7 @@ describe('V2 local library sync (R6)', () => {
         [`PUT /books/${bookId}`]: [{ status: 503, body: { code: 'internal', message: 'upstream' } }],
         [`PUT /books/${other}`]: [ok(serverBook(other, (await lib.book(other))!.file_id!, {}, { sha256: SHA2 }), 201)],
       })
-      for (let i = 0; i < 3; i++) expect(await syncLibrary(lib, host())).toBe('failed')
+      for (let i = 0; i < 3; i++) expect(await syncLibrary(lib, host())).toBe('stopped')
       expect(writes(calls)).toEqual([`PUT /books/${bookId}`, `PUT /books/${bookId}`, `PUT /books/${bookId}`])
       expect(await counts(lib)).toEqual(['book:0', 'book:0', 'state:0', 'annotation:0'])
     })
@@ -2356,7 +2356,7 @@ describe('V2 local library sync (R6)', () => {
       await lib.setFileSync(true)
       fakeApi({})
       const outage = vi.fn(async () => { throw new ApiError(503, 'paused') })
-      expect(await syncLibrary(lib, host({ upload: outage }))).toBe('failed')
+      expect(await syncLibrary(lib, host({ upload: outage }))).toBe('stopped')
       await passes(lib, MAX_FAILURES + 1, host({ upload: outage }))
       expect(outage).toHaveBeenCalledTimes(MAX_FAILURES + 2)
 

@@ -13,7 +13,7 @@ import { SyncStatus } from '../SyncStatus'
 import { emitDataChange } from '../../lib/dataEvents'
 
 const status = (s: Partial<Status>) =>
-  sync.status.mockResolvedValue({ last: null, pending: 0, refused: false, running: false, failed: false, off: false, ...s })
+  sync.status.mockResolvedValue({ last: null, pending: 0, refused: false, running: false, retrying: false, failed: false, off: false, ...s })
 
 describe('The sync status (#1861, #1872)', () => {
   afterEach(() => { cleanup(); vi.resetAllMocks(); online.value = true })
@@ -35,6 +35,14 @@ describe('The sync status (#1861, #1872)', () => {
     render(<SyncStatus />)
     fireEvent.click(await screen.findByText('Syncing…'))
     expect(sync.run).not.toHaveBeenCalled()
+  })
+
+  it('the app will try again soon: no error, and a tap tries at once (#2077)', async () => {
+    status({ last: Date.now(), failed: true, retrying: true })
+    sync.run.mockResolvedValue(undefined)
+    render(<SyncStatus />)
+    fireEvent.click(await screen.findByText('Syncing…'))
+    expect(sync.run).toHaveBeenCalledOnce()
   })
 
   it('the last pass failed: says so, and a tap tries again', async () => {
