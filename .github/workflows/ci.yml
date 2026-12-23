@@ -218,7 +218,7 @@ jobs:
       # tools/docs-site/ is not a workspace member: its own lockfile, nothing shared with the apps.
       - name: Install
         working-directory: tools/docs-site
-        run: pnpm install --ignore-workspace --frozen-lockfile
+        run: pnpm install --frozen-lockfile
       - name: Build
         working-directory: tools/docs-site
         env:
