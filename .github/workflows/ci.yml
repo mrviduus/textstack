@@ -132,6 +132,8 @@ jobs:
               .github/workflows/ci.yml) everything ;;
               .github/workflows/*|.github/ISSUE_TEMPLATE/*|.github/*.md|.github/release.yml|.github/dependabot.yml) ;;
               backend/*|database/*|tests/*|*.sln|Directory.*.props|NuGet.Config|global.json|docker-compose*.yml) backend=true ;;
+              # The docs site uses the app's font files (#2059).
+              apps/web/src/assets/fonts/*|apps/web/src/styles/fonts.android.css) web=true; docs=true ;;
               apps/web/*|apps/admin/*) web=true ;;
               apps/android/*) android=true ;;
               apps/browser-extension/*) extension=true ;;

@@ -12,6 +12,8 @@ on:
       - 'docs/**'
       - '!docs/internal/**'   # hidden from the site (tools/docs-site/src/content.config.ts)
       - 'tools/docs-site/**'
+      - 'apps/web/src/assets/fonts/**'         # the docs site uses the app's font files
+      - 'apps/web/src/styles/fonts.android.css'
       - '.github/workflows/docs-site.yml'
   workflow_dispatch:
 

@@ -8,26 +8,31 @@
 :root {
   --sl-font: 'Source Sans 3';
   --serif: 'TextStack', Georgia, 'Times New Roman', serif;
-  --sl-color-white: #F0F2EF;
-  --sl-color-gray-1: #F0F2EF;
-  --sl-color-gray-2: #D5DAD3;
-  --sl-color-gray-3: #A5AEA8;
-  --sl-color-gray-4: #78857C;
-  --sl-color-gray-5: #343D37;
-  --sl-color-gray-6: #181C1A;
-  --sl-color-black: #101211;
-  --sl-color-accent-low: #24382C;
-  --sl-color-accent: #A5DFBC;
-  --sl-color-accent-high: #BDE9CE;
-  --sl-color-text-accent: var(--sl-color-accent);
-  --sl-color-text-invert: var(--sl-color-black);
-  --sl-color-bg-accent: var(--sl-color-accent);
-  --sl-color-bg-nav: var(--sl-color-black);
-  --sl-color-bg-sidebar: var(--sl-color-black);
-  --sl-color-bg-inline-code: #202522;
-  --callout: #181C1A;
-  --sl-color-hairline: var(--sl-color-gray-5);
-  --sl-color-hairline-shade: var(--sl-color-gray-5);
+}
+/* Only on the screen: on paper, Starlight's print.css makes the dark theme light. */
+@media screen {
+  :root {
+    --sl-color-white: #F0F2EF;
+    --sl-color-gray-1: #F0F2EF;
+    --sl-color-gray-2: #D5DAD3;
+    --sl-color-gray-3: #A5AEA8;
+    --sl-color-gray-4: #78857C;
+    --sl-color-gray-5: #343D37;
+    --sl-color-gray-6: #181C1A;
+    --sl-color-black: #101211;
+    --sl-color-accent-low: #24382C;
+    --sl-color-accent: #A5DFBC;
+    --sl-color-accent-high: #BDE9CE;
+    --sl-color-text-accent: var(--sl-color-accent);
+    --sl-color-text-invert: var(--sl-color-black);
+    --sl-color-bg-accent: var(--sl-color-accent);
+    --sl-color-bg-nav: var(--sl-color-black);
+    --sl-color-bg-sidebar: var(--sl-color-black);
+    --sl-color-bg-inline-code: #202522;
+    --callout: #181C1A;
+    --sl-color-hairline: var(--sl-color-gray-5);
+    --sl-color-hairline-shade: var(--sl-color-gray-5);
+  }
 }
 :root[data-theme='light'] {
   --sl-color-white: #202622;
