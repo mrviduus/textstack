@@ -549,8 +549,6 @@
       "deleteFailed": "The note is not deleted. Try again."
     },
     "checkpoints": {
-      "title": "Your conversations",
-      "lead": "What you and your assistant worked through, saved stage by stage. Newest first.",
       "readerThoughts": "Your thoughts",
       "assistantSuggestions": "The assistant suggested",
       "conclusions": "Conclusions",

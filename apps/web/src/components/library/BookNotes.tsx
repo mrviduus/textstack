@@ -1,8 +1,8 @@
 import { useState, type FormEvent } from 'react'
 import { chapterMap, insightChapterLabel, type BookInsight, type Checkpoint, type MapChapter } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
-import { InsightItem } from './BookInsightsSection'
-import { CheckpointItem } from './BookCheckpointsSection'
+import { InsightItem } from './InsightItem'
+import { CheckpointItem } from './CheckpointItem'
 
 /** #1959: how the Notes tab writes. Only on the reader's own book, online, signed in. */
 export interface NotesEdit {

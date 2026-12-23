@@ -7,12 +7,12 @@ import { listOAuthGrants } from '../api/oauth'
 import { useAuth } from '../context/AuthContext'
 
 /**
- * Which chat a handoff opens — ONE code path for every assistant button (chapter-row Discuss, the
- * book page's Assistant menu: Discuss the book / current chapter). Decision in `chooseChat`
+ * Which chat a handoff opens — ONE code path for the book page's Assistant menu and the
+ * feedback dialog. Decision in `chooseChat`
  * (@textstack/shared): one assistant connected → straight there; both → the remembered one, or a
  * pick the first time; none → remembered assistant or ChatGPT, without a setup dialog.
  *
- * The grants are fetched once per page and shared by every button on it (a chapter list has dozens),
+ * The grants are fetched once per page and shared by every button on it,
  * and kept synchronously so the click can `window.open` inside the user gesture — an open after an
  * await is what popup blockers eat.
  */
@@ -41,7 +41,7 @@ function readRemembered(): Assistant | null {
 type Brief = () => string
 
 /**
- * `eager`: fetch the grants on mount (the chapter-row button draws its ▾ from them). The book page's
+ * `eager`: fetch the grants on mount (the feedback dialog). The book page's
  * menu passes false and calls `prefetch` when opened — that page is prerendered and seen signed out,
  * where a mount-time call is only a 401.
  */
@@ -102,7 +102,7 @@ export function useAssistantLauncher({ eager = true }: { eager?: boolean } = {})
   return {
     grants, canSwitch, remembered, remember, prefetch, launch, pick,
     pending: pending !== null,
-    /** Toggle the pick menu for this brief (the ▾ switch). */
+    /** Toggle the pick menu for this brief. */
     choose: (brief: Brief) => setPending(p => (p ? null : { brief })),
     cancelPick: () => setPending(null),
     connect,

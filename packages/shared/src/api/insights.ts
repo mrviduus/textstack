@@ -43,7 +43,7 @@ export function getBookInsights(bookId: string, fresh = false): Promise<BookInsi
   return fresh ? load() : inFlight(bookId, load)
 }
 
-// One request per book at a time — the book screen and BookInsightsSection both ask on mount.
+// One request per book at a time — more than one caller can ask on mount.
 // In-flight only (cleared on settle), so nothing is ever served stale.
 const pending = new Map<string, Promise<BookInsight[]>>()
 function inFlight(key: string, load: () => Promise<BookInsight[]>): Promise<BookInsight[]> {

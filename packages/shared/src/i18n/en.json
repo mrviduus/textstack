@@ -162,11 +162,6 @@
     "loading": "Loading...",
     "readingProgress": "Reading Progress",
     "lastRead": "Last read",
-    "insights": {
-      "title": "What you've worked out",
-      "lead": "Conclusions your assistant wrote back into this book. Read these instead of re-reading the book.",
-      "wholeBook": "This book"
-    },
     "assistant": {
       "button": "Assistant",
       "discuss": "Discuss the book",
@@ -477,8 +472,6 @@
     }
   },
   "chapterReview": {
-    "review": "Discuss",
-    "reviewAria": "Discuss “{{title}}” with your assistant",
     "pickTitle": "Discuss in",
     "switchAria": "Choose Claude or ChatGPT",
     "connect": {

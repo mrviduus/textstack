@@ -6,8 +6,8 @@ import {
 } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
 import { COLOR_MAP } from '../../reader/decorationColors'
-import { InsightItem } from './BookInsightsSection'
-import { CheckpointItem } from './BookCheckpointsSection'
+import { InsightItem } from './InsightItem'
+import { CheckpointItem } from './CheckpointItem'
 
 interface Props {
   /** The file's TOC (the book page's `chapters` with their level and start). */
