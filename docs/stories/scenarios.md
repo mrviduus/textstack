@@ -12,24 +12,6 @@ To run a scenario and see each step in the app, read [the tests guide](../guides
 
 [A reader brings a book and starts reading](index.md#story-1-a-reader-brings-a-book-and-starts-reading)
 
-### Guest sees both demos, and a drawn page in place of a video with no network
-
-Area: assistant. Runs on: web. Code: [specs/assistant/watch-the-demos.spec.ts](../../apps/web/e2e/specs/assistant/watch-the-demos.spec.ts).
-
-1. Given a guest on the landing page
-2. When the guest scrolls to the demos
-3. Then the page shows the demo of the reading screen and the demo of an assistant
-4. When the network goes off
-5. Then a drawn page of a book is in the place of the reading demo
-6. When the network comes back
-7. Then both demos are back
-
-Step by step:
-
-```bash
-pnpm e2e:web:debug specs/assistant/watch-the-demos
-```
-
 ### Reader opens a book page from far down the library, goes back, and is at the same place
 
 Area: library. Runs on: Android and web. Code: [specs/library/back-to-the-same-place.spec.ts](../../apps/web/e2e/specs/library/back-to-the-same-place.spec.ts).

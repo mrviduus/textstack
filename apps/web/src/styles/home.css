@@ -12,8 +12,7 @@ html.dark .home-page {
 .home-sky a:focus-visible,
 .home-sky button:focus-visible,
 .home-page a:focus-visible,
-.home-page button:focus-visible,
-.home-page video:focus-visible {
+.home-page button:focus-visible {
   outline: 2px solid var(--color-text);
   outline-offset: 3px;
 }
@@ -230,58 +229,6 @@ html.dark .home-page {
   letter-spacing: -0.03em;
   text-wrap: balance;
   color: var(--color-text);
-  margin: 0;
-}
-
-/* The two demos, side by side. */
-.home-demos__intro {
-  max-width: 610px;
-  margin: 16px auto 44px;
-  text-wrap: balance;
-  color: var(--color-text-secondary);
-}
-
-.home-demos .home-heading,
-.home-demos__intro {
-  text-align: center;
-}
-
-.home-demos__pair {
-  display: grid;
-  grid-template-columns: minmax(0, 0.86fr) minmax(0, 1.14fr);
-  align-items: start;
-  gap: 40px 26px;
-}
-
-.home-demos__item:only-child {
-  grid-column: 1 / -1;
-  width: 100%;
-  max-width: 560px;
-  margin: 0 auto;
-}
-
-.home-demos__video {
-  display: block;
-  width: 100%;
-  border: 1px solid var(--color-border);
-  border-radius: 14px;
-  background: #101412;
-}
-
-.home-demos__video--reader { aspect-ratio: 1 / 1; }
-.home-demos__video--assistant { aspect-ratio: 16 / 9; }
-
-.home-demos__title {
-  font: 400 27px/1.2 var(--font-serif);
-  letter-spacing: -0.02em;
-  color: var(--color-text);
-  margin: 18px 0 6px;
-}
-
-.home-demos__text {
-  font-size: 16px;
-  line-height: 1.55;
-  color: var(--color-text-secondary);
   margin: 0;
 }
 
@@ -518,15 +465,6 @@ html.dark .home-page {
   color: var(--color-text-secondary);
 }
 
-/* The demos above show the drawn page when they have no video. One is enough. */
-.home-page:has(.home-demos .home-spec) .home-tools {
-  grid-template-columns: 1fr;
-}
-
-.home-page:has(.home-demos .home-spec) .home-tools .home-spec {
-  display: none;
-}
-
 .home-answers {
   max-width: 768px;
 }
@@ -675,12 +613,6 @@ html.dark .home-page {
 
   .home-tools .home-spec {
     order: 1;
-  }
-
-  .home-demos__pair {
-    grid-template-columns: 1fr;
-    max-width: 640px;
-    margin: 0 auto;
   }
 }
 
