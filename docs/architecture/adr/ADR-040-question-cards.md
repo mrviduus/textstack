@@ -1,0 +1,83 @@
+# ADR-040 — Question cards of the reader
+
+**Status:** Proposed (waits for the owner) · **Date:** 2026-12-24 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-039](ADR-039-domain-schemas.md) (domain schemas), [ADR-014](ADR-014-guest-sessions.md) (guest sessions) · **Not a return of:** [ADR-016](ADR-016-chapter-review-lives-in-book-insight.md) (chapter review)
+
+## Context
+
+The page of a book has a **Review** tab. Today it reviews the saved words of the book (#2113).
+
+The owner wants a second kind of card there: a question and an answer that the reader makes on purpose.
+Example: "Why do payment systems need idempotency?" with the answer "To avoid two charges when a request
+runs again."
+
+Nothing stores this today:
+
+- `words.vocabulary_words` has one row for each reader, language and word. A question is not a word: it has no
+  language key and no translation. Its text can be long.
+- `assistant.book_insight` keeps one insight of each source for each chapter. A book needs many questions.
+- `review_question` is gone (migration 0012). An assistant made those questions as a part of a chapter
+  review. The reader did not choose them. The owner retired that feature.
+
+## Decision
+
+### One new table
+
+`words.question_cards`, in the `words` schema, because the review owns it:
+
+| Column | Notes |
+|---|---|
+| `id`, `user_id` | The client makes the id, as for a word. |
+| `book_id` | Required. A card always comes from a book. |
+| `chapter_key` | Optional. Empty when the chapter is not known: TextStack never guesses. |
+| `question`, `answer` | Plain text, not empty, with a limit (500 and 2,000 characters). |
+| `source` | `reader` or `mcp`: who wrote the card. |
+| `stage`, `interval_days`, `consecutive_correct`, `next_review_at`, `last_reviewed_at`, `retired_at` | The schedule, as for a word. |
+| `created_at`, `updated_at`, `deleted_at`, `revision` | As for a word. |
+
+### Rules
+
+1. **One schedule logic.** `SrsEngine` calculates the next review of a card, as it does for a word. It takes numbers, not a
+   word, so it does not change.
+2. **One reader.** Every query has `user_id`. A friend who reads a shared book sees no cards of its owner.
+3. **On purpose only.** The reader writes a card, or asks the assistant for it. TextStack makes no cards by itself.
+4. **A deleted book deletes its cards**, as it deletes its insights and discussion checkpoints. The foreign key
+   `(user_id, book_id)` does this. A deleted account deletes them too.
+5. **A guest who signs in keeps the cards.** The account merge moves them with the book.
+6. **An edit keeps the schedule.** A new wording is the same card. `revision` finds two edits at the same time.
+7. **A repeated save makes no second card.** The id from the client is the key.
+8. **No types and no tags.** "Interview preparation" is a use of the cards, not a kind of card.
+
+### Order of work
+
+1. The table, the API and the Review tab: write, edit, delete and review a card. Web and Android, online.
+2. The assistant writes cards over MCP. This is a separate decision: it changes the number of tools (25 today) and needs
+   a new review of both assistant listings.
+
+Offline review is not in this decision. The review of words needs the network today, and the cards follow it.
+
+## Alternatives rejected
+
+**A. A question as a row of `vocabulary_words`.** It needs no table. But the row is unique by language and word. The
+inline translations, the word list and the word tools of the assistant would all show questions as words.
+
+**B. Questions inside `book_insight`, as JSON.** An answer changes the schedule of one card. A write of the whole insight
+for each answer loses changes when two devices answer at the same time. ADR-016 rejected this for the same reason.
+
+**C. One table for words and questions with a `kind` column.** It is one schedule table, but half of the columns are empty
+for each kind. A move of the saved words has a risk with no gain.
+
+**D. No schedule: a list to read again.** It is smaller. But then the Review tab has two different meanings of "review".
+
+## Consequences
+
+- One migration (a new table, no change of old rows), one repository, one merge step, and tests for each.
+- The database has 14 app tables, not 13.
+- `docs/architecture/database.md`, `data-model.md` and the glossary change in the same PR as the table.
+- Rollback: the down migration drops the table with its cards. The words do not change.
+
+## Open questions for the owner
+
+1. **Name.** The app already calls the vocabulary "Flashcards" (#1962). Two things cannot have one name.
+   Recommendation: **Questions** for the new cards.
+2. **A deleted book.** Recommendation: its cards go too. A saved word stays after its book is deleted, so this is different.
+3. **Start.** The code starts only after a "yes" of the owner.
