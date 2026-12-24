@@ -25,11 +25,16 @@ async function hasNewVersion(): Promise<boolean> {
   } catch { return false }
 }
 
+const loads: (() => Promise<unknown>)[] = []
+/** The files of all screens, before the reader asks for them: the first tap on a screen does not wait. A failure is not the reader's: the tap asks again. */
+export const preloadPages = () => { for (const load of loads) load().catch(() => {}) }
+
 /**
  * `lazy` for a screen. A deploy removes the files of old versions (swap-web-dist.sh), so a tab from before it can
  * ask for a screen that is gone. The address is already the new screen: a reload opens it in the new version.
  */
 export function lazyPage(load: () => Promise<ComponentType>) {
+  loads.push(load)
   return lazy(() => load().then(
     (Page) => ({ default: Page }),
     async (error: unknown) => {

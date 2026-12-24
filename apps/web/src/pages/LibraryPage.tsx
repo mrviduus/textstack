@@ -75,7 +75,7 @@ export function LibraryPage() {
     if (!canList) return
     setUserBooksLoading(true)
     try {
-      const books = await platform.library.getUserBooks()
+      const books = await platform.library.getUserBooks(setUserBooks)
       setUserBooks(books)
     } catch {
       // Ignore errors

@@ -275,7 +275,7 @@ export function UserBookDetailPage() {
             readerBase={readerBase}
           />
         ) : (
-          <p className="book-tabs__empty">{waiting ? 'Loading...' : t('library.bookTabs.noChapters')}</p>
+          <p className="book-tabs__empty">{waiting ? failed?.message ?? 'Loading...' : t('library.bookTabs.noChapters')}</p>
         ))}
         {tab === 'notes' && (
           <BookNotes toc={toc} insights={canRead ? insights : []} checkpoints={checkpoints}

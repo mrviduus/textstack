@@ -142,16 +142,17 @@ async function upload(file: File, onProgress?: (percent: number) => void): Promi
   return result
 }
 
-export function getUserBooks(): Promise<UserBook[]> {
-  return getShelfBooks()
+/** The library. `show`: the list this tab read last, at once, before the server answers. Android has its own list. */
+export function getUserBooks(show?: (books: UserBook[]) => void): Promise<UserBook[]> {
+  return getShelfBooks(show)
 }
 
 /**
- * The book page. `show` (#2088): Android gives the page from the device database at once, before the server answers;
- * `waiting`: its chapters are not known yet. The web never calls it.
+ * The book page. `show` (#2088): the page at once, before the server answers. Android gives it from the device database,
+ * the web from the last pulls of this tab. `waiting`: its chapters are not known yet.
  */
-export function getUserBook(id: string, _show?: (book: UserBookDetail, waiting: boolean) => void): Promise<UserBookDetail> {
-  return getBookDetail(id)
+export function getUserBook(id: string, show?: (book: UserBookDetail, waiting: boolean) => void): Promise<UserBookDetail> {
+  return getBookDetail(id, show)
 }
 
 export function deleteUserBook(id: string): Promise<void> {

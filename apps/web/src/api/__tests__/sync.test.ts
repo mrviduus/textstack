@@ -111,6 +111,34 @@ describe('the V2 library', () => {
     expect(getUserBookFileUrl('b1')).toBe('http://localhost:8080/me/v2/books/b1/files/f1/content')
   })
 
+  it('shows the last shelf and the page of a book at once, before the server answers', async () => {
+    const at = (fraction: number) => feed(state('b1', 1, { bookFraction: fraction }))
+    const chapters = { items: [{ chapterKey: 'one', chapterNumber: 1, title: 'One' }] }
+    fakeApi({
+      'GET /me/v2/library/changes': [...feed(book('b1', 'f1')), ...feed(book('b1', 'f1')), ...feed(book('b1', 'f1'))],
+      'GET /me/v2/reading/changes': [...at(0.1), ...at(0.4)],
+      'GET /me/v2/books/b1/files/f1/chapters': [{ status: 200, body: chapters }],
+      'GET /me/v2/books/b1/reading-state': [{ status: 200, body: state('b1', 2, { fileId: 'f1', bookFraction: 0.5 }) }],
+    })
+    const shelves: (number | null | undefined)[] = []
+    const show = (books: { progressPercent?: number | null }[]) => shelves.push(books[0].progressPercent)
+    await getShelfBooks(show) // the first load: the tab knows nothing yet
+    expect(shelves).toEqual([])
+    expect((await getShelfBooks(show))[0].progressPercent).toBe(0.4)
+    expect(shelves).toEqual([0.1])
+
+    const pages: [number | null | undefined, boolean][] = []
+    const detail = await getUserBook('b1', (b, waiting) => pages.push([b.atFraction, waiting]))
+    expect(detail.atFraction).toBe(0.5)
+    expect(pages).toEqual([[0.4, true]]) // the chapters are not known yet
+
+    // Another account: nothing of this one shows.
+    syncStore.reset()
+    fakeApi({ 'GET /me/v2/library/changes': feed(), 'GET /me/v2/reading/changes': feed() })
+    await getShelfBooks(show)
+    expect(shelves).toHaveLength(1)
+  })
+
   it("never serves the previous account's book after a reset (sign-out)", async () => {
     fakeApi({ 'GET /me/v2/library/changes': feed(book('a-book', 'fa')), 'GET /me/v2/books/a-book/files/fa/chapters': [{ status: 200, body: { items: [] } }] })
     await pullBooks()
