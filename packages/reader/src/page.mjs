@@ -167,6 +167,8 @@ let testRestoreDelay = 0
  */
 let awaitingRestore = false
 let readerActed = false
+/** #2085: the reader turned a page before the restore ended, and nothing moved the view since: with no stored place, that one is saved when it ends. */
+let turnedEarly = false
 let scrollInputAt = 0
 const onInput = () => { readerActed = true; scrollInputAt = Date.now() }
 for (const type of ['pointerdown', 'wheel', 'keydown', 'touchstart']) document.addEventListener(type, onInput, { capture: true, passive: true })
@@ -1644,6 +1646,7 @@ async function open(bytes, name, kind, mine) {
   hostMoving = true
   awaitingRestore = true
   readerActed = false
+  turnedEarly = false
   navs = 0
   lastCfi = null
   viewSeq = mine
@@ -1683,6 +1686,7 @@ async function open(bytes, name, kind, mine) {
     // host moving the view). Sent as `moved`, so a host never guesses it from CFIs.
     const moved = d.reason !== 'anchor' && d.cfi !== lastCfi && !hostMoving
     const cause = causeOf(d)
+    if (awaitingRestore && cause !== 'layout') turnedEarly = cause === 'turn'
     lastCfi = d.cfi
     if (view.isFixedLayout) saidZoom(false)
     post({ type: 'relocate', ...pagesOf(d), index: d.section?.current, sections: d.section?.total, fraction: d.fraction, toc: d.tocItem?.label ?? null, tocIndex: d.tocItem?.id ?? null, cfi: d.cfi, dir: pagedDir(), moved, cause, atEnd: atBookEnd(d.section?.current), chapterEnd: chapterEndFor(d), ...lengthAt(d.section?.current) })
@@ -1877,7 +1881,17 @@ function restore(json, more = false) {
     } finally {
       // Whatever happened, the page saves again: a restore that threw used to silence every save. Not
       // for a view opened since: that one is still restoring.
-      if (mine === viewSeq) hostMoving = awaitingRestore = false
+      if (mine === viewSeq) {
+        hostMoving = awaitingRestore = false
+        // Only where nothing was stored (or the book's start): a stored place is never overwritten, landed or not.
+        const stored = entry?.position
+        const position = turnedEarly && entry && (!stored || (isFractionOnly(stored) && stored.fraction === 0)) ? positionOf(view.lastLocation) : null
+        turnedEarly = false
+        if (position) {
+          entry = withPosition(entry, position)
+          persist()
+        }
+      }
     }
   })
 }

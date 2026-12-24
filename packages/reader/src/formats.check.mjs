@@ -217,6 +217,26 @@ try {
   check(!messages.slice(m.from).some((x) => x.type === 'store'), 'restoring by fraction saves nothing')
   check((await turnSaves('a store after the reader moves'))?.position?.cfi?.startsWith('epubcfi('), 'the reader moving saves a CFI position')
 
+  // #2085: the host reads the stored place after `opened`, so a fast reader turns a page first.
+  console.log('a turn before the restore')
+  const turnThenRestore = async (stored) => {
+    const from = messages.length
+    call(`window.__fol.openUrl(${JSON.stringify(bookAt('tsformat.fb2'))}, 'tsformat.fb2')`)
+    const { book } = await waitFor(from, (x) => x.type === 'opened', 'opened')
+    await call('window.__fol.next()')
+    const turned = await waitFor(from, (x) => x.type === 'relocate' && x.cause === 'turn', 'the early turn')
+    call(`window.__fol.restore(${JSON.stringify(stored && JSON.stringify({ v: 1, book, highlights: [], position: stored }))})`)
+    const { position: restored } = await waitFor(from, (x) => x.type === 'restored', 'restored')
+    await page.waitForTimeout(1500)
+    return { turned, restored, stores: messages.slice(from).filter((x) => x.type === 'store').map((x) => JSON.parse(x.json).position?.cfi) }
+  }
+  let early = await turnThenRestore(null)
+  check(early.stores.length === 1 && early.stores[0] === early.turned.cfi, `with no stored place, the place the reader turned to is saved once (${early.stores.length} saved)`)
+  early = await turnThenRestore({ fraction: 0.9, at: 1 })
+  check(early.stores.length === 0, `with a stored place, the restore moves the view there and nothing is saved over it (${early.stores.length} saved)`)
+  early = await turnThenRestore({ cfi: early.turned.cfi, quote: 'words this book does not have', index: 0, fraction: 0.5, at: 1 })
+  check(early.restored === 'quote mismatch, stayed at start' && early.stores.length === 0, `a stored place that does not land is not overwritten (${early.restored}; ${early.stores.length} saved)`)
+
   // KF8 (#1182), on the SYNTHETIC Calibre-made books in synthetic/ (kf8fixture.mjs): says nothing about real Kindle files.
   console.log('kf8 (synthetic)')
   m = await open('tssynthetic-kf8.azw3')

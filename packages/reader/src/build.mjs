@@ -213,7 +213,8 @@ const FOLIATE_SHA = 'dfdb52c61eb811fc4a8f8486cc80f93a2e4adf90'
 // +108 (#2048): a fixed layout marked on <html> (`data-fixed`): only text starts higher on a phone (carrier.mjs).
 // +1915 (#2082): a format reader or a font family that is a file of its own (`part`, frame.mjs), its retries, and the open's
 // wait for its font.
-const BUDGET = 373964
+// +516 (#2085): a page turned before the restore ended is saved when it ends, if no place was stored.
+const BUDGET = 374480
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
