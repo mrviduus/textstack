@@ -39,8 +39,9 @@ Changes from the Expo originals:
 - `account.ts`: the seam's `account` member (the web `AuthContext` calls it). Bearer session, as the Expo app had; a
   new session claims the device library and adopts a guest's before the UI sets the user; sign-out pushes, then
   ends the session and wipes the library.
-- `library.ts`: the seam's `library` member. Online it is the web's own calls (`api/userBooks`, bearer mode); offline
-  or with no session, the books on this device (as the Expo Library screen did). Delete is device-first. `syncNow()` is
+- `library.ts`: the seam's `library` member. The list and a book's page come from the device database, which the sync
+  fills; the server gives the page its chapters, and the device keeps them. Until the first full sync ends, it is the
+  web's own calls (`api/userBooks`, bearer mode). With no session, only the books on this device. Delete is device-first. `syncNow()` is
   one library sync pass for the stored session.
 - `vocabulary.ts`: the seam's `vocabulary` and `highlights` members. Saving a word needs the network, as it did in the
   Expo app (owner 2026-11-28). The reader's marks read the device rows, so they show offline. Highlights: the server's list

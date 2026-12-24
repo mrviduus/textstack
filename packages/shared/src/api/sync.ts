@@ -36,21 +36,6 @@ export interface SyncStatus {
   maxPartBytes: number
 }
 
-/**
- * The progress shape (from the retired `GET /me/books/{id}/progress`) both clients'
- * readers restore from; a V2 reading state is mapped onto it.
- */
-export interface UserBookProgressDto {
-  chapterSlug: string | null
-  locator: string | null
-  percent: number | null
-  updatedAt: string | null
-  /** Where the reader is IN THE TEXT, serialised (ADR-015). Prefer it over `locator`. */
-  positionJson?: string | null
-  /** Client clock of the kept write — compare local stamps with this, never `updatedAt`. */
-  clientUpdatedAt?: string | null
-}
-
 /** A sign-in's `merge` (a guest merged): guest id → account id, only the ids that changed. */
 export interface MergeMap {
   books?: Record<string, string>
@@ -367,8 +352,8 @@ export const shelfFileSummary = (file: BookFile | null | undefined) => ({
 
 /**
  * The chapter a reading state resumes in: its own; none for a PDF page; for an `epub-cfi`, by
- * fraction over `toc`. The reader passes the file's TOC; a shelf only a TOC it already read (the
- * book page, the reader) — it calls no `/chapters`.
+ * fraction over `toc`. The shelf uses it, only with a TOC that the book page already read: it calls
+ * no `/chapters`.
  * ponytail: so on the shelf an `epub-cfi` row without one gets no chapter, no "Continue" until the book is opened.
  * Nobody hits it today: no shipped reader writes `epub-cfi` (the transitional readers write
  * `textstack-position-v1` / `pdf-page`); it becomes real when the V2 reader does (R5) — then put the

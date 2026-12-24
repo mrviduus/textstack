@@ -4,10 +4,8 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 const getUserBook = vi.fn()
 const getBookInsights = vi.fn()
-const getUserBookProgress = vi.fn(() => Promise.resolve(null as unknown))
 vi.mock('../../api/userBooks', () => ({
   getUserBook: (...a: unknown[]) => getUserBook(...a),
-  getUserBookProgress: () => getUserBookProgress(),
   deleteUserBook: vi.fn(),
   markUserBookComplete: vi.fn(), unmarkUserBookComplete: vi.fn(),
   getUserBookCoverUrl: (p: string) => p,
@@ -40,8 +38,7 @@ const book = {
 describe('UserBookDetailPage progress', () => {
   it('server progress wins over this browser: Continue Reading + current chapter in the Assistant menu', async () => {
     localStorage.clear()
-    getUserBookProgress.mockResolvedValueOnce({ chapterSlug: 'prompts', locator: null, percent: 0.44, updatedAt: null })
-    getUserBook.mockResolvedValue(book)
+    getUserBook.mockResolvedValue({ ...book, atFraction: 0.64 })
     getBookInsights.mockResolvedValue([])
     render(
       <MemoryRouter initialEntries={['/en/library/my/bk']}>
@@ -50,5 +47,18 @@ describe('UserBookDetailPage progress', () => {
     )
     const cont = await screen.findByText('Continue Reading')
     expect(cont.closest('a')).toHaveAttribute('href', '/en/library/my/bk/read/prompts')
+  })
+
+  it('continues at the chapter that holds the place, by where the chapters start', async () => {
+    const chapter = (slug: string, fraction: number) => ({ id: slug, chapterNumber: 0, slug, title: slug, wordCount: null, fraction })
+    getUserBook.mockResolvedValue({ ...book, atFraction: 0.3,
+      chapters: [chapter('cover', 0), chapter('preface', 0.02), chapter('one', 0.05), chapter('two', 0.5), chapter('index', 0.95)] })
+    getBookInsights.mockResolvedValue([])
+    render(
+      <MemoryRouter initialEntries={['/en/library/my/bk']}>
+        <Routes><Route path="/:lang/library/my/:id" element={<UserBookDetailPage />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('link', { name: 'Continue Reading' })).toHaveAttribute('href', '/en/library/my/bk/read/one')
   })
 })

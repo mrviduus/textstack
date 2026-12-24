@@ -1,12 +1,12 @@
 import { describe, it, expect, vi } from 'vitest'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 // --- Mocks -----------------------------------------------------------------
 const getUserBook = vi.fn()
+let user = { id: 'u1', isGuest: false }
 
 vi.mock('../../api/userBooks', () => ({
-  getUserBookProgress: () => Promise.resolve(null),
   getUserBook: (...a: unknown[]) => getUserBook(...a),
   deleteUserBook: vi.fn(),
   markUserBookComplete: vi.fn(),
@@ -16,7 +16,7 @@ vi.mock('../../api/userBooks', () => ({
 }))
 
 vi.mock('../../context/AuthContext', () => ({
-  useAuth: () => ({ isAuthenticated: true, user: { id: 'u1', isGuest: false } }),
+  useAuth: () => ({ isAuthenticated: true, user }),
 }))
 const useBookReviews = vi.fn((_target: unknown) => ({ reviews: [], insights: [] }))
 vi.mock('../../hooks/useBookReviews', () => ({ useBookReviews: (t: unknown) => useBookReviews(t), currentReviewChapter: () => null }))
@@ -28,6 +28,7 @@ vi.mock('../../components/SeoHead', () => ({ SeoHead: () => null }))
 vi.mock('../../components/Footer', () => ({ Footer: () => null }))
 
 import { UserBookDetailPage } from '../UserBookDetailPage'
+import { emitDataChange } from '../../lib/dataEvents'
 
 const baseBook = {
   id: 'bk-1',
@@ -46,15 +47,14 @@ const baseBook = {
   chapters: [],
 }
 
-function renderPage(tab = 'about') {
-  return render(
+const pageAt = (tab: string) => (
     <MemoryRouter initialEntries={[`/en/library/my/bk-1?tab=${tab}`]}>
       <Routes>
         <Route path="/:lang/library/my/:id" element={<UserBookDetailPage />} />
       </Routes>
-    </MemoryRouter>,
-  )
-}
+    </MemoryRouter>
+)
+const renderPage = (tab = 'about') => render(pageAt(tab))
 
 describe('UserBookDetailPage page count', () => {
   it.each([
@@ -69,7 +69,46 @@ describe('UserBookDetailPage page count', () => {
   })
 })
 
+describe('UserBookDetailPage on Android (#2088)', () => {
+  const ready = { ...baseBook, status: 'Ready' as const, hasFile: true }
+
+  it('shows the page of the phone while its chapters wait for the server', async () => {
+    getUserBook.mockImplementation((_id, show) => { show(ready, true); return new Promise(() => {}) })
+    renderPage('chapters')
+    expect(await screen.findByText('Test Book')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Start Reading' })).toBeInTheDocument()
+    expect(screen.getByRole('tabpanel')).toHaveTextContent('Loading...')
+  })
+
+  it('reads the page again after a sync; a failed read keeps it, a book that is gone does not stay', async () => {
+    getUserBook.mockReset().mockResolvedValue(ready)
+    renderPage()
+    await screen.findByText('Test Book')
+    getUserBook.mockResolvedValue({ ...ready, title: 'New title' })
+    act(() => emitDataChange('sync'))
+    await screen.findByText('New title')
+    getUserBook.mockRejectedValue(new Error('no network'))
+    await act(async () => emitDataChange('sync'))
+    expect(screen.getByText('New title')).toBeInTheDocument()
+    getUserBook.mockRejectedValue(Object.assign(new Error('Book not found'), { status: 404 }))
+    act(() => emitDataChange('sync'))
+    expect(await screen.findByText('Book not found')).toBeInTheDocument()
+  })
+})
+
 describe('UserBookDetailPage', () => {
+  it('another account never sees the page of the one before, also when its own read fails', async () => {
+    getUserBook.mockReset().mockResolvedValue({ ...baseBook, title: 'Secret' })
+    const { rerender } = renderPage()
+    await screen.findByText('Secret')
+    getUserBook.mockRejectedValue(new Error('no network'))
+    user = { id: 'u2', isGuest: false }
+    rerender(pageAt('about'))
+    expect(await screen.findByText('no network')).toBeInTheDocument()
+    expect(screen.queryByText('Secret')).toBeNull()
+    user = { id: 'u1', isGuest: false }
+  })
+
   it('a book with its file and no Contents shows its insights on the Notes tab, from the assistant, in one list', async () => {
     getUserBook.mockResolvedValue({ ...baseBook, status: 'Ready', hasFile: true })
     useBookReviews.mockReturnValue({ reviews: [], insights: [{

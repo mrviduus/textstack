@@ -35,7 +35,7 @@
 import { createWriteQueue } from './sessionWrites'
 import {
   annotationHighlight, annotationQuotation, decideServerState, entryChanges, entryFor, isBookmark, isFractionOnly, isQuotation, isUuid, pageEntry, statePosition, syncableText,
-  type OpenReader, type PageHighlight, type PagePosition, type PageQuotation, type Annotation, type Book, type BookFile, type ReadingState, type Word,
+  type OpenReader, type PageHighlight, type PagePosition, type PageQuotation, type Annotation, type Book, type BookFile, type ChapterHeading, type ReadingState, type Word,
 } from '@textstack/shared'
 import type { LibraryBook } from './hostStorage'
 import type { LibraryEntry } from '../../../../../packages/reader/src/library.mjs'
@@ -201,7 +201,17 @@ export interface ShelfRow {
   card: Book | null
   completedAt: string | null
   place: BookPlace | null
+  /** The file version that `place` is in. */
+  placeFileId: string | null
 }
+
+/** #2088: what the server last said of a file for the book page: its chapters, and the furthest place in it. */
+export interface FileContents {
+  chapters: ChapterHeading[]
+  frontierFraction: number | null
+}
+/** The `meta` key of a file's contents. Not a column of `books`: many queries read whole rows, and a TOC can be 256 KB. */
+const contentsKey = (fileId: string) => `contents:${fileId}`
 
 export interface StateRow {
   book_id: string
@@ -594,32 +604,28 @@ export function createLocalLibrary(db: Db) {
       })
     }),
 
-    /** Each book's place here as a fraction of the book, and when the page took it: the Library's and book page's progress offline (#1532). */
-    progress: () => job(async () => {
-      const out = new Map<string, BookPlace>()
-      for (const r of await all<{ book_id: string; position: string }>('SELECT book_id, position FROM reading_state WHERE position IS NOT NULL')) {
-        const place = placeOf(r.position)
-        if (place) out.set(r.book_id, place)
-      }
-      return out
-    }),
-
     /** #2084: the database has the whole library of this account: the feeds were read to the end at least once. */
     shelfPulled: (userId: string) => job(async () => (await getMeta('account')) === userId && (await getMeta(SHELF_PULLED)) !== null),
     setShelfPulled: () => job(async () => setMeta(SHELF_PULLED, (await getMeta('cursor:library')) ?? '')),
     /**
      * #2084: the Library's books: on this device, or known from the server. Not the ones deleted here (the removal can
      * still wait), nor the ones removed on the server, unless their file is here (`removed_at`: the caller decides).
+     * `id`: this book only.
      */
-    shelf: () => job(async (): Promise<ShelfRow[]> => (await all<BookRow & { finished: string | null; position: string | null }>(
-      `SELECT b.*, s.completed_at AS finished, s.position FROM books b LEFT JOIN reading_state s ON s.book_id = b.id
+    shelf: (id?: string) => job(async (): Promise<ShelfRow[]> => (await all<BookRow & { finished: string | null; position: string | null; place_file: string | null }>(
+      `SELECT b.*, s.completed_at AS finished, s.position, s.file_id AS place_file FROM books b LEFT JOIN reading_state s ON s.book_id = b.id
        WHERE (b.imported_at IS NOT NULL OR (b.removed_at IS NULL AND b.server_file_id IS NOT NULL))
-         AND b.id NOT IN (SELECT target FROM outbox WHERE kind = 'removal')
+         AND b.id NOT IN (SELECT target FROM outbox WHERE kind = 'removal') ${id === undefined ? '' : 'AND b.id = ?'}
        ORDER BY b.rowid`,
-    )).map(({ finished, position, ...row }) => {
+      id === undefined ? [] : [id],
+    )).map(({ finished, position, place_file, ...row }) => {
       const card = parse<Book>(row.card)
-      return { row, card: card && { ...card, id: row.id }, completedAt: finished, place: placeOf(position) }
+      return { row, card: card && { ...card, id: row.id }, completedAt: finished, place: placeOf(position), placeFileId: place_file }
     })),
+
+    /** #2088: the chapters of a server file as the book page last had them; null: never asked. */
+    contents: (fileId: string) => job(async () => parse<FileContents>(await getMeta(contentsKey(fileId)))),
+    keepContents: (fileId: string, contents: FileContents) => job(() => setMeta(contentsKey(fileId), JSON.stringify(contents))),
 
     /** Whether a book on this device already holds these bytes. */
     hasLocalBytes: (sha256: string) => localBookId(sha256).then((id) => id !== null),
@@ -1210,6 +1216,7 @@ export function createLocalLibrary(db: Db) {
       await run(`DELETE FROM outbox WHERE ${BOOK_OF} = ?`, [bookId])
       for (const table of ['reading_state', 'annotations', 'reading_sessions']) await run(`DELETE FROM ${table} WHERE book_id = ?`, [bookId])
       await run('DELETE FROM books WHERE id = ?', [bookId])
+      if (b?.server_file_id) await setMeta(contentsKey(b.server_file_id), null)
       if (b) await run('INSERT INTO books (id, title, author, original_name) VALUES (?, ?, ?, ?)', [b.id, b.title, b.author, b.original_name])
       await enqueue('removal', bookId)
       return b?.imported_at != null ? b.sha256 : null
@@ -1243,6 +1250,7 @@ export function createLocalLibrary(db: Db) {
       await run('UPDATE reading_state SET revision = NULL, revision_file_id = NULL, finish_unsent = completed_at IS NOT NULL')
       await run('UPDATE annotations SET revision = NULL')
       await run('UPDATE outbox SET failures = 0')
+      await run(`DELETE FROM meta WHERE key LIKE '${contentsKey('%')}'`)
       await clearCursors()
     }),
 

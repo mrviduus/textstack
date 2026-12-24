@@ -14,7 +14,8 @@ import { BookActionMenu } from '../components/library/BookActionMenu'
 import { COLOR_MAP } from '../reader/decorationColors'
 import { BookDescription } from '../components/library/BookDescription'
 import { useOnline } from '../hooks/useOnline'
-import { currentReviewChapter, bookPages, plural, insightsApi } from '@textstack/shared'
+import { useDataChange } from '../lib/dataEvents'
+import { chapterAtFraction, currentReviewChapter, bookPages, plural, insightsApi } from '@textstack/shared'
 import { useBookReviews } from '../hooks/useBookReviews'
 import { useCoverRetry } from '../hooks/useCoverRetry'
 import { useTranslation } from '../hooks/useTranslation'
@@ -22,6 +23,14 @@ import { useTranslation } from '../hooks/useTranslation'
 /** #1953: the book page's tabs, in order; the first is the page with no `tab` in the address. */
 const BOOK_TABS = ['chapters', 'notes', 'highlights', 'about'] as const
 type BookTab = typeof BOOK_TABS[number]
+
+/** The chapter at the reader's place in the current file, by where each chapter starts; by an even share when a TOC does not say. */
+function chapterHere({ chapters, atFraction: at }: UserBookDetail): string | null {
+  if (at == null) return null
+  const known = chapters.flatMap((c) => (c.slug ? [{ chapterKey: c.slug, start: c.fraction }] : []))
+  if (known.some((c) => c.start === undefined)) return chapterAtFraction(known, at)
+  return (known.filter((c) => c.start! <= at).pop() ?? known[0])?.chapterKey ?? null
+}
 
 export function UserBookDetailPage() {
   const { t } = useTranslation()
@@ -37,51 +46,48 @@ export function UserBookDetailPage() {
     else next.set('tab', name)
     return next
   })
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const online = useOnline()
   // Android opens a book of the device with no session.
   const canView = isAuthenticated || platform.library.withoutSession
   const { language } = useLanguage()
   const [book, setBook] = useState<UserBookDetail | null>(null)
   const [coverHidden, onCoverError, coverSrc] = useCoverRetry(platform.library.getUserBookCoverUrl(book?.coverPath))
-  const [loading, setLoading] = useState(true)
-  const [error, setError] = useState<string | null>(null)
+  const [error, setError] = useState<{ id: string; message: string; gone: boolean } | null>(null)
   const { reviews, insights, reload: reloadInsights } = useBookReviews(isAuthenticated && book?.hasFile ? { userBookId: book.id } : null)
   const checkpoints = useCheckpoints(isAuthenticated && book ? book.id : null)
   const highlights = useBookHighlights(isAuthenticated && book?.hasFile && book.fileId ? { bookId: book.id, fileId: book.fileId } : null)
 
-  // The server's position, as the library card shows it.
-  const [serverProgress, setServerProgress] = useState<{ chapterSlug: string | null; percent: number | null } | null>(null)
-  useEffect(() => {
-    if (!id || !canView) return
-    let live = true
-    platform.library.getUserBookProgress(id).then(p => { if (live) setServerProgress(p) })
-    return () => { live = false }
-  }, [id, canView, isAuthenticated])
-
-  const savedProgress = serverProgress?.chapterSlug ? serverProgress : null
-  const continueReadingSlug = book?.chapters?.find((c) => c.slug && c.slug === savedProgress?.chapterSlug)?.slug ?? null
-
+  // Android (#2088): the phone's own page shows first (`show`), and its chapters can still wait for the server.
+  const [waiting, setWaiting] = useState(false)
+  // A change of the book here, or a sync that ended (Android): the page is read again, with no "Loading".
+  const [version, setVersion] = useState(0)
+  const reload = () => setVersion((v) => v + 1)
+  useDataChange('sync', reload)
+  // Another account: the page of the one before never stays.
+  useEffect(() => { setBook(null); setError(null) }, [user?.id])
   useEffect(() => {
     if (!id || !canView) return
 
     let cancelled = false
-    setLoading(true)
-    setError(null)
-
-    platform.library.getUserBook(id)
-      .then((data) => {
-        if (!cancelled) setBook(data)
-      })
+    const show = (data: UserBookDetail, more: boolean) => {
+      if (cancelled) return
+      setBook(data)
+      setWaiting(more)
+      setError(null)
+    }
+    platform.library.getUserBook(id, show)
+      .then((data) => show(data, false))
       .catch((err) => {
-        if (!cancelled) setError(err.message)
-      })
-      .finally(() => {
-        if (!cancelled) setLoading(false)
+        if (!cancelled) setError({ id, message: err.message, gone: err.status === 404 })
       })
 
     return () => { cancelled = true }
-  }, [id, canView, isAuthenticated])
+  }, [id, canView, isAuthenticated, user?.id, version])
+
+  const shown = book?.id === id ? book : null
+  const failed = error?.id === id ? error : null
+  const continueReadingSlug = shown ? chapterHere(shown) : null
 
   if (!canView) {
     return (
@@ -96,7 +102,7 @@ export function UserBookDetailPage() {
     )
   }
 
-  if (loading) {
+  if (!shown && !failed) {
     return (
       <>
       <div className="user-book-detail">
@@ -107,14 +113,15 @@ export function UserBookDetailPage() {
     )
   }
 
-  if (error || !book) {
+  // A page that shows stays when a later read fails, unless the book is gone.
+  if (!shown || !book || failed?.gone) {
     return (
       <>
       <div className="user-book-detail">
         <SeoHead title="Book Not Found" noindex />
         <div className="user-book-detail__error">
           <h2>Error</h2>
-          <p>{error || 'Book not found'}</p>
+          <p>{failed?.message || 'Book not found'}</p>
           <Link to={`/${language}/library`} className="user-book-detail__back">
             Back to Library
           </Link>
@@ -175,7 +182,7 @@ export function UserBookDetailPage() {
               <BookActionMenu
                 book={{ id: book.id, title: book.title, status: book.status, completedAt: book.completedAt, chapterCount: book.chapters.length, sharedBy: book.sharedBy, fileFormat: book.fileFormat }}
                 onPage
-                onChange={() => platform.library.getUserBook(book.id).then(setBook, () => {})}
+                onChange={reload}
                 onDeleted={() => navigate(`/${language}/library`)}
                 extra={(close) => (
                   <>
@@ -227,7 +234,7 @@ export function UserBookDetailPage() {
                   title: book.title,
                   author: book.author,
                   bookId: book.id,
-                  progressFraction: savedProgress ? savedProgress.percent ?? 0 : null,
+                  progressFraction: continueReadingSlug ? book.atFraction ?? 0 : null,
                   chapterTitle: book.chapters.find(c => c.slug === continueReadingSlug)?.title ?? null,
                 }}
                 current={currentReviewChapter(book.chapters, continueReadingSlug, reviews)}
@@ -268,7 +275,7 @@ export function UserBookDetailPage() {
             readerBase={readerBase}
           />
         ) : (
-          <p className="book-tabs__empty">{t('library.bookTabs.noChapters')}</p>
+          <p className="book-tabs__empty">{waiting ? 'Loading...' : t('library.bookTabs.noChapters')}</p>
         ))}
         {tab === 'notes' && (
           <BookNotes toc={toc} insights={canRead ? insights : []} checkpoints={checkpoints}
@@ -303,6 +310,8 @@ export function UserBookDetailPage() {
         onSave={async (text) => {
           const description = await platform.library.setUserBookDescription(book.id, text)
           setBook((b) => (b && b.id === book.id ? { ...b, description } : b))
+          // A read on its way has the old text: it is dropped.
+          reload()
           return description
         }}
       />

@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import {
-  startSyncProbe, syncSwitch, resetSyncForTests, uploadBook, FileUploadError, readBookProgress,
-  pullBooks, getShelfBooks, getBookDetail, syncStore, completeBook, uncompleteBook, bookChapters, rememberReadingState, fetchFileBytes,
+  startSyncProbe, syncSwitch, resetSyncForTests, uploadBook, FileUploadError,
+  pullBooks, getShelfBooks, getBookDetail, syncStore, completeBook, uncompleteBook, bookChapters, fetchFileBytes,
 } from '../sync'
 import { getUserBook, getUserBookFileUrl, bulkFinishUserBooks } from '../userBooks'
 import { fakeApi, asFake, SYNC_ON, book, file, feed, conflict, state, position, resetMidCall, type Answer } from '../../../../../packages/shared/src/api/__tests__/fakeSyncApi'
@@ -200,19 +200,6 @@ describe('the V2 reading state', () => {
   const put = 'PUT /me/v2/books/b1/reading-state'
   const library = { 'GET /me/v2/library/changes': feed(book('b1', 'f1')) }
 
-  it('reads a pdf-page place back as page:N, and an epub-cfi by its fraction over the TOC entries', async () => {
-    fakeApi({
-      ...library,
-      'GET /me/v2/books/b1/reading-state': [
-        { status: 200, body: state('b1', 1, { currentLocator: { version: 1, scheme: 'pdf-page', value: { page: 12 } } }) },
-        { status: 200, body: state('b1', 1, { currentLocator: { version: 1, scheme: 'epub-cfi', value: 'epubcfi(/6/4!/4)', quote: 'q' } }) },
-      ],
-      'GET /me/v2/books/b1/files/f1/chapters': [{ status: 200, body: { items: [{ chapterKey: 'one' }, { chapterKey: 'two' }] } }],
-    })
-    expect(await readBookProgress('b1')).toMatchObject({ chapterSlug: null, locator: 'page:12' })
-    expect(await readBookProgress('b1')).toMatchObject({ chapterSlug: 'two', positionJson: null, percent: 0.7 })
-  })
-
   it('marks a book read with completedAt on its place, and unread by a reset', async () => {
     const calls = fakeApi({
       ...library,
@@ -267,22 +254,7 @@ describe('an answer that outlives a sign-out (syncStore.reset, #1155)', () => {
     expect([...syncStore.chapters.keys()]).toEqual(['f1'])
   })
 
-  const cfi = { currentLocator: { version: 1, scheme: 'epub-cfi', value: 'epubcfi(/6/4!/4)', quote: 'q' } }
   const readState = (answer: Answer) => ({ 'GET /me/v2/books/b1/reading-state': answer })
-
-  it('answers a read that lands after the reset as no answer, not as no state', async () => {
-    expect(await underReset(readState({ status: 404 }), () => readBookProgress('b1'))).toBeUndefined()
-  })
-
-  it('answers a read of no state with no reset as no state', async () => {
-    asFake(readState({ status: 404 }))
-    expect(await readBookProgress('b1')).toBeNull()
-  })
-
-  it('answers no place when the reset lands while a read resolves its chapter', async () => {
-    const routes = { ...library, ...chapters, ...readState({ status: 200, body: state('b1', 1, cfi) }) }
-    expect(await underReset(routes, () => readBookProgress('b1'), '/chapters')).toBeUndefined()
-  })
 
   it('sends no mark-read write once the reset landed', async () => {
     // Its state is on the current file, so no TOC is read (#1121 review): the reset lands on the state read.
@@ -323,20 +295,6 @@ describe('an answer that outlives a sign-out (syncStore.reset, #1155)', () => {
   it('marks a book unread with no reset', async () => {
     asFake({ ...readState({ status: 200, body: state('b1', 4) }), 'POST /me/v2/books/b1/reading-state/reset': { status: 200, body: state('b1', 5) } })
     expect(await uncompleteBook('b1')).toBe('done')
-  })
-
-  it('remembers no revision from a keepalive answer that lands after the reset', async () => {
-    let land!: (s: never) => void
-    const answer = rememberReadingState(new Promise((r) => { land = r }))
-    syncStore.reset()
-    land(state('b1', 1) as never)
-    expect(await answer).toBeNull()
-    expect(syncStore.states.size).toBe(0)
-  })
-
-  it('remembers the revision of a keepalive answer with no reset', async () => {
-    await rememberReadingState(Promise.resolve(state('b1', 1) as never))
-    expect(syncStore.states.get('b1')).toMatchObject({ revision: 1 })
   })
 })
 
