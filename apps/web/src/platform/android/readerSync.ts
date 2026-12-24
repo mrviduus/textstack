@@ -96,6 +96,8 @@ const MOVED = { restoreApplied: true, moved: true, index: null }
 /** The last session of each book's bytes still writing: the next one reads after it (web `closingByBook`; by bytes,
  * as a pass can re-key the id, #1303). */
 const closingByBook = new Map<string, Promise<void>>()
+/** Every closed session's last write has landed or failed: before a file goes from one book to another (#2086). */
+export const closedSaves = () => Promise.allSettled([...closingByBook.values()])
 
 type Options = Parameters<typeof createReaderSync>[1]
 

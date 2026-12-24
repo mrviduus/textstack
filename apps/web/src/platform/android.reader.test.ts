@@ -19,7 +19,8 @@ vi.mock('./android/library', () => ({ syncNow }))
 vi.mock('./android/native', () => ({ deviceFileBlob: async () => new Blob([bytes]), uuid: { v4: () => 'u' } }))
 vi.mock('./android/account', () => ({ sessionEpoch: () => 7 }))
 vi.mock('./android/api', () => ({ getAccessToken: async () => token }))
-vi.mock('./android/readerSync', () => ({ createDeviceReaderSync: vi.fn(), syncAfterSave }))
+let saves = Promise.resolve()
+vi.mock('./android/readerSync', () => ({ createDeviceReaderSync: vi.fn(), syncAfterSave, closedSaves: () => saves }))
 vi.mock('@textstack/shared', async (original) => ({
   ...(await original<object>()),
   syncApi: { findBySha256: async () => (serverFile ? { currentFile: serverFile } : null) },
@@ -67,7 +68,7 @@ describe('the Android reader (the retained file)', () => {
     // Synchronously (pagehide waits for nothing).
     expect(queued().map((s) => s.clientSessionId)).toEqual(['c1'])
     await vi.waitFor(() => expect(syncAfterSave).toHaveBeenCalled())
-    expect(addSession).toHaveBeenCalledWith(SHA, expect.objectContaining({ clientSessionId: 'c1' }), expect.any(Function))
+    expect(addSession).toHaveBeenCalledWith(SHA, expect.objectContaining({ clientSessionId: 'c1' }), expect.any(Function), 'b1')
     expect(kept.get('c1')).toBe(SHA)
     expect(queued()).toEqual([])
   })
@@ -75,7 +76,7 @@ describe('the Android reader (the retained file)', () => {
   it('queueSession_TheDeviceWriteFails_StaysQueued_MovedByTheNextFlush', async () => {
     addSession.mockRejectedValueOnce(new Error('SQLITE_BUSY'))
     reader.queueSession(ended('c2'))
-    await vi.waitFor(() => expect(addSession).toHaveBeenCalledWith(SHA, expect.objectContaining({ clientSessionId: 'c2' }), expect.any(Function)))
+    await vi.waitFor(() => expect(addSession).toHaveBeenCalledWith(SHA, expect.objectContaining({ clientSessionId: 'c2' }), expect.any(Function), 'b1'))
     await new Promise((r) => setTimeout(r, 0))
     expect(queued().map((s) => s.clientSessionId)).toEqual(['c2'])
     await reader.flushSessions()
@@ -102,6 +103,19 @@ describe('the Android reader (the retained file)', () => {
   it('openBook_NotOnTheDevice_DownloadedFirst', async () => {
     retained = null
     expect(await open()).not.toBeNull()
+    expect(retainBook).toHaveBeenCalledTimes(1)
+  })
+
+  it('openBook_AClosedBookStillSaves_TheDownloadWaitsForIt (#2086)', async () => {
+    retained = null
+    retainBook.mockClear()
+    let landed!: () => void
+    saves = new Promise((r) => { landed = r })
+    const opening = open()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(retainBook).not.toHaveBeenCalled()
+    landed()
+    await opening
     expect(retainBook).toHaveBeenCalledTimes(1)
   })
 
