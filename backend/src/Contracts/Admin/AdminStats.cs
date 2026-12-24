@@ -25,5 +25,5 @@ public sealed record AdminCohort(DateTimeOffset Week, int Accounts, int ReadInWe
 
 public sealed record AdminWantedBook(string WorkKey, string? Title, string? Author, int Readers);
 
-/// <summary>A recent account: when, how (google, apple, email), and if it read 10 minutes in its first 7 days.</summary>
+/// <summary>A recent account: when, how (google, email), and if it read 10 minutes in its first 7 days.</summary>
 public sealed record AdminSignup(DateTimeOffset At, string Method, bool Activated);

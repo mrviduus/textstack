@@ -14,7 +14,7 @@ namespace TextStack.Persistence.Tests.Identity;
 
 /// <summary>
 /// <see cref="AuthService"/> and <see cref="AdminAuthService"/> on the real V2 schema and repositories
-/// (plan §8 "auth integration tests"), with a stepped clock and Google/Apple stood in for.
+/// (plan §8 "auth integration tests"), with a stepped clock and Google stood in for.
 /// </summary>
 public class AuthServiceTests(PostgresFixture db)
 {
@@ -398,7 +398,7 @@ public class AuthServiceTests(PostgresFixture db)
         Assert.Equal(DeviceApprovalResult.Expired, await Auth.ApproveDeviceAsync(late.UserCode, alice.Id, DateTimeOffset.UtcNow, Ct));
     }
 
-    // Google and Apple.
+    // Google.
 
     [Fact]
     public async Task LoginWithGoogleAsync_ReturningReader_OneAccountNeverLinkedByEmail()
@@ -418,7 +418,7 @@ public class AuthServiceTests(PostgresFixture db)
         _providers.Google["no email"] = new(Guid.NewGuid().ToString(), null, "Ann", null);
         Assert.Equal(AuthStatus.InvalidToken, (await Auth.LoginWithGoogleAsync("no email", Ct)).Status);
 
-        // Never linked by email: whoever registered (or Apple-created) the email first would own the
+        // Never linked by email: whoever registered the email first would own the
         // owner's Google sign-ins.
         var (user, _, email) = await SignedInAsync();
         _providers.Google["taken"] = new(Guid.NewGuid().ToString(), email, "Ann", null);
@@ -444,31 +444,6 @@ public class AuthServiceTests(PostgresFixture db)
         _providers.Google["token"] = _providers.Google["token"] with { Name = "Ann S.", Picture = "https://google.test/new.jpg" };
         var again = (await Auth.LoginWithGoogleAsync("token", Ct)).User!;
         Assert.Equal(("Ann", (string?)null), (again.Name, again.Picture));
-    }
-
-    [Fact]
-    public async Task LoginWithAppleAsync_ReturningReader_OneRelayAccountOnlyTheTokenEmailCounts()
-    {
-        var subject = Guid.NewGuid().ToString();
-        _providers.Apple["token"] = new(subject, null, null, null);
-
-        // A token without an email: the account gets the relay email.
-        var first = await Auth.LoginWithAppleAsync("token", "Ann", null, Ct);
-        var second = await Auth.LoginWithAppleAsync("token", "Ann B", null, Ct);
-
-        Assert.Equal(Emails.AppleRelay(subject), first.User!.Email);
-        Assert.Equal((first.User.Id, "Ann"), (second.User!.Id, second.User.Name));
-        Assert.Equal((true, false), (first.IsNewAccount, second.IsNewAccount));
-
-        // A body email (here another account's) is the client's word, ignored for the relay email.
-        var (_, _, email) = await SignedInAsync();
-        var other = Guid.NewGuid().ToString();
-        _providers.Apple["body"] = new(other, null, null, null);
-        Assert.Equal(Emails.AppleRelay(other), (await Auth.LoginWithAppleAsync("body", null, email, Ct)).User!.Email);
-
-        // The verified token's email of another account: taken, never linked.
-        _providers.Apple["taken"] = new(Guid.NewGuid().ToString(), email, null, null);
-        Assert.Equal(AuthStatus.EmailTaken, (await Auth.LoginWithAppleAsync("taken", null, null, Ct)).Status);
     }
 
     // Admins.
@@ -546,17 +521,16 @@ public class AuthServiceTests(PostgresFixture db)
     public async Task SignInWithoutAPassword_AdminAccount_AReaderSessionButNeverThePanel()
     {
         var admin = await NewAccountAsync(UserAccount.AdminRole);
-        var (google, apple) = (Guid.NewGuid().ToString(), Guid.NewGuid().ToString());
-        await db.ExecAsync("UPDATE users SET google_subject = @google, apple_subject = @apple, password_hash = NULL WHERE id = @user",
-            new { google, apple, user = admin.Id });
+        var google = Guid.NewGuid().ToString();
+        await db.ExecAsync("UPDATE users SET google_subject = @google, password_hash = NULL WHERE id = @user",
+            new { google, user = admin.Id });
         _providers.Google["g"] = new(google, admin.Email, "Admin", null);
-        _providers.Apple["a"] = new(apple, null, null, null);
 
-        // Google, Apple and a session re-issue: each a reader session of the same account. Test login (an email
+        // Google and a session re-issue: each a reader session of the same account. Test login (an email
         // alone) never opens an admin account.
         var signIns = new[]
         {
-            await Auth.LoginWithGoogleAsync("g", Ct), await Auth.LoginWithAppleAsync("a", null, null, Ct),
+            await Auth.LoginWithGoogleAsync("g", Ct),
             await Auth.IssueSessionAsync(admin, DateTimeOffset.UtcNow, Ct),
         };
         Assert.Equal(AuthStatus.InvalidToken, (await Auth.TestLoginAsync(admin.Email, Ct)).Status);
@@ -611,7 +585,6 @@ public class AuthServiceTests(PostgresFixture db)
 
         public Task<UserAccount?> GetAsync(Guid userId, CancellationToken ct) => inner.GetAsync(userId, ct);
         public Task<UserAccount?> GetByGoogleSubjectAsync(string subject, CancellationToken ct) => inner.GetByGoogleSubjectAsync(subject, ct);
-        public Task<UserAccount?> GetByAppleSubjectAsync(string subject, CancellationToken ct) => inner.GetByAppleSubjectAsync(subject, ct);
         public Task<UserAccount?> CreateAsync(UserAccount account, CancellationToken ct) => inner.CreateAsync(account, ct);
         public Task<AccountUpdate> UpdateProfileAsync(Guid userId, string email, string? name, string? picture, CancellationToken ct) => inner.UpdateProfileAsync(userId, email, name, picture, ct);
         public Task<AccountUpdate> PromoteGuestAsync(Guid userId, string email, string? name, string passwordHash, CancellationToken ct) => inner.PromoteGuestAsync(userId, email, name, passwordHash, ct);
@@ -639,14 +612,12 @@ public class AuthServiceTests(PostgresFixture db)
         public Task ClearPushTokenAsync(string pushToken, CancellationToken ct) => inner.ClearPushTokenAsync(pushToken, ct);
     }
 
-    /// <summary>Google and Apple, stood in for: a token is whatever identity the test filed under it.</summary>
+    /// <summary>Google, stood in for: a token is whatever identity the test filed under it.</summary>
     private sealed class FakeProviders : ProviderTokens
     {
         public Dictionary<string, ProviderIdentity> Google { get; } = [];
-        public Dictionary<string, ProviderIdentity> Apple { get; } = [];
 
         public override Task<ProviderIdentity?> VerifyGoogleAsync(string idToken) => Task.FromResult(Google.GetValueOrDefault(idToken));
 
-        public override Task<ProviderIdentity?> VerifyAppleAsync(string identityToken, CancellationToken ct = default) => Task.FromResult(Apple.GetValueOrDefault(identityToken));
     }
 }

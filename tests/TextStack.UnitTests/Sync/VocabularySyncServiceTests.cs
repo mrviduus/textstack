@@ -149,12 +149,10 @@ public class VocabularySyncServiceTests
         Assert.Empty(_words.ReceivedCalls());
 
         var aliceCard = Guid.NewGuid();
-        var foreignCard = await Service.AddExampleAsync(User, aliceCard, Sentence(), Ct);
         // A restore has no read before its write: the repository's guarded UPDATE is the ownership check, and finds no row.
         Restores(1, null, aliceCard);
         var foreignRestore = await Service.RestoreWordAsync(User, aliceCard, new RestoreVocabularyWordRequest(1), Ct);
 
-        Assert.Equal((404, SyncCodes.NotFound), (foreignCard.Status, SyncFakes.Error(foreignCard).Code));
         await _words.DidNotReceiveWithAnyArgs().AddExampleAsync(default, default!, Ct);
         Assert.Equal((404, SyncCodes.NotFound), (foreignRestore.Status, SyncFakes.Error(foreignRestore).Code));
         await _words.DidNotReceiveWithAnyArgs().GetWordAsync(default, default, Ct);
@@ -266,21 +264,6 @@ public class VocabularySyncServiceTests
         var error = SyncFakes.Error(result);
         Assert.Equal((409, SyncCodes.Deleted, 2L), (result.Status, error.Code, error.Revision!.Value));
         Assert.NotNull(Assert.IsType<VocabularyWordDto>(error.Current).DeletedAt);
-    }
-
-    // M1.3 delta 5: a replay is told apart from a new operation by its hash, so one payload sent two ways must hash the same.
-    [Fact]
-    public async Task AddExampleAsync_SameExampleAsASaveByKey_HashesTheSame()
-    {
-        Saves(WordSaveOutcome.Existing, Card());
-        var hashes = AddsExample(WriteOutcome.Created);
-        var example = Sentence(bookId: BookId);
-
-        await Service.SaveWordAsync(User, Save(example), Ct);
-        await Service.AddExampleAsync(User, CardId, example, Ct);
-
-        Assert.Equal(2, hashes.Count);
-        Assert.Single(hashes.Distinct());
     }
 
     [Fact]

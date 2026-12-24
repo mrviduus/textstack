@@ -33,7 +33,7 @@ public sealed class TelegramBot(HttpClient http, TelegramSettings settings, ITel
 
     /// <summary>
     /// Tells the owner's chat (<see cref="TelegramSettings.AdminChatId"/>) that a reader made an account. The method
-    /// only (Google, Apple, email): no name, no email, because Telegram keeps the text. Best effort, as above.
+    /// only (Google, email): no name, no email, because Telegram keeps the text. Best effort, as above.
     /// </summary>
     public async Task SendNewAccountAsync(string method)
     {

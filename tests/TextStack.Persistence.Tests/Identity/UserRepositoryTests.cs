@@ -101,16 +101,6 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
     }
 
     [Fact]
-    public async Task GetByAppleSubjectAsync_KnownSubject_ReturnsTheAccount()
-    {
-        var account = Account();
-        account.AppleSubject = Guid.NewGuid().ToString();
-        await _repo.CreateAsync(account, Ct);
-
-        Assert.Equal(account.Id, (await _repo.GetByAppleSubjectAsync(account.AppleSubject, Ct))?.Id);
-    }
-
-    [Fact]
     public async Task UpdateProfileAsync_ProviderSignIn_ReplacesEmailButNotTheReadersNameOrPhoto()
     {
         var account = await CreatedAsync();

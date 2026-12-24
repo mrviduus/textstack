@@ -20,7 +20,7 @@ The Api registers no ASP.NET authentication middleware. Access is decided in fiv
 | **Credential resolution** | `McpKeyAuthMiddleware` (`Program.cs:369`) turns a `tsk_`/`tso_` bearer into `Items[UserId]`, read first by `GetUserId` | — |
 
 Public by design (~57): catalog (`/books`, `/authors`, `/genres`, `/search`, `/seo`, `/ssg`, `/site`),
-`/app/config`, `/mcp/manifest`, translate, TTS, explain (user optional), `/auth/*` sign-in routes, the
+`/mcp/manifest`, translate, TTS, explain (user optional), `/auth/*` sign-in routes, the
 OAuth AS routes and `/.well-known`, `/auth/device/code|token`, `/admin/auth/*`, `/health`, `/health/ready`.
 
 Totals: **312 mapped routes** (310 in `Api/Endpoints/` + 2 in `Program.cs:198,213`).

@@ -3,8 +3,6 @@
     <PackageReference Include="BCrypt.Net-Next" />
     <PackageReference Include="Google.Apis.Auth" />
     <PackageReference Include="Microsoft.Extensions.Caching.Memory" />
-    <!-- Retries for idempotent GETs (Apple JWKS) -->
-    <PackageReference Include="Microsoft.Extensions.Http.Resilience" />
     <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" />
     <PackageReference Include="Microsoft.IdentityModel.Tokens" />
     <PackageReference Include="Npgsql" />

@@ -20,9 +20,6 @@ public static class TtsEndpoints
         // are pure cache reads. Giving them a separate bucket would let a
         // client burst through by alternating audio + timestamps requests.
         group.MapGet("/timestamps", GetTimestamps).WithName("GetTimestamps").RequireRateLimiting("tts");
-        // Voices list is cheap (cached, no synthesis) — separate bucket so a
-        // burst of voice-list polls doesn't starve the synth budget and vice versa.
-        group.MapGet("/voices", GetVoices).WithName("GetTtsVoices").RequireRateLimiting("tts-voices");
     }
 
     // internal: unit-tested (#880 logging).
@@ -206,23 +203,5 @@ public static class TtsEndpoints
             }
         }
         return false;
-    }
-
-    internal static async Task<IResult> GetVoices(
-        string? lang,
-        ITtsService tts,
-        ILogger<ITtsService> logger,
-        CancellationToken ct)
-    {
-        try
-        {
-            var voices = await tts.GetVoicesAsync(lang, ct);
-            return Results.Ok(voices);
-        }
-        catch (Exception ex) when (ex is not OperationCanceledException)
-        {
-            logger.LogError(ex, "TTS voice list fetch failed");
-            return Results.Problem("Failed to fetch voices", statusCode: 502);
-        }
     }
 }

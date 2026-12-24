@@ -5,14 +5,14 @@ Which paths need what: [ADR-024](adr/ADR-024-auth-fails-closed-by-path.md).
 
 ## Authentication
 
-- **Readers**: Google, Apple, email/password (reset via Resend); anonymous guest sessions ([ADR-014](adr/ADR-014-guest-sessions.md)).
+- **Readers**: Google, email/password (reset via Resend); anonymous guest sessions ([ADR-014](adr/ADR-014-guest-sessions.md)).
   JWT access token 60 min + refresh token 365 days (guest: 30), `Jwt:*` in `appsettings.json`.
 - **Assistants (MCP)**: OAuth access tokens (`tso_…`, 1 h, refresh 90 d, [ADR-017](adr/ADR-017-mcp-oauth-authorization-server.md)),
   connect keys (`tsk_…`), device-flow JWT. OAuth tokens and connect keys are refused on account management
   (403 `insufficient_scope`, `RejectOAuthTokens`).
 - **Admins**: separate email/password login; an admin is an account with `role = 'admin'` (one role, ADR-031).
   BCrypt, `admin_access_token` cookie, `AdminAuthMiddleware`. An admin account also signs in to the app as a reader
-  with Google, Apple or a password (#1789, owner decision 2026-12-04): a reader token carries no admin claim, and the
+  with Google or a password (#1789, owner decision 2026-12-04): a reader token carries no admin claim, and the
   panel takes only an admin session after the admin password. Test login never opens an admin account.
 - No ASP.NET authentication middleware: endpoints resolve identity per request (`GetUserId`).
 
@@ -64,4 +64,4 @@ No tokens or secrets in logs. Errors go to Sentry when `SENTRY_DSN` is set, thro
 
 ## See also
 
-- [ADR-002: Google Auth Only](adr/002-google-auth-only.md) — superseded in practice (Apple, email/password, guests)
+- [ADR-002: Google Auth Only](adr/002-google-auth-only.md) — superseded in practice (email/password, guests)

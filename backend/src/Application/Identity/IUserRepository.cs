@@ -21,8 +21,6 @@ public interface IUserRepository
 
     Task<UserAccount?> GetByGoogleSubjectAsync(string googleSubject, CancellationToken ct);
 
-    Task<UserAccount?> GetByAppleSubjectAsync(string appleSubject, CancellationToken ct);
-
     /// <summary>
     /// Creates <paramref name="account"/> (a guest, a reader or an admin, as its fields say) and returns
     /// it as stored. Null when its id, its email or one of its sign-in subjects is already taken: a

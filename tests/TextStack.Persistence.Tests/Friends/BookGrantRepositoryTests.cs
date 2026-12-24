@@ -236,8 +236,6 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         Assert.False(Assert.Single(await _grants.ListAsync(vasyl, book.Id, Ct) ?? []).CanRead);
         // The changes feed carries the removal, so Android drops the book.
         Assert.Contains(await _library.ListChangedAsync(anya, DateTimeOffset.MinValue, Guid.Empty, 10, Ct), b => b.Id == copy.Id && b.RemovedAt is not null);
-        // A granted book does not come back on a restore.
-        Assert.False(await _library.RestoreAsync(anya, copy.Id, Ct));
     }
 
     [Fact]

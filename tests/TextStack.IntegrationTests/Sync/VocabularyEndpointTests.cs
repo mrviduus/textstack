@@ -133,28 +133,6 @@ public class VocabularyEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiF
     }
 
     [Fact]
-    public async Task PostExample_OnADeletedCardAnotherUsersBookAndAFileOfAnotherBook_AreDeletedBookNotFoundAndUnknownFile()
-    {
-        v2.Require();
-        var (alicesBook, _, _) = await v2.ImportAsync(v2.Alice);
-        var (otherBook, otherFile, _) = await v2.ImportAsync(v2.Alice);
-        var (bobsBook, _, _) = await v2.ImportAsync(v2.Bob);
-        var live = Id(await SaveAsync(v2.Alice, Word(NewWord())));
-        var gone = Id(await SaveAsync(v2.Alice, Word(NewWord())));
-        await v2.SendAsync(v2.Alice, HttpMethod.Delete, $"{Words}/{gone}");
-
-        var onTombstone = await v2.SendAsync(v2.Alice, HttpMethod.Post, $"{Words}/{gone}/examples", Example(Guid.NewGuid()));
-        var bobsBookAsAlice = await v2.SendAsync(v2.Alice, HttpMethod.Post, $"{Words}/{live}/examples", Example(Guid.NewGuid(), bookId: bobsBook));
-        var foreignFile = await v2.SendAsync(v2.Alice, HttpMethod.Post, $"{Words}/{live}/examples", Example(Guid.NewGuid(), bookId: alicesBook, fileId: otherFile));
-        var fine = await v2.SendAsync(v2.Alice, HttpMethod.Post, $"{Words}/{live}/examples", Example(Guid.NewGuid(), bookId: otherBook, fileId: otherFile));
-
-        Assert.Equal((HttpStatusCode.Conflict, "deleted"), (onTombstone.Status, onTombstone.Code));
-        Assert.Equal((HttpStatusCode.NotFound, "book_not_found"), (bobsBookAsAlice.Status, bobsBookAsAlice.Code));
-        Assert.Equal((HttpStatusCode.Conflict, "unknown_file"), (foreignFile.Status, foreignFile.Code));
-        Assert.Equal(HttpStatusCode.Created, fine.Status);
-    }
-
-    [Fact]
     public async Task PostReview_CreatedReplayedAndReusedOperation_Are201_200_OperationConflict()
     {
         v2.Require();
@@ -261,12 +239,11 @@ public class VocabularyEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiF
         var patch = await v2.SendAsync(bob, HttpMethod.Patch, $"{Words}/{alices}", new { expectedRevision = 1, translation = "bob's" });
         var delete = await v2.SendAsync(bob, HttpMethod.Delete, $"{Words}/{alices}");
         var restore = await v2.SendAsync(bob, HttpMethod.Post, $"{Words}/{alices}/restore", new { expectedRevision = 1 });
-        var example = await v2.SendAsync(bob, HttpMethod.Post, $"{Words}/{alices}/examples", Example(Guid.NewGuid()));
         var review = await ReviewAsync(bob, Answer(alices));
         var takeover = await SaveAsync(bob, Word(NewWord(), id: alices));
         var feed = await v2.SendAsync(bob, HttpMethod.Get, "/me/v2/vocabulary/changes");
 
-        Assert.All([get, patch, delete, restore, example, review], r => Assert.Equal((HttpStatusCode.NotFound, "not_found"), (r.Status, r.Code)));
+        Assert.All([get, patch, delete, restore, review], r => Assert.Equal((HttpStatusCode.NotFound, "not_found"), (r.Status, r.Code)));
         Assert.Equal((HttpStatusCode.Conflict, "id_conflict"), (takeover.Status, takeover.Code));
         Assert.Equal(0, feed.Body.GetProperty("items").GetArrayLength());
         var still = await v2.SendAsync(v2.Alice, HttpMethod.Get, $"{Words}/{alices}");

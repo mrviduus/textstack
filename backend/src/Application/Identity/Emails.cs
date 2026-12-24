@@ -12,6 +12,4 @@ public static class Emails
     /// <summary>A new guest's placeholder email, unique.</summary>
     public static string NewGuest() => $"guest-{Guid.NewGuid():N}@guest.local";
 
-    /// <summary>The email of an Apple account that shared none.</summary>
-    public static string AppleRelay(string appleSubject) => $"{appleSubject}@privaterelay.appleid.com";
 }

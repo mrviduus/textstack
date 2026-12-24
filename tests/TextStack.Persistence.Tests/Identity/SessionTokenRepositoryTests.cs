@@ -76,7 +76,7 @@ public class SessionTokenRepositoryTests(PostgresFixture db) : SessionTokenRepos
     }
 
     [Theory]
-    // #1107: a Google, Apple, guest or test sign-in queues behind a reset too, or it could commit
+    // #1107: a Google, guest or test sign-in queues behind a reset too, or it could commit
     // beside the reset unseen by its sign-out.
     [InlineData(null, null, false, true)]
     // #1092: the login checked "old-hash"; the reset sets a new password, not yet committed.

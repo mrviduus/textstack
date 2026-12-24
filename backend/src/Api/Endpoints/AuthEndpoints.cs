@@ -23,7 +23,6 @@ public static class AuthEndpoints
         group.MapPost("/register", Register).WithName("RegisterWithEmail").RequireRateLimiting("user-login");
         group.MapPost("/login", LoginWithEmail).WithName("LoginWithEmail").RequireRateLimiting("user-login");
         group.MapPost("/google", LoginWithGoogle).WithName("LoginWithGoogle");
-        group.MapPost("/apple", LoginWithApple).WithName("LoginWithApple");
         group.MapPost("/refresh", RefreshToken).WithName("RefreshToken");
         group.MapPost("/refresh-mobile", RefreshTokenMobile).WithName("RefreshTokenMobile");
         group.MapPost("/logout", Logout).WithName("Logout");
@@ -155,7 +154,7 @@ public static class AuthEndpoints
 
         var result = await authService.LoginWithGoogleAsync(request.IdToken, ct);
         if (!result.Succeeded)
-            return ProviderSignInRefused(httpContext, "/auth/google", result.Status);
+            return GoogleSignInRefused(httpContext, result.Status);
 
         var (skipped, merge) = await MergeOrExplainAsync(
             httpContext, authService, guest, result.User!.Id, "/auth/google", ct);
@@ -166,41 +165,19 @@ public static class AuthEndpoints
     }
 
     /// <summary>
-    /// A Google or Apple sign-in the server refused: logged, with a body that says why (#1789: an empty 401 left
+    /// A Google sign-in the server refused: logged, with a body that says why (#1789: an empty 401 left
     /// neither the reader nor the logs a cause). 401 <c>invalid_token</c>: the provider's token did not verify
     /// (ProviderTokens logs the reason); 409 <c>email_taken</c>: another account holds the provider's email, as
     /// <c>/auth/register</c> answers it.
     /// </summary>
-    private static IResult ProviderSignInRefused(HttpContext httpContext, string route, AuthStatus status)
+    private static IResult GoogleSignInRefused(HttpContext httpContext, AuthStatus status)
     {
         var (code, error, statusCode) = status == AuthStatus.EmailTaken
             ? ("email_taken", "Another account already uses this email. Sign in with that account.", StatusCodes.Status409Conflict)
             : ("invalid_token", "The sign-in was refused. Try again, or use another way to sign in.", StatusCodes.Status401Unauthorized);
         httpContext.RequestServices.GetRequiredService<ILoggerFactory>().CreateLogger("Auth")
-            .LogInformation("Sign-in refused on {Route}: {Code}", route, code);
+            .LogInformation("Sign-in refused on {Route}: {Code}", "/auth/google", code);
         return Results.Json(new { error, code }, statusCode: statusCode);
-    }
-
-    private static async Task<IResult> LoginWithApple(
-        [FromBody] AppleLoginRequest request,
-        IAuthService authService,
-        TelegramBot telegram,
-        HttpContext httpContext,
-        CancellationToken ct)
-    {
-        var guest = ResolveGuestToken(httpContext, authService);
-
-        var result = await authService.LoginWithAppleAsync(
-            request.IdentityToken, request.FullName, request.Email, ct);
-        if (!result.Succeeded)
-            return ProviderSignInRefused(httpContext, "/auth/apple", result.Status);
-
-        var (skipped, merge) = await MergeOrExplainAsync(
-            httpContext, authService, guest, result.User!.Id, "/auth/apple", ct);
-
-        if (result.IsNewAccount) await telegram.SendNewAccountAsync("Apple");
-
-        return ReturnAuthResult(result, httpContext, skipped, merge);
     }
 
     private static async Task<IResult> RefreshToken(

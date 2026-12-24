@@ -35,7 +35,6 @@ public class TtsEndpointsLoggingTests
     [InlineData("synthesize", "timeout", 504, LogLevel.Warning)]
     [InlineData("synthesize", "no voice", 422, LogLevel.Warning)]
     [InlineData("timestamps", "handshake 403", 502, LogLevel.Error)]
-    [InlineData("voices", "voices 403", 502, LogLevel.Error)]
     public async Task TtsEndpoint_UpstreamFails_LoggedAtTheLevelItsCauseDeserves(string endpoint, string cause, int status, LogLevel level)
     {
         var upstream = Upstream(cause);
@@ -43,14 +42,12 @@ public class TtsEndpointsLoggingTests
         var tts = Substitute.For<ITtsService>();
         tts.SynthesizeAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<double>(), Arg.Any<CancellationToken>()).ThrowsAsync(upstream);
         tts.SynthesizeWithTimestampsAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<double>(), Arg.Any<CancellationToken>()).ThrowsAsync(upstream);
-        tts.GetVoicesAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>()).ThrowsAsync(upstream);
         var config = Options.Create(new TtsConfiguration());
 
         var result = endpoint switch
         {
             "synthesize" => await TtsEndpoints.Synthesize(new DefaultHttpContext(), "Hello", "en", null, null, tts, config, logger, CancellationToken.None),
             "timestamps" => await TtsEndpoints.GetTimestamps(new DefaultHttpContext(), "Hello", "en", null, null, tts, config, logger, CancellationToken.None),
-            "voices" => await TtsEndpoints.GetVoices("en", tts, logger, CancellationToken.None),
             _ => throw new ArgumentOutOfRangeException(nameof(endpoint)),
         };
 
@@ -58,7 +55,6 @@ public class TtsEndpointsLoggingTests
         // Each endpoint reaches its own upstream call, and only that one.
         await tts.Received(endpoint == "synthesize" ? 1 : 0).SynthesizeAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<double>(), Arg.Any<CancellationToken>());
         await tts.Received(endpoint == "timestamps" ? 1 : 0).SynthesizeWithTimestampsAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<string?>(), Arg.Any<double>(), Arg.Any<CancellationToken>());
-        await tts.Received(endpoint == "voices" ? 1 : 0).GetVoicesAsync(Arg.Any<string?>(), Arg.Any<CancellationToken>());
         // One entry, at the cause's level: Error reaches Sentry; input-driven Warnings stay out of it.
         var entry = Assert.Single(logger.Entries);
         Assert.Equal(level, entry.Level);

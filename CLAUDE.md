@@ -182,7 +182,7 @@ BrowserRouter → AuthProvider → GuestLimitsProvider → NativeLanguageProvide
   └─ /:lang/* → LanguageProvider → Header + page routes
 ```
 
-- **AuthProvider**: Google Sign-In, email/password, Apple auth, auto-refresh token, guest sessions
+- **AuthProvider**: Google Sign-In, email/password, auto-refresh token, guest sessions
 - **GuestLimitsProvider**: the word-count threshold that creates a guest session
 - **NativeLanguageProvider**: the reader's native language, for the direction of translations and definitions
 - **LanguageProvider**: only inside language routes. Takes `lang` from the URL params and gives `switchLanguage()`, `getLocalizedPath()`

@@ -184,12 +184,4 @@ public sealed partial class LibraryRepository
         await tx.CommitAsync(ct);
         return removed;
     }
-
-    // A granted book does not come back: its grant ended with the removal (#1763).
-    private const string ClearRemoved = $"""
-        UPDATE reading.books b SET removed_at = NULL, updated_at = now()
-        WHERE user_id = @userId AND id = @bookId AND removed_at IS NOT NULL AND {NotGranted}
-        """;
-
-    public Task<bool> RestoreAsync(Guid userId, Guid bookId, CancellationToken ct) => ChangesOneAsync(ClearRemoved, new { userId, bookId }, ct);
 }

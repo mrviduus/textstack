@@ -63,32 +63,6 @@ public sealed class AuthService(
         return user is null ? AuthResult.Failed(AuthStatus.EmailTaken) : await IssueAsync(user, null, null, ct, created);
     }
 
-    public async Task<AuthResult> LoginWithAppleAsync(string identityToken, string? fullName, string? email, CancellationToken ct)
-    {
-        var apple = await providers.VerifyAppleAsync(identityToken, ct);
-        if (apple is null) return AuthResult.Failed(AuthStatus.InvalidToken);
-
-        var user = await users.GetByAppleSubjectAsync(apple.Subject, ct);
-        var created = false;
-        if (user is null)
-        {
-            // Never linked by email, as Google. Only the verified token's email counts, never the request body's.
-            user = await users.CreateAsync(new UserAccount
-            {
-                Id = Guid.NewGuid(),
-                Email = apple.Email ?? Emails.AppleRelay(apple.Subject),
-                Name = fullName,
-                AppleSubject = apple.Subject,
-            }, ct);
-            created = user is not null;
-            user ??= await users.GetByAppleSubjectAsync(apple.Subject, ct);
-        }
-        else if (fullName != null && user.Name is null)
-            user = (await users.UpdateProfileAsync(user.Id, user.Email, fullName, null, ct)).Account ?? user;
-
-        return user is null ? AuthResult.Failed(AuthStatus.EmailTaken) : await IssueAsync(user, null, null, ct, created);
-    }
-
     public async Task<AuthResult> CreateGuestSessionAsync(CancellationToken ct)
     {
         var guest = await users.CreateAsync(new UserAccount

@@ -6,7 +6,6 @@ SELECT
   COUNT(*) FILTER (WHERE is_guest = false)                     AS registered,
   COUNT(*) FILTER (WHERE is_guest = true)                      AS guests,
   COUNT(*) FILTER (WHERE is_guest = false AND google_subject IS NOT NULL AND google_subject <> '') AS google_auth,
-  COUNT(*) FILTER (WHERE is_guest = false AND apple_subject IS NOT NULL)                           AS apple_auth,
   COUNT(*) FILTER (WHERE is_guest = false AND password_hash IS NOT NULL)                           AS email_auth,
   COUNT(*)                                                     AS total
 FROM identity.users;

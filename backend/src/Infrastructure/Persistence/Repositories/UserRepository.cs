@@ -9,12 +9,12 @@ namespace Infrastructure.Persistence.Repositories;
 /// <summary>
 /// Dapper implementation of <see cref="IUserRepository"/> on <c>textstack_v2</c>. Uniqueness lives in
 /// the schema (database/migrations/0000_baseline.up.sql, "Identity"): one account per
-/// <c>lower(email)</c>, per Google subject and per Apple subject.
+/// <c>lower(email)</c> and per Google subject.
 /// </summary>
 public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
 {
     internal const string Columns =
-        "id, email, google_subject, apple_subject, password_hash, name, picture, is_guest, last_active_at, native_language, storage_used_bytes, storage_limit_override_bytes, tier, role, promoted_at, credentials_reset_at, created_at";
+        "id, email, google_subject, password_hash, name, picture, is_guest, last_active_at, native_language, storage_used_bytes, storage_limit_override_bytes, tier, role, promoted_at, credentials_reset_at, created_at";
 
     /// <summary>
     /// The guard of a credential minted from an access token issued at <c>@tokenIssuedAt</c> (its
@@ -56,18 +56,10 @@ public sealed class UserRepository(AppDataSource dataSource) : IUserRepository
         return await conn.QuerySingleOrDefaultAsync<UserAccount>(new CommandDefinition(SelectByGoogleSubject, new { googleSubject }, cancellationToken: ct));
     }
 
-    private const string SelectByAppleSubject = $"SELECT {Columns} FROM identity.users WHERE apple_subject = @appleSubject";
-
-    public async Task<UserAccount?> GetByAppleSubjectAsync(string appleSubject, CancellationToken ct)
-    {
-        await using var conn = await dataSource.OpenConnectionAsync(ct);
-        return await conn.QuerySingleOrDefaultAsync<UserAccount>(new CommandDefinition(SelectByAppleSubject, new { appleSubject }, cancellationToken: ct));
-    }
-
-    // No arbiter: the id, the email and both subjects are unique, and any of them taken means "no row".
+    // No arbiter: the id, the email and the Google subject are unique, and any of them taken means "no row".
     private const string InsertAccount = $"""
-        INSERT INTO identity.users (id, email, google_subject, apple_subject, password_hash, name, picture, is_guest, last_active_at, native_language, tier, role, created_at)
-        VALUES (@Id, @Email, @GoogleSubject, @AppleSubject, @PasswordHash, @Name, @Picture, @IsGuest, @LastActiveAt, @NativeLanguage, @Tier, @Role, now())
+        INSERT INTO identity.users (id, email, google_subject, password_hash, name, picture, is_guest, last_active_at, native_language, tier, role, created_at)
+        VALUES (@Id, @Email, @GoogleSubject, @PasswordHash, @Name, @Picture, @IsGuest, @LastActiveAt, @NativeLanguage, @Tier, @Role, now())
         ON CONFLICT DO NOTHING
         RETURNING {Columns}
         """;

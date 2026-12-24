@@ -150,10 +150,6 @@ public class LibraryRepositoryTests(PostgresFixture db)
         var replace = await _repo.ReplaceFileAsync(user, book.Id, NewFile(user, book.Id), book.CurrentFile!.Id, null, Ct);
         Assert.Equal((FileReplaceOutcome.BookRemoved, book.Id), (replace.Outcome, replace.Book!.Id));
         Assert.Equal(book.CurrentFile.Id, (await _repo.GetAsync(user, book.Id, Ct))!.CurrentFile!.Id);
-
-        Assert.True(await _repo.RestoreAsync(user, book.Id, Ct));
-        Assert.Equal(book.Id, Assert.Single(await _repo.ListAsync(user, Ct)).Id);
-        Assert.False(await _repo.RestoreAsync(user, book.Id, Ct));
     }
 
     [Fact]
@@ -356,7 +352,6 @@ public class LibraryRepositoryTests(PostgresFixture db)
         Assert.Equal(alices.Id, Assert.Single(await _repo.ListAsync(alice, Ct)).Id);
 
         await _repo.RemoveAsync(alice, alices.Id, Ct);
-        Assert.False(await _repo.RestoreAsync(bob, alices.Id, Ct));
         Assert.Empty(await _repo.ListAsync(alice, Ct));
     }
 }

@@ -99,20 +99,6 @@ public sealed class VocabularySyncService(IBookAccess library, IVocabularyReposi
             result.Accepted || card.DeletedAt is null ? SyncResult.Ok(card.ToDto()) : SyncResult.StaleRevision(card.Revision, card.ToDto()), ct);
     }
 
-    public async Task<SyncResult> AddExampleAsync(Guid userId, Guid wordId, VocabularyExampleRequest r, CancellationToken ct)
-    {
-        if (Example(r) is { } invalid) return invalid;
-        // Read first: the hash names the card by its key, as a save-by-key does (M1.3 delta 5).
-        var card = await words.GetCardAsync(userId, wordId, ct);
-        if (card is null) return SyncResult.NotFound;
-        if (r.BookId is { } bookId && await library.MissingBookOrFileAsync(userId, bookId, r.FileId, ct) is { } missing) return missing;
-
-        var added = await words.AddExampleAsync(userId, NewExample(card, r), ct);
-        if (added.Outcome is not (WriteOutcome.Created or WriteOutcome.Replayed))
-            return await LossAsync(userId, wordId, added.Outcome, added.Row?.ToDto(), ct);
-        return SyncResult.Written(added.Outcome, added.Row!.ToDto());
-    }
-
     public async Task<SyncResult> RecordReviewAsync(Guid userId, VocabularyReviewRequest r, CancellationToken ct)
     {
         if (Review(r, clock.GetUtcNow()) is { } invalid) return invalid;

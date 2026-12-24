@@ -38,7 +38,6 @@ cp .env.example .env
 | `JWT_AUDIENCE` | Yes | — (no compose default) | JWT audience claim → `Jwt__Audience` |
 | `GOOGLE_CLIENT_ID` | Yes | — | Google OAuth client ID → `Google__ClientId` |
 | `GOOGLE_LEGACY_CLIENT_IDS` | No | empty | Comma-separated extra client IDs accepted during rotation |
-| `APPLE_BUNDLE_ID` | No | `app.textstack.mobile` | The audience that an Apple identity token must name on `POST /auth/apple` → `Apple__BundleId`. The id comes from the deleted iOS app; no client signs in with Apple now. If the value is empty, the API refuses Apple sign-in |
 
 ### LLM / email / telemetry
 

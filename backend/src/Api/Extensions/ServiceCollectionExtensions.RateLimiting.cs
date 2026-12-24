@@ -338,20 +338,6 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
-            // TTS voices list — cheap (served from 24h server cache), typically
-            // called once per session at voice-picker mount. Separate bucket with
-            // a much higher cap so a user burning through synthesis budget can
-            // still open the voice picker.
-            options.AddPolicy("tts-voices", httpContext =>
-            {
-                var ip = IpPartitionKey(httpContext.Connection.RemoteIpAddress) ?? "unknown";
-                return RateLimitPartition.GetFixedWindowLimiter(ip, _ => new FixedWindowRateLimiterOptions
-                {
-                    Window = TimeSpan.FromMinutes(1),
-                    PermitLimit = 600,
-                    QueueLimit = 0,
-                });
-            });
             // Translation — per-IP. OpenAI is the upstream cost; users
             // typically call 1-3 times per reading session via SelectionToolbar.
             // 30/min is generous for normal UX, blocks scripted scraping of the
