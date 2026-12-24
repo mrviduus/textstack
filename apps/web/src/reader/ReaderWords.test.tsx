@@ -9,7 +9,7 @@ const toc: MapChapter[] = [
   { key: 'toc-0', title: 'The Pond', depth: 0, fraction: 0, section: 1 },
   { key: 'toc-1', title: 'The Woods', depth: 0, fraction: 0.4, section: 2 },
 ]
-const word = (id: string, chapterKeys: string[]): BookWord => ({ id, word: id, translation: `${id}-uk`, definition: null, sentence: null, contextualTranslation: null, chapterKeys })
+const word = (id: string, chapterKeys: string[]): BookWord => ({ id, word: id, translation: `${id}-uk`, definition: null, sentence: null, contextualTranslation: null, chapterKeys, retired: false })
 const words = [word('pond', ['toc-0']), word('woods', ['toc-1']), word('older', [])]
 
 describe('ReaderWords', () => {

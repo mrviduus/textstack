@@ -119,4 +119,26 @@ describe('getBookWords (#1958)', () => {
     const got = await v.getBookWords('b1')
     expect(got.map((w) => [w.word, w.chapterKeys])).toEqual([['pond', ['toc-0', 'toc-2']], ['woods', []]])
   })
+
+  it('theReviewOfABook_ItsWordsOnce_DueFirst_ThenTheNearest (#2113)', async () => {
+    const [past, soon, later] = [-1, 1, 2].map((d) => new Date(Date.now() + d * 86_400_000).toISOString())
+    const both = [example({ bookId: 'b2', sentence: 'In the city.' }), example({ chapterKey: null }), example({})]
+    const words = [
+      card('w1', { word: 'later', nextReviewAt: later, examples: [example({})] }),
+      card('w2', { word: 'both', nextReviewAt: past, examples: both }),
+      card('w3', { word: 'other', nextReviewAt: past, examples: [example({ bookId: 'b2' })] }),
+      card('w4', { word: 'known', nextReviewAt: past, retiredAt: past, examples: [example({})] }),
+      card('w5', { word: 'soon', nextReviewAt: soon, examples: [example({})] }),
+    ]
+    const queueOf = (items: Word[]) => {
+      forgetPulls()
+      fakeApi({ 'GET /me/v2/vocabulary/changes': [{ status: 200, body: { items, cursor: null, hasMore: false } }] }, API)
+      return createVocabulary({ newId: () => 'id', fileIdOf: async () => null, cards: new Map(), epoch: () => 0 }).getReviewQueue(10, true, 'b1')
+    }
+    const due = await queueOf(words)
+    expect(due.totalDue).toBe(1)
+    expect(due.cards.map((c) => [c.word, c.originalSentence])).toEqual([['both', 'By the pond.']])
+    const nothingDue = await queueOf(words.filter((w) => w.id !== 'w2'))
+    expect(nothingDue.cards.map((c) => c.word)).toEqual(['soon', 'later'])
+  })
 })

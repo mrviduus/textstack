@@ -446,7 +446,8 @@
       "next": "Next",
       "reviewed": "Reviewed",
       "correctRate": "Correct rate",
-      "backToVocab": "Back to flashcards"
+      "backToVocab": "Back to flashcards",
+      "backToBook": "Back to the book"
     }
   },
   "connect": {

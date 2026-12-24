@@ -41,7 +41,7 @@ export function useVocabularyReview() {
     }
   }, [])
 
-  const startSession = useCallback(async (limit?: number, practice?: boolean) => {
+  const startSession = useCallback(async (limit?: number, practice?: boolean, bookId?: string) => {
     const practiceFlag = practice === true
     setIsPractice(practiceFlag)
     setLoading(true)
@@ -50,7 +50,7 @@ export function useVocabularyReview() {
     setWrongCards([])
     resetAnswerState()
     try {
-      const queue = await platform.vocabulary.getReviewQueue(limit, true)
+      const queue = await platform.vocabulary.getReviewQueue(limit, true, bookId)
       setCards(queue.cards)
       setTotalDue(queue.totalDue)
       setSessionStats({ ...EMPTY_STATS, total: queue.cards.length })

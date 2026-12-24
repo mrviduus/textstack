@@ -80,6 +80,8 @@ export interface BookWord {
   sentence: string | null
   contextualTranslation: string | null
   chapterKeys: string[]
+  /** The reader knows the word: no review shows it again. */
+  retired: boolean
 }
 
 export function createVocabulary({ newId, fileIdOf, cards, epoch }: VocabularyPlatform) {
@@ -174,6 +176,7 @@ export function createVocabulary({ newId, fileIdOf, cards, epoch }: VocabularyPl
         id: w.id, word: w.word, translation: w.translation, definition: w.definition,
         sentence: ex[0].sentence ?? null, contextualTranslation: ex[0].contextualTranslation ?? null,
         chapterKeys: [...new Set(ex.flatMap((e) => (e.chapterKey ? [e.chapterKey] : [])))],
+        retired: !!w.retiredAt,
       }] : []
     })
   }
@@ -232,22 +235,25 @@ export function createVocabulary({ newId, fileIdOf, cards, epoch }: VocabularyPl
    * The due cards as flashcards; with `includeAll` (practice) and nothing due, the cards nearest to
    * due, as legacy's practice falls back. ponytail: flashcards only — multiple choice needs
    * distractors, a server feature V2 does not have (ADR-031 D6); the fallback sorts the full pull.
+   * With `bookId` (#2113), the words with an example in this book, each with its sentence there: the same cards on the
+   * same schedule, so an answer here counts everywhere.
    */
-  async function getReviewQueue(limit?: number, includeAll?: boolean): Promise<{ cards: ReviewCardDto[]; totalDue: number; weeklyProgress: WeeklyProgressDto | null }> {
+  async function getReviewQueue(limit?: number, includeAll?: boolean, bookId?: string): Promise<{ cards: ReviewCardDto[]; totalDue: number; weeklyProgress: WeeklyProgressDto | null }> {
     const s = session()
-    let due = (await syncApi.getDue(limit)).map(s.remember)
+    const exampleOf = (w: Word) => (bookId ? w.examples.find((e) => e.bookId === bookId) : w.examples[0])
+    // The due route knows no book: a book's queue is read from the full pull.
+    const nearest = async () => (await liveWords(s)).filter((w) => !w.retiredAt && (!bookId || exampleOf(w)))
+      .sort((a, b) => Date.parse(a.nextReviewAt) - Date.parse(b.nextReviewAt))
+    const ofBook = bookId ? await nearest() : null
+    let due = ofBook ? ofBook.filter((w) => Date.parse(w.nextReviewAt) <= Date.now()).slice(0, limit) : (await syncApi.getDue(limit)).map(s.remember)
     const totalDue = due.length
-    if (!due.length && includeAll) {
-      due = (await liveWords(s)).filter((w) => !w.retiredAt)
-        .sort((a, b) => a.nextReviewAt.localeCompare(b.nextReviewAt))
-        .slice(0, limit ?? 20)
-    }
+    if (!due.length && includeAll) due = (ofBook ?? await nearest()).slice(0, limit ?? 20)
     if (s.stale()) return { cards: [], totalDue: 0, weeklyProgress: null }
     return {
       cards: due.map((w) => ({
         wordId: w.id, word: w.word, translation: w.translation, definition: w.definition,
-        reviewMode: 'flashcard', blankSentence: null, originalSentence: w.examples[0]?.sentence ?? null,
-        bookTitle: w.examples[0]?.bookTitle ?? null, hint: null, explanation: null, isNew: w.stage === 0,
+        reviewMode: 'flashcard', blankSentence: null, originalSentence: exampleOf(w)?.sentence ?? null,
+        bookTitle: exampleOf(w)?.bookTitle ?? null, hint: null, explanation: null, isNew: w.stage === 0,
         options: null, correctOptionIndex: null,
       })),
       totalDue,

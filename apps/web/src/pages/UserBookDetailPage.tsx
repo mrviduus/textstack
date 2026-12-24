@@ -9,6 +9,7 @@ import { stringToColor } from '../utils/colors'
 import { useCheckpoints } from '../components/library/CheckpointItem'
 import { BookNotes } from '../components/library/BookNotes'
 import { BookChapters, useBookHighlights } from '../components/library/BookChapters'
+import { BookReview } from '../components/library/BookReview'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { BookActionMenu } from '../components/library/BookActionMenu'
 import { COLOR_MAP } from '../reader/decorationColors'
@@ -21,7 +22,7 @@ import { useCoverRetry } from '../hooks/useCoverRetry'
 import { useTranslation } from '../hooks/useTranslation'
 
 /** #1953: the book page's tabs, in order; the first is the page with no `tab` in the address. */
-const BOOK_TABS = ['chapters', 'notes', 'highlights', 'about'] as const
+const BOOK_TABS = ['chapters', 'notes', 'highlights', 'review', 'about'] as const
 type BookTab = typeof BOOK_TABS[number]
 
 /** The chapter at the reader's place in the current file, by where each chapter starts; by an even share when a TOC does not say. */
@@ -304,6 +305,9 @@ export function UserBookDetailPage() {
         ) : (
           <p className="book-tabs__empty">{t('library.bookTabs.noHighlights')}</p>
         ))}
+        {tab === 'review' && (isAuthenticated
+          ? <BookReview bookId={book.id} reviewPath={`/${language}/vocabulary/review`} />
+          : <p className="book-tabs__empty">{t('library.review.empty')}</p>)}
         {tab === 'about' && (
           <>
       <BookDescription
