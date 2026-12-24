@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from '@testing-library/react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReaderMore } from './ReaderMore'
 
 const settings = vi.fn()
@@ -13,6 +13,7 @@ const open = (account = true) => {
 
 describe('the ⋯ menu of the reading screen (#2103)', () => {
   beforeEach(() => { settings.mockReset(); report.mockReset() })
+  afterEach(() => vi.unstubAllGlobals())
 
   it('opens the reading settings or the report form, closes, and leaves the focus on ⋯', () => {
     open()
@@ -23,6 +24,16 @@ describe('the ⋯ menu of the reading screen (#2103)', () => {
     fireEvent.click(more())
     fireEvent.click(item('Reading settings'))
     expect(settings).toHaveBeenCalledOnce()
+  })
+
+  it('on a phone, the closed sheet gives the focus back to ⋯', () => {
+    vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
+    render(<ReaderMore onSettings={settings} onOpen={() => {}} />)
+    more().focus()
+    fireEvent.click(more())
+    fireEvent.click(screen.getByRole('button', { name: 'Close' }))
+    expect(screen.queryByRole('menu')).toBeNull()
+    expect(more()).toHaveFocus()
   })
 
   it('has no Report a problem for a guest: it needs an account', () => {

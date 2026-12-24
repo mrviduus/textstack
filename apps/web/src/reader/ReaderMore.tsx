@@ -1,5 +1,6 @@
 import { useRef, useState, type KeyboardEvent } from 'react'
 import { AssistantPanel } from '../components/library/AssistantPanel'
+import { usePhone } from '../hooks/usePhone'
 import { useTranslation } from '../hooks/useTranslation'
 
 /**
@@ -11,6 +12,8 @@ export function ReaderMore({ onSettings, onReport, onOpen }: { onSettings: () =>
   const [open, setOpen] = useState(false)
   const button = useRef<HTMLButtonElement>(null)
   const label = t('v2Reader.more')
+  // The sheet of a phone takes the focus itself, and remembers ⋯ to give it back: an autofocused item would hide ⋯ from it.
+  const phone = usePhone()
 
   // The focus goes to ⋯ first: what opens next takes it from there, and gives it back there when it closes.
   const leave = (next?: () => void) => { button.current?.focus(); setOpen(false); next?.() }
@@ -37,7 +40,7 @@ export function ReaderMore({ onSettings, onReport, onOpen }: { onSettings: () =>
       </button>
     }>
       <div className="reader-more" role="presentation" onKeyDown={onKeyDown}>
-        <button type="button" role="menuitem" className="assistant-btn assistant-btn--row" autoFocus onClick={() => leave(onSettings)}>
+        <button type="button" role="menuitem" className="assistant-btn assistant-btn--row" autoFocus={!phone} onClick={() => leave(onSettings)}>
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
             <path d="M4 6h16M4 12h16M4 18h16" />
             <circle cx="8" cy="6" r="2" fill="currentColor" />
