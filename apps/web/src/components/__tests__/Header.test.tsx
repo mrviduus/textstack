@@ -35,7 +35,6 @@ vi.mock('../../hooks/useTranslation', () => ({
 vi.mock('../auth/LoginButton', () => ({ LoginButton: () => <button>Sign in</button> }))
 vi.mock('../auth/UserMenu', () => ({ UserMenu: () => <div data-testid="user-menu" /> }))
 vi.mock('../library/UploadButton', () => ({ UploadButton: () => <button>Upload</button> }))
-vi.mock('../FeedbackDialog', () => ({ FeedbackHeaderButton: () => null }))
 function renderHeader(initialPath = '/') {
   return render(
     <MemoryRouter initialEntries={[initialPath]}>
@@ -64,6 +63,12 @@ describe('Header', () => {
     renderHeader('/en/library')
     expect(screen.getByTitle('Library')).toHaveAttribute('aria-current', 'page')
     expect(screen.getByTitle('nav.highlights')).not.toHaveAttribute('aria-current')
+  })
+
+  it('has no feedback button: the way in is the profile and the account menu (#2101)', () => {
+    authState.isAuthenticated = true
+    renderHeader()
+    expect(screen.queryByRole('button', { name: /feedback/i })).not.toBeInTheDocument()
   })
 
   it('unauthenticated: hides Library/Vocabulary, keeps About', () => {

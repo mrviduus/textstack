@@ -7,6 +7,7 @@ const auth = vi.hoisted(() => ({ user: null as User | null, isLoading: false, lo
 vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../components/auth/ProfileModal', () => ({ ProfileEditor: ({ children }: { children: React.ReactNode }) => <div>the profile form{children}</div> }))
 vi.mock('../components/auth/GuestDeleteDialog', () => ({ GuestDeleteDialog: () => <div>delete guest data?</div> }))
+vi.mock('../components/FeedbackDialog', () => ({ FeedbackDialog: ({ onClose }: { onClose: () => void }) => <button onClick={onClose}>the feedback form</button> }))
 vi.mock('../components/SeoHead', () => ({ SeoHead: () => null }))
 
 import { ProfilePage } from './ProfilePage'
@@ -47,6 +48,24 @@ describe('the Profile page', () => {
     auth.logout.mockResolvedValue(true)
     fireEvent.click(screen.getByRole('button', { name: /sign out/i }))
     expect(auth.logout).toHaveBeenCalledOnce()
+  })
+
+  it('for an account, Send feedback opens the feedback form (#2101)', () => {
+    auth.user = { id: 'u1', email: 'ann@example.com', name: 'Ann' }
+    open()
+    expect(screen.queryByText('the feedback form')).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Send feedback' }))
+    fireEvent.click(screen.getByText('the feedback form'))
+    expect(screen.queryByText('the feedback form')).toBeNull()
+  })
+
+  it.each([
+    ['a guest', { id: 'g1', email: 'guest-1@guest.local', name: null, isGuest: true }],
+    ['no session', null],
+  ])('with %s has no Send feedback: it needs an account', (_, user) => {
+    auth.user = user
+    open()
+    expect(screen.queryByRole('button', { name: 'Send feedback' })).toBeNull()
   })
 
   it('says so when the sign-out did not happen (the Android app keeps books that are not on the server)', async () => {
