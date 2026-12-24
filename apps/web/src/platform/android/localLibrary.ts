@@ -392,7 +392,9 @@ export function createLocalLibrary(db: Db) {
       await db.execAsync(alter).catch((e) => { if (!isDuplicateColumn(e)) throw e })
     }
     if (!(await db.getFirstAsync('SELECT 1 FROM meta WHERE key = ?', [NOTES_UPGRADE]))) await db.withTransactionAsync(() => db.execAsync(NOTES_UPGRADE_SQL))
+    // Best effort: the schema is complete here. A full device cannot write this row, and its books must still open.
     await db.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [SCHEMA_DONE, SCHEMA_SQL])
+      .catch((e) => console.warn('[library] schema marker not saved', (e as Error | null)?.name))
   }
   const migrate = async () => {
     if (!(await isMigrated())) await applySchema()

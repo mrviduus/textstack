@@ -2148,6 +2148,19 @@ describe('V2 local library sync (R6)', () => {
       expect(await lib.outbox()).toEqual([])
     })
 
+    it('migration_FullDevice_MarkerNotSaved_TheBooksStillOpen', async () => {
+      const db = memoryDb()
+      const lib = createLocalLibrary({
+        ...db,
+        runAsync: async (sql: string, params?: unknown[]) => {
+          if (params?.[0] === 'schema') throw new Error('Error code 13: database or disk is full')
+          return db.runAsync(sql, params)
+        },
+      })
+      expect(await lib.books()).toEqual([])
+      expect(warn).toHaveBeenCalledOnce()
+    })
+
     it('reasons_LocalErrorNameOnly_InvalidPayloadMessageClipped', async () => {
       const db = memoryDb()
       const lib = createLocalLibrary(db)
