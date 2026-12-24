@@ -152,7 +152,7 @@ export interface Platform {
    * (`api/userBooks.ts`). Android: the library on the device. The signatures are the ones in `api/userBooks.ts`.
    */
   library: Pick<typeof userBooks,
-    | 'getUserBooks' | 'getUserBook' | 'getUserBookProgress' | 'getUserTags'
+    | 'getUserBooks' | 'getUserBook' | 'getUserTags'
     | 'uploadUserBook' | 'deleteUserBook' | 'markUserBookComplete' | 'unmarkUserBookComplete'
     | 'bulkFinishUserBooks' | 'bulkDeleteUserBooks' | 'getUserBookCoverUrl' | 'getUserBookFileUrl' | 'setUserBookDescription'> & {
     /**

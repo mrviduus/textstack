@@ -1,22 +1,15 @@
 /**
- * The mobile app's user-book API on V2 (#1025 M2.7; the only store since M6): the status probe, and
- * library, upload, reading state mapped onto the shared shapes
- * (`userBooksApi`, ./userBooksApi). The twin of apps/web/src/api/v2.ts; wire calls are `syncApi`, the
- * place and anchor mappings are `@textstack/shared` reader/locators, the book client and the upload
- * sequence are shared too (`createBooks`, `uploadFile`, #1121): this file keeps the probe, the
- * DTOs and the device IO.
+ * What the Android library sync needs of the server (#1025): the status probe, the session guard, and the upload of a
+ * book's file from the device (the shared sequence, `uploadFile`, over the device's IO). The Library and the book page
+ * are not here: they read the device database (`library.ts`).
  */
 import { AsyncStorage, NetInfo, deviceFileBlob, uuid } from './native'
 import {
-  syncApi, ApiError, isOfflineError, SYNC_OFF, sha256Of,
-  shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError, sharedByOf,
-  type Book, type FileChapters, type Annotation, type Word, type ReadingState, type SyncSwitch,
-  type UserBookProgressDto, type UserBookDto, type UserBookDetailResponse, type ClientFormat, type FileDetails,
+  syncApi, ApiError, isOfflineError, SYNC_OFF, sha256Of, createEpochGuard, uploadFile, FileUploadError,
+  type SyncSwitch, type ClientFormat,
 } from '@textstack/shared'
 
 export { FileUploadError, sha256Of }
-import { createSingleFlight } from './singleFlight'
-import { deviceRemovals } from './deviceLibrary'
 
 // ---- The probe ----------------------------------------------------------------------------------
 
@@ -56,15 +49,13 @@ export function forgetSyncAnswer() {
   unreached = false
   AsyncStorage.removeItem(LAST_ANSWER_KEY).catch(() => {})
 }
-/** Tests only: a new app start reads the stored answer again. */
-export const reloadLastSyncAnswerForTests = () => hydrate()
 /** The last probe never reached the server: the last answer stands until the network is back, then asked again. */
 let unreached = false
 
 /**
  * `GET /me/v2/status`, once per app start with a session: 200 on, 404 off (a server without the route); both stored. A 401 (no
  * session yet) is asked again by the next call; a network failure — the usual mobile cold start — or a 503 keeps
- * the last answer until `reprobeSyncAfterReconnect`. Started by the session (AuthContext) and by the first call that
+ * the last answer until the network is back. Started by the session (AuthContext) and by the first call that
  * needs the answer, whichever comes first.
  */
 export function startSyncProbe(): Promise<SyncSwitch> {
@@ -103,9 +94,8 @@ let onlineEvents = 0
 
 /**
  * The network coming back marks an unreached probe stale here, inside the NetInfo event (#1141).
- * Screens learn of a reconnect from a React effect, which runs after this and — children first —
- * before AuthContext's `reprobeSyncAfterReconnect`: without this their calls still read the offline
- * answer and skipped the sync. Offline nothing changes: no event, no network wait on the reading path.
+ * Screens learn of a reconnect from a React effect, which runs after this: without it their calls still
+ * read the offline answer and skipped the sync. Offline nothing changes: no event, no network wait on the reading path.
  */
 function watchReconnect() {
   if (unwatch) return
@@ -116,41 +106,21 @@ function watchReconnect() {
   })
 }
 
-/** The network is back (AuthContext's reconnect count): a probe that never reached the server asks again. */
-export function reprobeSyncAfterReconnect(): Promise<SyncSwitch> {
-  forgetUnreached()
-  return startSyncProbe()
-}
-
 /** Whether the server answered the status probe for this session (the sync's gate): `if (await syncOn()) …`. */
 export const syncOn = async () => (await startSyncProbe()).enabled
 
-/**
- * Everything this app caches from V2, per signed-in account: `reset()` on sign-out and on an
- * account change, so the next account never reads the previous one's books. ponytail: memory only,
- * a full pull per library load; R6 is the local library.
- */
+/** Bumped by `syncStore.reset()`. */
+let epoch = 0
+/** The session guard of the library sync: `reset()` on sign-out and on an account change. It keeps no data. */
 export const syncStore = {
-  /** The last library pull, by book id: a book's current file. */
-  books: new Map<string, Book>(),
-  /** A file's chapters, once its extraction succeeded (they never change after). */
-  chapters: new Map<string, FileChapters>(),
-  /** Per book: the reading state as last pulled, read or written. */
-  states: new Map<string, ReadingState>(),
-  /** Upload highlights as last pulled or written, by id, and the books pulled since they were opened. */
-  annotations: new Map<string, Annotation>(),
-  pulled: new Set<string>(),
-  /** The vocabulary cards last read or written, by id (the shared V2 vocabulary's). */
-  cards: new Map<string, Word>(),
   reset() {
-    for (const cache of [this.books, this.chapters, this.states, this.annotations, this.pulled, this.cards]) cache.clear()
     syncApi.forgetPulls()
-    pullFlight = createSingleFlight()
     epoch++
   },
 }
+export const { resetSince, whileCurrent } = createEpochGuard(() => epoch)
 
-/** Tests only: forget the probe and the cache. */
+/** Tests only: forget the probe and the session. */
 export function resetSyncForTests() {
   probe = null
   known = SYNC_OFF
@@ -160,131 +130,6 @@ export function resetSyncForTests() {
   unwatch?.()
   unwatch = null
   syncStore.reset()
-}
-
-// ---- Library ------------------------------------------------------------------------------------
-
-const { books, chapters } = syncStore
-
-/** Recreated by `syncStore.reset()`: the next account never joins the previous one's pull. */
-let pullFlight = createSingleFlight<Book[]>()
-/** Bumped by `syncStore.reset()`. */
-let epoch = 0
-/** For the shared V2 vocabulary: it drops a card answered after a reset (#1151). */
-export const syncEpoch = () => epoch
-
-/**
- * The shared V2 book client (`@textstack/shared` books) on this app's store; `whileCurrent` is its
- * epoch guard (#1151). A reading state is kept in the store; concurrent library pulls share one pull AND its cleanup (#1140).
- */
-const client = createBooks({
-  books,
-  chapters,
-  epoch: syncEpoch,
-  keepState: (s) => syncStore.states.set(s.bookId, s),
-  forgetState: (id) => syncStore.states.delete(id),
-  pullFlight: (pull) => pullFlight.run(pull),
-})
-export const {
-  resetSince, whileCurrent, pullBooks, liveBook, bookChapters, removeBook,
-  originalFileUrl, completeBook, uncompleteBook,
-} = client
-const { rememberState: remember, toProgress } = client
-
-const isPdf = (b: Book) => b.currentFile?.format === 'pdf' && b.currentFile.hasContent
-
-const coverOf = (b: Book) => syncApi.bookCoverUrl(b)
-
-/**
- * The uploads list: live books only, each with its status and the reader's place — two feed pulls,
- * no per-book call: the feed's file carries its status and chapter count; `/chapters` is the reader's.
- * The cover is the authed V2 route; `useCoverSource` sends the Bearer an <Image> needs.
- */
-export async function getUserBooks(): Promise<UserBookDto[]> {
-  // #1189: asked before the pull (the local queue reads it first), so a removal pushed meanwhile still hides the book this pull may list. No device library (web, a failed open): none.
-  const removedRead = deviceRemovals().catch(() => new Set<string>())
-  const pulled = await whileCurrent(Promise.all([pullBooks(), syncApi.pullFeed<ReadingState>('reading')]), ([, reading]) => {
-    for (const s of reading.items) syncStore.states.set(s.bookId, s)
-  })
-  // A pull a store reset dropped is no answer, not an empty library: the orphan sweep deletes every
-  // download missing from a listing (#1191). Retryable 503, the same rule as `liveBook` (#1174).
-  if (!pulled) throw new ApiError(503, 'Library pull interrupted, retry')
-  const [list] = pulled
-  // #1596: and after it, so a delete made while this pull ran hides the book too (no stale snapshot).
-  const removed = new Set([...(await removedRead), ...(await deviceRemovals().catch(() => new Set<string>()))])
-  const stateOf = syncStore.states
-  return list.filter((b) => isShelfBook(b) && !removed.has(b.id)).map((b): UserBookDto => {
-    const file = b.currentFile
-    const state = stateOf.get(b.id)
-    return {
-      id: b.id,
-      title: b.title,
-      author: b.author,
-      language: b.language ?? 'en',
-      coverPath: coverOf(b),
-      genre: b.genre,
-      ...shelfFileSummary(file),
-      createdAt: b.createdAt,
-      completedAt: state?.completedAt ?? null,
-      errorMessage: null,
-      progressPercent: state ? state.bookFraction : null,
-      progressUpdatedAt: state?.updatedAt ?? null,
-      progressChapterSlug: state ? resumeChapterOf(state, file ? chapters.get(file.id)?.items : undefined) : null,
-      progressLocator: state?.currentLocator.scheme === 'pdf-page' ? `page:${(state.currentLocator.value as { page: number }).page}` : null,
-      progressClientUpdatedAt: state?.clientRecordedAt ?? null,
-      hasOriginalPdf: isPdf(b),
-      fileFormat: b.currentFile?.format ?? null,
-      sharedBy: sharedByOf(b),
-    }
-  })
-}
-
-/** The book page and the reader's book: the chapter list is the current file's. */
-export async function getUserBook(id: string): Promise<UserBookDetailResponse> {
-  // #1596: deleted here, its removal not pushed yet: not found, as `getUserBooks` hides it.
-  if ((await deviceRemovals().catch(() => new Set<string>())).has(id)) throw new ApiError(404, 'Book not found')
-  const b = await liveBook(id)
-  const toc = await bookChapters(b)
-  return {
-    id: b.id,
-    title: b.title,
-    slug: '',
-    language: b.language ?? 'en',
-    author: b.author,
-    description: b.description,
-    coverPath: coverOf(b),
-    genre: b.genre,
-    publishedYear: b.publishedYear,
-    totalWordCount: null,
-    status: shelfFileSummary(b.currentFile).status,
-    errorMessage: null,
-    // The chapter key is the chapter's id and slug on V2: highlights and vocabulary name it.
-    chapters: toc.items.map((c) => ({ id: c.chapterKey, chapterNumber: c.chapterNumber, slug: c.chapterKey, title: c.title, wordCount: null })),
-    toc: null,
-    createdAt: b.createdAt,
-    updatedAt: b.updatedAt,
-    // From the reading pull (the library) or the reader's read; fetched only on a miss (#1118 puts it on the book).
-    completedAt: (syncStore.states.get(id) ?? await readState(id))?.completedAt ?? null,
-    hasOriginalPdf: isPdf(b),
-    fileFormat: b.currentFile?.format ?? null,
-    hasFile: !!b.currentFile?.hasContent,
-    originalFileBytes: isPdf(b) ? b.currentFile!.byteSize : null,
-    pageCount: b.currentFile?.pageCount ?? null,
-    fileId: b.currentFile?.id ?? null,
-    sharedBy: sharedByOf(b),
-  }
-}
-
-// ---- Reading state ------------------------------------------------------------------------------
-
-const NO_PROGRESS: UserBookProgressDto = { chapterSlug: null, locator: null, percent: null, updatedAt: null, positionJson: null, clientUpdatedAt: null }
-
-/** The book's reading state from the server (null: none yet, or signed out meanwhile), remembered. */
-const readState = (bookId: string) => remember(syncApi.getReadingState(bookId))
-
-export async function readProgress(bookId: string): Promise<UserBookProgressDto> {
-  const s = await readState(bookId)
-  return s ? toProgress(s) : NO_PROGRESS
 }
 
 // ---- Upload -------------------------------------------------------------------------------------
@@ -302,8 +147,6 @@ export interface UploadIo {
   sendPart(bookId: string, fileId: string, index: number, bytes: Uint8Array): Promise<unknown>
   /** Hands the JS thread back between chunks: hashing 80 MB in one go freezes the screen. Throws `aborted` once cancelled. */
   yieldNow(): Promise<void>
-  /** #1426: the file's details and cover for a new import (shared `FileUploadIo.describe`). */
-  describe?(): Promise<FileDetails | null>
 }
 
 export const MAX_DEVICE_PART_BYTES = 8 * 1024 * 1024
@@ -340,55 +183,10 @@ export async function uploadBook(
       skipped: ({ index, partCount }) => onProgress?.(((index + 1) / partCount) * 100),
       // A cancel while the last part was in flight: never complete it (the cancel point throws `aborted`).
       beforeComplete: io.yieldNow,
-      describe: io.describe,
     })
     return { bookId, existing: !sent }
   } finally {
     source.close()
-  }
-}
-
-/**
- * What the upload screen's picker offers, by format (the six the reader reads). Android names .mobi, .azw3 and .fb2
- * by many types or none, so octet-stream (and zip, for a CBZ or an FBZ) is offered too.
- */
-export const PICKER_TYPES_BY_FORMAT: Record<ClientFormat, string[]> = {
-  epub: ['application/epub+zip'],
-  mobi: ['application/x-mobipocket-ebook'],
-  azw3: ['application/vnd.amazon.ebook', 'application/vnd.amazon.mobi8-ebook'],
-  fb2: ['application/x-fictionbook+xml', 'application/x-zip-compressed-fb2', 'text/xml'],
-  cbz: ['application/vnd.comicbook+zip', 'application/x-cbz'],
-  pdf: ['application/pdf'],
-}
-export const UPLOAD_PICKER_TYPES = [...Object.values(PICKER_TYPES_BY_FORMAT).flat(), 'application/zip', 'application/octet-stream']
-
-/** Where a picked file is copied for its upload: the reader's `staging/` on a device. */
-export interface UploadStaging {
-  /** Copies `uri` in; resolves to the copy's name under `files/v2/` (`staging/<ms>.epub`) and its file URI. */
-  copyIn(uri: string): Promise<{ name: string; uri: string }>
-  /** Best-effort; a missing file is not an error. */
-  remove(name: string): void | Promise<void>
-}
-
-/**
- * #1426: a picked file uploaded from a copy in the reader's `staging/`, the one place the reader page can read it from,
- * and read by the page (`describe(name)`) on the way. The copy is deleted however the upload ends. The reader's first
- * storage creation empties `staging/` (ReaderScreen `deviceFiles`): the describe then answers null and the upload
- * goes on from its open file.
- */
-export async function uploadPicked(
-  file: { uri: string; name: string },
-  maxPartBytes: number,
-  io: UploadIo,
-  staging: UploadStaging,
-  describe: (name: string) => Promise<FileDetails | null>,
-  onProgress?: (percent: number) => void,
-): Promise<{ bookId: string; existing: boolean }> {
-  const copy = await staging.copyIn(file.uri)
-  try {
-    return await uploadBook({ uri: copy.uri, name: file.name }, maxPartBytes, { ...io, describe: () => describe(copy.name) }, onProgress)
-  } finally {
-    try { await staging.remove(copy.name) } catch { /* best effort: staging/ is emptied on the reader's next start */ }
   }
 }
 

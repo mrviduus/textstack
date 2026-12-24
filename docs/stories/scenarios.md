@@ -757,6 +757,21 @@ pnpm e2e:web:debug specs/account/create-an-account
 
 [A reader reads with no network](index.md#story-7-a-reader-reads-with-no-network)
 
+### Reader opens the page of a book while the server does not answer and sees it at once
+
+Area: library. Runs on: Android. Code: [specs/library/book-page-silent-server.spec.ts](../../apps/web/e2e/specs/library/book-page-silent-server.spec.ts).
+
+1. Given a reader with an account who opened a book and saw its page
+2. When the server stops to answer and the reader opens TextStack again
+3. And the reader opens the page of the book
+4. Then the page shows the book and its chapters, and does not wait for the server
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/book-page-silent-server
+```
+
 ### Reader opens the app with no network and sees the covers of the library
 
 Area: library. Runs on: Android. Code: [specs/library/covers-offline.spec.ts](../../apps/web/e2e/specs/library/covers-offline.spec.ts).

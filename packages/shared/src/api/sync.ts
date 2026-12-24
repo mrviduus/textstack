@@ -36,21 +36,6 @@ export interface SyncStatus {
   maxPartBytes: number
 }
 
-/**
- * The progress shape (from the retired `GET /me/books/{id}/progress`) both clients'
- * readers restore from; a V2 reading state is mapped onto it.
- */
-export interface UserBookProgressDto {
-  chapterSlug: string | null
-  locator: string | null
-  percent: number | null
-  updatedAt: string | null
-  /** Where the reader is IN THE TEXT, serialised (ADR-015). Prefer it over `locator`. */
-  positionJson?: string | null
-  /** Client clock of the kept write — compare local stamps with this, never `updatedAt`. */
-  clientUpdatedAt?: string | null
-}
-
 /** A sign-in's `merge` (a guest merged): guest id → account id, only the ids that changed. */
 export interface MergeMap {
   books?: Record<string, string>

@@ -19,9 +19,12 @@ vi.mock('./api', () => ({
   onUnauthorized: async () => (token = 'at-2'),
 }))
 vi.mock('./syncClient', () => ({ startSyncProbe: async () => ({ enabled: true, maxPartBytes: 1000 }) }))
+/** The server's part of a book's page: its chapters and the reading state. */
+let serverPart: () => Promise<unknown> = async () => { throw offline() }
 let sent: { url: string; auth: string | null }[] = []
 vi.mock('../../api/sync', async (original) => ({
   ...(await original<object>()),
+  chaptersAndState: () => serverPart(),
   // The web upload sequence, reduced to one part: the sender is what this tests.
   uploadBook: async (file: File, _max: number, sendPart: (url: string, part: Blob, onLoaded: (n: number) => void) => Promise<void>) => {
     await sendPart('http://api/me/v2/books/b/files/f/parts/0', file, () => {})
@@ -50,7 +53,6 @@ vi.mock('../../api/userBooks', async (original) => ({
   getUserBook: async () => { if (server.book) return server.book(); throw offline() },
   unmarkUserBookComplete: async () => { calls.push('unmark'); return 'done' },
   bulkFinishUserBooks: async (ids: string[]) => { calls.push('unmark'); return { succeeded: ids, failed: [] } },
-  getUserBookProgress: async () => { throw offline() },
   getUserTags: async () => { throw offline() },
   RATE_LIMIT_WAIT_MS: 0,
 }))
@@ -140,7 +142,6 @@ describe('the Android library (server online, the device offline)', () => {
     token = null
     mayList = false
     await expect(library.getUserBook(id)).rejects.toMatchObject({ status: 404 })
-    expect(await library.getUserBookProgress(id)).toBeNull()
   })
 
   it('uploadUserBook_APartRefused401_RefreshedAndSentAgainWithTheBearer', async () => {
@@ -263,6 +264,75 @@ describe('the Library reads the database of the phone (#2084)', () => {
     expect((await emma()).completedAt).not.toBeNull()
     await library.setUserBookDescription('b2', 'Mine')
     expect((await emma()).description).toBe('Mine')
+  })
+
+  describe('the page of a book (#2088)', () => {
+    const CHAPTERS = [{ chapterKey: 'toc-0', chapterNumber: 0, title: 'One', depth: 0, fraction: 0 }, { chapterKey: 'toc-1', chapterNumber: 1, title: 'Two', depth: 0, fraction: 0.5 }]
+    const state = (more: object = {}) => ({ bookId: 'b2', fileId: 'f2', revision: 1, currentLocator: { version: 1, scheme: 'epub-cfi', value: 'epubcfi(/6/2)', quote: 'q' }, bookFraction: 0.4, frontierFraction: 0.6, completedAt: null, clientRecordedAt: '2026-12-02T00:00:00Z', updatedAt: '2026-12-02T00:00:00Z', ...more })
+    const never = () => new Promise<never>(() => {})
+    /** The page as it shows before the server answers. */
+    const atOnce = (id: string) => new Promise<{ page: object; waiting: boolean }>((resolve, reject) => {
+      library.getUserBook(id, (page, waiting) => resolve({ page, waiting })).catch(reject)
+    })
+    beforeEach(async () => {
+      server.book = async () => { asked++; throw offline() }
+      serverPart = async () => [CHAPTERS, state()]
+      await fullSync()
+      await lib.applyStates([state()] as never, () => null)
+    })
+
+    it('shows before the server answers; the first time its chapters still wait', async () => {
+      serverPart = never
+      const { page, waiting } = await atOnce('b2')
+      expect(page).toMatchObject({ id: 'b2', title: 'Emma', hasFile: true, fileId: 'f2', atFraction: 0.4, chapters: [] })
+      expect(waiting).toBe(true)
+      expect(asked).toBe(0)
+    })
+
+    it('keeps the chapters and the furthest place, and shows them at once the next time', async () => {
+      expect(await library.getUserBook('b2')).toMatchObject({ chapters: [{ slug: 'toc-0' }, { slug: 'toc-1' }], atFraction: 0.4, frontierFraction: 0.6 })
+      serverPart = never
+      expect(await atOnce('b2')).toMatchObject({ waiting: false, page: { chapters: [{ title: 'One' }, { title: 'Two' }], frontierFraction: 0.6 } })
+    })
+
+    it('with no network shows the kept page, also of a book that is not downloaded', async () => {
+      await library.getUserBook('b2')
+      serverPart = async () => { throw offline() }
+      expect(await library.getUserBook('b2')).toMatchObject({ title: 'Emma', chapters: [{ title: 'One' }, { title: 'Two' }] })
+    })
+
+    it('the place and the finish of the phone win over an older answer of the server', async () => {
+      await library.markUserBookComplete('b2')
+      serverPart = async () => [CHAPTERS, state({ bookFraction: 0.1, completedAt: null })]
+      expect(await library.getUserBook('b2')).toMatchObject({ atFraction: 0.4, completedAt: expect.any(String) })
+    })
+
+    it('a new file of the book: the chapters and the place of the old file do not show', async () => {
+      await library.getUserBook('b2')
+      await lib.applyBooks([{ ...EMMA, currentFile: { ...EMMA.currentFile, id: 'f3' } }] as never)
+      serverPart = never
+      expect(await atOnce('b2')).toMatchObject({ waiting: true, page: { chapters: [], atFraction: null, frontierFraction: null } })
+    })
+
+    it('a book that the server does not have any more is not found', async () => {
+      serverPart = async () => { throw Object.assign(new Error('gone'), { status: 404 }) }
+      await expect(library.getUserBook('b2')).rejects.toMatchObject({ status: 404 })
+    })
+
+    it('a sign-out while the server answers: nothing of the book is kept', async () => {
+      serverPart = async () => { syncStore.reset(); return [CHAPTERS, state()] }
+      await library.getUserBook('b2')
+      expect(await lib.contents('f2')).toBeNull()
+    })
+
+    it('the chapters go with the book, and with the account', async () => {
+      await library.getUserBook('b2')
+      await lib.removeBook('b2')
+      expect(await lib.contents('f2')).toBeNull()
+      await lib.keepContents('f2', { chapters: [], frontierFraction: null })
+      await lib.forgetServerState('u2', false)
+      expect(await lib.contents('f2')).toBeNull()
+    })
   })
 
   it('opens the page of a book that the server does not have yet from the device', async () => {

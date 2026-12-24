@@ -4,10 +4,8 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 const getUserBook = vi.fn()
 const getBookInsights = vi.fn()
-const getUserBookProgress = vi.fn(() => Promise.resolve(null as unknown))
 vi.mock('../../api/userBooks', () => ({
   getUserBook: (...a: unknown[]) => getUserBook(...a),
-  getUserBookProgress: () => getUserBookProgress(),
   deleteUserBook: vi.fn(),
   markUserBookComplete: vi.fn(), unmarkUserBookComplete: vi.fn(),
   getUserBookCoverUrl: (p: string) => p,
@@ -40,8 +38,7 @@ const book = {
 describe('UserBookDetailPage progress', () => {
   it('server progress wins over this browser: Continue Reading + current chapter in the Assistant menu', async () => {
     localStorage.clear()
-    getUserBookProgress.mockResolvedValueOnce({ chapterSlug: 'prompts', locator: null, percent: 0.44, updatedAt: null })
-    getUserBook.mockResolvedValue(book)
+    getUserBook.mockResolvedValue({ ...book, atFraction: 0.64 })
     getBookInsights.mockResolvedValue([])
     render(
       <MemoryRouter initialEntries={['/en/library/my/bk']}>

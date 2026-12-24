@@ -1,11 +1,11 @@
-// The seam's `library` on Android. The list and the shelves come from the device database, which the sync fills
-// (#2084). Until the first full sync of an account ends, and for a book's page, it is the web's own calls
+// The seam's `library` on Android. The list, the shelves and a book's page come from the device database, which the sync
+// fills (#2084, #2088). Until the first full sync of an account ends, it is the web's own calls
 // (`api/userBooks`: the shared client, in bearer mode here); the device stands in when they cannot answer: offline, or
 // with no session, the books whose file is on this device (#1532, #1608). Delete is device-first (#1189).
 import { ApiError, capabilitiesFor, FileUploadError, isOfflineError, isShelfBook } from '@textstack/shared'
-import { keepBooks, syncStore, uploadBook } from '../../api/sync'
+import { bookDetail, chaptersAndState, keepBooks, resetSince, syncStore, uploadBook, whileCurrent } from '../../api/sync'
 import * as web from '../../api/userBooks'
-import type { UserBook, UserBookDetail, UserBookProgress } from '../../api/userBooks'
+import type { UserBook, UserBookDetail } from '../../api/userBooks'
 import type { Platform, SyncStatus } from '../index'
 import { storedUser } from './account'
 import { APP_HEADERS, freshAccessToken, getAccessToken, onUnauthorized } from './api'
@@ -150,17 +150,46 @@ async function deviceShelf(hereOnly: boolean): Promise<UserBook[]> {
 }
 
 /**
- * #2084: this session's whole library from the device database, and the server is not asked. Null: the first full sync
- * has not ended, the database is another account's, or it cannot be read; the caller then asks the server.
+ * #2084: `read` of the device database, which has this session's whole library. Null: the first full sync has not
+ * ended, the database is another account's, or it cannot be read; the caller then asks the server.
  */
-async function syncedShelf(): Promise<UserBook[] | null> {
+async function synced<T>(read: () => Promise<T | null>): Promise<T | null> {
   try {
     const user = (await hasSession()) ? await storedUser() : null
-    return user && (await deviceLocalLibrary().shelfPulled(user.id)) ? await deviceShelf(false) : null
+    return user && (await deviceLocalLibrary().shelfPulled(user.id)) ? await read() : null
   } catch (e) {
     console.warn('[v2] library not read from the device:', e)
     return null
   }
+}
+
+const syncedShelf = () => synced(() => deviceShelf(false))
+
+/** #2088: a book's page as the device knows it. `contents`: null when the server never answered for the chapters. */
+async function devicePage(id: string) {
+  const lib = deviceLocalLibrary()
+  // The calls that follow (the file's address, "finished", the description) know the book: no pull of the feed.
+  const row = await whileCurrent(lib.shelf(id).then(([r]) => (r && !r.row.removed_at ? r : null)), (r) => r?.card && syncStore.books.set(id, r.card))
+  if (!row?.card) return null
+  const { card } = row
+  const fileId = card.currentFile?.id
+  return { ...row, card, contents: fileId ? await lib.contents(fileId) : null }
+}
+type DevicePage = NonNullable<Awaited<ReturnType<typeof devicePage>>>
+
+/**
+ * #2088: the book page: the device's book and place, and the server's part (`answer`, or the one kept from the last
+ * time). The device's place is the newer one: what is read here goes to the server later, the rest comes with a sync.
+ */
+function pageOf({ row, card, completedAt, place, placeFileId, contents }: DevicePage, answer?: Awaited<ReturnType<typeof chaptersAndState>>): UserBookDetail {
+  const fileId = card.currentFile?.id ?? ''
+  const [chapters, state] = answer ?? [contents?.chapters ?? [], null]
+  const there = state?.fileId === fileId ? state : null
+  const at = place && placeFileId === fileId ? place.fraction : there?.bookFraction ?? null
+  const furthest = there ? there.frontierFraction : contents?.frontierFraction ?? null
+  const page = bookDetail(card, chapters, { fileId, completedAt, bookFraction: at, frontierFraction: furthest === null ? null : Math.max(furthest, at ?? 0) })
+  // A file on this device is readable, whatever the server holds.
+  return row.imported_at !== null ? { ...page, status: 'Ready', hasFile: true } : page
 }
 
 /**
@@ -230,7 +259,25 @@ export const library: Platform['library'] = {
       async () => ((await deviceMayAnswer()) ? deviceShelf(true) : []),
     )
   },
-  async getUserBook(id) {
+  async getUserBook(id, show) {
+    const page = await synced(() => devicePage(id))
+    if (page) {
+      show?.(pageOf(page), !page.contents?.chapters.length)
+      const reset = resetSince()
+      try {
+        const answer = await chaptersAndState(page.card)
+        const now = pageOf(page, answer)
+        // Not waited for, and a failure is not the reader's: the next open asks the server again.
+        if (now.fileId && !reset()) {
+          deviceLocalLibrary().keepContents(now.fileId, { chapters: answer[0], frontierFraction: now.frontierFraction ?? null })
+            .catch((e: unknown) => console.warn('[v2] chapters not kept on the device yet:', e))
+        }
+        return now
+      } catch (e) {
+        if ((e as { status?: number } | null)?.status === 404) throw e
+        return pageOf(page)
+      }
+    }
     const device = async () => {
       const b = (await deviceMayAnswer()) ? (await deviceLocalLibrary().books()).find((x) => x.id === id && x.local) : undefined
       if (!b) throw Object.assign(new Error('Book not found'), { status: 404 })
@@ -238,15 +285,6 @@ export const library: Platform['library'] = {
     }
     if (await onlyHere(id)) return device()
     return orDevice(() => withOwedFinishes(() => web.getUserBook(id), asFinished), device, true)
-  },
-  async getUserBookProgress(id) {
-    const device = async (): Promise<UserBookProgress | null> => {
-      if (!(await deviceMayAnswer())) return null
-      const place = (await deviceLocalLibrary().progress()).get(id)
-      return place ? { chapterSlug: null, locator: null, percent: place.fraction, updatedAt: place.at ? new Date(place.at).toISOString() : null, positionJson: null, clientUpdatedAt: null } : null
-    }
-    if (await onlyHere(id)) return device()
-    return orDevice(() => web.getUserBookProgress(id), device, true)
   },
   async getUserTags() {
     const books = await syncedShelf()

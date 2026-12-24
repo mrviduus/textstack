@@ -1,10 +1,10 @@
 import { holdReload } from '../lib/lazyPage'
-import type { UserBookDetailResponse, UserBookProgressDto } from '@textstack/shared'
+import type { UserBookDetailResponse } from '@textstack/shared'
 import { trackBookUploaded } from '../lib/analytics'
 import { refreshToken } from './auth'
 import {
   syncSwitch, startSyncProbe, pullBooks, getShelfBooks, getBookDetail, removeBook, originalFileUrl,
-  readBookProgress, uploadBook, FileUploadError, completeBook, uncompleteBook, setDescription, type MarkOutcome,
+  uploadBook, FileUploadError, completeBook, uncompleteBook, setDescription, type MarkOutcome,
 } from './sync'
 
 export interface UserBook {
@@ -146,7 +146,11 @@ export function getUserBooks(): Promise<UserBook[]> {
   return getShelfBooks()
 }
 
-export function getUserBook(id: string): Promise<UserBookDetail> {
+/**
+ * The book page. `show` (#2088): Android gives the page from the device database at once, before the server answers;
+ * `waiting`: its chapters are not known yet. The web never calls it.
+ */
+export function getUserBook(id: string, _show?: (book: UserBookDetail, waiting: boolean) => void): Promise<UserBookDetail> {
   return getBookDetail(id)
 }
 
@@ -225,17 +229,3 @@ export function bulkFinishUserBooks(ids: string[], isFinished: boolean): Promise
 export function bulkDeleteUserBooks(ids: string[]): Promise<BulkResult> {
   return holdReload(eachBook(ids, removeBook))
 }
-
-// Progress API
-/** The progress row both clients restore from (`@textstack/shared`). */
-export type UserBookProgress = UserBookProgressDto
-
-export async function getUserBookProgress(bookId: string): Promise<UserBookProgress | null> {
-  return (await readUserBookProgress(bookId)) ?? null
-}
-
-/** The reader's read: `null` answered with nothing, `undefined` no answer. */
-export function readUserBookProgress(bookId: string, signal?: AbortSignal): Promise<UserBookProgress | null | undefined> {
-  return readBookProgress(bookId, signal)
-}
-

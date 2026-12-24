@@ -6,14 +6,14 @@
  * (`createBooks`, `uploadFile`, #1121); this file caches, maps and gives them its IO.
  */
 import {
-  syncApi, ApiError, SYNC_OFF, shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError, mb, sha256Of, sharedByOf,
-  type Book, type FileChapters, type ReadingState, type Word,
+  syncApi, SYNC_OFF, shelfFileSummary, isShelfBook, resumeChapterOf, createBooks, uploadFile, FileUploadError, mb, sha256Of, sharedByOf,
+  type Book, type ChapterHeading, type FileChapters, type ReadingState, type Word,
   type SyncSwitch,
 } from '@textstack/shared'
 import { API_BASE } from './client'
 import { settleSyncSession, syncSessionSettled, rearmSyncSession } from '../lib/syncSession'
 import { describeBook } from '../lib/describeBook'
-import type { UserBook, UserBookDetail, UploadResponse, UserBookProgress } from './userBooks'
+import type { UserBook, UserBookDetail, UploadResponse } from './userBooks'
 
 // ---- The switch ---------------------------------------------------------------------------------
 
@@ -61,14 +61,12 @@ export const syncStore = {
   books: new Map<string, Book>(),
   /** A file's chapters, once its extraction succeeded (they never change after). */
   chapters: new Map<string, FileChapters>(),
-  /** Per book: the reading-state revision last read or written, and its file. */
-  states: new Map<string, { revision: number | null; fileId: string; bookFraction: number }>(),
   /** The vocabulary cards last read or written, by id (the shared V2 vocabulary's). */
   cards: new Map<string, Word>(),
   /** Bumped by `reset()`: an answer that outlived it is the previous account's (`whileCurrent`). */
   epoch: 0,
   reset() {
-    for (const cache of [this.books, this.chapters, this.states, this.cards]) cache.clear()
+    for (const cache of [this.books, this.chapters, this.cards]) cache.clear()
     syncApi.forgetPulls()
     this.epoch++
   },
@@ -86,21 +84,16 @@ export function resetSyncForTests() {
 /** A full pull of a feed, shared by every caller while one is in flight (`@textstack/shared`). */
 export const pullFeed = syncApi.pullFeed
 
-const remember = (s: ReadingState) => syncStore.states.set(s.bookId, { revision: s.revision, fileId: s.fileId, bookFraction: s.bookFraction })
-
 /** The shared V2 book client (`@textstack/shared` books) on this tab's store; `whileCurrent` is its epoch guard (#1155). */
 const bookClient = createBooks({
   books: syncStore.books,
   chapters: syncStore.chapters,
   epoch: () => syncStore.epoch,
-  keepState: remember,
-  forgetState: (id) => syncStore.states.delete(id),
 })
 export const {
   resetSince, whileCurrent, pullBooks, liveBook, bookChapters, removeBook, originalFileUrl, completeBook, uncompleteBook,
   setDescription,
 } = bookClient
-const { rememberState, toProgress } = bookClient
 
 // ---- Library ------------------------------------------------------------------------------------
 
@@ -160,28 +153,42 @@ export async function getShelfBooks(): Promise<UserBook[]> {
   })
 }
 
-/** The book page and the reader's book: the chapter list is the current file's. */
-export async function getBookDetail(id: string): Promise<UserBookDetail> {
-  const b = await liveBook(id)
-  // ponytail: one reading-state read per book open for `completedAt`; the library feed could carry it (#1118).
-  const [toc, state] = await Promise.all([bookChapters(b), syncApi.getReadingState(id).catch(() => null)])
+/** Where the reader is in a file: a part of the server's reading state, or what the phone knows (#2088). */
+export type BookPlaceInFile = Pick<ReadingState, 'fileId' | 'frontierFraction' | 'completedAt'> & { bookFraction: number | null }
+
+/** The book page. One mapping for the web (the server's answers) and the Android app (the device database, #2088). */
+export function bookDetail(b: Book, chapters: ChapterHeading[], state: BookPlaceInFile | null): UserBookDetail {
+  const inFile = state?.fileId === b.currentFile?.id ? state : null
   return {
     ...baseBook(b),
     status: shelfFileSummary(b.currentFile).status,
     totalWordCount: null,
     publishedYear: b.publishedYear,
     // The chapter key is the chapter's id and slug on V2: highlights and vocabulary name it.
-    chapters: toc.items.map((c) => ({ id: c.chapterKey, chapterNumber: c.chapterNumber, slug: c.chapterKey, title: c.title, wordCount: null, depth: c.depth, fraction: c.fraction, section: c.section })),
+    chapters: chapters.map((c) => ({ id: c.chapterKey, chapterNumber: c.chapterNumber, slug: c.chapterKey, title: c.title, wordCount: null, depth: c.depth, fraction: c.fraction, section: c.section })),
     toc: null,
     updatedAt: b.updatedAt,
     completedAt: state?.completedAt ?? null,
     // #1907: the chapter marks on the book page.
     fileId: b.currentFile?.id ?? null,
-    atFraction: state?.fileId === b.currentFile?.id ? state?.bookFraction ?? null : null,
-    frontierFraction: state?.fileId === b.currentFile?.id ? state?.frontierFraction ?? null : null,
+    atFraction: inFile?.bookFraction ?? null,
+    frontierFraction: inFile?.frontierFraction ?? null,
     pageCount: b.currentFile?.pageCount ?? null,
     hasFile: !!b.currentFile?.hasContent,
   }
+}
+
+/** What the book page shows and only the server knows: the current file's chapters, and the reader's place. */
+export async function chaptersAndState(b: Book): Promise<[ChapterHeading[], ReadingState | null]> {
+  // ponytail: one reading-state read per book open for `completedAt`; the library feed could carry it (#1118).
+  const [toc, state] = await Promise.all([bookChapters(b), syncApi.getReadingState(b.id).catch(() => null)])
+  return [toc.items, state]
+}
+
+/** The book page: the server's book, its chapters and the reader's place in it. */
+export async function getBookDetail(id: string): Promise<UserBookDetail> {
+  const b = await liveBook(id)
+  return bookDetail(b, ...(await chaptersAndState(b)))
 }
 
 /**
@@ -190,34 +197,8 @@ export async function getBookDetail(id: string): Promise<UserBookDetail> {
  */
 export const fetchFileBytes = syncApi.getContent
 
-// ---- Reading state ------------------------------------------------------------------------------
-
-/**
- * The reader's read: null = no state yet, undefined = no answer (as `readUserBookProgress`) — also
- * when the store was reset meanwhile: the answer was the previous account's.
- */
-export async function readBookProgress(bookId: string, signal?: AbortSignal): Promise<UserBookProgress | null | undefined> {
-  const reset = resetSince()
-  try {
-    const s = await syncApi.getReadingState(bookId, signal)
-    if (reset()) return undefined
-    if (!s) {
-      syncStore.states.delete(bookId)
-      return null
-    }
-    remember(s)
-    const progress = await toProgress(s)
-    return reset() ? undefined : progress
-  } catch (e) {
-    return !reset() && e instanceof ApiError && e.status === 404 ? null : undefined
-  }
-}
-
 export type { MarkOutcome } from '@textstack/shared'
 export { FileUploadError }
-
-/** A keepalive write's answer (null: not landed) is the new revision, unless the store was reset meanwhile. */
-export const rememberReadingState = (answer: Promise<ReadingState | null>) => rememberState(answer)
 
 // ---- Upload -------------------------------------------------------------------------------------
 

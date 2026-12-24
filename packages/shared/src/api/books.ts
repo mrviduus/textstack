@@ -1,14 +1,10 @@
 /**
- * The V2 side of the user-book API for both clients (#1121): the session epoch guard, the library
- * cache, a reading state as the legacy progress row, mark read / unread. Each app
- * keeps its DTO mapping and gives the caches, the epoch, where a reading state is kept (memory on
- * web; memory and storage on mobile).
+ * The user-book API (#1121): the session epoch guard, the library cache, mark read / unread. The app
+ * keeps its DTO mapping and gives the caches and the epoch.
  */
 import * as syncApi from './sync'
 import { ApiError } from './client'
-import { resumeChapterOf } from './sync'
-import type { Book, FileChapters, Locator, ReadingState, UserBookProgressDto } from './sync'
-import { locatorToPlace } from '../reader/locators'
+import type { Book, FileChapters, Locator } from './sync'
 import { storable } from '../reader/textAnchor'
 
 /** 'dropped': the store was reset meanwhile, the caller shows no change. */
@@ -21,17 +17,10 @@ export interface BooksPlatform {
   chapters: Map<string, FileChapters>
   /** The app's store epoch, bumped when its caches are emptied (sign-out, another account). */
   epoch: () => number
-  /** Keep a reading state read or written. Runs in the tick its epoch was checked in. */
-  keepState(s: ReadingState): unknown
-  /** Forget a book's reading state: its file changed, or the server holds none. */
-  forgetState(bookId: string): unknown
-  /** Runs a library pull, shared with concurrent callers (mobile's single flight); default: runs it. */
-  pullFlight?: (pull: () => Promise<Book[]>) => Promise<Book[]>
-  /** After a library pull that was kept (mobile drops replaced files' local copies). */
-  afterPull?: (items: Book[]) => Promise<void>
 }
 
-export function createBooks({ books, chapters, epoch, keepState, forgetState, pullFlight, afterPull }: BooksPlatform) {
+/** The guard of a session (#1151, #1155), over the app's store epoch. The Android library sync has its own. */
+export function createEpochGuard(epoch: () => number) {
   /** Taken at a call's start: whether the store was reset since (signed out, another account). */
   function resetSince(): () => boolean {
     const started = epoch()
@@ -57,27 +46,24 @@ export function createBooks({ books, chapters, epoch, keepState, forgetState, pu
     }
   }
 
-  /** A reading state read or written, kept; null (and nothing kept) when the store was reset meanwhile. */
-  const rememberState = (work: Promise<ReadingState | null>, reset?: () => boolean) =>
-    whileCurrent(work, (s) => (s ? keepState(s) : undefined), reset)
+  return { resetSince, whileCurrent }
+}
+
+export function createBooks({ books, chapters, epoch }: BooksPlatform) {
+  const { resetSince, whileCurrent } = createEpochGuard(epoch)
 
   /** The pull reports whether it was kept by its answer: a kept pull's items array is in here, a
-   *  dropped pull answers a fresh `[]`. Shared by every caller of one flight, joined late or not. */
+   *  dropped pull answers a fresh `[]`. */
   const keptAnswers = new WeakSet<Book[]>()
 
   /** The library feed, whole; the books are kept only when no reset landed while it was pulled. */
-  function pullBooks(): Promise<Book[]> {
-    const pull = async () => {
-      const feed = await whileCurrent(syncApi.pullFeed<Book>('library'), ({ items }) => {
-        books.clear()
-        for (const b of items) books.set(b.id, b)
-        keptAnswers.add(items)
-      })
-      if (!feed) return []
-      await afterPull?.(feed.items)
-      return feed.items
-    }
-    return pullFlight ? pullFlight(pull) : pull()
+  async function pullBooks(): Promise<Book[]> {
+    const feed = await whileCurrent(syncApi.pullFeed<Book>('library'), ({ items }) => {
+      books.clear()
+      for (const b of items) books.set(b.id, b)
+      keptAnswers.add(items)
+    })
+    return feed?.items ?? []
   }
 
   /**
@@ -105,37 +91,17 @@ export function createBooks({ books, chapters, epoch, keepState, forgetState, pu
     return toc ?? { items: [] }
   }
 
-  /** Forget what was known of a book: its file changed (`file_replaced` / `unknown_file`). */
-  async function forgetBook(id: string) {
+  async function removeBook(id: string): Promise<void> {
+    await syncApi.removeBook(id)
     const file = books.get(id)?.currentFile
     if (file) chapters.delete(file.id)
     books.delete(id)
-    await forgetState(id)
-  }
-
-  async function removeBook(id: string): Promise<void> {
-    await syncApi.removeBook(id)
-    await forgetBook(id)
   }
 
   /** The original PDF, Range-capable; '' until the book is known (the reader loads it first). */
   function originalFileUrl(id: string): string {
     const file = books.get(id)?.currentFile
     return file ? syncApi.contentUrl(id, file.id) : ''
-  }
-
-  /** A V2 state as the legacy progress row the reader restores from. An `epub-cfi` resumes by fraction. */
-  async function toProgress(s: ReadingState): Promise<UserBookProgressDto> {
-    const place = locatorToPlace(s.currentLocator)
-    const chapterSlug = resumeChapterOf(s, place ? [] : (await bookChapters(await liveBook(s.bookId))).items)
-    return {
-      chapterSlug,
-      locator: place?.locator ?? null,
-      percent: s.bookFraction,
-      updatedAt: s.updatedAt,
-      positionJson: place?.positionJson ?? null,
-      clientUpdatedAt: s.clientRecordedAt,
-    }
   }
 
   /**
@@ -155,14 +121,14 @@ export function createBooks({ books, chapters, epoch, keepState, forgetState, pu
       : { version: 1, scheme: 'epub-cfi', value: 'epubcfi(/6/2)' }
     const currentLocator = sameFile ? state.currentLocator : start
     const now = new Date().toISOString()
-    const written = await rememberState(syncApi.putReadingState(bookId, {
+    const written = await whileCurrent(syncApi.putReadingState(bookId, {
       expectedRevision: sameFile ? state.revision : null,
       fileId: b.currentFile.id,
       currentLocator,
       bookFraction: sameFile ? state.bookFraction : 0,
       completedAt: now,
       clientRecordedAt: now,
-    }), reset)
+    }), undefined, reset)
     return written ? 'done' : 'dropped'
   }
 
@@ -172,7 +138,7 @@ export function createBooks({ books, chapters, epoch, keepState, forgetState, pu
     const state = await syncApi.getReadingState(bookId)
     if (reset()) return 'dropped'
     if (!state) return 'done'
-    return (await rememberState(syncApi.resetReadingState(bookId, state.revision), reset)) ? 'done' : 'dropped'
+    return (await whileCurrent(syncApi.resetReadingState(bookId, state.revision), undefined, reset)) ? 'done' : 'dropped'
   }
 
   /**
@@ -198,7 +164,7 @@ export function createBooks({ books, chapters, epoch, keepState, forgetState, pu
   }
 
   return {
-    resetSince, whileCurrent, rememberState, pullBooks, liveBook, bookChapters, forgetBook, removeBook, originalFileUrl,
-    toProgress, completeBook, uncompleteBook, setDescription,
+    resetSince, whileCurrent, pullBooks, liveBook, bookChapters, removeBook, originalFileUrl,
+    completeBook, uncompleteBook, setDescription,
   }
 }

@@ -3,7 +3,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
 import { createHash } from 'node:crypto'
 import { initApi } from '@textstack/shared'
-import { resetSyncForTests, uploadBook, sha256Of, FileUploadError, MAX_DEVICE_PART_BYTES, deviceUploadIo, uploadPicked, type UploadIo, type UploadStaging } from './syncClient'
+import { resetSyncForTests, uploadBook, sha256Of, FileUploadError, MAX_DEVICE_PART_BYTES, deviceUploadIo, type UploadIo } from './syncClient'
 import { fakeApi as fakeV2, conflict, type Answer, type Call } from '../../../../../packages/shared/src/api/__tests__/fakeSyncApi'
 
 // The install move (the first open waits for it) is its own story: installMove.test.ts.
@@ -103,32 +103,6 @@ describe('mobile v2', () => {
     const put = calls.find((c) => c.method === 'PUT' && c.path.startsWith('/books/'))!
     expect(put.body).toMatchObject({ title: 'My Book', file: { sha256: sha, byteSize: 25, format: 'epub' } })
     expect(last(calls)).toMatchObject({ method: 'POST', body: { partCount: 3 } })
-  })
-
-  it('a picked book is uploaded from its staged copy with what the page read from it; the copy is gone either way (#1426)', async () => {
-    const calls: Call[] = []
-    vi.stubGlobal('fetch', wrapIds(calls))
-    const staged = new Set<string>()
-    const staging: UploadStaging = {
-      copyIn: async () => { staged.add('staging/1.epub'); return { name: 'staging/1.epub', uri: 'file:///v2/staging/1.epub' } },
-      remove: (name) => { staged.delete(name) },
-    }
-    const opened: string[] = []
-    const device: UploadIo = { ...io(), open: (uri) => { opened.push(uri); return io().open(uri) } }
-    const meta = { title: 'Moby-Dick', author: 'Herman Melville', lang: 'en', description: 'A whale.' }
-    const read: string[] = []
-    const describe = async (name: string) => { read.push(name); return { meta, cover: null } }
-
-    await uploadPicked({ uri: 'content://picked', name: 'moby_dick (1).epub' }, 25, device, staging, describe)
-    expect(opened).toEqual(['file:///v2/staging/1.epub'])
-    expect(read).toEqual(['staging/1.epub'])
-    expect(calls.find((c) => c.method === 'PUT')!.body).toMatchObject({ title: 'Moby-Dick', author: 'Herman Melville', language: 'en', description: 'A whale.' })
-    expect(staged.size).toBe(0)
-
-    // A failed upload (the server down on the import) still deletes the copy.
-    vi.stubGlobal('fetch', vi.fn(async () => ({ ok: false, status: 500, text: async () => '' })))
-    await expect(uploadPicked({ uri: 'content://picked', name: 'a.epub' }, 25, device, staging, describe)).rejects.toBeTruthy()
-    expect(staged.size).toBe(0)
   })
 
   it('sends the bytes to a book imported elsewhere without them', async () => {
