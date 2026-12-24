@@ -8,7 +8,7 @@ using static Application.Sync.SyncValidation;
 
 namespace Application.Library;
 
-/// <summary>The /me/v2 library use cases: lookup by bytes, import, metadata edit, file replacement, remove/restore, the library feed.</summary>
+/// <summary>The /me/v2 library use cases: lookup by bytes, import, metadata edit, file replacement, remove, the library feed.</summary>
 public sealed class LibrarySyncService(ILibraryRepository library, IReadingPositionReset states, IUnitOfWork unitOfWork, ILibraryFileStore files)
 {
     public async Task<SyncResult> FindBySha256Async(Guid userId, string sha256, CancellationToken ct)

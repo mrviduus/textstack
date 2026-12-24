@@ -6,7 +6,7 @@ using Npgsql;
 
 namespace Infrastructure.Persistence.Repositories;
 
-// The metadata and version writes: import, metadata edit, file replacement, checkpoint opt-in, remove/restore.
+// The metadata and version writes: import, metadata edit, file replacement, checkpoint opt-in, remove.
 public sealed partial class LibraryRepository
 {
     // Two devices importing the same bytes at once: the second waits here, then sees the first's book.

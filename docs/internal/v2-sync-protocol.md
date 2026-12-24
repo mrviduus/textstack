@@ -678,7 +678,7 @@ migration's `COMMENT ON COLUMN` corrects it.
   `maxPartBytes`, another device) must not block a new one; the complete checks size and sha256. A
   complete that finds a part missing re-reads the row: a concurrent complete stored it → 200. Parts go
   on success, `content_mismatch`, `quota_exceeded` and `file_replaced` (a superseded version is never
-  uploadable again); they stay on `incomplete_upload` and `book_removed` (a restore may follow).
+  uploadable again); they stay on `incomplete_upload` and `book_removed` (the worker's sweep deletes them).
 - **Extraction failures.** A file the extractor cannot read fails its job. Anything that throws (disk,
   database) leaves the job processing: the stuck reclaim retries it, and 3 attempts end it.
 - A merge releases the guest's superseded and duplicate bytes (the matched books' files, deleted after the
@@ -706,7 +706,7 @@ migration's `COMMENT ON COLUMN` corrects it.
 
 | Feed | Rows | Watermark |
 |---|---|---|
-| `library` | books incl. removed, each with `currentFile` | `books.updated_at` — bumped by **every** library write: import, replace, attach content, remove, restore, checkpoint-saving, metadata edit |
+| `library` | books incl. removed, each with `currentFile` | `books.updated_at` — bumped by **every** library write: import, replace, attach content, remove, checkpoint-saving, metadata edit |
 | `reading` | `reading_state` rows; a replacement deletes the row (rule 6) and the feed carries no tombstone for it: a client learns of it from the `library` feed's `currentFile` (and from `file_replaced` on its next write) | `reading_state.updated_at` |
 | `annotations` | annotations incl. tombstones | `annotations.updated_at` (bumped on delete) |
 | `vocabulary` | words incl. tombstones, each with its **live** examples | `vocabulary_words.updated_at`, bumped by every example add and review (M1.3 does; a re-save never changes an existing card) |
