@@ -280,7 +280,7 @@ export function UserBookDetailPage() {
           <p className="book-tabs__empty">{waiting ? failed?.message ?? 'Loading...' : t('library.bookTabs.noChapters')}</p>
         ))}
         {tab === 'notes' && (
-          <BookNotes toc={toc} insights={canRead ? insights : []} checkpoints={checkpoints}
+          <BookNotes toc={toc} insights={canRead ? insights : []} checkpoints={checkpoints} readerBase={canRead ? readerBase : undefined}
             // #1959: the reader writes on an own book only (a friend's book has no notes of the reader), online.
             edit={canRead && isAuthenticated && online && !book.sharedBy ? {
               save: (chapterKey, text) => insightsApi.saveNote(book.id, chapterKey, text).then(reloadInsights),

@@ -1,5 +1,5 @@
 import { useState, useEffect, useCallback, useMemo, useRef } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { Link } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'
@@ -28,7 +28,6 @@ export function HighlightsPage({ embedded }: { embedded?: boolean } = {}) {
   const { isAuthenticated } = useAuth()
   const { t } = useTranslation()
   const { language, getLocalizedPath } = useLanguage()
-  const navigate = useNavigate()
 
   const [highlights, setHighlights] = useState<HighlightListItem[]>([])
   const [totalCount, setTotalCount] = useState(0)
@@ -159,11 +158,6 @@ export function HighlightsPage({ embedded }: { embedded?: boolean } = {}) {
     })
   }
 
-  const navigateToHighlight = (h: HighlightListItem) => {
-    const path = highlightReaderPath(h)
-    if (path) navigate(getLocalizedPath(path))
-  }
-
   if (!embedded && !isAuthenticated) {
     return (
       <>
@@ -245,12 +239,9 @@ export function HighlightsPage({ embedded }: { embedded?: boolean } = {}) {
 
                 {!collapsedBooks.has(group.bookId) && (
                   <div className="highlights-page__highlight-list">
-                    {group.highlights.map(h => (
-                      <div
-                        key={h.id}
-                        className="highlights-page__highlight"
-                        onClick={() => navigateToHighlight(h)}
-                      >
+                    {group.highlights.map(h => {
+                      const path = highlightReaderPath(h)
+                      const row = <>
                         <div className={`highlights-page__color-bar highlights-page__color-bar--${h.color}`} />
                         <div className="highlights-page__highlight-content">
                           <p className="highlights-page__text">
@@ -266,8 +257,12 @@ export function HighlightsPage({ embedded }: { embedded?: boolean } = {}) {
                             <span>{new Date(h.createdAt).toLocaleDateString(language)}</span>
                           </div>
                         </div>
-                      </div>
-                    ))}
+                      </>
+                      // #2111: a link, so the keyboard opens it too. A highlight of a deleted book opens nothing.
+                      return path
+                        ? <Link key={h.id} className="highlights-page__highlight" to={getLocalizedPath(path)}>{row}</Link>
+                        : <div key={h.id} className="highlights-page__highlight">{row}</div>
+                    })}
                   </div>
                 )}
               </div>
