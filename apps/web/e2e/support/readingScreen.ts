@@ -209,8 +209,15 @@ export async function selectedText(page: Page): Promise<{ text: string; handle: 
   return null
 }
 
-/** The reading screen's top bar, with the reading settings. Hidden bars move out of the screen. */
-export const topBar = (page: Page) => page.getByRole('button', { name: 'Reading settings' })
+/** The reading screen's top bar, by its ⋯ menu. Hidden bars move out of the screen. */
+export const topBar = (page: Page) => page.getByRole('button', { name: 'More options' })
+
+/** The reader opens the ⋯ menu of the top bar and taps one of its items (#2103). */
+export async function readerOption(page: Page, option: 'Reading settings' | 'Report a problem') {
+  await showReadingBars(page)
+  await topBar(page).click()
+  await page.getByRole('menuitem', { name: option }).click()
+}
 
 /**
  * The reader shows the bars of the reading screen: a tap where the hidden top bar was (#1385). The screen's state
@@ -227,8 +234,7 @@ export async function showReadingBars(page: Page) {
  * The reader switches the reading screen to scrolled mode in the reading settings (#1936: on every screen).
  */
 export async function chooseScrolledMode(page: Page) {
-  await showReadingBars(page)
-  await topBar(page).click()
+  await readerOption(page, 'Reading settings')
   await page.getByRole('button', { name: 'Scrolled', exact: true }).click()
   const close = page.getByRole('dialog', { name: 'Reading settings' }).getByRole('button', { name: 'Close' })
   if (await close.isVisible()) await close.click()

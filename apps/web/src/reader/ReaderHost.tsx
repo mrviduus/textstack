@@ -30,6 +30,7 @@ import { parseZoom, readZoom, zoomKey, type Zoom } from '../../../../packages/re
 import { createSessionTracker, SESSION_HEARTBEAT_MS, type EndedSession } from '../../../../packages/reader/src/sessionTracker.mjs'
 import { useAuth } from '../context/AuthContext'
 import { FeedbackDialog } from '../components/FeedbackDialog'
+import { ReaderMore } from './ReaderMore'
 import { holdReload } from '../lib/lazyPage'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { READER_SHEET } from '../components/library/AssistantPanel'
@@ -1652,24 +1653,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
               </svg>
             </button>
           )}
-          {/* #1859: a problem found while reading is reported from the book; the sheet opens over it. */}
-          {capabilitiesFor(user ?? null).isAccount && (
-            <button className="reader-top-bar__btn" onClick={() => setFeedbackOpen(true)} aria-label={t('profile.feedback.label')} title={t('profile.feedback.label')}>
-              {/* An inline drawing, as the other bar buttons: the icon font does not load offline. */}
-              <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-                <path d="M21 15a2 2 0 01-2 2H7l-4 4V5a2 2 0 012-2h14a2 2 0 012 2z" />
-                <path d="M12 7v4M12 14h.01" />
-              </svg>
-            </button>
-          )}
-          <button className="reader-top-bar__btn" onClick={() => setSettingsOpen(true)} aria-label={t('v2Reader.settings')} title={t('v2Reader.settings')}>
-            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
-              <path d="M4 6h16M4 12h16M4 18h16" />
-              <circle cx="8" cy="6" r="2" fill="currentColor" />
-              <circle cx="16" cy="12" r="2" fill="currentColor" />
-              <circle cx="10" cy="18" r="2" fill="currentColor" />
-            </svg>
-          </button>
+          {/* #1859, #2103: a problem found while reading is reported from the book; the sheet opens over it. */}
+          <ReaderMore onOpen={showBars} onSettings={() => setSettingsOpen(true)}
+            onReport={capabilitiesFor(user ?? null).isAccount ? () => setFeedbackOpen(true) : undefined} />
         </div>
       </header>
       {/* The states: in layout above the frame (never over the book), never hidden with the bars. */}

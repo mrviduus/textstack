@@ -34,7 +34,8 @@ function opened(annotatable = true) {
   fromPage({ type: 'opened', title: 'Walden', annotatable, book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
 }
 const openPanel = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'Reading settings' }))
+  fireEvent.click(screen.getByRole('button', { name: 'More options' }))
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Reading settings' }))
   return within(screen.getByTestId('v2-settings'))
 }
 
