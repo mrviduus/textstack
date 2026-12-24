@@ -567,6 +567,22 @@ Step by step:
 pnpm e2e:android:debug specs/highlights/note-kept-when-app-stops
 ```
 
+### Reader opens a highlight from the Highlights page and sees its passage in the book
+
+Area: highlights. Runs on: Android and web. Code: [specs/highlights/open-from-the-highlights-page.spec.ts](../../apps/web/e2e/specs/highlights/open-from-the-highlights-page.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. And the reader highlighted a passage on the first page and then read on
+3. When the reader opens the highlight from the Highlights page
+4. Then the reading screen shows the page with the passage
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/open-from-the-highlights-page
+pnpm e2e:web:debug specs/highlights/open-from-the-highlights-page
+```
+
 ### Reader copies a passage, and the reading screen says that it is copied
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/copy-a-passage.spec.ts](../../apps/web/e2e/specs/reading/copy-a-passage.spec.ts).

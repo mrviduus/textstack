@@ -1,4 +1,5 @@
 import { useState, type FormEvent } from 'react'
+import { Link } from 'react-router-dom'
 import { chapterMap, insightChapterLabel, type BookInsight, type Checkpoint, type MapChapter } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
 import { InsightItem } from './InsightItem'
@@ -20,9 +21,10 @@ const WHOLE = ''
  * has notes, in the order of the book. Each record keeps its own fields and date, and says where it came from: the
  * assistant (an insight), the reader (an insight the reader wrote, #1959) or a discussion (a checkpoint).
  * With no Contents (`toc` empty), one list: each record names its chapter.
+ * With `readerBase` (#2111), the title of a group opens its chapter in the reader.
  * With `edit` (#1959): "Write a note", Edit on the reader's own notes, Delete on all insights.
  */
-export function BookNotes({ toc, insights, checkpoints, edit }: { toc: MapChapter[]; insights: BookInsight[]; checkpoints: Checkpoint[]; edit?: NotesEdit }) {
+export function BookNotes({ toc, insights, checkpoints, edit, readerBase }: { toc: MapChapter[]; insights: BookInsight[]; checkpoints: Checkpoint[]; edit?: NotesEdit; readerBase?: string }) {
   const { t } = useTranslation()
   /** The open form's chapter (WHOLE for the whole book), or null: no form. */
   const [writing, setWriting] = useState<string | null>(null)
@@ -98,7 +100,12 @@ export function BookNotes({ toc, insights, checkpoints, edit }: { toc: MapChapte
       )}
       {chapters.filter((c) => c.insights.length + c.checkpoints.length > 0).map((c) => (
         <section key={c.key} className="book-notes__group" aria-labelledby={`book-notes-${c.key}`}>
-          <h2 id={`book-notes-${c.key}`} className="book-notes__title">{c.title}</h2>
+          <h2 id={`book-notes-${c.key}`} className="book-notes__title">
+            {/* As in the Chapters tab: only an entry of the contents opens. */}
+            {readerBase && c.key.startsWith('toc-')
+              ? <Link className="book-map__title-link" to={`${readerBase}/read?chapter=${c.key}`}>{c.title}</Link>
+              : c.title}
+          </h2>
           {items(c.insights, c.checkpoints, c.key)}
         </section>
       ))}
@@ -120,7 +127,15 @@ function NoteForm({ chapters, insights, initial, save, onDone }: {
   const { t } = useTranslation()
   const own = (key: string) => insights.find((i) => i.source === 'reader' && (i.chapterSlug ?? WHOLE) === key)?.text ?? ''
   const [key, setKey] = useState(initial)
-  const [text, setText] = useState(() => own(initial))
+  /** #2111: what the reader typed, by chapter: a change of the chapter never loses it. */
+  const [drafts, setDrafts] = useState<Record<string, string>>({})
+  const text = drafts[key] ?? own(key)
+  const setText = (value: string) => setDrafts((d) => ({ ...d, [key]: value }))
+  // The text goes with the reader to a chapter that has no text yet; a chapter with a note shows its own.
+  const choose = (next: string) => {
+    if (drafts[key]?.trim() && !(drafts[next] ?? own(next)).trim()) setDrafts(({ [key]: typed, ...rest }) => ({ ...rest, [next]: typed }))
+    setKey(next)
+  }
   const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle')
   const submit = async (e: FormEvent) => {
     e.preventDefault()
@@ -136,7 +151,7 @@ function NoteForm({ chapters, insights, initial, save, onDone }: {
     <form className="book-notes__form" onSubmit={submit}>
       <label className="book-notes__field">
         {t('library.notes.about')}
-        <select value={key} onChange={(e) => { setKey(e.target.value); setText(own(e.target.value)) }}>
+        <select value={key} onChange={(e) => choose(e.target.value)}>
           <option value={WHOLE}>{t('library.notes.wholeBook')}</option>
           {chapters.map((c) => <option key={c.key} value={c.key}>{c.title}</option>)}
         </select>
