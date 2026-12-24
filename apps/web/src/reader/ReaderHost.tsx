@@ -29,6 +29,7 @@ import { readToc, readTocMessage, tocAround, type TocEntry } from '../../../../p
 import { parseZoom, readZoom, zoomKey, type Zoom } from '../../../../packages/reader/src/zoom.mjs'
 import { createSessionTracker, SESSION_HEARTBEAT_MS, type EndedSession } from '../../../../packages/reader/src/sessionTracker.mjs'
 import { useAuth } from '../context/AuthContext'
+import { useNativeLanguage } from '../context/NativeLanguageContext'
 import { FeedbackDialog } from '../components/FeedbackDialog'
 import { ReaderMore } from './ReaderMore'
 import { holdReload } from '../lib/lazyPage'
@@ -316,6 +317,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * across opens and marks each section as it loads.
    */
   const [glosses, setGlosses] = useGlosses()
+  const { translates, setTranslates } = useNativeLanguage()
   const marks = useRef<{ words: MarkWord[]; show: boolean }>({ words: [], show: glosses })
   const sendMarks = () => { if (ready.current) call('markWords', [marks.current.words, marks.current.show]) }
   /** The direction the open book pages in (`opened`, then every `relocate`): the arrow keys follow it. */
@@ -1855,6 +1857,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       {feedbackOpen && <FeedbackDialog from="reading screen" onClose={() => setFeedbackOpen(false)} />}
       <ReaderSettingsDrawer open={settingsOpen} settings={settings} onUpdate={updateSettings} onClose={() => setSettingsOpen(false)} typography={reflowable}
         zoom={!reflowable && zoom ? { ...zoom, onChange: (z) => call('zoom', [z]) } : undefined}
+        translation={{ on: translates, onChange: setTranslates }}
         glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined} flow={{ value: flow, onChange: chooseFlow }} />
       <TocDrawer
         open={contentsShown}

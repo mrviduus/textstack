@@ -240,6 +240,15 @@ export async function chooseScrolledMode(page: Page) {
   if (await close.isVisible()) await close.click()
 }
 
+/** The reader turns off Translation in the reading settings: a tap on a word explains it. */
+export async function turnOffTranslation(page: Page) {
+  await readerOption(page, 'Reading settings')
+  const translation = page.getByRole('switch', { name: 'Translation', exact: true })
+  await translation.click()
+  await expect(translation).not.toBeChecked()
+  await page.getByRole('dialog', { name: 'Reading settings' }).getByRole('button', { name: 'Close' }).click()
+}
+
 /** Android: the reader drags a finger on the book: `down` reads on, `up` goes back. */
 export function scrollBook(direction: 'down' | 'up') {
   const view = screenNodes().find((n) => n.className === 'android.webkit.WebView')

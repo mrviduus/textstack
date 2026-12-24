@@ -1059,5 +1059,8 @@
   "privacy.friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. Take the access back in the book's menu, under \"Who can read\".",
   "terms.uploadsShare": "You can let up to 5 friends read a book you uploaded. You answer for the books you let friends read, as for your uploads. A valid DMCA notice for a book removes that access for your friends too.",
   "dmca.processBody3": "When we remove a book that its owner let friends read, we remove it for those friends too.",
-  "library.grants.noContent": "Upload the book to the server first."
+  "library.grants.noContent": "Upload the book to the server first.",
+  "reader.card.translate": "Translate",
+  "v2Reader.translate": "Translation",
+  "v2Reader.translateDesc": "Show a translation when you tap a word. Off: an explanation in the language of the book."
 }

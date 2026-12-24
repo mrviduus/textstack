@@ -4,6 +4,25 @@ import { useAuth } from './AuthContext'
 
 const STORAGE_KEY = 'textstack_native_language'
 const CONFIRMED_KEY = 'textstack_native_language_confirmed'
+/**
+ * #2107: whether the reading screen translates by itself: the reader's choice on this device, or `auto`, a reader who
+ * has not chosen: off until they choose a native language (here, or in their account).
+ */
+const TRANSLATES_KEY = 'textstack_translates'
+type Translates = 'on' | 'off' | 'auto'
+
+/** The first visit since #2107 decides once: a device where the language was confirmed before keeps its translations. */
+function detectTranslates(): Translates {
+  try {
+    const stored = localStorage.getItem(TRANSLATES_KEY)
+    if (stored === 'on' || stored === 'off' || stored === 'auto') return stored
+    const first = detectConfirmed() ? 'on' : 'auto'
+    localStorage.setItem(TRANSLATES_KEY, first)
+    return first
+  } catch {
+    return 'auto'
+  }
+}
 
 function isSupported(code: string): boolean {
   return LANGUAGES.some((l) => l.code === code)
@@ -37,6 +56,9 @@ interface NativeLanguageContextValue {
    * side keeps the detected default.
    */
   markConfirmed: () => void
+  /** #2107: the reading screen translates by itself. Off: it explains, and translates only when asked. */
+  translates: boolean
+  setTranslates: (on: boolean) => void
 }
 
 const NativeLanguageContext = createContext<NativeLanguageContextValue>({
@@ -44,6 +66,8 @@ const NativeLanguageContext = createContext<NativeLanguageContextValue>({
   setNativeLanguage: () => {},
   hasConfirmedLanguage: false,
   markConfirmed: () => {},
+  translates: true,
+  setTranslates: () => {},
 })
 
 function detectConfirmed(): boolean {
@@ -57,12 +81,21 @@ function detectConfirmed(): boolean {
 export function NativeLanguageProvider({ children }: { children: ReactNode }) {
   const [nativeLanguage, setNativeLanguageState] = useState(detectDefault)
   const [hasConfirmedLanguage, setHasConfirmedLanguage] = useState(detectConfirmed)
+  const [choice, setChoice] = useState(detectTranslates)
   const { user, updateProfile } = useAuth()
+  const choose = useCallback((next: Translates) => {
+    setChoice(next)
+    try { localStorage.setItem(TRANSLATES_KEY, next) } catch {}
+  }, [])
+  const setTranslates = useCallback((on: boolean) => choose(on ? 'on' : 'off'), [choose])
+  const translates = choice === 'on' || (choice === 'auto' && !!user && !user.isGuest && !!user.nativeLanguage)
 
   const setNativeLanguage = useCallback((code: string) => {
     if (!isSupported(code)) return
     setNativeLanguageState(code)
     setHasConfirmedLanguage(true)
+    // A language chosen: translations on, unless the reader turned them off.
+    if (choice === 'auto') choose('on')
     try { localStorage.setItem(STORAGE_KEY, code) } catch {}
     try { localStorage.setItem(CONFIRMED_KEY, '1') } catch {}
     // Logged-in non-guest users: persist to server so the pref follows them across devices.
@@ -72,7 +105,7 @@ export function NativeLanguageProvider({ children }: { children: ReactNode }) {
         // Keep localStorage as fallback; next load will retry via the sync effect.
       })
     }
-  }, [user, updateProfile])
+  }, [user, updateProfile, choice, choose])
 
   const markConfirmed = useCallback(() => {
     setHasConfirmedLanguage(true)
@@ -128,7 +161,7 @@ export function NativeLanguageProvider({ children }: { children: ReactNode }) {
   }, [user?.id, user?.nativeLanguage])
 
   return (
-    <NativeLanguageContext.Provider value={{ nativeLanguage, setNativeLanguage, hasConfirmedLanguage, markConfirmed }}>
+    <NativeLanguageContext.Provider value={{ nativeLanguage, setNativeLanguage, hasConfirmedLanguage, markConfirmed, translates, setTranslates }}>
       {children}
     </NativeLanguageContext.Provider>
   )

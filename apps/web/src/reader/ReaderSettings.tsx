@@ -63,6 +63,8 @@ interface Props {
   onClose: () => void
   /** False for a fixed-layout book (PDF, CBZ, a pre-paginated EPUB): only the theme applies, the rest is disabled. */
   typography: boolean
+  /** #2107: the card translates by itself, and its switch. */
+  translation?: { on: boolean; onChange: (on: boolean) => void }
   /** #1271: saved words' translations shown, and its switch; absent where nothing is marked (an image or PDF book). */
   glosses?: { on: boolean; onChange: (on: boolean) => void }
   /** Paginated or scrolled, and its change: on a phone, where the top bar has no room for the switch. */
@@ -72,7 +74,7 @@ interface Props {
 }
 
 /** The settings panel: the legacy reader's drawer (reader.css) with the five V2 settings. */
-export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typography, glosses, flow, zoom }: Props) {
+export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typography, translation, glosses, flow, zoom }: Props) {
   const { t } = useTranslation()
   const [fontsOpen, setFontsOpen] = useState(false)
   const fontRow = useRef<HTMLButtonElement>(null)
@@ -193,26 +195,24 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
           </div>
         )}
 
-        {glosses && (
-          // The legacy drawer's switch (reader.css).
-          <div className="reader-settings-drawer__section">
-            <label>{t('v2Reader.inlineTranslations')}</label>
-            <div className="reader-settings-drawer__toggle-row">
-              <span className="reader-settings-drawer__toggle-desc">{t('v2Reader.inlineTranslationsDesc')}</span>
-              <button
-                className={`reader-settings-drawer__toggle ${glosses.on ? 'active' : ''}`}
-                onClick={() => glosses.onChange(!glosses.on)}
-                role="switch"
-                aria-checked={glosses.on}
-                aria-label={t('v2Reader.inlineTranslations')}
-                data-testid="v2-glosses"
-              >
-                <span className="reader-settings-drawer__toggle-thumb" />
-              </button>
-            </div>
-          </div>
-        )}
+        {translation && <Switch label={t('v2Reader.translate')} about={t('v2Reader.translateDesc')} testId="v2-translate" {...translation} />}
+        {glosses && <Switch label={t('v2Reader.inlineTranslations')} about={t('v2Reader.inlineTranslationsDesc')} testId="v2-glosses" {...glosses} />}
       </>)}
     </ReaderPanel>
+  )
+}
+
+/** The legacy drawer's switch (reader.css). */
+function Switch({ label, about, testId, on, onChange }: { label: string; about: string; testId: string; on: boolean; onChange: (on: boolean) => void }) {
+  return (
+    <div className="reader-settings-drawer__section">
+      <label>{label}</label>
+      <div className="reader-settings-drawer__toggle-row">
+        <span className="reader-settings-drawer__toggle-desc">{about}</span>
+        <button className={`reader-settings-drawer__toggle ${on ? 'active' : ''}`} onClick={() => onChange(!on)} role="switch" aria-checked={on} aria-label={label} data-testid={testId}>
+          <span className="reader-settings-drawer__toggle-thumb" />
+        </button>
+      </div>
+    </div>
   )
 }
