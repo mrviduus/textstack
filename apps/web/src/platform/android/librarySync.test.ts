@@ -1323,6 +1323,11 @@ describe('V2 local library sync (R6)', () => {
 
       expect(writes(calls)).toEqual([`PUT /books/${old}/reading-state`])
       expect(calls.find((c) => c.method === 'PUT')?.body).toMatchObject({ fileId: oldFile, completedAt: expect.any(String) })
+
+      // A session of the deleted book, kept on the device only now: not the new book's reading time.
+      const session = { startedAt: '2026-12-23T00:00:00Z', endedAt: '2026-12-23T00:01:00Z', durationSeconds: 60, wordsRead: 10, startPercent: 0, endPercent: 1 }
+      await lib.addSession(SHA, session, () => 'late', old)
+      expect((await lib.session('late'))?.book_id).toBe(old)
     })
 
     it('androidHost_ServerOnlyPdf_DownloadOpenTurn_RestoresPullAndPushesPdfPageOnItsRevision', async () => {

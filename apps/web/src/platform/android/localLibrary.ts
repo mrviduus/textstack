@@ -758,10 +758,12 @@ export function createLocalLibrary(db: Db) {
     /**
      * A reading session ended (#1313): kept under a new client session id and queued for the server, for the book
      * with these bytes (its id at push time: a sync can re-key the open book while it is read). False: no such book.
+     * `bookId`: the book that was open, if it still has its file version: its bytes can be another book's by now (#2086).
      */
-    addSession: (sha256: string, s: { startedAt: string; endedAt: string; durationSeconds: number; wordsRead: number; startPercent: number; endPercent: number }, newId: () => string) =>
+    addSession: (sha256: string, s: { startedAt: string; endedAt: string; durationSeconds: number; wordsRead: number; startPercent: number; endPercent: number }, newId: () => string, bookId?: string | null) =>
       tx(async () => {
-        const b = await bookBySha(sha256)
+        const open = bookId ? await bookById(bookId) : null
+        const b = open?.file_id ? open : await bookBySha(sha256)
         if (!b) return false
         const id = newId()
         await run(

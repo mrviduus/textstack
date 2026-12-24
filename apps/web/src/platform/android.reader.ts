@@ -29,7 +29,7 @@ export const reader: ReaderPlatform = {
     let file = await retainedFile(id)
     if (!file) {
       // The writes of a closed book find it by its bytes, and the download can give those bytes to this book (#2086).
-      await Promise.all([closedSaves(), moveSessions()])
+      await closedSaves()
       if (!(await retainBook(id, syncNow))) return null
       if (o.signal.aborted) throw aborted()
       file = await retainedFile(id)
@@ -118,7 +118,7 @@ function moveSessions(): Promise<void> {
           const id = q.clientSessionId ?? uuid.v4()
           if (await lib.session(id)) return
           const sha256 = q.sha256 ?? (q.userBookId ? (await lib.book(q.userBookId))?.sha256 : null)
-          if (!sha256 || !(await lib.addSession(sha256, q, () => id))) throw noBook()
+          if (!sha256 || !(await lib.addSession(sha256, q, () => id, q.userBookId))) throw noBook()
         })
         // From a fresh read: a session queued during the move stays.
         const left = new Set(kept.map(sessionKey))
