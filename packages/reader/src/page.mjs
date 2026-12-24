@@ -167,7 +167,7 @@ let testRestoreDelay = 0
  */
 let awaitingRestore = false
 let readerActed = false
-/** #2085: the reader turned a page before the restore ended, and nothing moved the view since: that place is saved when it ends. */
+/** #2085: the reader turned a page before the restore ended, and nothing moved the view since: with no stored place, that one is saved when it ends. */
 let turnedEarly = false
 let scrollInputAt = 0
 const onInput = () => { readerActed = true; scrollInputAt = Date.now() }
@@ -1883,7 +1883,9 @@ function restore(json, more = false) {
       // for a view opened since: that one is still restoring.
       if (mine === viewSeq) {
         hostMoving = awaitingRestore = false
-        const position = turnedEarly && entry ? positionOf(view.lastLocation) : null
+        // Only where nothing was stored (or the book's start): a stored place is never overwritten, landed or not.
+        const stored = entry?.position
+        const position = turnedEarly && entry && (!stored || (isFractionOnly(stored) && stored.fraction === 0)) ? positionOf(view.lastLocation) : null
         turnedEarly = false
         if (position) {
           entry = withPosition(entry, position)

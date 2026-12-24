@@ -473,8 +473,8 @@ landing, and the snap of every touchend) AND the host is not moving the view (fr
 restore has run, and during a non-`chosen` `goTo`). So opening a book, a restore and a sync adopt or
 move never save (nor rewrite the server's transitional locator as a CFI); the first page turn, swipe,
 scroll, `next`/`prev`/`section` or followed link does, and so does coming back to the landed place after
-one. A turn the reader makes before the restore ends (#2085) is saved when the restore ends, unless the restore
-moved the view to a stored place. A pre-paginated EPUB (#1196: foliate's fixed-layout renderer reports no range, so no text position)
+one. A turn the reader makes before the restore ends (#2085) is saved when the restore ends, only if there is no
+stored place (or it is fraction 0, the start): a stored place is never overwritten, landed or not. A pre-paginated EPUB (#1196: foliate's fixed-layout renderer reports no range, so no text position)
 saves its page as a CBZ does, `{ cfi, page, index, fraction, at }` with `page` the spine item's href (foliate's
 section id: the manifest href resolved against the OPF, from the file's bytes alone), restored by that name and
 synced as `page-name`. A host `goTo` of such a named-page position (CBZ or pre-paginated EPUB) lands by `page`,
