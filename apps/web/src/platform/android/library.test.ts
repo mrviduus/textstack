@@ -281,6 +281,29 @@ describe('the Library reads the database of the phone (#2084)', () => {
     expect((await library.getUserBooks())[0]).toMatchObject({ description: 'Mine', chapterCount: 5 })
   })
 
+  it('an older bundle ran after a rollback and moved the cursor: the library is pulled again', async () => {
+    await fullSync()
+    await lib.applyBooks([], 'c2')
+    lib = createLocalLibrary(db)
+    expect(await lib.cursor('library')).toBe('c2')
+    // The older bundle keeps no card, and moves only the cursor it knows.
+    await db.execAsync("UPDATE meta SET value = 'c3' WHERE key = 'cursor:library'")
+    lib = createLocalLibrary(db)
+    expect(await lib.cursor('library')).toBeNull()
+    await library.getUserBooks()
+    expect(asked).toBe(1)
+  })
+
+  it("a guest's finished book stays finished under the account that once marked it unfinished", async () => {
+    const id = await bookOnDevice()
+    await lib.applyBooks([{ ...EMMA, id, currentFile: { ...EMMA.currentFile, sha256: SHA } }] as never, 'c1')
+    await lib.finishedOnServer(id, '2026-12-01T00:00:00.000Z')
+    await lib.forgetServerState('u1', false)
+    await fullSync([{ ...EMMA, id, currentFile: { ...EMMA.currentFile, sha256: SHA } }])
+    await lib.applyStates([{ bookId: id, fileId: 'f2', revision: 5, resetRevision: 5, currentLocator: { version: 1, scheme: 'epub-cfi', value: 'epubcfi(/6/2)', quote: 'q' }, bookFraction: 0, completedAt: null, clientRecordedAt: '2026-11-02T00:00:00Z', updatedAt: '2026-11-02T00:00:00Z' }] as never, () => null)
+    expect((await library.getUserBooks()).find((b) => b.id === id)!.completedAt).not.toBeNull()
+  })
+
   it('a book never opened, finished here, then marked unfinished on another device: unfinished here too', async () => {
     await fullSync()
     await library.markUserBookComplete('b2')

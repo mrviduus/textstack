@@ -138,14 +138,19 @@ const ADDED_COLUMNS = [
   'ALTER TABLE reading_state ADD COLUMN finish_unsent INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE books ADD COLUMN card TEXT',
 ]
-/** #2084: the library and reading feeds were read to the end. Named as a cursor: it goes when the cursors go. */
+/**
+ * #2084: the library and reading feeds were read to the end. Its value is the library cursor, moved with it by this
+ * bundle only. Named as a cursor: it goes when the cursors go.
+ */
 const SHELF_PULLED = 'cursor:shelf'
 /**
- * #2084: a server book with no `card` (a database from before the column, or an older bundle ran after a rollback):
- * the library feed is pulled again from the start. Until that pull ends, the Library asks the server.
+ * #2084: a server book with no `card` (a database from before the column), or a library cursor that an older bundle
+ * moved (after a rollback; it keeps no `card`): the library feed is pulled again from the start. Until that pull ends,
+ * the Library asks the server.
  */
 const FILL_CARDS = `DELETE FROM meta WHERE key IN ('cursor:library', '${SHELF_PULLED}')
-  AND EXISTS (SELECT 1 FROM books WHERE card IS NULL AND server_file_id IS NOT NULL AND removed_at IS NULL)`
+  AND (EXISTS (SELECT 1 FROM books WHERE card IS NULL AND server_file_id IS NOT NULL AND removed_at IS NULL)
+    OR (SELECT value FROM meta WHERE key = '${SHELF_PULLED}') <> COALESCE((SELECT value FROM meta WHERE key = 'cursor:library'), ''))`
 /** SQLite's own text (sqlite3_errmsg), in node:sqlite's message and expo-sqlite's "Error code 1: …" alike. */
 const isDuplicateColumn = (e: unknown) => /duplicate column name/i.test(String((e as Error | null)?.message ?? e))
 
@@ -601,7 +606,7 @@ export function createLocalLibrary(db: Db) {
 
     /** #2084: the database has the whole library of this account: the feeds were read to the end at least once. */
     shelfPulled: (userId: string) => job(async () => (await getMeta('account')) === userId && (await getMeta(SHELF_PULLED)) !== null),
-    setShelfPulled: () => job(() => setMeta(SHELF_PULLED, '1')),
+    setShelfPulled: () => job(async () => setMeta(SHELF_PULLED, (await getMeta('cursor:library')) ?? '')),
     /**
      * #2084: the Library's books: on this device, or known from the server. Not the ones deleted here (the removal can
      * still wait), nor the ones removed on the server, unless their file is here (`removed_at`: the caller decides).
@@ -1047,7 +1052,9 @@ export function createLocalLibrary(db: Db) {
           await setServer(b)
         }
       }
-      if (cursor !== undefined) await setMeta('cursor:library', cursor)
+      if (cursor === undefined) return
+      await setMeta('cursor:library', cursor)
+      await run('UPDATE meta SET value = ? WHERE key = ?', [cursor ?? '', SHELF_PULLED])
     }),
 
     /**
@@ -1232,7 +1239,8 @@ export function createLocalLibrary(db: Db) {
       // A park's entry is gone (deleted when it parked): the new identity is sent every book it clears.
       for (const { id } of await all<{ id: string }>('SELECT id FROM books WHERE blocked IS NOT NULL')) await enqueue('book', id)
       await run('UPDATE books SET server_file_id = NULL, server_sha256 = NULL, server_size = NULL, server_format = NULL, has_content = 0, content_removed = 0, removed_at = NULL, blocked = NULL, upload_failures = 0, card = NULL')
-      await run('UPDATE reading_state SET revision = NULL, revision_file_id = NULL')
+      // A finish the guest's server had is owed to the new identity.
+      await run('UPDATE reading_state SET revision = NULL, revision_file_id = NULL, finish_unsent = completed_at IS NOT NULL')
       await run('UPDATE annotations SET revision = NULL')
       await run('UPDATE outbox SET failures = 0')
       await clearCursors()

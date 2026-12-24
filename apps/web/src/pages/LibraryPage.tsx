@@ -13,6 +13,7 @@ import { useLibrarySource } from '../hooks/useLibrarySource'
 import { LibraryStatusTabs } from '../components/library/LibraryStatusTabs'
 import { LibrarySearch, LibrarySearchResults } from '../search/library'
 import { useLibrarySort } from '../hooks/useLibrarySort'
+import { useOnline } from '../hooks/useOnline'
 import { useLibraryStatus } from '../hooks/useLibraryStatus'
 import { useLibrarySearch } from '../hooks/useLibrarySearch'
 import { NO_PROGRESS, NO_SAVED, useLibraryFind } from '../search/useLibraryFind'
@@ -51,6 +52,7 @@ export function LibraryPage() {
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     return (localStorage.getItem('library-view') as ViewMode) || 'list'
   })
+  const online = useOnline()
   const { sort, setSort } = useLibrarySort('saved')
   const { status: chosenStatus, setStatus } = useLibraryStatus()
   // "Want to read" is on the server: with no session the address cannot open it.
@@ -130,8 +132,9 @@ export function LibraryPage() {
     c.kind === 'upload' && onShelf(c.book, librarySource.tag) && matchesQuery(c.book, queryD))
   const renderList: LibraryEntry<never, UserBook>[] = sortEntries(combinedItems, sort, NO_PROGRESS, parseOpenedAt(readItem(OPENED_AT_KEY)))
   const sortedUserBooks: UserBook[] = renderList.flatMap(c => (c.kind === 'upload' ? [c.book] : []))
-  // #1952: the book the reader reads now, first, on the whole library only (no filter, shelf or search).
-  const resume = status === 'all' && !queryD && !librarySource.tag && !selection.active ? resumeBook(userBooks, parseOpenedAt(readItem(OPENED_AT_KEY))) : null
+  // #1952: the book the reader reads now, first, on the whole library only (no filter, shelf or search). With no
+  // network, one that opens now (#2084).
+  const resume = status === 'all' && !queryD && !librarySource.tag && !selection.active ? resumeBook(userBooks.filter((b) => online || b.onDevice !== false), parseOpenedAt(readItem(OPENED_AT_KEY))) : null
 
   // Bulk handlers (uploads tab) — defined here so sortedUserBooks is in scope
   const runBulk = async (op: () => Promise<void>) => {
