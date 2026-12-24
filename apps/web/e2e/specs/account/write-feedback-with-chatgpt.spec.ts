@@ -1,5 +1,5 @@
 import { test } from '../../support/test'
-import { signedInReader } from '../../support/account'
+import { openFeedback, signedInReader } from '../../support/account'
 import { expectFeedbackChatOpens, fakeChatGpt } from '../../support/fakes'
 
 test.describe('Account', () => {
@@ -8,8 +8,8 @@ test.describe('Account', () => {
       await fakeChatGpt(page)
       await signedInReader(page)
     })
-    await step('When the reader taps Send feedback in the header and writes a draft', async () => {
-      await page.getByRole('button', { name: 'Send feedback' }).click()
+    await step('When the reader opens Send feedback from the profile and writes a draft', async () => {
+      await openFeedback(page)
       await page.getByRole('textbox', { name: 'Tell us what\'s on your mind' }).fill('the list jumps')
     })
     await step('Then Write with your assistant opens ChatGPT, with the draft, as the book Discuss does', async () => {

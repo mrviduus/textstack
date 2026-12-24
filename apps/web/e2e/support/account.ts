@@ -120,6 +120,13 @@ export async function createAccountOnScreen(page: Page): Promise<Pick<Reader, 'e
   return reader
 }
 
+/** The feedback form, the way a reader goes: the Profile tab in the Android app; the account menu on the web. */
+export async function openFeedback(page: Page) {
+  if (target(page) === 'android') await page.getByRole('link', { name: /(^| )Profile$/ }).click()
+  else await page.locator('button.user-menu__trigger').click()
+  await page.getByRole('button', { name: 'Send feedback' }).click()
+}
+
 /** The reader closes the account: the profile, "Delete account", the word DELETE, the confirmation. */
 export async function closeAccountOnScreen(page: Page) {
   if (target(page) === 'android') {

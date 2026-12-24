@@ -1,12 +1,10 @@
 import { useEffect, useRef, useState, type FormEvent } from 'react'
-import { ApiError, capabilitiesFor, chooseChat, connectedAssistants, feedbackApi, feedbackBrief, type Assistant, type FeedbackKind } from '@textstack/shared'
-import { useAuth } from '../context/AuthContext'
+import { ApiError, chooseChat, connectedAssistants, feedbackApi, feedbackBrief, type Assistant, type FeedbackKind } from '@textstack/shared'
 import { useAssistantLauncher } from '../hooks/useAssistantLauncher'
 import { platform } from '../platform'
 import { useTranslation } from '../hooks/useTranslation'
 import { AssistantPick } from './library/AssistantPanel'
 import { Sheet } from './Sheet'
-import { emit } from '../lib/telemetry/navTelemetry'
 
 interface Draft { text: string; kind: FeedbackKind | null }
 const EMPTY: Draft = { text: '', kind: null }
@@ -162,24 +160,5 @@ export function FeedbackDialog({ onClose, from }: { onClose: () => void; from?: 
         </form>
       )}
     </Sheet>
-  )
-}
-
-/**
- * The header's feedback icon, for an account. On a phone and in the Android app it is the only way in: the header
- * hides the account menu there. ponytail: a beta size; when the beta ends, give the app another way in first.
- */
-export function FeedbackHeaderButton() {
-  const { user } = useAuth()
-  const { t } = useTranslation()
-  const [open, setOpen] = useState(false)
-  if (!capabilitiesFor(user).isAccount) return null
-  return (
-    <>
-      <button type="button" className="site-header__icon-btn" onClick={() => { emit('header.click', { item: 'feedback' }); setOpen(true) }} aria-label={t('profile.feedback.label')} title={t('profile.feedback.label')}>
-        <span className="material-icons-outlined" aria-hidden="true">feedback</span>
-      </button>
-      {open && <FeedbackDialog onClose={() => setOpen(false)} />}
-    </>
   )
 }

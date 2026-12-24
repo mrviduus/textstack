@@ -343,7 +343,7 @@ Sources: the live updates plan (#1762).
 
 The tests of this story: [the scenarios](scenarios.md#story-15).
 
-1. The **Reader** with an account taps the "Send feedback" icon in the header (for the beta; on the web also in the account menu), writes what is on their mind and sends it.
+1. The **Reader** with an account opens "Send feedback" from the Profile tab (on a wide website: from the account menu), writes what is on their mind and sends it. The bar of the reading screen has the same action. (#1859, #2101)
    (owner, 2026-12-05, #1790) They can first choose "Report a bug" or "Share an idea". The title of the issue then
    starts with that word. The form keeps the text and the choice when it closes. (owner, 2026-12-23)
 2. TextStack makes a GitHub issue from it, with the label `feedback`. The issue has the text, the app and its

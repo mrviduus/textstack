@@ -1158,7 +1158,7 @@ pnpm e2e:web:debug specs/account/send-feedback-from-the-book
 Area: account. Runs on: Android and web. Code: [specs/account/send-feedback.spec.ts](../../apps/web/e2e/specs/account/send-feedback.spec.ts).
 
 1. Given a reader with an account in the library, and GitHub does not answer
-2. When the reader taps Send feedback in the header, writes what is wrong and sends it
+2. When the reader opens Send feedback from the profile, writes what is wrong and sends it
 3. Then the app says that it could not send, and the text stays
 4. When GitHub answers again and the reader sends it again
 5. Then the app thanks the reader
@@ -1195,7 +1195,7 @@ pnpm e2e:web:debug specs/account/share-an-idea
 Area: account. Runs on: Android and web. Code: [specs/account/write-feedback-with-chatgpt.spec.ts](../../apps/web/e2e/specs/account/write-feedback-with-chatgpt.spec.ts).
 
 1. Given a reader with an account and no connected assistant
-2. When the reader taps Send feedback in the header and writes a draft
+2. When the reader opens Send feedback from the profile and writes a draft
 3. Then Write with your assistant opens ChatGPT, with the draft, as the book Discuss does
 
 Step by step:
@@ -1210,7 +1210,7 @@ pnpm e2e:web:debug specs/account/write-feedback-with-chatgpt
 Area: account. Runs on: Android and web. Code: [specs/account/write-feedback-with-claude.spec.ts](../../apps/web/e2e/specs/account/write-feedback-with-claude.spec.ts).
 
 1. Given a reader with an account and Claude connected
-2. When the reader taps Send feedback in the header and writes a draft
+2. When the reader opens Send feedback from the profile and writes a draft
 3. Then Write with your assistant opens Claude with the draft and asks it to send the report
 
 Step by step:

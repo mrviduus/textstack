@@ -1,5 +1,5 @@
 import { test, expect } from '../../support/test'
-import { signedInReader, type Reader } from '../../support/account'
+import { openFeedback, signedInReader, type Reader } from '../../support/account'
 import { fakeGitHub } from '../../support/github'
 
 test.describe('Account', () => {
@@ -12,8 +12,8 @@ test.describe('Account', () => {
         reader = await signedInReader(page)
         github.down()
       })
-      await step('When the reader taps Send feedback in the header, writes what is wrong and sends it', async () => {
-        await page.getByRole('button', { name: 'Send feedback' }).click()
+      await step('When the reader opens Send feedback from the profile, writes what is wrong and sends it', async () => {
+        await openFeedback(page)
         await page.getByRole('textbox', { name: 'Tell us what\'s on your mind' }).fill(text)
         await page.getByRole('dialog').getByRole('button', { name: 'Send feedback' }).click()
       })

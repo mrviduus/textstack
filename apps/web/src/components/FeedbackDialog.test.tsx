@@ -1,8 +1,8 @@
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { useState } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 
-const auth = vi.hoisted(() => ({ user: null as null | { id: string; isGuest?: boolean } }))
-vi.mock('../context/AuthContext', () => ({ useAuth: () => auth }))
+vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: { id: 'a' } }) }))
 vi.mock('../hooks/useTranslation', () => ({ useTranslation: () => ({ t: (k: string) => k }) }))
 vi.mock('../platform', () => ({ platform: { onBackButton: () => () => {}, haptic: () => {} } }))
 const grants = vi.hoisted(() => ({ items: [] as { clientName: string }[] }))
@@ -14,11 +14,16 @@ vi.mock('@textstack/shared', async (orig) => {
 })
 
 import { ApiError } from '@textstack/shared'
-import { FeedbackHeaderButton } from './FeedbackDialog'
+import { FeedbackDialog } from './FeedbackDialog'
 import { __resetAssistantGrants } from '../hooks/useAssistantLauncher'
 
-const icon = () => screen.queryByRole('button', { name: 'profile.feedback.label' })
-const openForm = () => { render(<FeedbackHeaderButton />); fireEvent.click(icon()!) }
+/** A page with a way in, as the profile and the account menu have. */
+function Page() {
+  const [open, setOpen] = useState(false)
+  return <><button onClick={() => setOpen(true)}>way in</button>{open && <FeedbackDialog onClose={() => setOpen(false)} />}</>
+}
+const wayIn = () => fireEvent.click(screen.getByText('way in'))
+const openForm = () => { render(<Page />); wayIn() }
 const form = () => within(screen.getByRole('dialog'))
 const words = () => form().getByRole('textbox')
 const write = (value: string) => fireEvent.change(words(), { target: { value } })
@@ -35,7 +40,6 @@ const assistant = async () => {
 beforeEach(async () => {
   __resetAssistantGrants()
   localStorage.clear()
-  auth.user = { id: 'a' }
   grants.items = []
   post.mockReset().mockResolvedValue({ number: 1, url: '' })
 })
@@ -52,13 +56,6 @@ afterEach(async () => {
 })
 
 describe('the feedback form', () => {
-  it('has no icon for a guest', () => {
-    auth.user = { id: 'g', isGuest: true }
-    render(<FeedbackHeaderButton />)
-    expect(icon()).toBeNull()
-    auth.user = { id: 'a' }
-  })
-
   it('sends the words as they are when the reader chose no category', async () => {
     openForm()
     write('  The list jumps ')
@@ -137,7 +134,7 @@ describe('the feedback form', () => {
     fireEvent.click(idea())
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('dialog')).toBeNull()
-    fireEvent.click(icon()!)
+    wayIn()
     expect(words()).toHaveValue('The list jumps')
     expect(idea()).toHaveAttribute('aria-pressed', 'true')
     fireEvent.click(send())
@@ -145,7 +142,7 @@ describe('the feedback form', () => {
     const done = form().getByRole('button', { name: 'profile.feedback.done' })
     expect(done).toHaveFocus()
     fireEvent.click(done)
-    fireEvent.click(icon()!)
+    wayIn()
     expect(words()).toHaveValue('')
     expect(idea()).toHaveAttribute('aria-pressed', 'false')
   })

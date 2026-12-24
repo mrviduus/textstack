@@ -1,5 +1,5 @@
 import { test, expect } from '../../support/test'
-import { signedInReader } from '../../support/account'
+import { openFeedback, signedInReader } from '../../support/account'
 import { fakeGitHub } from '../../support/github'
 
 // B4.1: a category is optional. The other feedback scenarios send with none.
@@ -10,11 +10,10 @@ test.describe('Account', () => {
     const words = sheet.getByRole('textbox')
     const idea = sheet.getByRole('button', { name: 'Share an idea' })
     const send = sheet.getByRole('button', { name: 'Send feedback' })
-    const open = () => page.getByRole('banner').getByRole('button', { name: 'Send feedback' }).click()
     try {
       await step('Given a reader with an account and the feedback form open', async () => {
         await signedInReader(page)
-        await open()
+        await openFeedback(page)
       })
       await step('When the reader sends the form with no words', async () => {
         await send.click()
@@ -30,7 +29,7 @@ test.describe('Account', () => {
         await expect(sheet).toBeHidden()
       })
       await step('Then the words and the choice are there when the form opens again', async () => {
-        await open()
+        await openFeedback(page)
         await expect(words).toHaveValue('A shelf for poems')
         await expect(idea).toHaveAttribute('aria-pressed', 'true')
       })

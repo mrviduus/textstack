@@ -5,6 +5,7 @@ import { useDarkMode, type ThemeMode } from '../hooks/useDarkMode'
 import { useTranslation } from '../hooks/useTranslation'
 import { GuestDeleteDialog } from '../components/auth/GuestDeleteDialog'
 import { ProfileEditor } from '../components/auth/ProfileModal'
+import { FeedbackDialog } from '../components/FeedbackDialog'
 import { HELP_URL } from '../components/Footer'
 import { LocalizedLink } from '../components/LocalizedLink'
 import { VocabReminderRow } from '../components/profile/VocabReminderRow'
@@ -39,8 +40,9 @@ export function ProfilePage() {
   const { t } = useTranslation()
   const { mode, setMode } = useDarkMode()
   const [showGuestDelete, setShowGuestDelete] = useState(false)
+  const [showFeedback, setShowFeedback] = useState(false)
   const [signOutFailed, setSignOutFailed] = useState(false)
-  const { isGuest } = capabilitiesFor(user)
+  const { isGuest, isAccount } = capabilitiesFor(user)
   // One sign-out at a time: in the Android app it sends the device's changes first, which takes a moment.
   const [signingOut, setSigningOut] = useState(false)
   const signOut = async () => {
@@ -79,6 +81,14 @@ export function ProfilePage() {
         <span className="profile-page__row-label">{t('footer.help')}</span>
         <span className="material-icons-outlined profile-page__chevron" aria-hidden="true">open_in_new</span>
       </a>
+      {/* #2101: the only way in on a phone and in the Android app: the header hides the account menu there. */}
+      {isAccount && (
+        <button type="button" className="profile-page__row" onClick={() => setShowFeedback(true)}>
+          <span className="material-icons-outlined" aria-hidden="true">feedback</span>
+          <span className="profile-page__row-label">{t('profile.feedback.label')}</span>
+          <span className="material-icons-outlined profile-page__chevron" aria-hidden="true">chevron_right</span>
+        </button>
+      )}
       {rows(INFO)}
       <AppVersionRow />
       {user && (isGuest ? (
@@ -129,6 +139,7 @@ export function ProfilePage() {
           <ProfileEditor key={`${user.id}:${isGuest}`}>{settings}</ProfileEditor>
         </>
       )}
+      {showFeedback && <FeedbackDialog onClose={() => setShowFeedback(false)} />}
       {showGuestDelete && <GuestDeleteDialog onClose={() => setShowGuestDelete(false)} />}
     </main>
   )
