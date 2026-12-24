@@ -31,7 +31,7 @@ export interface TextCard {
   onSpeak?: () => void
   speakState?: SpeakState
   /** Absent: no Save (no server book, a text over the vocabulary's limit). */
-  save?: { saved: boolean; busy: boolean; onSave: () => void; onRemove?: () => void }
+  save?: { saved: boolean; busy: boolean; saving?: boolean; onSave: () => void; onRemove?: () => void }
   /** Over the engine's limit: Translate, Explain and Listen are off, a notice says why. */
   tooLong?: boolean
   /** `confirmed`: nothing to choose before a save (the language is chosen, or translation is off). */
@@ -258,7 +258,7 @@ function TextBody({ card, text, picker, setPicker }: { card: TextCard; text: str
               </span>
               {save.onRemove && <Action icon="delete_outline" label={t('reader.wordPopup.ignore')} onClick={save.onRemove} text />}
             </>
-          : <Action icon="add_circle_outline" label={t('reader.card.saveToVocabulary')} onClick={save.onSave} disabled={save.busy || !lang.confirmed} text={t('reader.card.save')} />)}
+          : <Action icon="add_circle_outline" label={t('reader.card.saveToVocabulary')} onClick={save.onSave} disabled={save.busy || !lang.confirmed} text={t(save.saving ? 'reader.card.saving' : 'reader.card.save')} />)}
       </div>
 
       {(!translate || pickerOpen) && <div className="word-popup__lang-footer">

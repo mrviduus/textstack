@@ -382,6 +382,37 @@ describe('ReaderPopups with translation off (#2107)', () => {
   })
 })
 
+describe('ReaderPopups says what happened (#2109)', () => {
+  const copy = async (writeText: () => Promise<void>) => {
+    vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
+    show('pond')
+    await settle()
+    fireEvent.click(screen.getByRole('button', { name: 'Copy selected text' }))
+    await settle()
+    vi.unstubAllGlobals()
+  }
+
+  it('copy_SaysCopied_OnlyWhenItIs', async () => {
+    await copy(async () => {})
+    expect(screen.getByText('Copied')).toBeInTheDocument()
+    cleanup()
+    await copy(async () => { throw new Error('refused') })
+    expect(screen.queryByText('Copied')).toBeNull()
+    expect(screen.getByText('Could not copy.')).toBeInTheDocument()
+  })
+
+  it('save_SaysSaving_UntilTheServerAnswers', async () => {
+    let answer: (v: unknown) => void = () => {}
+    api.saveWord.mockReturnValue(new Promise((r) => { answer = r }))
+    show('pond')
+    await settle()
+    await tapSave()
+    expect(saveButton()).toHaveTextContent('Saving…')
+    await act(async () => answer(saved('pond')))
+    expect(screen.getByText('Saved as a flashcard')).toBeInTheDocument()
+  })
+})
+
 describe('ReaderPopups card keys', () => {
   it('escapeWithThePickerOpen_ClosesThePickerOnly_ThenTheCard', async () => {
     const onClose = vi.fn()

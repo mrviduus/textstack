@@ -1061,6 +1061,9 @@
   "dmca.processBody3": "When we remove a book that its owner let friends read, we remove it for those friends too.",
   "library.grants.noContent": "Upload the book to the server first.",
   "reader.card.translate": "Translate",
+  "reader.card.saving": "Saving…",
+  "reader.card.copied": "Copied",
+  "reader.card.copyFailed": "Could not copy.",
   "v2Reader.translate": "Translation",
   "v2Reader.translateDesc": "Show a translation when you tap a word. Off: an explanation in the language of the book."
 }
