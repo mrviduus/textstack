@@ -192,7 +192,7 @@ export function bookDetail(b: Book, chapters: ChapterHeading[], state: BookPlace
 /** What the book page shows and only the server knows: the current file's chapters, and the reader's place. */
 export async function chaptersAndState(b: Book): Promise<[ChapterHeading[], ReadingState | null]> {
   // ponytail: one reading-state read per book open for `completedAt`; the library feed could carry it (#1118).
-  const [toc, state] = await Promise.all([bookChapters(b), syncApi.getReadingState(b.id).catch(() => null)])
+  const [toc, state] = await Promise.all([bookChapters(b), syncApi.getReadingState(b.id).catch(() => syncStore.states?.get(b.id) ?? null)])
   return [toc.items, state]
 }
 

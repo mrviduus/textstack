@@ -3,7 +3,7 @@ import {
   startSyncProbe, syncSwitch, resetSyncForTests, uploadBook, FileUploadError,
   pullBooks, getShelfBooks, getBookDetail, syncStore, completeBook, uncompleteBook, bookChapters, fetchFileBytes,
 } from '../sync'
-import { getUserBook, getUserBookFileUrl, bulkFinishUserBooks } from '../userBooks'
+import { deleteUserBook, getUserBook, getUserBookFileUrl, bulkFinishUserBooks } from '../userBooks'
 import { fakeApi, asFake, SYNC_ON, book, file, feed, conflict, state, position, resetMidCall, type Answer } from '../../../../../packages/shared/src/api/__tests__/fakeSyncApi'
 // The reader page is not in jsdom: no details read, as when it fails.
 vi.mock('../../lib/describeBook', () => ({ describeBook: async () => null }))
@@ -132,11 +132,28 @@ describe('the V2 library', () => {
     expect(detail.atFraction).toBe(0.5)
     expect(pages).toEqual([[0.4, true]]) // the chapters are not known yet
 
+    // The place cannot be read: the one this tab knows stays.
+    fakeApi({ 'GET /me/v2/books/b1/reading-state': [{ status: 500 }] })
+    expect((await getUserBook('b1')).atFraction).toBe(0.5)
+
     // Another account: nothing of this one shows.
     syncStore.reset()
     fakeApi({ 'GET /me/v2/library/changes': feed(), 'GET /me/v2/reading/changes': feed() })
     await getShelfBooks(show)
     expect(shelves).toHaveLength(1)
+  })
+
+  it('reads the shelf again after a delete, not the pull that started before it', async () => {
+    fakeApi({
+      'GET /me/v2/library/changes': [...feed(book('b1', 'f1'), book('b2', 'f2')), ...feed(book('b2', 'f2'))],
+      'GET /me/v2/reading/changes': [...feed(), ...feed()],
+      'DELETE /me/v2/books/b1': [{ status: 204 }],
+    })
+    const before = getShelfBooks()
+    const removed = deleteUserBook('b1')
+    await removed
+    expect((await getShelfBooks()).map((b) => b.id)).toEqual(['b2'])
+    await before
   })
 
   it("never serves the previous account's book after a reset (sign-out)", async () => {

@@ -2,7 +2,7 @@ import { cleanup, render, screen } from '@testing-library/react'
 import { Suspense } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ErrorBoundary } from '../components/ErrorBoundary'
-import { holdReload, lazyPage, reloadPage } from './lazyPage'
+import { holdReload, lazyPage, preloadPages, reloadPage } from './lazyPage'
 
 const Library = () => <h1>Library</h1>
 const gone = () => Promise.reject(new TypeError('Failed to fetch dynamically imported module'))
@@ -73,5 +73,14 @@ describe('a screen whose file does not load', () => {
     await errorShows()
     done()
     await upload
+  })
+
+  // Last: the failure stays in the module.
+  it('reloads when the load ahead failed: the browser can keep the failure', async () => {
+    site.mockImplementation(async () => new Response(page('/assets/index-old.js')))
+    preloadPages() // the screens of the tests above, some with no file
+    await Promise.resolve()
+    open(gone)
+    await vi.waitFor(() => expect(reload).toHaveBeenCalledTimes(1))
   })
 })
