@@ -1611,6 +1611,12 @@ html.dark .user-book-detail__back {
   cursor: default;
 }
 
+/* #2084: no network, and the file is not on this device. The mark itself keeps its full colour. */
+.library-list-item--needs-network :is(.library-list-item__cover, .library-list-item__title, .library-list-item__author, .library-list-item__progress),
+.user-book-card--needs-network :is(.user-book-card__cover, .user-book-card__title) {
+  opacity: 0.6;
+}
+
 .library-list-item__actions {
   display: flex;
   flex-direction: column;

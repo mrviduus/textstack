@@ -771,6 +771,37 @@ Step by step:
 pnpm e2e:android:debug specs/library/covers-offline
 ```
 
+### Reader opens the app with no network and sees which books need the network
+
+Area: library. Runs on: Android. Code: [specs/library/library-offline.spec.ts](../../apps/web/e2e/specs/library/library-offline.spec.ts).
+
+1. Given a reader with an account and a downloaded book on the phone
+2. And the reader added another book on a second device
+3. When the network goes away and the reader opens TextStack again
+4. Then the library shows both books, and says that the second one needs the network
+5. When the network comes back
+6. Then the second book does not need it any more, and the reader opens it
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/library-offline
+```
+
+### Reader opens the app while the server does not answer and sees the books at once
+
+Area: library. Runs on: Android. Code: [specs/library/library-silent-server.spec.ts](../../apps/web/e2e/specs/library/library-silent-server.spec.ts).
+
+1. Given a reader with an account and a book in the library
+2. When the server stops to answer and the reader opens TextStack again
+3. Then the library shows the book, and does not wait for the server
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/library-silent-server
+```
+
 ### Reader reads a book offline, and the reading position reaches the account when the network returns
 
 Area: reading. Runs on: Android. Code: [specs/reading/offline.spec.ts](../../apps/web/e2e/specs/reading/offline.spec.ts).

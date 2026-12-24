@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useState } from 'react'
 import type { TagCount } from '../api/userBooks'
 import { platform } from '../platform'
+import { useDataChange } from '../lib/dataEvents'
 
 const CACHE_TTL_MS = 60_000
 
@@ -42,6 +43,9 @@ export function useUserTags() {
       .catch((e) => { if (mounted) { setError(e?.message ?? 'Failed'); setLoading(false) } })
     return () => { mounted = false; subscribers.delete(sub) }
   }, [])
+
+  // Android: the sync brought books and their shelves from the other devices (#2084). The subscribers get the new list.
+  useDataChange('sync', () => { loadTags(true).catch(() => {}) })
 
   const refresh = useCallback(async () => {
     setLoading(true)

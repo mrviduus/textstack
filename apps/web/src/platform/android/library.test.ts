@@ -20,7 +20,8 @@ vi.mock('./api', () => ({
 }))
 vi.mock('./syncClient', () => ({ startSyncProbe: async () => ({ enabled: true, maxPartBytes: 1000 }) }))
 let sent: { url: string; auth: string | null }[] = []
-vi.mock('../../api/sync', () => ({
+vi.mock('../../api/sync', async (original) => ({
+  ...(await original<object>()),
   // The web upload sequence, reduced to one part: the sender is what this tests.
   uploadBook: async (file: File, _max: number, sendPart: (url: string, part: Blob, onLoaded: (n: number) => void) => Promise<void>) => {
     await sendPart('http://api/me/v2/books/b/files/f/parts/0', file, () => {})
@@ -31,14 +32,20 @@ vi.mock('../../api/sync', () => ({
 let calls: string[] = []
 vi.mock('./account', () => ({ storedUser: async () => ({ id: 'u1', isGuest: false }) }))
 vi.mock('./librarySync', () => ({ syncLibrary: async () => { calls.push('push'); return 'done' } }))
-vi.mock('./imageSrc', () => ({ keptCoverUrl: () => null }))
+vi.mock('./imageSrc', () => ({ keptCoverUrl: async () => 'kept' }))
 vi.mock('./deviceDownload', () => ({ deleteBook: vi.fn(async () => {}), retainBook: vi.fn(async () => true) }))
 vi.mock('./deviceLibrary', () => ({
   deviceLocalLibrary: () => lib,
   deviceRemovals: async () => new Set((await lib.outbox('removal')).map((i) => i.target)),
   signedOutMayList: async () => mayList,
 }))
-vi.mock('../../api/userBooks', () => ({
+vi.mock('../../api/userBooks', async (original) => ({
+  countTags: (await original<typeof import('../../api/userBooks')>()).countTags,
+  markUserBookComplete: async () => 'done',
+  setUserBookDescription: async (id: string, description: string) => {
+    syncStore.books.set(id, { ...syncStore.books.get(id)!, description, revision: 2 })
+    return description
+  },
   getUserBooks: () => server.books(),
   getUserBook: async () => { if (server.book) return server.book(); throw offline() },
   unmarkUserBookComplete: async () => { calls.push('unmark'); return 'done' },
@@ -49,6 +56,7 @@ vi.mock('../../api/userBooks', () => ({
 }))
 
 const { library } = await import('./library')
+const { syncStore } = await import('../../api/sync')
 const { deleteBook, retainBook } = await import('./deviceDownload')
 
 const SHA = 'ab'.repeat(32)
@@ -172,5 +180,145 @@ describe('the Android library (server online, the device offline)', () => {
 
   it('getUserTags_Offline_None', async () => {
     expect(await library.getUserTags()).toEqual([])
+  })
+})
+
+describe('the Library reads the database of the phone (#2084)', () => {
+  const EMMA = {
+    id: 'b2', title: 'Emma', author: 'Austen', language: 'en', description: null, genre: null, publishedYear: null, tags: ['Classics'], checkpointSavingEnabled: false,
+    hasCover: true, coverVersion: '7', revision: 1, createdAt: '2026-12-01T00:00:00Z', updatedAt: '2026-12-01T00:00:00Z', removedAt: null, sharedBy: null,
+    currentFile: { id: 'f2', sha256: '12'.repeat(32), byteSize: 10, originalName: 'e.epub', format: 'epub', pageCount: null, hasToc: true, isCurrent: true, hasContent: true, createdAt: '2026-12-01T00:00:00Z', contentRemovedAt: null, chapterCount: 5 },
+  }
+  let db: ReturnType<typeof memoryDb>
+  let asked = 0
+  /** What a full pass leaves: the owner, the feeds and the mark that they were read to the end. */
+  const fullSync = async (books: object[] = [EMMA]) => {
+    await lib.setAccount('u1')
+    await lib.applyBooks(books as never, 'c1')
+    await lib.setShelfPulled()
+  }
+  beforeEach(() => {
+    db = memoryDb()
+    lib = createLocalLibrary(db)
+    token = 'at'
+    mayList = true
+    asked = 0
+    server = { books: async () => { asked++; return [] } }
+    syncStore.reset()
+  })
+
+  it('shows every book with its place, its shelf and its cover, and does not ask the server', async () => {
+    const id = await bookOnDevice()
+    await fullSync()
+    await lib.applyStates([{ bookId: 'b2', fileId: 'f2', revision: 1, currentLocator: { version: 1, scheme: 'epub-cfi', value: 'epubcfi(/6/2)', quote: 'q' }, bookFraction: 0.4, completedAt: null, clientRecordedAt: '2026-12-02T00:00:00Z', updatedAt: '2026-12-02T00:00:00Z' }] as never, () => null)
+
+    expect(await library.getUserBooks()).toMatchObject([
+      { id, title: 'Dune', onDevice: true, status: 'Ready' },
+      { id: 'b2', title: 'Emma', onDevice: false, status: 'Ready', chapterCount: 5, progressPercent: 0.4, coverPath: expect.stringContaining('/books/b2/cover?v=7') },
+    ])
+    expect(await library.getUserTags()).toEqual([{ tag: 'Classics', count: 1 }])
+    expect(asked).toBe(0)
+    // The page of a book does not pull the library again.
+    expect(syncStore.books.get('b2')).toMatchObject({ title: 'Emma' })
+  })
+
+  it('asks the server until the first full sync ends', async () => {
+    await lib.setAccount('u1')
+    await lib.applyBooks([EMMA] as never, 'c1')
+    await library.getUserBooks()
+    expect(asked).toBe(1)
+  })
+
+  it('asks the server when the database is of another account', async () => {
+    await fullSync()
+    await lib.setAccount('somebody else')
+    await library.getUserBooks()
+    expect(asked).toBe(1)
+  })
+
+  it('hides a book deleted here, and a book removed on the server', async () => {
+    const id = await bookOnDevice()
+    await fullSync()
+    await lib.removeBook(id)
+    await lib.applyBooks([{ ...EMMA, removedAt: '2026-12-03T00:00:00Z' }] as never)
+    expect(await library.getUserBooks()).toEqual([])
+  })
+
+  it('with no session shows only the books on this device', async () => {
+    const id = await bookOnDevice()
+    await fullSync()
+    token = null
+    expect((await library.getUserBooks()).map((b) => b.id)).toEqual([id])
+  })
+
+  it('shows "finished", "unfinished" and a new description at once', async () => {
+    await fullSync()
+    const emma = async () => (await library.getUserBooks())[0]
+    await library.getUserBooks()
+    await library.markUserBookComplete('b2')
+    expect((await emma()).completedAt).not.toBeNull()
+    await library.bulkFinishUserBooks(['b2'], false)
+    expect((await emma()).completedAt).toBeNull()
+    await library.bulkFinishUserBooks(['b2'], true)
+    expect((await emma()).completedAt).not.toBeNull()
+    await library.setUserBookDescription('b2', 'Mine')
+    expect((await emma()).description).toBe('Mine')
+  })
+
+  it('opens the page of a book that the server does not have yet from the device', async () => {
+    const id = await bookOnDevice()
+    await fullSync()
+    server.book = async () => { throw Object.assign(new Error('no such book'), { status: 404 }) }
+    expect(await library.getUserBook(id)).toMatchObject({ id, title: 'Dune' })
+  })
+
+  it('a description saved here keeps the chapter count, which only the feed names', async () => {
+    await fullSync()
+    await library.getUserBooks()
+    const { chapterCount: _, ...answered } = EMMA.currentFile
+    syncStore.books.set('b2', { ...EMMA, currentFile: answered } as never)
+    await library.setUserBookDescription('b2', 'Mine')
+    expect((await library.getUserBooks())[0]).toMatchObject({ description: 'Mine', chapterCount: 5 })
+  })
+
+  it('a book never opened, finished here, then marked unfinished on another device: unfinished here too', async () => {
+    await fullSync()
+    await library.markUserBookComplete('b2')
+    await lib.applyStates([{ bookId: 'b2', fileId: 'f2', revision: 2, resetRevision: 2, currentLocator: { version: 1, scheme: 'epub-cfi', value: 'epubcfi(/6/2)', quote: 'q' }, bookFraction: 0, completedAt: null, clientRecordedAt: '2026-12-02T00:00:00Z', updatedAt: '2026-12-02T00:00:00Z' }] as never, () => null)
+    expect((await library.getUserBooks())[0].completedAt).toBeNull()
+  })
+
+  it('a database that cannot be read never hides the answer of the server', async () => {
+    await fullSync()
+    server = { books: async () => [{ id: 'b2', title: 'Emma' }], book: async () => ({ id: 'b2', title: 'Emma' }) }
+    const broken = async () => { throw new Error('database is locked') }
+    lib = { ...lib, shelf: broken, book: broken, finishedOnServer: broken }
+    expect(await library.getUserBooks()).toMatchObject([{ id: 'b2' }])
+    expect(await library.getUserBook('b2')).toMatchObject({ title: 'Emma' })
+    expect(await library.markUserBookComplete('b2')).toBe('done')
+  })
+
+  it('a book removed on the server, its file still here: only in the list with no session', async () => {
+    const id = await bookOnDevice()
+    await fullSync([{ ...EMMA, id: 'dune', currentFile: { ...EMMA.currentFile, sha256: SHA } }])
+    await lib.applyBooks([{ ...EMMA, id: 'dune', removedAt: '2026-12-03T00:00:00Z', currentFile: { ...EMMA.currentFile, sha256: SHA } }] as never)
+    expect(id).not.toBe('dune')
+    expect(await library.getUserBooks()).toEqual([])
+    token = null
+    expect((await library.getUserBooks()).map((b) => b.id)).toEqual(['dune'])
+  })
+
+  it('a database from before the update pulls the library again, and asks the server until then', async () => {
+    await fullSync()
+    await db.execAsync('UPDATE books SET card = NULL')
+    lib = createLocalLibrary(db)
+    expect(await lib.cursor('library')).toBeNull()
+    await library.getUserBooks()
+    expect(asked).toBe(1)
+    await fullSync()
+    lib = createLocalLibrary(db)
+    expect(await lib.cursor('library')).toBe('c1')
+    expect((await library.getUserBooks()).map((b) => b.title)).toEqual(['Emma'])
+    expect(asked).toBe(1)
   })
 })

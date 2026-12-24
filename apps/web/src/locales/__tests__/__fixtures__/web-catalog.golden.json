@@ -288,6 +288,7 @@
   "library.bulk.selectedCount": "{n} selected",
   "library.continue": "Continue",
   "library.continueReading": "Continue reading",
+  "library.needsNetwork": "Needs the network",
   "library.chapters": "chapters",
   "library.empty.uploads.cta": "Or browse files",
   "library.empty.uploads.shortcut": "or press ⌘U from anywhere",

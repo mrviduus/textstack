@@ -9,6 +9,7 @@ import { TagPill } from './TagPill'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useReadingPace } from '../../hooks/useReadingPace'
 import { useCoverRetry } from '../../hooks/useCoverRetry'
+import { useNeedsNetwork } from '../../hooks/useOnline'
 import { formatTimeLeft } from '../../lib/timeEstimate'
 import { bookMinutesLeft } from '@textstack/shared'
 
@@ -52,6 +53,8 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
 
   // Ready = the file's bytes are in: the reader parses the file itself (ADR-033).
   const readable = book.status === 'Ready'
+  const needsNetwork = useNeedsNetwork(book)
+  const opens = readable && !needsNetwork
   const hasOriginalPdf = !!book.hasOriginalPdf
   const coverUrl = platform.library.getUserBookCoverUrl(book.coverPath)
   const [coverHidden, onCoverError, coverSrc] = useCoverRetry(coverUrl)
@@ -59,7 +62,7 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
   const targetSlug = progress?.chapterSlug
   const readerBase = `/${language}/library/my/${book.id}`
   // Where "Continue" goes: straight into the text at the reader's position.
-  const continueHref = !readable
+  const continueHref = !opens
     ? '#'
     : targetSlug
       ? `${readerBase}/read/${targetSlug}`      // resume a known chapter/progress
@@ -68,15 +71,16 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
         : readerBase
   // The card itself opens the book's page — cover, description, chapters, its own Continue — rather
   // than dropping the reader into the text with no idea what they opened.
-  const destination = !readable ? '#' : readerBase
+  const destination = !opens ? '#' : readerBase
   const hasPosition = percent > 0 || !!progress?.chapterSlug
-  const showContinue = readable && hasPosition && !book.completedAt
+  const showContinue = opens && hasPosition && !book.completedAt
 
   const cardClasses = [
     'user-book-card',
     highlighted ? 'user-book-card--highlighted' : '',
     selectable ? 'user-book-card--selectable' : '',
     selected ? 'user-book-card--selected' : '',
+    needsNetwork ? 'user-book-card--needs-network' : '',
   ].filter(Boolean).join(' ')
 
   const onCardClickCapture = (e: React.MouseEvent) => {
@@ -101,8 +105,8 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
       <div className="user-book-card__cover-wrap">
         <Link
           to={destination}
-          className={`user-book-card__cover ${!readable ? 'user-book-card__cover--disabled' : ''}`}
-          onClick={(e) => !readable && e.preventDefault()}
+          className={`user-book-card__cover ${!opens ? 'user-book-card__cover--disabled' : ''}`}
+          onClick={(e) => !opens && e.preventDefault()}
         >
           {!coverHidden ? (
             <img
@@ -149,7 +153,7 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
             to={destination}
             className="user-book-card__title"
             title={book.title}
-            onClick={(e) => !readable && e.preventDefault()}
+            onClick={(e) => !opens && e.preventDefault()}
           >
             {book.title}
           </Link>
@@ -169,6 +173,7 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
               )}
             </div>
           )}
+          {needsNetwork && <div className="user-book-card__author">{t('library.needsNetwork')}</div>}
           <div className="user-book-card__meta">
             {readable && book.completedAt && (
               <span className="user-book-card__progress-text user-book-card__progress-text--done">Read</span>

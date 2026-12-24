@@ -7,7 +7,7 @@ vi.mock('../BookActionMenu', () => ({ BookActionMenu: () => null }))
 
 import { UploadBookListItem } from '../UploadBookListItem'
 
-afterEach(() => cleanup())
+afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
 const book = (over: Partial<UserBook>) => ({
   id: 'pdf-1', title: 'My PDF', status: 'Ready', chapterCount: 0, coverPath: null,
@@ -32,6 +32,18 @@ describe('UploadBookListItem', () => {
   it('a book whose file bytes are gone is not clickable', () => {
     renderRow(book({ status: 'Failed' }))
     expect(screen.getByText('My PDF').closest('a')).toBeNull()
+  })
+
+  // #2084: the Android app lists every book with no network, also the ones it cannot open now.
+  it('with no network, a book that is not on the phone says so and does not open; a downloaded one opens', () => {
+    vi.spyOn(navigator, 'onLine', 'get').mockReturnValue(false)
+    renderRow(book({ onDevice: false }))
+    expect(screen.getByText('library.needsNetwork')).toBeTruthy()
+    expect(screen.queryByRole('link')).toBeNull()
+    cleanup()
+    renderRow(book({ onDevice: true }))
+    expect(screen.queryByText('library.needsNetwork')).toBeNull()
+    expect(screen.getByText('My PDF').closest('a')).not.toBeNull()
   })
 
   // #2076: a library of 200 books sent 200 cover requests at once.

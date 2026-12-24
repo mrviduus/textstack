@@ -34,6 +34,8 @@ export interface UserBook {
   fileFormat?: string | null
   /** #1763: the owner of a book a friend lets this reader read; null (or absent) for the reader's own book. */
   sharedBy?: { userId: string; name: string } | null
+  /** #2084, Android: the book's file is on this device. False: it opens only with the network. Absent on the web. */
+  onDevice?: boolean
 }
 
 export interface TocEntry {
@@ -183,8 +185,12 @@ export interface TagCount {
 
 /** The uploads' tags, counted from the library feed. */
 export async function getUserTags(): Promise<TagCount[]> {
+  return countTags((await pullBooks()).filter((b) => !b.removedAt))
+}
+
+export function countTags(books: Pick<UserBook, 'tags'>[]): TagCount[] {
   const counts = new Map<string, number>()
-  for (const b of await pullBooks()) if (!b.removedAt) for (const t of b.tags) counts.set(t, (counts.get(t) ?? 0) + 1)
+  for (const b of books) for (const t of b.tags ?? []) counts.set(t, (counts.get(t) ?? 0) + 1)
   return [...counts].map(([tag, count]) => ({ tag, count })).sort((a, b) => b.count - a.count || a.tag.localeCompare(b.tag))
 }
 

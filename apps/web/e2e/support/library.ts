@@ -155,12 +155,12 @@ export async function expectEmptyLibrary(page: Page) {
  * The library shows the book after the next sync, or no longer shows it. The reader opens the library again, as
  * a pull does, until it is so: a change of another reader comes in only with a sync.
  */
-export async function expectBookAfterSync(page: Page, shown: boolean) {
+export async function expectBookAfterSync(page: Page, shown: boolean, title = BOOK.title) {
   await expect(async () => {
     await page.reload()
     await openLibrary(page)
     // The empty library, not only a hidden book: a library that is still loading has no book either.
-    if (shown) await expect(bookInLibrary(page)).toBeVisible({ timeout: 5000 })
+    if (shown) await expect(bookInLibrary(page, title)).toBeVisible({ timeout: 5000 })
     else await expectEmptyLibrary(page)
   }).toPass({ timeout: 30_000 })
 }

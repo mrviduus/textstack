@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useLanguage } from '../../context/LanguageContext'
 import { useBookActions } from '../../hooks/useBookActions'
+import { useNeedsNetwork } from '../../hooks/useOnline'
 import { capabilitiesFor, kindleApi } from '@textstack/shared'
 import { useAuth } from '../../context/AuthContext'
 import { ConfirmDeleteModal } from './ConfirmDeleteModal'
@@ -11,7 +12,7 @@ import { SendToKindle } from './SendToKindle'
 import type { UserBook } from '../../api/userBooks'
 
 /** What the menu reads of a book: a library row, or the book page's detail (#1953). */
-export type MenuBook = Pick<UserBook, 'id' | 'title' | 'status' | 'completedAt' | 'chapterCount' | 'sharedBy' | 'fileFormat'>
+export type MenuBook = Pick<UserBook, 'id' | 'title' | 'status' | 'completedAt' | 'chapterCount' | 'sharedBy' | 'fileFormat' | 'onDevice'>
 
 type UserBookProps = {
   book: MenuBook
@@ -125,6 +126,7 @@ function UserBookMenu({
 }: UserBookProps & SharedRender) {
   const actions = useBookActions(book, { onChange, onDelete: onDeleted })
   const isReady = book.status === 'Ready'
+  const needsNetwork = useNeedsNetwork(book)
   const isFinished = !!book.completedAt
   const [toast, setToast] = useState<Toast | null>(null)
   const [whoCanRead, setWhoCanRead] = useState(false)
@@ -162,7 +164,7 @@ function UserBookMenu({
       {open && (
         <div className="book-card-menu__dropdown" role="menu">
           {extra?.(close)}
-          {isReady && !onPage && (
+          {isReady && !onPage && !needsNetwork && (
             <button className="book-card-menu__item" role="menuitem" onClick={() => { close(); navigate(`/${language}/library/my/${book.id}`) }}>
               {t('library.actions.viewDetails')}
             </button>
