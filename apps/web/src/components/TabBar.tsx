@@ -96,7 +96,7 @@ function useFriendRequestCount(onProfile: boolean): { count: number; fresh: Inco
 }
 
 /**
- * The phone's bottom navigation: Library, add a book, Profile (Flashcards are in Profile, #1962). It shows on a phone-width screen,
+ * The phone's bottom navigation: Library, add a book, Profile (Vocabulary is in Profile, #1962). It shows on a phone-width screen,
  * and at every width in the Android app (a tablet has no other way to the pages with no session). While it
  * shows, `html.has-tab-bar` lets styles/app-shell.css draw it, make room for it and hide the header's copies
  * of the same actions.

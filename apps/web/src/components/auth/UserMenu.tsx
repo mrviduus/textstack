@@ -95,7 +95,7 @@ export function UserMenu() {
                 <hr className="user-menu__divider" />
               </>
             )}
-            {/* #1962: Flashcards left the header for here (the phone has them in Profile). */}
+            {/* #1962: Vocabulary left the header for here (the phone has it in Profile). */}
             <LocalizedLink to="/vocabulary" className="user-menu__item" onClick={() => setOpen(false)}>
               {t('nav.vocabulary')}
             </LocalizedLink>
