@@ -127,7 +127,7 @@ public class LibraryEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
     }
 
     [Fact]
-    public async Task RemoveAndRestore_Twice_Are204AndARemovedBookRefusesAReplacement()
+    public async Task Remove_Twice_Is204AndARemovedBookRefusesAReplacement()
     {
         v2.Require();
         var (bookId, fileId, _) = await v2.ImportAsync(v2.Alice);
@@ -139,8 +139,6 @@ public class LibraryEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         Assert.Equal((HttpStatusCode.Conflict, "book_removed", 1L), (replace.Status, replace.Code, replace.Body.GetProperty("revision").GetInt64()));
         var patch = await v2.SendAsync(v2.Alice, HttpMethod.Patch, $"/me/v2/books/{bookId}", new { expectedRevision = 1, title = "Renamed while removed" });
         Assert.Equal((HttpStatusCode.Conflict, "book_removed"), (patch.Status, patch.Code));
-        Assert.Equal(HttpStatusCode.NoContent, (await v2.SendAsync(v2.Alice, HttpMethod.Post, $"/me/v2/books/{bookId}/restore")).Status);
-        Assert.Equal(HttpStatusCode.NoContent, (await v2.SendAsync(v2.Alice, HttpMethod.Post, $"/me/v2/books/{bookId}/restore")).Status);
     }
 
     [Fact]

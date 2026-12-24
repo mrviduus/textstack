@@ -115,7 +115,7 @@ TextStack still works when one of them is down. Only that one feature stops.
 - **OpenAI** (`gpt-4.1-mini`): translate and explain. If it is down, reading still works.
 - **Edge TTS**: reads text aloud. It needs no key.
 - **Resend**: sends password reset and admin emails.
-- **Google and Apple**: sign-in. Email and password, and guests, still work without them.
+- **Google**: sign-in. Email and password, and guests, still work without it.
 - **Sentry**: collects errors from all programs and apps. Without a key it does nothing.
 - **Cloudflare**: DNS, TLS and the tunnel to the home server. If it is down, the site is down.
 - **GitHub Actions**: checks each pull request, and deploys each merge to `main`.

@@ -2,7 +2,6 @@ using Api.Extensions;
 using Application.Identity;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Http.Resilience;
 
 namespace TextStack.UnitTests;
 
@@ -24,6 +23,6 @@ public class EmailHttpClientTests
 
         HttpMessageHandler? handler = sp.GetRequiredService<IHttpMessageHandlerFactory>().CreateHandler(name);
         for (; handler is DelegatingHandler d; handler = d.InnerHandler)
-            Assert.IsNotType<ResilienceHandler>(handler);
+            Assert.DoesNotContain("Resilience", handler.GetType().Name);
     }
 }

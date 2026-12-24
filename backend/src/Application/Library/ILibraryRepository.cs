@@ -78,9 +78,6 @@ public interface ILibraryRepository
     /// </summary>
     Task<bool> RemoveAsync(Guid userId, Guid bookId, CancellationToken ct);
 
-    /// <summary>Un-hides a removed book; false when not the user's, not removed, or a granted book (its grant ended).</summary>
-    Task<bool> RestoreAsync(Guid userId, Guid bookId, CancellationToken ct);
-
     /// <summary>
     /// Records that the server holds the bytes of the book's current file under <paramref name="storageKey"/>
     /// (PDD delta 4), if they fit: the user's stored bytes plus this file's stay within <paramref name="limitBytes"/>.

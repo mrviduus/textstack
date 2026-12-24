@@ -4,7 +4,6 @@ namespace Application.Identity;
 
 public record GoogleLoginRequest(string IdToken);
 
-public record AppleLoginRequest(string IdentityToken, string? FullName, string? Email);
 
 public record TestLoginRequest(string Email);
 

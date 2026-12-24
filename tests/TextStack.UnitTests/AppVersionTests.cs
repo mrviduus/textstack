@@ -87,53 +87,6 @@ public class AppVersionTests
         Assert.Equal("42", scrubbed.Tags["app.build"]);
     }
 
-    [Theory]
-    [InlineData(null, null)]
-    [InlineData("", null)]
-    [InlineData("  ", null)]
-    [InlineData("0", null)]
-    [InlineData("-5", null)]
-    [InlineData("1.1.0", null)]
-    [InlineData("abc", null)]
-    [InlineData(" 23 ", 23)]
-    public void ParseMinBuild_ConfiguredValue_PositiveIntOrNull(string? raw, int? expected) =>
-        Assert.Equal(expected, AppConfigEndpoints.ParseMinBuild(raw));
-
-    [Fact]
-    public void GetAppConfig_MinSupportedBuildSet_ReturnsIt()
-    {
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Mobile:MinSupportedBuild"] = "23" })
-            .Build();
-
-        var result = Assert.IsType<Ok<AppConfigResponse>>(AppConfigEndpoints.GetAppConfig(config));
-
-        Assert.Equal(23, result.Value!.MinSupportedBuild);
-    }
-
-    [Fact]
-    public void GetAppConfig_LatestBuildSet_ReturnsIt()
-    {
-        var config = new ConfigurationBuilder()
-            .AddInMemoryCollection(new Dictionary<string, string?> { ["Mobile:LatestBuild"] = "32" })
-            .Build();
-
-        var result = Assert.IsType<Ok<AppConfigResponse>>(AppConfigEndpoints.GetAppConfig(config));
-
-        Assert.Equal(32, result.Value!.LatestBuild);
-        Assert.Null(result.Value.MinSupportedBuild);
-    }
-
-    [Fact]
-    public void GetAppConfig_Unset_ReturnsNull()
-    {
-        var result = Assert.IsType<Ok<AppConfigResponse>>(
-            AppConfigEndpoints.GetAppConfig(new ConfigurationBuilder().Build()));
-
-        Assert.Null(result.Value!.MinSupportedBuild);
-        Assert.Null(result.Value.LatestBuild);
-    }
-
     private sealed class ScopeCapturingLogger : ILogger<AppVersionMiddleware>
     {
         public IReadOnlyDictionary<string, object?>? Current { get; private set; }

@@ -38,21 +38,6 @@ export async function fetchTtsAudio(
   return res.arrayBuffer()
 }
 
-export interface TtsVoiceInfo {
-  name: string
-  shortName: string
-  gender: string
-  locale: string
-  language: string
-}
-
-export async function fetchTtsVoices(lang?: string): Promise<TtsVoiceInfo[]> {
-  const params = lang ? `?lang=${lang}` : ''
-  const res = await fetch(`${API_BASE}/tts/voices${params}`)
-  if (!res.ok) throw new Error(`Failed to fetch voices: ${res.status}`)
-  return res.json()
-}
-
 // ASP.NET's default JSON serializer camelCases record properties, so the
 // wire format already matches our idiomatic WordTimestamp shape — no mapping
 // needed. (If the server ever flips to PascalCase we'd re-introduce a

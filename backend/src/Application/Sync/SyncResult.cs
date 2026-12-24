@@ -110,7 +110,7 @@ public static class SyncCodes
         Deleted => (409, "This item was deleted."),
         OperationConflict => (409, "This operation id was used with a different payload."),
         DuplicateFile => (409, "A book with these bytes is already in the library."),
-        BookRemoved => (409, "Restore the book first."),
+        BookRemoved => (409, "The book was removed."),
         IdConflict => (409, "Mint a new id and retry."),
         ShareMismatch => (422, "The share is of another chapter or file version."),
         ContentMismatch => (422, "The bytes do not match the file version."),

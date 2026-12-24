@@ -1,6 +1,6 @@
 # User Authentication
 
-Google, Apple and email/password sign-in, plus anonymous **guest** sessions. JWT access token +
+Google and email/password sign-in, plus anonymous **guest** sessions. JWT access token +
 rotating refresh token. Web keeps both in HttpOnly cookies; the Android app (`X-Client: mobile`) gets them in
 the response body and stores them in SecureStore.
 
@@ -11,9 +11,9 @@ Cookies, CORS, rate limits: [security.md](security.md).
 ## Flow
 
 ```
-Client ──POST /auth/{google|apple|login|register|guest}──▶ API
-           │                                               1. verify credential (Google/Apple ID token, BCrypt password)
-           │                                               2. find/create User (google_subject / apple_subject / email)
+Client ──POST /auth/{google|login|register|guest}──▶ API
+           │                                               1. verify credential (Google ID token, BCrypt password)
+           │                                               2. find/create User (google_subject / email)
            │                                               3. if a guest bearer came along: promote (register) or merge (sign-in)
            ◀── access JWT (60 min) + refresh token (365 d; guest 30 d)
                web: HttpOnly cookies `access_token`, `refresh_token`
@@ -25,7 +25,7 @@ Client ──POST /auth/{google|apple|login|register|guest}──▶ API
 - **Logout** — `POST /auth/logout` deletes the refresh row and clears cookies.
 - **Identity on requests** — there is no ASP.NET authentication middleware. Endpoints read the
   token per request (`GetUserId`, cookie or `Authorization: Bearer`).
-- **Guest merge** — clients must send `Authorization` on `/auth/register|login|google|apple`, and
+- **Guest merge** — clients must send `Authorization` on `/auth/register|login|google`, and
   refresh an expiring token first (`packages/shared/src/api/tokenExpiry.ts`): an expired bearer is
   ignored and nothing merges. Responses may carry `guestMergeSkipped`.
 
@@ -34,7 +34,6 @@ Client ──POST /auth/{google|apple|login|register|guest}──▶ API
 | Endpoint | Method | Notes |
 |----------|--------|-------|
 | `/auth/google` | POST | Google ID token |
-| `/auth/apple` | POST | Apple ID token |
 | `/auth/register` | POST | Email + password; promotes a guest row in place |
 | `/auth/login` | POST | Email + password |
 | `/auth/guest` | POST | Mint guest user; rate limit `guest-session` (3 / IP / 5 min) |

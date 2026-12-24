@@ -35,7 +35,7 @@ The bytes land under `data/library` (`LibraryFileStore.cs`). The browser extensi
 - The reading screen has one card for a word, a selection and a highlight (`apps/web/src/reader/popups/ReaderCard.tsx`). It translates at once and streams Explain inside it. In **definition mode** (native = book language), a tapped word is explained at once. A word or a phrase goes to the vocabulary only on Save.
 
 **TTS**: Edge TTS through a direct WebSocket. `backend/src/Tts/TextStack.Tts/` (`EdgeTtsClient`, `EdgeTtsService`: a disk cache, swept at start and on a timer).
-- Routes: `GET /tts?text=&lang=&voice=&speed=` → `audio/mpeg`, `GET /tts/voices`, `GET /tts/timestamps`. No auth.
+- Routes: `GET /tts?text=&lang=&voice=&speed=` → `audio/mpeg`, `GET /tts/timestamps`. No auth.
 - Cache `data/tts-cache/` (env `Tts__CachePath`); config `Tts:MaxTextLength`, `Tts:TimeoutSeconds`.
 - Without a writable cache, TTS still works. Web hook: `useTts()`.
 
@@ -52,7 +52,7 @@ The bytes land under `data/library` (`LibraryFileStore.cs`). The browser extensi
 - The Android shell runs the same web triggers. Its `createGuestSession` (`apps/web/src/platform/android/account.ts`) mints no guest when that would wipe a real account's books that only this device holds (#1611).
 - Registering **promotes the same row in place**. Signing in to an existing account **merges** the guest per aggregate (`IAccountMergeRepository`, `AuthService`). OAuth grants and MCP keys die with the guest.
 - Auth responses carry `guestMergeSkipped`; the web shows it (`GuestMergeSkippedToast` in `App.tsx`).
-- Clients send `Authorization` on the merge entry points (`/auth/register`, `/auth/login`, `/auth/google`, `/auth/apple`). They **refresh an expiring token first** (`packages/shared/src/api/tokenExpiry.ts`). An expired bearer merges nothing and still answers 200.
+- Clients send `Authorization` on the merge entry points (`/auth/register`, `/auth/login`, `/auth/google`). They **refresh an expiring token first** (`packages/shared/src/api/tokenExpiry.ts`). An expired bearer merges nothing and still answers 200.
 - `capabilitiesFor(user)` (`packages/shared/src/lib/capabilities.ts`) is the single source of guest policy. `isAuthenticated` stays `user !== null`; never inline `user?.isGuest`.
 - Entitlements: `Entitlements:Tiers:Guest` = `{ StorageLimitBytes: 50MB, MaxBooks: 1, DailyEnrichmentCap: 50, AiEnabled: false }` (`backend/src/Api/appsettings.json`, `EntitlementOptions.cs`). Unset or `<=0` means unlimited/allowed.
 - Rate limiting: `guest-session` per IP per 5 min, `RateLimits:GuestSessionPermitLimit` (prod 3; CI raises it).
@@ -60,7 +60,6 @@ The bytes land under `data/library` (`LibraryFileStore.cs`). The browser extensi
 - `RetentionCleanupWorker` (`backend/src/Worker/Services/`) deletes idle guests once a day. An empty guest goes after 30 days. A guest with data goes after 90 days, counted from 2026-11-24.
 
 **Sign-in**: a reader signs in with email and password or with Google, on the web and in the Android app. The web uses Google's web sign-in (`apps/web/src/lib/googleSignIn.ts`); Android uses the native one (`apps/web/src/platform/android/google.ts`).
-- `POST /auth/apple` exists only as an API route. No screen calls it (`loginWithApple` in `packages/shared/src/api/auth.ts` has no caller).
 - `ResendEmailService` sends password resets. The page is `apps/web/src/pages/ResetPasswordPage.tsx`, on the web and in the Android app.
 
 **Highlights**: highlights live on `/me/v2/annotations` (colours, notes). Bookmarks are annotations of colour `bookmark` (ADR-031 Amended 2026-11-15). The Highlights page reads `GET /me/highlights/all`. In the Android app, the page reads this device's highlights when it is offline or has no session (`apps/web/src/platform/android/vocabulary.ts`).

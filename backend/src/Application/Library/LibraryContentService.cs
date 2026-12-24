@@ -89,7 +89,7 @@ public sealed class LibraryContentService(
             }
             var attach = await library.AttachContentAsync(userId, bookId, fileId, staged.Key, limit, () => files.Place(staged), ct);
             // Stored, refused for good, or a superseded version (never uploadable again): the parts are done.
-            // Removed (a restore may follow) or gone while they were joined: they stay.
+            // Removed or gone while they were joined: they stay for the worker's sweep.
             if (attach.Outcome is not (AttachOutcome.BookRemoved or AttachOutcome.NotFound))
                 files.DeleteParts(userId, fileId);
             return attach.Outcome switch

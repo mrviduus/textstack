@@ -28,7 +28,7 @@ public static class IdentityRegistration
         services.TryAddSingleton(sp => new JwtTokens(sp.GetRequiredService<IOptions<JwtSettings>>().Value,
             sp.GetRequiredService<TimeProvider>(), sp.GetService<ILogger<JwtTokens>>()));
         services.TryAddSingleton(sp => new ProviderTokens(sp.GetRequiredService<IOptions<GoogleSettings>>().Value,
-            sp.GetRequiredService<IOptions<AppleSettings>>().Value, logger: sp.GetService<ILogger<ProviderTokens>>()));
+            sp.GetService<ILogger<ProviderTokens>>()));
         services.AddScoped<IAuthService, AuthService>();
         services.AddScoped<IAdminAuthService, AdminAuthService>();
         return services;

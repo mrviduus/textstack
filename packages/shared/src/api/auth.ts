@@ -114,14 +114,6 @@ export async function loginWithGoogle(idToken: string): Promise<MobileAuthResult
   return mobilePost('/auth/google', { idToken })
 }
 
-export async function loginWithApple(
-  identityToken: string,
-  fullName?: string | null,
-  email?: string | null,
-): Promise<MobileAuthResult> {
-  return mobilePost('/auth/apple', { identityToken, fullName, email })
-}
-
 // Stays on raw `fetch`, without an Authorization header, on purpose. This
 // endpoint authenticates with the refresh token in the body; the access token
 // it would carry is by definition the expired one we are here to replace, and

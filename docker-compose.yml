@@ -135,7 +135,6 @@ services:
       Admin__RefreshTokenDays: ${ADMIN_REFRESH_TOKEN_DAYS:-7}
       Google__ClientId: ${GOOGLE_CLIENT_ID}
       Google__LegacyClientIds: ${GOOGLE_LEGACY_CLIENT_IDS:-}
-      Apple__BundleId: ${APPLE_BUNDLE_ID:-app.textstack.mobile}
       Tts__CachePath: /data/tts-cache
       Explain__CachePath: /data/explain-cache
       Translate__CachePath: /data/translate-cache
@@ -165,12 +164,6 @@ services:
       OTEL_EXPORTER_OTLP_ENDPOINT: ${OTEL_EXPORTER_OTLP_ENDPOINT:-}
       # Empty ⇒ Sentry never initializes (local dev, CI, forks are unchanged).
       SENTRY_DSN: ${SENTRY_DSN:-}
-      # Read only by installed Expo builds (version code 45 or lower; the Expo app is deleted, #1645).
-      # Oldest build allowed to run; below it that app shows "Please update". Empty or <=0 = no minimum.
-      Mobile__MinSupportedBuild: ${MOBILE_MIN_SUPPORTED_BUILD:-}
-      # Newest build fully rolled out on Play. An Expo build below it shows a dismissible "new version" bar,
-      # and the update from Play is the Android shell. 106 = the shell's first production build (2026-11-30).
-      Mobile__LatestBuild: ${MOBILE_LATEST_BUILD:-106}
     volumes:
       - ./data/storage:/storage
       - ./data/library:/library

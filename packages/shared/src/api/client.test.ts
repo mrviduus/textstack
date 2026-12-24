@@ -58,7 +58,7 @@ describe('config headers (mobile X-App-Version, review #23)', () => {
     initApi({ baseUrl: 'http://api', getAccessToken: async () => 't', onUnauthorized: async () => null, headers })
 
     await authFetch('/me/x', { headers: { 'Content-Type': 'application/json' } })
-    await publicFetch('/app/config')
+    await publicFetch('/mcp/manifest')
     await createGuestSession()
 
     for (const [, init] of fetchMock.mock.calls) {

@@ -18,9 +18,6 @@ public interface IAuthService
     /// </summary>
     Task<AuthResult> LoginWithGoogleAsync(string googleIdToken, CancellationToken ct);
 
-    /// <summary><see cref="AuthStatus.InvalidToken"/> when the token is not Apple's; <see cref="AuthStatus.EmailTaken"/> as for Google.</summary>
-    Task<AuthResult> LoginWithAppleAsync(string identityToken, string? fullName, string? email, CancellationToken ct);
-
     /// <summary>A new guest (ADR-014: a real session) and its tokens.</summary>
     Task<AuthResult> CreateGuestSessionAsync(CancellationToken ct);
 
@@ -109,7 +106,7 @@ public sealed record AuthResult(AuthStatus Status, UserAccount? User = null, str
     [MemberNotNullWhen(true, nameof(User), nameof(AccessToken), nameof(RefreshToken))]
     public bool Succeeded => Status == AuthStatus.Ok;
 
-    /// <summary>This sign-in made a real account: a first Google or Apple sign-in, or a registration (also of a guest).</summary>
+    /// <summary>This sign-in made a real account: a first Google sign-in, or a registration (also of a guest).</summary>
     public bool IsNewAccount { get; init; }
 
     public static AuthResult Ok(UserAccount user, string accessToken, string refreshToken) => new(AuthStatus.Ok, user, accessToken, refreshToken);

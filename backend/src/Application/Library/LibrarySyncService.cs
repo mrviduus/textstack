@@ -8,7 +8,7 @@ using static Application.Sync.SyncValidation;
 
 namespace Application.Library;
 
-/// <summary>The /me/v2 library use cases: lookup by bytes, import, metadata edit, file replacement, remove/restore, the library feed.</summary>
+/// <summary>The /me/v2 library use cases: lookup by bytes, import, metadata edit, file replacement, remove, the library feed.</summary>
 public sealed class LibrarySyncService(ILibraryRepository library, IReadingPositionReset states, IUnitOfWork unitOfWork, ILibraryFileStore files)
 {
     public async Task<SyncResult> FindBySha256Async(Guid userId, string sha256, CancellationToken ct)
@@ -119,10 +119,6 @@ public sealed class LibrarySyncService(ILibraryRepository library, IReadingPosit
     /// <summary>Idempotent: removing a removed book is 204 too.</summary>
     public async Task<SyncResult> RemoveAsync(Guid userId, Guid bookId, CancellationToken ct) =>
         await IdempotentAsync(await library.RemoveAsync(userId, bookId, ct), userId, bookId, ct);
-
-    /// <summary>Idempotent: restoring a live book is 204 too.</summary>
-    public async Task<SyncResult> RestoreAsync(Guid userId, Guid bookId, CancellationToken ct) =>
-        await IdempotentAsync(await library.RestoreAsync(userId, bookId, ct), userId, bookId, ct);
 
     private async Task<SyncResult> IdempotentAsync(bool changed, Guid userId, Guid bookId, CancellationToken ct) =>
         changed || await library.ExistsAsync(userId, bookId, ct) ? SyncResult.NoContent : SyncResult.BookNotFound;

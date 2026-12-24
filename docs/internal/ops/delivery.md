@@ -96,7 +96,7 @@ Compressed size (what CI pushes and the server pulls), after #748:
 | Apple App Store | iOS (later) | — | — |
 | OpenAI | translate, explain | Those features fail; reading works | explain/translate file caches |
 | Edge TTS (speech.platform.bing.com) | text-to-speech | TTS fails for uncached text | Disk + IndexedDB cache |
-| Google OAuth / Apple Sign-In | sign-in | Those sign-ins fail | Email/password; guest reading |
+| Google OAuth | sign-in | That sign-in fails | Email/password; guest reading |
 | Resend | password reset, admin alerts | No emails | none |
 | Sentry | errors (api, worker, mcp-server, web, Android shell) + 20 % of API request traces | Blind to errors; app unaffected (no DSN = SDK never loaded) | Container logs (`docker compose logs`, 5 × 10 MB per service) |
 | Open Library | metadata/cover lookups | Missing enrichment | none needed |

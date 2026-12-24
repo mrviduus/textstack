@@ -2,7 +2,6 @@ import { describe, it, expect, beforeEach, afterEach, vi } from 'vitest'
 import { getApiConfig, initApi } from './client'
 import {
   createGuestSession,
-  loginWithApple,
   loginWithEmail,
   loginWithGoogle,
   registerWithEmail,
@@ -55,12 +54,11 @@ function setup(
   })
 }
 
-/** The four server-side guest→account merge entry points, in one list. */
+/** The three server-side guest→account merge entry points, in one list. */
 const MERGE_ENTRY_POINTS: Array<[string, () => Promise<unknown>]> = [
   ['registerWithEmail', () => registerWithEmail('a@b.c', 'pw', 'A')],
   ['loginWithEmail', () => loginWithEmail('a@b.c', 'pw')],
   ['loginWithGoogle', () => loginWithGoogle('id-token')],
-  ['loginWithApple', () => loginWithApple('identity-token')],
 ]
 
 function headersOf(call = 0): Record<string, string> {
@@ -72,8 +70,8 @@ afterEach(() => {
   vi.restoreAllMocks()
 })
 
-// Each of these four is a guest→account merge entry point on the server
-// (register/login/google/apple → GetGuestUserId → MergeGuestAsync). The server
+// Each of these three is a guest→account merge entry point on the server
+// (register/login/google → GetGuestUserId → MergeGuestAsync). The server
 // reads the guest JWT off the Authorization header first and the cookie
 // second; mobile has no cookies. If one of these goes red, a mobile guest who
 // signs up loses their vocabulary, highlights, bookmarks, notes, reading

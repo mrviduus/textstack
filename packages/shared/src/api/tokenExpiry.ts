@@ -9,7 +9,7 @@
  * account" on Tuesday sends an access token that expired overnight.
  *
  * On the four merge entry points (`/auth/register`, `/auth/login`,
- * `/auth/google`, `/auth/apple`) that is not a 401 — it is a **silent 200**.
+ * `/auth/google`) that is not a 401 — it is a **silent 200**.
  * The server's `GetGuestUserId` validates the bearer with `ClockSkew = Zero`,
  * gets `null`, and simply never runs `MergeGuestAsync`; registration succeeds
  * and the guest's vocabulary, highlights, bookmarks, notes, sessions, progress

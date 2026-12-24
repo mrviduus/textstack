@@ -32,9 +32,9 @@ Claude loads this guide when it works under `backend/`. The guide was rewritten 
 
 The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Program.cs`). For every ungated route, `tests/TextStack.UnitTests/Routes/routes.public.txt` is also a source of truth.
 
-**Public**: `POST /explain`, `POST /translate` (nginx maps `/api/translate` onto it), `GET /tts?text=&lang=&voice=&speed=` (`/tts/timestamps`, `/tts/voices`), `GET /app/config`, `GET /mcp/manifest`, `GET /health`, `GET /health/ready`, `POST /telegram/webhook` (only with the `X-Telegram-Bot-Api-Secret-Token` of `setWebhook`; `allowed_updates` message and callback_query: Start, and the friend request buttons)
+**Public**: `POST /explain`, `POST /translate` (nginx maps `/api/translate` onto it), `GET /tts?text=&lang=&voice=&speed=` (`/tts/timestamps`), `GET /mcp/manifest`, `GET /health`, `GET /health/ready`, `POST /telegram/webhook` (only with the `X-Telegram-Bot-Api-Secret-Token` of `setWebhook`; `allowed_updates` message and callback_query: Start, and the friend request buttons)
 
-**Auth**: `POST /auth/login`, `/auth/guest`, `/auth/google`, `/auth/apple`, `/auth/refresh`, `/auth/refresh-mobile`, `/auth/logout`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/test-login` (only with `ENABLE_TEST_AUTH`), `GET /auth/me`; device flow `POST /auth/device/{code,token,approve,deny}`
+**Auth**: `POST /auth/login`, `/auth/guest`, `/auth/google`, `/auth/refresh`, `/auth/refresh-mobile`, `/auth/logout`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/test-login` (only with `ENABLE_TEST_AUTH`), `GET /auth/me`; device flow `POST /auth/device/{code,token,approve,deny}`
 
 **OAuth** (ADR-017): `GET /.well-known/oauth-authorization-server`, `GET /oauth/authorize`, `GET /oauth/requests/{req}` (a signed request), `POST /oauth/authorize/{approve,deny}`, `POST /oauth/{token,register,revoke}`, `GET /oauth/token-status`; `GET/DELETE /me/oauth/grants`
 
@@ -42,12 +42,12 @@ The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Progr
 
 **Sync API** `/me/v2` (`SyncGate` filter). Every route, payload and code is in `docs/internal/v2-sync-protocol.md` "Endpoints".
 - status: `GET /status`
-- library: `GET /library/changes`, `GET /books/by-sha256/{sha256}`, `PUT/PATCH/DELETE /books/{id}`, `POST /books/{id}/restore`, `PUT /books/{id}/files/{fileId}` (replace)
+- library: `GET /library/changes`, `GET /books/by-sha256/{sha256}`, `PUT/PATCH/DELETE /books/{id}`, `PUT /books/{id}/files/{fileId}` (replace)
 - bytes: `PUT|GET /books/{id}/files/{fileId}/parts[/{index}]` (GET lists the stored parts: resume), `POST|GET|DELETE /books/{id}/files/{fileId}/content`, `PUT|GET /books/{id}/cover`
 - TOC (ADR-033 P3): `PUT /books/{id}/files/{fileId}/toc`; chapters: `GET /books/{id}/files/{fileId}/chapters` (the synced `toc`; empty until a reading screen writes it; no chapter text, ADR-033)
 - reading: `GET /reading/changes`, `GET/PUT /books/{id}/reading-state`, `POST /books/{id}/reading-state/reset`, `PUT /reading/sessions/{clientSessionId}`, `GET /stats?period=&tz=` (#1366)
 - annotations (highlights, notes, bookmarks): `GET /annotations/changes`, `PUT/DELETE /annotations/{id}`
-- vocabulary: `GET /vocabulary/changes`, `GET /vocabulary/due`, `PUT /vocabulary/words`, `GET/PATCH/DELETE /vocabulary/words/{id}`, `POST /vocabulary/words/{id}/{restore,examples}`, `POST /vocabulary/reviews`
+- vocabulary: `GET /vocabulary/changes`, `GET /vocabulary/due`, `PUT /vocabulary/words`, `GET/PATCH/DELETE /vocabulary/words/{id}`, `POST /vocabulary/words/{id}/restore`, `POST /vocabulary/reviews`
 - discussion: `POST/GET /books/{id}/shares`, `GET/DELETE /shares/{id}`, `POST/GET /books/{id}/checkpoints`, `DELETE /checkpoints/{id}`, `GET/POST /books/{id}/insights`, `POST /books/{id}/notes` (the reader's note, #1959), `DELETE /insights/{id}`
 - send to Kindle (`KindleEndpoints.cs`, #2018; account only, rate limit `send-to-kindle`, 20 per day per user): `POST /books/{id}/send-to-kindle` mails the current file (EPUB or PDF, 28 MB at most) to the saved Kindle address; with no `ResendApiKey` it sends nothing and answers 204
 - feedback (`FeedbackEndpoints.cs`, #1790; account only, rate limit `feedback`, 10 per day per user): `POST /feedback` makes a GitHub issue in a private repository (`GitHubIssues`); the MCP tool `send_feedback` calls it too

@@ -62,12 +62,12 @@ public class EdgeTtsService : ITtsService, IHostedService, IDisposable
         {
             _logger.LogWarning(ex, "TTS disk cache unavailable at {Path}, running without cache", _config.CachePath);
         }
-        // Pre-warm the voice list (HTTP) so /tts/voices and the default-voice
-        // fallback for langs outside DefaultVoices have it from the start.
+        // Pre-warm the voice list (HTTP) so the default-voice fallback for
+        // langs outside DefaultVoices has it from the start.
         // Warning, not Debug: a failure here is the first sign Edge rejects our token (#827).
         _ = Task.Run(async () =>
         {
-            try { await GetVoicesAsync(null, CancellationToken.None); }
+            try { await LoadVoicesAsync(CancellationToken.None); }
             catch (Exception ex) { _logger.LogWarning(ex, "TTS voice pre-warm failed (will retry lazily)"); }
         });
         return Task.CompletedTask;
@@ -216,7 +216,7 @@ public class EdgeTtsService : ITtsService, IHostedService, IDisposable
         }
     }
 
-    public async Task<IReadOnlyList<TtsVoiceInfo>> GetVoicesAsync(string? lang, CancellationToken ct)
+    private async Task LoadVoicesAsync(CancellationToken ct)
     {
         // Serialize first fetch so concurrent callers don't both hit Bing, and
         // a transient failure doesn't permanently null out the cache field
@@ -265,21 +265,6 @@ public class EdgeTtsService : ITtsService, IHostedService, IDisposable
                 _voicesLock.Release();
             }
         }
-
-        var voices = (_cachedVoices ?? new List<EdgeVoiceData>())
-            .Where(v => !v.Locale.StartsWith("uk", StringComparison.OrdinalIgnoreCase));
-        if (!string.IsNullOrEmpty(lang))
-            voices = voices.Where(v => v.Locale.StartsWith(lang, StringComparison.OrdinalIgnoreCase));
-
-        return voices
-            .Select(v => new TtsVoiceInfo(
-                v.Name,
-                v.ShortName,
-                v.Gender,
-                v.Locale,
-                v.Locale.Split('-')[0]))
-            .OrderBy(v => v.ShortName)
-            .ToList();
     }
 
     private bool IsVoicesStale()
@@ -295,7 +280,7 @@ public class EdgeTtsService : ITtsService, IHostedService, IDisposable
         var key = lang.Split('-')[0].ToLowerInvariant();
         if (_config.DefaultVoices.TryGetValue(key, out var voice)) return voice;
 
-        await GetVoicesAsync(null, ct);
+        await LoadVoicesAsync(ct);
         // An empty list is Edge misbehaving, not proof the lang has no voice.
         if (_cachedVoices is not { Count: > 0 })
             throw new InvalidOperationException("TTS voice list is empty");

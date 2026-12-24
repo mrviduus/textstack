@@ -109,10 +109,6 @@ if (app.Environment.IsProduction() && Application.Identity.JwtSettings.IsWeakSec
         "Jwt:SecretKey is shorter than {MinBytes} bytes; rotate JWT_SECRET to a longer random value",
         Application.Identity.JwtSettings.MinSecretKeyBytes);
 
-// Apple sign-in is refused without the bundle id its tokens must name: loud, not fatal.
-if (string.IsNullOrWhiteSpace(builder.Configuration["Apple:BundleId"]))
-    app.Logger.LogCritical("Apple:BundleId is not set; Apple sign-in is refused. Set APPLE_BUNDLE_ID");
-
 // The `migrator` compose service owns the schema (ADR-021, ADR-026); the Api never migrates.
 // A schema behind this build is reported, not fatal: throwing here would crash-loop the Api
 // (restart: always) through a deliberate `migrate.sh down`. /health/ready answers 503 with the
@@ -384,7 +380,6 @@ app.UsePathGates();
 
 app.MapAdminAuthEndpoints();
 app.MapAdminStatsEndpoints();
-app.MapAppConfigEndpoints();
 app.MapAuthEndpoints();
 app.MapDeviceAuthEndpoints();
 app.MapMcpManifestEndpoints();

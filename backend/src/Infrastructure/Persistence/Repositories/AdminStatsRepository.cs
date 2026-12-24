@@ -17,7 +17,6 @@ public sealed class AdminStatsRepository(AppDataSource dataSource) : IAdminStats
         CREATE TEMP TABLE admin_accounts ON COMMIT DROP AS
         SELECT u.id, coalesce(u.promoted_at, u.created_at) AS account_at,
                CASE WHEN u.google_subject IS NOT NULL THEN 'google'
-                    WHEN u.apple_subject IS NOT NULL THEN 'apple'
                     WHEN u.password_hash IS NOT NULL THEN 'email'
                     ELSE 'other' END AS method,
                (SELECT coalesce(sum(s.duration_seconds), 0) FROM reading.reading_sessions s

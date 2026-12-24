@@ -11,7 +11,7 @@ deleted after 90 days with no use.
 ## Create an account
 
 Open **Profile**. Select **Sign in**, or **Create free account** if you are a guest. You can use
-Google, Apple, or an email and a password.
+Google, or an email and a password.
 
 If you were a guest, TextStack moves everything to your account: your books, your places in them,
 your words and your highlights. Nothing is lost.

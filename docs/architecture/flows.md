@@ -33,7 +33,7 @@ flowchart LR
     subgraph third["Third parties"]
         openai["OpenAI<br/>gpt-4.1"]
         tts["Edge TTS<br/>WebSocket"]
-        mail["Resend · Google · Apple"]
+        mail["Resend · Google"]
     end
 
     web & mob & ext & mcpc -->|HTTPS| cf
@@ -189,7 +189,7 @@ words: [v2-sync-protocol.md](../internal/v2-sync-protocol.md) "Payloads → Voca
 
 | Who | How they prove identity | Where it is checked |
 |-----|-------------------------|---------------------|
-| Web and Android users | JWT access (60 min) + rotating refresh. Google, Apple, email or guest | Endpoints call `GetUserId` |
+| Web and Android users | JWT access (60 min) + rotating refresh. Google, email or guest | Endpoints call `GetUserId` |
 | Claude, ChatGPT | OAuth 2.1 + PKCE, hashed `tso_`/`tsr_` tokens, scope `library` | API (`McpKeyAuth`); the bridge only forwards |
 | Extension, stdio MCP | Device-flow JWT or `tsk_` connect key | API (`McpKeyAuth`) |
 | Admin | Separate `admin_access_token` cookie | `AdminAuthMiddleware` on `/admin/*` |

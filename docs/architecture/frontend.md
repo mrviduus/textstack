@@ -44,7 +44,7 @@ BrowserRouter → AuthProvider → GuestLimitsProvider → NativeLanguageProvide
       └─ /:lang/* → LanguageProvider → page routes
 ```
 
-- **AuthProvider**: Google, Apple, email/password; token refresh; guest sessions.
+- **AuthProvider**: Google, email/password; token refresh; guest sessions.
 - **GuestLimitsProvider**: guest session minting triggers (upload, 3rd pending word).
 - **NativeLanguageProvider**: translation direction.
 - **LanguageProvider**: `lang` from URL, `switchLanguage()`, `getLocalizedPath()`.

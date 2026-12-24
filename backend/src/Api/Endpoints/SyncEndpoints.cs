@@ -46,8 +46,6 @@ public static class SyncEndpoints
             Send(s.ReplaceFileAsync(User(h, a), bookId, fileId, body, ct)));
         v2.MapDelete("/books/{bookId:guid}", (HttpContext h, IAuthService a, LibrarySyncService s, Guid bookId, CancellationToken ct) =>
             Send(s.RemoveAsync(User(h, a), bookId, ct)));
-        v2.MapPost("/books/{bookId:guid}/restore", (HttpContext h, IAuthService a, LibrarySyncService s, Guid bookId, CancellationToken ct) =>
-            Send(s.RestoreAsync(User(h, a), bookId, ct)));
 
         // The quota and size checks run on the declared length before a byte is stored.
         v2.MapPut("/books/{bookId:guid}/files/{fileId:guid}/parts/{index:int}", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, Guid fileId, int index, CancellationToken ct) =>
@@ -106,8 +104,6 @@ public static class SyncEndpoints
             Send(s.DeleteWordAsync(User(h, a), id, ct)));
         v2.MapPost("/vocabulary/words/{id:guid}/restore", (HttpContext h, IAuthService a, VocabularySyncService s, Guid id, RestoreVocabularyWordRequest body, CancellationToken ct) =>
             Send(s.RestoreWordAsync(User(h, a), id, body, ct))).RequireRateLimiting("assistant-write");
-        v2.MapPost("/vocabulary/words/{id:guid}/examples", (HttpContext h, IAuthService a, VocabularySyncService s, Guid id, VocabularyExampleRequest body, CancellationToken ct) =>
-            Send(s.AddExampleAsync(User(h, a), id, body, ct))).RequireRateLimiting("assistant-write");
         v2.MapPost("/vocabulary/reviews", (HttpContext h, IAuthService a, VocabularySyncService s, VocabularyReviewRequest body, CancellationToken ct) =>
             Send(s.RecordReviewAsync(User(h, a), body, ct)));
 

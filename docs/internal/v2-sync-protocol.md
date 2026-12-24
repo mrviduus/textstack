@@ -523,8 +523,6 @@ Shares and checkpoints hash the write as the request gives it (the same bytes th
 An example hashes its card's key because a save-by-key request hashes before it knows which card
 the key resolves to (the endpoint saves the word, then adds the example to the card it got back,
 whatever id the client sent).
-`POST /words/{id}/examples` reads the card first and hashes its `language` + `wordKey`, so both paths
-hash one example the same (M1.3 delta 5).
 
 Example: a review `{"wordId":"5E1…","isCorrect":true,"reviewMode":"multiple_choice","responseTimeMs":null,"clientRecordedAt":"2026-10-30T20:15:03.5+02:00"}`
 hashes the bytes
@@ -550,7 +548,7 @@ annotations, the M2.2 endpoint (M1.3 delta 1); a word id held by another user, t
 | `deleted` | 409 | annotation PUT, word save/PATCH, example add, review | `current` = tombstone | drop the edit, delete locally; word: offer restore |
 | `operation_conflict` | 409 | example, review, share, checkpoint | `current` = stored row | log, drop the operation |
 | `duplicate_file` | 409 | book PUT | `current` = the existing book with those bytes | re-key as for a merge map (local entry, local store, outbox: book id and file id); drop the import |
-| `book_removed` | 409 | file PUT (replace/attach), parts, content | `current` = the removed book | restore first (`POST …/restore`) or drop the write |
+| `book_removed` | 409 | file PUT (replace/attach), parts, content | `current` = the removed book | drop the write |
 | `id_conflict` | 409 | any create | — (no row: it may be another user's) | mint a new id, retry |
 | `share_mismatch` | 422 | checkpoint | — | send the matching share or none |
 | `content_mismatch` | 422 | content complete | `current` = `{expectedSha256, actualSha256, byteSize}` | re-hash locally; re-upload all parts |
@@ -680,7 +678,7 @@ migration's `COMMENT ON COLUMN` corrects it.
   `maxPartBytes`, another device) must not block a new one; the complete checks size and sha256. A
   complete that finds a part missing re-reads the row: a concurrent complete stored it → 200. Parts go
   on success, `content_mismatch`, `quota_exceeded` and `file_replaced` (a superseded version is never
-  uploadable again); they stay on `incomplete_upload` and `book_removed` (a restore may follow).
+  uploadable again); they stay on `incomplete_upload` and `book_removed` (the worker's sweep deletes them).
 - **Extraction failures.** A file the extractor cannot read fails its job. Anything that throws (disk,
   database) leaves the job processing: the stuck reclaim retries it, and 3 attempts end it.
 - A merge releases the guest's superseded and duplicate bytes (the matched books' files, deleted after the
@@ -708,7 +706,7 @@ migration's `COMMENT ON COLUMN` corrects it.
 
 | Feed | Rows | Watermark |
 |---|---|---|
-| `library` | books incl. removed, each with `currentFile` | `books.updated_at` — bumped by **every** library write: import, replace, attach content, remove, restore, checkpoint-saving, metadata edit |
+| `library` | books incl. removed, each with `currentFile` | `books.updated_at` — bumped by **every** library write: import, replace, attach content, remove, checkpoint-saving, metadata edit |
 | `reading` | `reading_state` rows; a replacement deletes the row (rule 6) and the feed carries no tombstone for it: a client learns of it from the `library` feed's `currentFile` (and from `file_replaced` on its next write) | `reading_state.updated_at` |
 | `annotations` | annotations incl. tombstones | `annotations.updated_at` (bumped on delete) |
 | `vocabulary` | words incl. tombstones, each with its **live** examples | `vocabulary_words.updated_at`, bumped by every example add and review (M1.3 does; a re-save never changes an existing card) |
@@ -818,7 +816,7 @@ through ADR-019 (never yank a reader who moved), annotations and words by re-app
 once. Nothing local is lost.
 
 **As built (M2.5a).**
-- `merge` is on the `/auth/login`, `/auth/google` and `/auth/apple` response only when legacy merged the
+- `merge` is on the `/auth/login` and `/auth/google` response only when legacy merged the
   guest, `Features:V2Api` is on, the V2 merge committed and some id changed; otherwise the field is absent.
   A non-current file of a matched book keeps its id and is not in the map.
 - The losing insight of a clash becomes a checkpoint: conclusions = its text, reader thoughts = its
@@ -864,8 +862,7 @@ once. Nothing local is lost.
     approved but not yet redeemed. Access tokens already issued still work for up to 60 minutes.
   - A refresh token presented again after it was rotated (past a 30 s grace) revokes every session
     rotated from it; a sign-in older than 90 days must sign in again.
-  - Google and Apple never sign in to another account by its email: a taken email is `EmailTaken`.
-    Apple sign-in is verified as legacy verifies it (a review is owner-deferred, 2026-11-02).
+  - Google never signs in to another account by its email: a taken email is `EmailTaken`.
   - Admin and reader refresh tokens are not interchangeable.
 
 ## What old clients see
@@ -898,7 +895,7 @@ All under `/me/v2`, `Features:V2Api`, V2 readiness filter (#1053), user or guest
 | M2.6 | `PUT /books/{bookId}/cover` · `GET /books/{bookId}/cover` | image bytes, `Content-Type` `image/jpeg` \| `image/png` \| `image/webp`, ≤ 2 MB (client-extracted; the server checks size and the type's magic bytes, never parses the EPUB) | PUT: 200 book (`hasCover`) · 400 `invalid_payload` · 404 `book_not_found` · 409 `book_removed`. GET: 200 bytes, `Cache-Control: private, max-age=31536000` and an `ETag` of the book's `updatedAt` (the URL stays: ask with `?v={updatedAt}` after a change) · 404 `not_found` (no cover) / `book_not_found` |
 | M2.6 | `DELETE /books/{bookId}/files/{fileId}/content` | — | 204 (idempotent; any version): server bytes deleted, `content_removed_at` set, `hasContent=false`; rows, local copies and reading data untouched; no client uploads bytes for that file again **on its own** — a deliberate upload by the reader is allowed and clears `content_removed_at` (a client rule; the server accepts it) · 404 `book_not_found` · 409 `unknown_file` |
 | M2.2 | `PUT /books/{bookId}/files/{fileId}` | `{replacesFileId, file:{…}}` (the import's file shape; the path's id wins) | 200 `{current, superseded}` · 409 `file_replaced` / `book_removed` / `id_conflict` · 404 |
-| M2.2 | `DELETE /books/{bookId}` · `POST /books/{bookId}/restore` | — | 204 (idempotent) · 404 |
+| M2.2 | `DELETE /books/{bookId}` | — | 204 (idempotent) · 404 |
 | M2.2 | `GET /reading/changes` · `GET /books/{bookId}/reading-state` | — | 200 · 404 |
 | M2.2 | `PUT /books/{bookId}/reading-state` | reading state | 200 state · 409 `stale_revision` / `reset` / `file_replaced` / `unknown_file` / `chapter_not_found` (M2.7a, `textstack-position-v1`) · 404 |
 | M2.2 | `POST /books/{bookId}/reading-state/reset` | `{expectedRevision}` | 200 state · 409 `stale_revision` (own write if `current` is the reset) · 404 |
@@ -912,7 +909,6 @@ All under `/me/v2`, `Features:V2Api`, V2 readiness filter (#1053), user or guest
 | M2.3 | `GET /vocabulary/words/{id}` | — | 200 card with its examples (tombstone included) · 404 `not_found`. The read an editor without a local copy (the MCP bridge) needs for `expectedRevision` |
 | M2.3 | `PATCH /vocabulary/words/{id}` | `expectedRevision`, `translation?`, `definition?` | 200 · 409 `stale_revision` / `deleted` |
 | M2.3 | `DELETE /vocabulary/words/{id}` · `POST /vocabulary/words/{id}/restore` | restore: `{expectedRevision}` | 200 (a lost restore whose card is live: its own write, 200) · 409 `stale_revision` · 404 `not_found` |
-| M2.3 | `POST /vocabulary/words/{id}/examples` | example | 201 · 200 replay · 409 `operation_conflict` / `deleted` / `unknown_file` · 404 `not_found` / `book_not_found` |
 | M2.3 | `POST /vocabulary/reviews` | review | 201 `{review, word}` · 200 replay of one of the card's last 20 answers · 409 `operation_conflict` / `deleted` · 404 `not_found` |
 | M2.4 | `POST /books/{bookId}/shares` · `GET /books/{bookId}/shares` · `GET /shares/{id}` (#1316: one share with its text, the caller's own only) · `DELETE /shares/{id}` | share | 201 · 200 replay · 409 `operation_conflict` / `unknown_file` · 404 `book_not_found` / `not_found` · 204 |
 | M2.4 | `POST /books/{bookId}/checkpoints` · `GET /books/{bookId}/checkpoints?chapterKey=&cursor=&limit=` (wire: `{items, cursor, hasMore}`, the feeds' `ChangeFeedDto`; `cursor` null on the last page; paged internally by M1.4's `CheckpointPage`) · `DELETE /checkpoints/{id}` | checkpoint | 201 · 200 replay · 400 `invalid_payload` (`sharedChapterId` without `chapterKey`) · 409 `operation_conflict` / `unknown_file` · 422 `share_mismatch` · 404 `book_not_found` / `not_found` · 204 |

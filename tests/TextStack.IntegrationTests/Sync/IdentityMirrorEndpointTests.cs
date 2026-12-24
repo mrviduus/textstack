@@ -74,10 +74,8 @@ public class IdentityMirrorEndpointTests(SyncApiFixture v2) : IClassFixture<Sync
         var (guestBook, guestFile, _) = await v2.ImportAsync(guest, sha256);
         var guestWord = (await v2.SendAsync(guest, HttpMethod.Put, "/me/v2/vocabulary/words", new { id = Guid.NewGuid(), language = "en", word = key })).Body.GetProperty("id").GetGuid();
         var review = new { operationId = Guid.NewGuid(), wordId = guestWord, reviewMode = "flashcard", isCorrect = true, responseTimeMs = 1200, clientRecordedAt = DateTimeOffset.UtcNow.AddMinutes(-1) };
-        var example = new { operationId = Guid.NewGuid(), sentence = "A quiver of arrows.", bookId = guestBook, fileId = guestFile, chapterKey = "ch-1" };
         var share = new { operationId = Guid.NewGuid(), fileId = guestFile, chapterKey = "ch-1", chapterTitle = "One", chapterText = "It was a dark night.", notes = Array.Empty<object>(), language = "en" };
         Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(guest, HttpMethod.Post, "/me/v2/vocabulary/reviews", review)).Status);
-        Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(guest, HttpMethod.Post, $"/me/v2/vocabulary/words/{guestWord}/examples", example)).Status);
         Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(guest, HttpMethod.Post, $"/me/v2/books/{guestBook}/shares", share)).Status);
 
         var (signedIn, response) = await v2.SignInAsync("/auth/login", new { email, password }, guest);
@@ -87,7 +85,6 @@ public class IdentityMirrorEndpointTests(SyncApiFixture v2) : IClassFixture<Sync
         var replays = new[]
         {
             await v2.SendAsync(signedIn, HttpMethod.Post, "/me/v2/vocabulary/reviews", review with { wordId = accountWord }),
-            await v2.SendAsync(signedIn, HttpMethod.Post, $"/me/v2/vocabulary/words/{accountWord}/examples", example with { bookId = accountBook, fileId = accountFile }),
             await v2.SendAsync(signedIn, HttpMethod.Post, $"/me/v2/books/{accountBook}/shares", share with { fileId = accountFile }),
         };
         Assert.All(replays, r => Assert.Equal(HttpStatusCode.OK, r.Status));

@@ -220,8 +220,8 @@ The details:
   - `upload`: the reader uploaded a file;
   - `clip`: the browser extension saved a web page;
   - `grant`: a friend lets the reader read the friend's book (part 10).
-- **Removing a book hides it.** The app sets `books.removed_at`. The row and the bytes stay, so the reader can
-  restore the book. The account delete, or the guest cleanup, deletes them for good.
+- **Removing a book hides it.** The app sets `books.removed_at`. The row and the bytes stay. The row tells the
+  other devices that the book is gone. The account delete, or the guest cleanup, deletes them for good.
 - **The chapters** are the list `book_files.toc`. The reading screen reads the file and sends this list. The
   server does not read the file.
 

@@ -447,7 +447,6 @@ export const patchBook = (bookId: string, body: PatchBook) => authFetch<Book>(bo
 export const replaceFile = (bookId: string, fileId: string, body: { replacesFileId: string | null; file: FileWrite }) =>
   authFetch<FileReplacement>(file(bookId, fileId), jsonBody('PUT', body))
 export const removeBook = (bookId: string) => authFetch<void>(book(bookId), { method: 'DELETE' })
-export const restoreBook = (bookId: string) => authFetch<void>(`${book(bookId)}/restore`, { method: 'POST' })
 
 /** One part of a file's bytes; fetch sends the `Content-Length` the route requires. */
 export const putPart = (bookId: string, fileId: string, index: number, bytes: Blob | ArrayBuffer | Uint8Array) =>
@@ -611,8 +610,6 @@ export const patchWord = (id: string, body: PatchWord) => authFetch<Word>(`${V2}
 export const deleteWord = (id: string) => authFetch<Word>(`${V2}/vocabulary/words/${id}`, { method: 'DELETE' })
 export const restoreWord = (id: string, expectedRevision: number) =>
   authFetch<Word>(`${V2}/vocabulary/words/${id}/restore`, jsonBody('POST', { expectedRevision }))
-export const addExample = (wordId: string, body: ExampleWrite) =>
-  authFetch<Example>(`${V2}/vocabulary/words/${wordId}/examples`, jsonBody('POST', body))
 export const getDue = (limit?: number) => authFetch<Word[]>(`${V2}/vocabulary/due${buildQuery({ limit })}`)
 export const recordReview = (body: ReviewWrite) => authFetch<RecordedReview>(`${V2}/vocabulary/reviews`, jsonBody('POST', body))
 
