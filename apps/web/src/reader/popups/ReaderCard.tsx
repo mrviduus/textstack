@@ -23,6 +23,8 @@ export interface TextCard {
   translation: { text: string | null; loading: boolean; failed: boolean } | null
   explain: { text: string | null; loading: boolean; error: string | null } | null
   onExplain?: () => void
+  /** #2107: translation is off and not asked for: the Translate button. `pick`: the reader chooses a language first. */
+  translate?: { pick: boolean; run: () => void }
   /** Absent: no swatches (a tapped word has no selection to paint, an image or PDF book). */
   onHighlight?: (color: HighlightColor) => void
   onCopy: () => void
@@ -32,6 +34,7 @@ export interface TextCard {
   save?: { saved: boolean; busy: boolean; onSave: () => void; onRemove?: () => void }
   /** Over the engine's limit: Translate, Explain and Listen are off, a notice says why. */
   tooLong?: boolean
+  /** `confirmed`: nothing to choose before a save (the language is chosen, or translation is off). */
   language: { native: string; book: string; confirmed: boolean; onChange: (code: string) => void }
 }
 
@@ -204,7 +207,7 @@ export function ReaderCard({ text, above, anchor, onClose, card }: Props) {
 
 function TextBody({ card, text, picker, setPicker }: { card: TextCard; text: string; picker: boolean; setPicker: (v: boolean) => void }) {
   const { t } = useTranslation()
-  const { translation, explain, save, language: lang } = card
+  const { translation, explain, save, translate, language: lang } = card
   // Not confirmed: the reader picks one first (Save waits for it). Otherwise the picker opens on Change.
   const pickerOpen = picker || !lang.confirmed
   const definitionMode = lang.confirmed && lang.native === lang.book
@@ -240,6 +243,7 @@ function TextBody({ card, text, picker, setPicker }: { card: TextCard; text: str
         {card.onExplain && (
           <Action icon="lightbulb" label={t('reader.selectionToolbar.explain')} onClick={card.onExplain} disabled={card.tooLong || explain?.loading} />
         )}
+        {translate && <Action icon="translate" label={t('reader.card.translate')} onClick={translate.pick ? () => setPicker(true) : translate.run} text />}
         {card.onSpeak && text.trim().length <= 500 && (
           <button className="reader-card__action" onClick={card.onSpeak} title={t(SPEAK_LABEL[card.speakState ?? 'idle'])} aria-label={t(SPEAK_LABEL[card.speakState ?? 'idle'])} aria-busy={card.speakState === 'loading' || undefined}>
             <SpeakStateIcon state={card.speakState ?? 'idle'} />
@@ -257,17 +261,17 @@ function TextBody({ card, text, picker, setPicker }: { card: TextCard; text: str
           : <Action icon="add_circle_outline" label={t('reader.card.saveToVocabulary')} onClick={save.onSave} disabled={save.busy || !lang.confirmed} text={t('reader.card.save')} />)}
       </div>
 
-      <div className="word-popup__lang-footer">
-        <span className="word-popup__lang-label">{footer}</span>
-        {lang.confirmed && (
+      {(!translate || pickerOpen) && <div className="word-popup__lang-footer">
+        <span className="word-popup__lang-label">{translate ? t('reader.wordPopup.translateTo') : footer}</span>
+        {lang.confirmed && !translate && (
           <button className="word-popup__lang-change" onClick={() => setPicker(!picker)}>
             {definitionMode ? t('reader.wordPopup.translateTo') : t('reader.wordPopup.change')}
           </button>
         )}
         {pickerOpen && (
-          <LangPicker exclude={[lang.native, lang.book]} onSelect={(code) => { lang.onChange(code); setPicker(false) }} onCancel={() => setPicker(false)} />
+          <LangPicker exclude={translate || !lang.confirmed ? [lang.book] : [lang.native, lang.book]} onSelect={(code) => { lang.onChange(code); translate?.run(); setPicker(false) }} onCancel={() => setPicker(false)} />
         )}
-      </div>
+      </div>}
     </>
   )
 }

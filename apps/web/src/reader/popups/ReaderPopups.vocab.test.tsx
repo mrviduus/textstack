@@ -10,7 +10,7 @@ vi.mock('../../context/AuthContext', () => ({
   useAuth: () => ({ ...auth, waitForSession: async () => {} }),
 }))
 vi.mock('../../context/GuestLimitsContext', () => ({ useGuestLimits: () => ({ commitmentThreshold: 3 }) }))
-const native = { nativeLanguage: 'uk', hasConfirmedLanguage: true, setNativeLanguage: vi.fn() }
+const native = { nativeLanguage: 'uk', hasConfirmedLanguage: true, translates: true, setNativeLanguage: vi.fn() }
 vi.mock('../../context/NativeLanguageContext', () => ({ useNativeLanguage: () => native }))
 
 const api = {
@@ -37,10 +37,30 @@ vi.mock('../../api/translation', () => ({
 const pending: Record<string, { id: string }> = {}
 vi.mock('../../lib/offlineDb', async (orig) => ({
   ...(await orig<object>()),
+  getCachedExplain: async () => null,
+  cacheExplain: async () => {},
   addPendingVocabWord: async (w: { id: string }) => { pending[w.id] = w },
   listPendingVocabWords: async () => Object.values(pending),
   countPendingVocabWords: async () => Object.keys(pending).length,
   deletePendingVocabWord: async (id: string) => { delete pending[id] },
+}))
+
+/** What the card asked to explain: the word and the language of the answer. */
+const explained: { word: string; targetLang?: string }[] = []
+let explainFails = false
+const oneShot = vi.fn(async (q: { word: string }, _: unknown) => ({ explanation: `about ${q.word}`, cached: false }))
+vi.mock('@textstack/shared', async (orig) => {
+  const real = await orig<typeof import('@textstack/shared')>()
+  return { ...real, explainApi: { ...real.explainApi, explain: (...a: Parameters<typeof oneShot>) => oneShot(...a) } }
+})
+vi.mock('../../lib/sse', () => ({
+  SseUnsupportedError: class extends Error {},
+  postSse: async (_: string, req: { word: string; targetLang?: string }, on: (e: { event: string; data: string }) => void) => {
+    explained.push({ word: req.word, targetLang: req.targetLang })
+    if (explainFails) throw new Error('down')
+    on({ event: 'delta', data: `about ${req.word}` })
+    on({ event: 'done', data: '{}' })
+  },
 }))
 
 import { ReaderPopups } from './ReaderPopups'
@@ -60,7 +80,9 @@ function show(w: string, props: { bookId?: string; chapterOf?: (section: number)
 
 beforeEach(() => {
   Object.assign(auth, { isAuthenticated: true, isGuest: false, user: { id: 'u1' } })
-  Object.assign(native, { hasConfirmedLanguage: true })
+  Object.assign(native, { nativeLanguage: 'uk', hasConfirmedLanguage: true, translates: true })
+  explained.length = 0
+  explainFails = false
   for (const f of Object.values(api)) f.mockReset()
   api.getReaderVocab.mockResolvedValue([])
   api.updateWord.mockResolvedValue(card('pond', { translation: 'ставок' }))
@@ -270,6 +292,93 @@ describe('ReaderPopups card place', () => {
     expect(screen.getByRole('dialog')).not.toHaveClass('reader-card--anchored')
     view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('pond')} />)
     expect(screen.getByRole('dialog')).not.toHaveClass('reader-card--anchored')
+  })
+})
+
+describe('ReaderPopups with translation off (#2107)', () => {
+  beforeEach(() => { native.translates = false })
+  const translateButton = () => screen.queryByRole('button', { name: 'Translate' })
+
+  it('aWordTapped_ExplainedAtOnceInTheBooksLanguage_NoTranslation', async () => {
+    show('pond')
+    await settle()
+    expect(explained).toEqual([{ word: 'pond', targetLang: 'en' }])
+    expect(screen.getByText('about pond')).toBeInTheDocument()
+    expect(screen.queryByText('Translating...')).toBeNull()
+  })
+
+  it('translate_ThisWordOnly_TheExplanationStays_NoSecondRequest', async () => {
+    const v = show('pond')
+    await settle()
+    fireEvent.click(translateButton()!)
+    await act(async () => translation({ translatedText: 'ставок' }))
+    expect(screen.getByText('ставок')).toBeInTheDocument()
+    expect(screen.getByText('about pond')).toBeInTheDocument()
+    expect(explained).toHaveLength(1)
+    expect(translateButton()).toBeNull()
+    v.next('hill')
+    await settle()
+    expect(translateButton()).not.toBeNull()
+  })
+
+  it('noLanguageChosen_SaveWorks_TranslateAsksForTheLanguageFirst', async () => {
+    native.hasConfirmedLanguage = false
+    show('pond')
+    await settle()
+    expect(saveButton()).toBeEnabled()
+    fireEvent.click(translateButton()!)
+    fireEvent.click(screen.getByRole('button', { name: /Deutsch/ }))
+    expect(native.setNativeLanguage).toHaveBeenCalledWith('de')
+  })
+
+  it('save_KeepsTheExplanationForTheFlashcard', async () => {
+    api.saveWord.mockResolvedValue(saved('pond'))
+    show('pond')
+    await settle()
+    await tapSave()
+    expect(api.saveWord).toHaveBeenCalledWith(expect.objectContaining({ translation: null, definition: 'about pond' }))
+  })
+
+  it('aPhraseNotExplained_SaveAsksForTheExplanation', async () => {
+    api.saveWord.mockResolvedValue(saved('still pond'))
+    const phrase = { kind: 'selection', index: 0, text: 'still pond', sentence: 'By the still pond.', cfi: 'c', rect: null } as unknown as Popup
+    render(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={phrase} />)
+    await settle()
+    expect(explained).toEqual([])
+    await tapSave()
+    expect(oneShot).toHaveBeenCalledWith(expect.objectContaining({ word: 'still pond', targetLang: 'en' }), expect.anything())
+    expect(api.saveWord).toHaveBeenCalledWith(expect.objectContaining({ word: 'still pond', definition: 'about still pond' }))
+  })
+
+  it('theTranslationFailed_TheExplanationIsKept', async () => {
+    api.saveWord.mockResolvedValue(saved('pond'))
+    show('pond')
+    await settle()
+    fireEvent.click(translateButton()!)
+    await act(async () => translation(null))
+    await tapSave()
+    expect(api.saveWord).toHaveBeenCalledWith(expect.objectContaining({ translation: null, definition: 'about pond' }))
+  })
+
+  it('noExplanation_TheWordIsSavedWithoutIt', async () => {
+    explainFails = true
+    oneShot.mockRejectedValueOnce(new Error('down'))
+    api.saveWord.mockResolvedValue(saved('pond'))
+    show('pond')
+    await settle()
+    await tapSave()
+    expect(api.saveWord).toHaveBeenCalledWith(expect.objectContaining({ word: 'pond', definition: null }))
+  })
+
+  it('aFailedExplanation_Said_AndExplainTriesAgain', async () => {
+    explainFails = true
+    show('pond')
+    await settle()
+    expect(screen.getByText('Could not explain. Try again.')).toBeInTheDocument()
+    explainFails = false
+    fireEvent.click(screen.getByRole('button', { name: 'Explain in context' }))
+    await settle()
+    expect(screen.getByText('about pond')).toBeInTheDocument()
   })
 })
 

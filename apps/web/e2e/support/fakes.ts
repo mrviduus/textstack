@@ -21,6 +21,20 @@ export async function fakeTranslation(page: Page) {
   await page.context().route('**/translate', (route) => answer(route, { translatedText: TRANSLATION, sourceLang: 'en', targetLang: 'uk' }))
 }
 
+export const EXPLANATION = 'What the word means here.'
+
+/** The explanation service (an LLM) streams one explanation for every word. */
+export async function fakeExplanation(page: Page) {
+  await page.context().route('**/explain', (route) => route.request().method() === 'OPTIONS' ? answer(route, {}) : route.fulfill({
+    headers: {
+      'access-control-allow-origin': route.request().headers().origin ?? '*',
+      'access-control-allow-credentials': 'true',
+    },
+    contentType: 'text/event-stream',
+    body: `event: delta\ndata: ${EXPLANATION}\n\nevent: done\ndata: {}\n\n`,
+  }))
+}
+
 /** The reader has one assistant connected (Claude). The chat itself never loads. */
 export async function fakeAssistant(page: Page) {
   await page.context().route('**/me/oauth/grants', (route) => answer(route, {

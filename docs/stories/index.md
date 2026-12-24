@@ -91,6 +91,8 @@ The tests of this story: [the scenarios](scenarios.md#story-3).
 1. The **Reader** taps a *word* on the reading screen. (today)
 2. **TextStack** asks a **Helper** for a short *explanation* that fits this book. (today)
 3. The reading screen shows the explanation. If the Helper is away, reading still works. (today)
+   A translation is an option: the Reader turns it on in the reading settings, or asks for it on the
+   card. (owner)
 4. The Reader may listen to how the word sounds. (today)
 5. The Reader saves the word. (today)
 6. TextStack puts the word into the reader's *vocabulary*, with the sentence and the book it came

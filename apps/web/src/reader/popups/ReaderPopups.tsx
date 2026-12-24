@@ -17,7 +17,7 @@ import type { MarkWord } from '../../../../../packages/reader/src/wordMarks.mjs'
 import { markWordsOf } from '../../../../../packages/reader/src/vocabWords.mjs'
 import { createListener, spokenOf } from '../../../../../packages/reader/src/listen.mjs'
 import { useTts } from '../../hooks/useTts'
-import { MAX_VOCABULARY_TEXT, ttsHasVoice } from '@textstack/shared'
+import { explainApi, MAX_VOCABULARY_TEXT, ttsHasVoice } from '@textstack/shared'
 
 /** #1312: the highlight a tap opened (`popup.kind === 'highlight'`), as the host knows it, and what its editor does. */
 export interface HighlightEditor {
@@ -75,9 +75,7 @@ interface Props {
 export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, highlight, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
   const { t } = useTranslation()
   const { openAuthModal } = useAuth()
-  const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage } = useNativeLanguage()
-  // As ReaderHighlights' resolveTargetLang: null (definition mode) when the reader's language is the book's.
-  const targetLang = nativeLanguage !== bookLanguage ? nativeLanguage : null
+  const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage, translates } = useNativeLanguage()
   // The word's rect in this document (the page's rects are in the frame's viewport), again when the window resizes (the
   // frame moves). Kept while the rect is the same: a selection sent again in place keeps the card's side.
   const [resized, setResized] = useState(0)
@@ -100,6 +98,14 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
   const subject = popup?.kind === 'word' || popup?.kind === 'selection' ? popup : null
   const text = popup?.kind === 'word' ? popup.word : popup?.kind === 'selection' ? popup.text : ''
   const sentence = subject?.sentence || undefined
+  // #2107: translation off, and the reader tapped Translate: this text only. By its words: a selection sent again in
+  // place is a new object.
+  const [askedFor, setAskedFor] = useState<string | null>(null)
+  const askKey = `${text}\n${sentence ?? ''}`
+  const asked = !!subject && askedFor === askKey
+  // As ReaderHighlights' resolveTargetLang: null (definition mode) when the reader's language is the book's, or when
+  // the reader wants no translation.
+  const targetLang = (translates || asked) && nativeLanguage !== bookLanguage ? nativeLanguage : null
   const tooLong = popup?.kind === 'selection' && !!popup.tooLong
 
   // The translation, at once, for a word and a selection alike. Keyed by the request: a new text (or language) shows
@@ -116,25 +122,26 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
     return () => ctrl.abort()
   }, [request, bookLanguage])
 
-  // Explain streams into the card. A word in the reader's own language (nothing to translate) is explained at once.
+  // Explain streams into the card. A tapped word with nothing to translate (the reader's own language, or translation
+  // off) is explained at once. Translation off: in the language of the book.
   const explain = useExplain()
   /** The reader pressed Explain: only then a failure is said (the automatic one fails silently, as before). */
   const [explainAsked, setExplainAsked] = useState(false)
-  const runExplain = () => {
-    const trimmed = text.trim()
-    // A phrase is explained whole; a longer text, by its first word.
-    const target = /\s/.test(trimmed) && trimmed.length <= 100 ? trimmed : tokenizeVocabWords(trimmed)[0]?.word ?? trimmed.split(/\s+/)[0]
-    if (target) void explain.explain({ word: target, sentence: sentence || trimmed.slice(0, 200), targetLang: nativeLanguage })
-  }
+  // A phrase is explained whole; a longer text, by its first word.
+  const trimmed = text.trim()
+  const whole = trimmed.length <= 100
+  const target = /\s/.test(trimmed) && whole ? trimmed : tokenizeVocabWords(trimmed)[0]?.word ?? trimmed.split(/\s+/)[0]
+  const question = { word: target, sentence: sentence || trimmed.slice(0, 200), targetLang: translates ? nativeLanguage : bookLanguage }
+  const runExplain = () => { if (target) void explain.explain(question) }
   useEffect(() => {
     explain.reset()
     setExplainAsked(false)
-    if (popup?.kind === 'word' && !targetLang && hasConfirmedLanguage) runExplain()
+    if (popup?.kind === 'word' && (!translates || (!targetLang && hasConfirmedLanguage))) runExplain()
   }, [subject])
 
   // Save is the reader's choice (a button), never a tap's side effect. A word, a phrase or a sentence, up to the
   // vocabulary's limit; with its sentence, the book and the translation the card shows.
-  const vocab = useReaderVocabulary(marksLanguage, targetLang)
+  const vocab = useReaderVocabulary(marksLanguage, translates ? targetLang : null)
   const { vocabMap, addWord, updateTranslation, recordSavedWord, loaded, loadFailed, retryLoad } = vocab
   useEffect(() => {
     onMarks?.(markWordsOf([...vocabMap].map(([word, v]) => ({ word, stage: v.stage, translation: v.translation }))))
@@ -143,17 +150,24 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
   const [deleted, setDeleted] = useState<{ id: string; word: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   const saveText = text.trim()
-  const save = () => {
+  const save = async () => {
     // Not before the reader's words are in: a word already saved would get another example.
     if (!loaded) return loadFailed ? retryLoad() : undefined
     if (!bookId || vocab.isKnown(saveText)) return
     setSaving(saveText)
     // The tapped word's own file, not the page on screen: a turn or a scroll while the card is open changes nothing.
     const section = popup && 'index' in popup ? popup.index : null
+    // #2107: a text with no translation keeps its explanation, or its flashcard has no back side. Not on the card yet
+    // (a phrase, a quick Save): asked for here, so a closed card does not stop it. No answer: saved without it.
+    const translation = shown && !shown.failed ? shown.text : null
+    const definition = (translates && targetLang) || translation || !whole ? null
+      : explain.explanation && !explain.isLoading && !explain.error ? explain.explanation
+        : await explainApi.explain(question, AbortSignal.timeout(10_000)).then((r) => r.explanation, () => null)
     addWord({
       word: saveText, language: bookLanguage, userBookId: bookId, sentence,
       chapterId: section !== null && chapterOf ? chapterOf(section) : null,
-      bookTitle: bookTitle || undefined, nativeLanguage, translation: shown && !shown.failed ? shown.text : null,
+      bookTitle: bookTitle || undefined, nativeLanguage, translation,
+      definition,
     }).then((resp) => {
       const o = saveOutcome(resp)
       if (o.kind === 'deleted') setDeleted({ id: o.id, word: saveText })
@@ -161,7 +175,7 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
       .finally(() => setSaving((s) => (s === saveText ? null : s)))
   }
   // TR-2: the translation fills a saved word that has none, in the language the card opened in.
-  const openedLang = useMemo(() => targetLang, [subject, hasConfirmedLanguage])
+  const openedLang = useMemo(() => targetLang, [subject, hasConfirmedLanguage, asked])
   useEffect(() => {
     if (subject && shown?.text && !shown.failed && targetLang === openedLang) updateTranslation(saveText, shown.text)
   }, [subject, shown?.text, vocabMap])
@@ -220,8 +234,11 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
           card={{ kind: 'text', text: {
             tapped: popup?.kind === 'word',
             translation: targetLang && !tooLong ? { text: shown?.text ?? null, loading: !shown, failed: !!shown?.failed } : null,
-            explain: { text: explain.explanation, loading: explain.isLoading, error: explainAsked ? explain.error : null },
+            explain: { text: explain.explanation, loading: explain.isLoading, error: explainAsked || !translates ? explain.error : null },
             onExplain: () => { setExplainAsked(true); runExplain() },
+            translate: !translates && !asked && !tooLong
+              ? { pick: !hasConfirmedLanguage || nativeLanguage === bookLanguage, run: () => setAskedFor(askKey) }
+              : undefined,
             onHighlight: popup?.kind === 'selection' && onHighlight ? (color) => { onHighlight(color); onClose(false) } : undefined,
             onCopy: () => { void navigator.clipboard?.writeText(text); close() },
             onSpeak: canListen ? () => listener.press(spoken) : undefined,
@@ -235,7 +252,7 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
                 void vocab.removeWord(removable, saveText).catch(() => setToast(t('reader.vocab.removeFailed')))
               } : undefined,
             } : undefined,
-            language: { native: nativeLanguage, book: bookLanguage, confirmed: hasConfirmedLanguage, onChange: setNativeLanguage },
+            language: { native: nativeLanguage, book: bookLanguage, confirmed: hasConfirmedLanguage || !translates, onChange: setNativeLanguage },
           } }}
         />
       )}

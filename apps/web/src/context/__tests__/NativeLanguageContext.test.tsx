@@ -156,4 +156,51 @@ describe('NativeLanguageContext', () => {
     expect(result.current.nativeLanguage).toBe('pl')
     expect(updateProfileMock).not.toHaveBeenCalled()
   })
+
+  describe('translation (#2107)', () => {
+    const account = (nativeLanguage: string | null) => getCurrentUserMock.mockResolvedValue({
+      user: { id: 'u-1', email: 'x@y.z', name: null, picture: null, isGuest: false, nativeLanguage },
+    })
+    const mount = async (confirmed: boolean) => {
+      const { result, unmount } = renderHook(() => useNativeLanguage(), { wrapper })
+      await waitFor(() => expect(result.current.hasConfirmedLanguage).toBe(confirmed))
+      return { result, unmount }
+    }
+
+    it('is off for a new reader, and on once they choose a language', async () => {
+      const { result } = await mount(false)
+      expect(result.current.translates).toBe(false)
+      act(() => result.current.setNativeLanguage('de'))
+      expect(result.current.translates).toBe(true)
+    })
+
+    it('stays on for a reader who chose a language before, on this device', async () => {
+      localStorage.setItem(CONFIRMED_KEY, '1')
+      const { result } = await mount(true)
+      expect(result.current.translates).toBe(true)
+    })
+
+    it('is on for an account with a language, on a new device', async () => {
+      account('uk')
+      const { result } = await mount(true)
+      expect(result.current.translates).toBe(true)
+    })
+
+    it('stays off for a new account that chose no language, at the next visit too', async () => {
+      account(null)
+      const first = await mount(true)
+      expect(first.result.current.translates).toBe(false)
+      first.unmount()
+      const { result } = await mount(true)
+      expect(result.current.translates).toBe(false)
+    })
+
+    it('turned off by the reader, stays off when they change the language', async () => {
+      localStorage.setItem(CONFIRMED_KEY, '1')
+      const { result } = await mount(true)
+      act(() => result.current.setTranslates(false))
+      act(() => result.current.setNativeLanguage('pl'))
+      expect(result.current.translates).toBe(false)
+    })
+  })
 })

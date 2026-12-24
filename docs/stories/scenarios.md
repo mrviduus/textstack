@@ -420,6 +420,24 @@ pnpm e2e:web:debug specs/reading/second-device
 
 [A reader meets a hard word](index.md#story-3-a-reader-meets-a-hard-word)
 
+### Reader who turned translation off taps a word, reads its explanation, and asks for the translation
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/explain-without-translation.spec.ts](../../apps/web/e2e/specs/vocabulary/explain-without-translation.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. And the reader turned off Translation in the reading settings
+3. When the reader taps a word
+4. Then the card explains the word, with no translation
+5. When the reader taps Translate on the card
+6. Then the card shows the translation and the explanation
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/explain-without-translation
+pnpm e2e:web:debug specs/vocabulary/explain-without-translation
+```
+
 ### Reader reviews a saved word and the review ends
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/review.spec.ts](../../apps/web/e2e/specs/vocabulary/review.spec.ts).

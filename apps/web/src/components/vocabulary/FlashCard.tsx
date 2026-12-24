@@ -61,7 +61,7 @@ export function FlashCard({ card, onAnswer, onSpeak, onFlip, t, disabled }: Flas
 
         {/* Back */}
         <div className="flash-card__face flash-card__back">
-          <span className="flash-card__translation">{card.translation || '—'}</span>
+          {(card.translation || !card.definition) && <span className="flash-card__translation">{card.translation || '—'}</span>}
 
           {card.definition && (
             <p className="flash-card__definition">{card.definition}</p>
