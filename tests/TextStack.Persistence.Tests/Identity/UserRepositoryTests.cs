@@ -16,7 +16,7 @@ public class UserRepositoryTests(PostgresFixture db) : UserRepositoryContract(db
     private static readonly string[] UserTables =
     [
         "books", "book_files", "reading_state", "reading_sessions", "annotations",
-        "vocabulary_words",
+        "vocabulary_words", "question_cards",
         "shared_chapters", "discussion_checkpoints", "book_insight",
         // Keys, grants and device logins are sessions rows (ADR-038).
         "sessions",

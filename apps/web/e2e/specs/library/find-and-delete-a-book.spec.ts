@@ -44,9 +44,10 @@ test.describe('Library', () => {
     await step('When the reader chooses Delete', async () => {
       await bookOption(page, 'Delete')
     })
-    await step('Then the warning says that the book leaves the library, friends lose it and the saved words stay', async () => {
+    await step('Then the warning says that the book leaves the library, friends lose it, its flashcards go and the saved words stay', async () => {
       await expect(warning).toContainText('leaves your library on all your devices')
       await expect(warning).toContainText('Friends you let read it can no longer open it')
+      await expect(warning).toContainText('Its flashcards are deleted')
       await expect(warning).toContainText('Your saved words stay')
     })
     await step('When the reader chooses Keep', async () => {

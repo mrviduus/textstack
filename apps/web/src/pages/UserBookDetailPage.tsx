@@ -9,6 +9,7 @@ import { stringToColor } from '../utils/colors'
 import { useCheckpoints } from '../components/library/CheckpointItem'
 import { BookNotes } from '../components/library/BookNotes'
 import { BookChapters, useBookHighlights } from '../components/library/BookChapters'
+import { BookCards } from '../components/library/BookCards'
 import { BookReview } from '../components/library/BookReview'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { BookActionMenu } from '../components/library/BookActionMenu'
@@ -306,7 +307,13 @@ export function UserBookDetailPage() {
           <p className="book-tabs__empty">{t('library.bookTabs.noHighlights')}</p>
         ))}
         {tab === 'review' && (isAuthenticated
-          ? <BookReview bookId={book.id} reviewPath={`/${language}/vocabulary/review`} />
+          ? (
+            <>
+              <BookReview bookId={book.id} reviewPath={`/${language}/vocabulary/review`} />
+              {/* ADR-040: on an own book only, as the notes. */}
+              {!book.sharedBy && <BookCards bookId={book.id} chapters={toc} reviewPath={`/${language}/vocabulary/review`} />}
+            </>
+          )
           : <p className="book-tabs__empty">{t('library.review.empty')}</p>)}
         {tab === 'about' && (
           <>

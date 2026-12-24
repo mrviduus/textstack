@@ -7,6 +7,8 @@ interface Props {
   batchSize: number
   wrongCount: number
   t: (key: string) => string
+  /** What the session reviewed: words or flashcards. */
+  noun: string
   backLabel: string
   onBack: () => void
   onAgain: () => void
@@ -28,7 +30,7 @@ function formatTime(ms: number): string {
 }
 
 export function SessionSummary({
-  reviewed, correct, elapsedMs, batchSize, wrongCount, t,
+  reviewed, correct, elapsedMs, batchSize, wrongCount, t, noun,
   backLabel, onBack, onAgain, onRetryWrong, onBatchChange,
 }: Props) {
   const rate = reviewed > 0 ? Math.round((correct / reviewed) * 100) : 0
@@ -44,7 +46,7 @@ export function SessionSummary({
       {/* Stats */}
       <div className="review-summary__stats-row">
         <span className="review-summary__stat-big">{reviewed}</span>
-        <span className="review-summary__stat-label">{t('vocabulary.review.wordsReviewed')}</span>
+        <span className="review-summary__stat-label">{noun}</span>
         <span className="review-summary__stat-divider" />
         <span className="review-summary__stat-big">{rate}%</span>
         <span className="review-summary__stat-label">{t('vocabulary.review.correctRate')}</span>
@@ -73,7 +75,7 @@ export function SessionSummary({
       <div className="review-summary__actions">
         {wrongCount > 0 && (
           <button className="review-summary__btn review-summary__btn--retry" onClick={onRetryWrong}>
-            Retry wrong words ({wrongCount})
+            Retry wrong {noun} ({wrongCount})
           </button>
         )}
         <button className="review-summary__btn review-summary__btn--primary" onClick={onAgain}>

@@ -112,6 +112,7 @@ public class ArchitectureTests
         ["reading_sessions"] = "reading",
         ["annotations"] = "reading",
         ["vocabulary_words"] = "words",
+        ["question_cards"] = "words",
         ["friend_requests"] = "social",
         ["shared_chapters"] = "assistant",
         ["discussion_checkpoints"] = "assistant",

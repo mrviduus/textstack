@@ -708,6 +708,21 @@
 .flash-card__assess--almost { background: #f59e0b; }
 .flash-card__assess--knew { background: #22c55e; }
 
+/* ADR-040: a question and its answer. Both faces share one grid cell, so the card is as tall as the longer one. */
+.flash-card--prose { display: grid; }
+.flash-card--prose .flash-card__face { position: relative; inset: auto; grid-area: 1 / 1; min-width: 0; }
+.flash-card--prose .flash-card__word,
+.flash-card--prose .flash-card__definition {
+  max-width: 100%;
+  font-size: 1.1rem;
+  line-height: 1.5;
+  text-align: center;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+.flash-card--prose .flash-card__word { font-weight: 600; }
+.flash-card--prose .flash-card__definition { color: var(--color-text); }
+
 /* New Word intro card */
 .new-word-card {
   max-width: 480px;

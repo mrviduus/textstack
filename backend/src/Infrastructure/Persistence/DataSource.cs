@@ -71,6 +71,7 @@ public static class DataSource
             .AddSingleton<IReadingSessionRepository, ReadingSessionRepository>()
             .AddSingleton<IAnnotationRepository, AnnotationRepository>()
             .AddSingleton<IVocabularyRepository, VocabularyRepository>()
+            .AddSingleton<IQuestionCardRepository, QuestionCardRepository>()
             .AddSingleton<ISharedChapterRepository, SharedChapterRepository>()
             .AddSingleton<ICheckpointRepository, CheckpointRepository>()
             .AddSingleton<IBookInsightRepository, BookInsightRepository>()

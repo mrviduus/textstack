@@ -2461,6 +2461,10 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
   text-decoration: none;
 }
 
+/* ADR-040: the flashcards of the book, under its words. */
+.book-cards { margin-top: 32px; }
+.book-cards__text { white-space: pre-line; overflow-wrap: anywhere; }
+
 /* #1959: the reader writes, edits and deletes notes in the Notes tab. */
 .book-insights__actions { margin-left: auto; display: flex; gap: 4px; }
 .book-insights__action,

@@ -178,6 +178,7 @@ public sealed partial class AccountMergeRepository
         UPDATE reading.annotations t {LeftoverTail};
         UPDATE assistant.shared_chapters t {LeftoverTail};
         UPDATE assistant.discussion_checkpoints t {LeftoverTail};
+        UPDATE words.question_cards t {LeftoverTail};
         UPDATE reading.reading_sessions t {LeftoverTail}
         """;
 

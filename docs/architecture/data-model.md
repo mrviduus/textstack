@@ -11,7 +11,7 @@ changes its row here.
 
 ## The schemas and their tables
 
-13 app tables in 6 schemas ([ADR-039](adr/ADR-039-domain-schemas.md), migration 0033). The ledger
+14 app tables in 6 schemas ([ADR-039](adr/ADR-039-domain-schemas.md), migration 0033). The ledger
 `public.schema_migrations` is not counted. The SQL in the code names every table with its schema, for example
 `identity.users`. For an explanation with pictures, read [How the database works](database.md) first.
 
@@ -25,6 +25,7 @@ changes its row here.
 | | `reading_sessions` | one stretch of reading time |
 | | `annotations` | one highlight, note or bookmark |
 | `words` | `vocabulary_words` | one word, with its review schedule |
+| | `question_cards` | one question with its answer about a book, with its review schedule |
 | `social` | `friend_requests` | one request between two accounts |
 | `assistant` | `shared_chapters` | one chapter that the reader gave to their assistant |
 | | `discussion_checkpoints` | one saved stage of a talk about a book |
@@ -49,6 +50,7 @@ erDiagram
     books ||--o{ shared_chapters : "user_id, book_id"
     books ||--o{ discussion_checkpoints : "user_id, book_id"
     books ||--o{ book_insight : "user_id, book_id"
+    books ||--o{ question_cards : "user_id, book_id"
     book_files ||--o| reading_state : "user_id, book_id, file_id"
     book_files |o--o{ annotations : "file_id"
     book_files |o--o{ shared_chapters : "file_id"
@@ -62,6 +64,7 @@ erDiagram
     reading_sessions:::reading
     annotations:::reading
     vocabulary_words:::words
+    question_cards:::words
     friend_requests:::social
     shared_chapters:::assistant
     discussion_checkpoints:::assistant
@@ -234,6 +237,24 @@ One word. Unique per `(user_id, language, word_key)`. **Written by** `Vocabulary
 
 **Goes away:** a delete sets `deleted_at`; the row goes with the account.
 
+### words.question_cards
+
+One question and its answer that the reader wrote about a book ([ADR-040](adr/ADR-040-question-cards.md)). The app calls
+it a flashcard. **Written by** `QuestionCardRepository`, `LibraryRepository` (the delete of a book),
+`AccountMergeRepository`.
+
+| Column | Meaning |
+|---|---|
+| `book_id`, `chapter_key` | the book, and its chapter when the reader chose one |
+| `question`, `answer` | plain text, at most 500 and 2,000 characters |
+| `source` | who wrote it: `reader`; `mcp` waits for the assistant |
+| `stage`, `interval_days`, `consecutive_correct`, `next_review_at`, `last_reviewed_at`, `retired_at` | the review schedule, as for a word |
+| `last_review_operation_id` | the last answer, so the same answer again is not applied twice |
+| `revision` | +1 on each edit |
+
+**Goes away:** the reader deletes it, or with its book. The row of a deleted book stays, so the delete of the book
+deletes its cards in the same transaction.
+
 ### social.friend_requests
 
 One request from `from_user_id` to `to_user_id`. **Written by** `FriendRepository`.
@@ -296,6 +317,7 @@ each for its reason in [ADR-039](adr/ADR-039-domain-schemas.md): `AccountMergeRe
 | `sessions` | user id + token hash; an assistant's name and redirect URI; a phone's push token | Sign-ins, keys, assistant connections, device-flow sign-ins |
 | `reading_state`, `reading_sessions` | user_id | Behavioural |
 | `vocabulary_words` | user_id, examples (sentences from books) | Learning patterns |
+| `question_cards` | user_id, question and answer | Text the reader wrote |
 | `annotations`, `shared_chapters`, `discussion_checkpoints`, `book_insight` | user_id | Annotations, assistant output |
 | `llm_traces` | user_id?, prompt/response text (scrubbed before write) | `user_id` has no FK: account deletion does not delete the traces, and a merge keeps the guest's id. Their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |

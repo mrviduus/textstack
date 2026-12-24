@@ -94,7 +94,7 @@ There is no ASP.NET authentication middleware. Each endpoint reads the token its
 
 ## Where the data lives
 
-- **The database**: books, reading positions, highlights, words, accounts. 13 app tables in 6 schemas
+- **The database**: books, reading positions, highlights, words, accounts. 14 app tables in 6 schemas
   ([how the database works](database.md), with pictures; [the data model](data-model.md), the exact reference).
 - **`./data/library`**: the book files. They are outside the public folder, so no URL serves them
   directly.
