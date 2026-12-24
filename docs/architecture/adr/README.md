@@ -44,6 +44,7 @@ An ADR records one decision that the design depends on: the context, the decisio
 | 037 | [Android live updates](ADR-037-android-live-updates.md) | Accepted | 2026-12-03 |
 | 038 | [One sessions table for every credential](ADR-038-one-sessions-table.md) | Accepted | 2026-12-03 |
 | 039 | [Domain schemas in textstack_v2](ADR-039-domain-schemas.md) | Accepted | 2026-12-04 |
+| 040 | [Question cards of the reader](ADR-040-question-cards.md) | Proposed | 2026-12-24 |
 
 The date is the date of the decision, from the file. "—" means that the file gives no date.
 
@@ -66,4 +67,4 @@ The numbers are not clean, and the file names stay as they are. Code comments, i
 - No ADR has the number 008 or 009.
 - Older names start with `NNN-`; newer names start with `ADR-NNN-`.
 
-The next number is 038. A new file is named `ADR-NNN-short-name.md`. Add a row for the new ADR to the table in this file. `node tools/checks/check-adr-index.mjs` fails when an ADR is not in this index or has no status line.
+The next number is 041. A new file is named `ADR-NNN-short-name.md`. Add a row for the new ADR to the table in this file. `node tools/checks/check-adr-index.mjs` fails when an ADR is not in this index or has no status line.
