@@ -139,6 +139,13 @@ const ADDED_COLUMNS = [
   'ALTER TABLE books ADD COLUMN card TEXT',
 ]
 /**
+ * The schema this database has: the SQL above itself, written after all of it ran. A start that finds it runs one query
+ * in place of 20 statements. The text, not a number: a change of the SQL cannot be forgotten here. Not `user_version`:
+ * the SQLite plugin keeps its own number there.
+ */
+const SCHEMA_DONE = 'schema'
+const SCHEMA_SQL = [SCHEMA, ...ADDED_COLUMNS].join(';')
+/**
  * #2084: the library and reading feeds were read to the end. Its value is the library cursor, moved with it by this
  * bundle only. Named as a cursor: it goes when the cursors go.
  */
@@ -375,13 +382,22 @@ function placeOf(position: string | null): BookPlace | null {
 export function createLocalLibrary(db: Db) {
   const queue = createWriteQueue()
   let ready: Promise<void> | null = null
-  const migrate = async () => {
+  /** Both markers are there. A new database has no `meta` table yet: false. */
+  const isMigrated = () => db.getAllAsync('SELECT key FROM meta WHERE key = ? OR (key = ? AND value = ?)', [NOTES_UPGRADE, SCHEMA_DONE, SCHEMA_SQL])
+    .then((rows) => rows.length === 2, (e) => { if (/no such table/i.test(String((e as Error | null)?.message ?? e))) return false; throw e })
+  const applySchema = async () => {
     await db.execAsync(SCHEMA)
     for (const alter of ADDED_COLUMNS) {
       // Only "already there" is swallowed: any other failure surfaces (a missing column would fail every save after).
       await db.execAsync(alter).catch((e) => { if (!isDuplicateColumn(e)) throw e })
     }
     if (!(await db.getFirstAsync('SELECT 1 FROM meta WHERE key = ?', [NOTES_UPGRADE]))) await db.withTransactionAsync(() => db.execAsync(NOTES_UPGRADE_SQL))
+    // Best effort: the schema is complete here. A full device cannot write this row, and its books must still open.
+    await db.runAsync('INSERT OR REPLACE INTO meta (key, value) VALUES (?, ?)', [SCHEMA_DONE, SCHEMA_SQL])
+      .catch((e) => console.warn('[library] schema marker not saved', (e as Error | null)?.name))
+  }
+  const migrate = async () => {
+    if (!(await isMigrated())) await applySchema()
     await db.execAsync(FILL_CARDS)
     // #1593: failed uploads count per app run: every launch retries them, whatever its first pass did.
     await db.execAsync('UPDATE books SET upload_failures = 0 WHERE upload_failures > 0')

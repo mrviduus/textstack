@@ -35,6 +35,22 @@ describe('the local library over the Capacitor SQLite connection', () => {
     expect(tables).toEqual(['annotations', 'books', 'meta', 'outbox', 'reading_sessions', 'reading_state', 'vocabulary'])
   })
 
+  it('migrate_NextStart_ThreeCalls_AndADatabaseOfAnOlderSchemaIsBroughtUpToDate', async () => {
+    const c = pluginConnection()
+    await createLocalLibrary(toDb(c)).books()
+    let calls = 0
+    const counted = { ...c, execute: (...a: Parameters<typeof c.execute>) => { calls++; return c.execute(...a) }, query: (...a: Parameters<typeof c.query>) => { calls++; return c.query(...a) } }
+    const start = async () => { calls = 0; await createLocalLibrary(toDb(counted)).setShelfPulled(); return calls }
+    const itsOwn = 1 // `setShelfPulled` reads one row
+    expect(await start()).toBe(3 + itsOwn)
+
+    // Written by an older bundle: another schema text, and a column missing.
+    c.raw.exec("ALTER TABLE books DROP COLUMN card; UPDATE meta SET value = 'older' WHERE key = 'schema'")
+    expect(await start()).toBeGreaterThan(20)
+    expect((await c.query('PRAGMA table_info(books)')).values!.map((r) => r.name)).toContain('card')
+    expect(await start()).toBe(3 + itsOwn)
+  })
+
   it('getFirstAsync_NoRow_Null', async () => {
     const db = toDb(pluginConnection())
     await db.execAsync('CREATE TABLE t (v TEXT)')

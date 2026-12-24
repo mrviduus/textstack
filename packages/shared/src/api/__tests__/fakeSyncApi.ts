@@ -42,7 +42,7 @@ export async function resetMidCall<T>(reset: () => void, routes: Record<string, 
     else waiting.push(answer)
   })))
   const run = op()
-  for (let i = 0; i < 20 && !waiting.length; i++) await new Promise((r) => setTimeout(r, 0))
+  for (let i = 0; i < 200 && !waiting.length; i++) await new Promise((r) => setTimeout(r, 0))
   if (!waiting.length) throw new Error('resetMidCall: no request in flight to reset under')
   reset()
   for (const answer of waiting) answer()

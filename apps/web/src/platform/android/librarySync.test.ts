@@ -1850,7 +1850,7 @@ describe('V2 local library sync (R6)', () => {
         return { ok: true, status: 200, text: async () => JSON.stringify(body) }
       }))
       const old = syncLibrary(lib, host())
-      for (let i = 0; i < 20 && !held; i++) await new Promise((r) => setTimeout(r, 0))
+      for (let i = 0; i < 200 && !held; i++) await new Promise((r) => setTimeout(r, 0))
       syncStore.reset() // signed out; another session asks for a sync while the old pass is in flight
       // The same account signing back in (another account's pass would be refused: #1070 rule D).
       const fresh = syncLibrary(lib, host())
@@ -2146,6 +2146,19 @@ describe('V2 local library sync (R6)', () => {
       broken = false
       // Tried again on the next call; the duplicate `blocked` column (CREATE already has it) is ignored.
       expect(await lib.outbox()).toEqual([])
+    })
+
+    it('migration_FullDevice_MarkerNotSaved_TheBooksStillOpen', async () => {
+      const db = memoryDb()
+      const lib = createLocalLibrary({
+        ...db,
+        runAsync: async (sql: string, params?: unknown[]) => {
+          if (params?.[0] === 'schema') throw new Error('Error code 13: database or disk is full')
+          return db.runAsync(sql, params)
+        },
+      })
+      expect(await lib.books()).toEqual([])
+      expect(warn).toHaveBeenCalledOnce()
     })
 
     it('reasons_LocalErrorNameOnly_InvalidPayloadMessageClipped', async () => {

@@ -20,8 +20,8 @@ it('theExpoAppsDatabase_OpenedByThisApp_KeepsEveryRowAndTheUnsentChanges', async
   const lib = createLocalLibrary(toDb(c))
   const books = await lib.books()   // the first call runs this app's schema upgrade over the Expo app's tables
 
-  // Only the cursor of the library goes: the next sync reads the books again, for the Library's list (#2084).
-  expect(counts()).toEqual({ ...before, meta: 3 })
+  // Only the cursor of the library goes, and the marker of the schema comes: the next sync reads the books again, for the Library's list (#2084).
+  expect(counts()).toEqual({ ...before, meta: 4 })
   expect(await lib.cursor('library')).toBeNull()
   expect(books).toMatchObject([{ title: 'TS Synthetic KF8', local: true, finished: true, format: 'mobi' }])
   // What the Expo app had not sent is still queued: the first sync after the sign-in sends it.
