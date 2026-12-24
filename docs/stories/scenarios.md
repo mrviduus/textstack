@@ -27,6 +27,23 @@ pnpm e2e:android:debug specs/library/back-to-the-same-place
 pnpm e2e:web:debug specs/library/back-to-the-same-place
 ```
 
+### Reader deletes a book on the website, adds the same file again, and the book opens on the phone
+
+Area: library. Runs on: Android. Code: [specs/library/book-added-again.spec.ts](../../apps/web/e2e/specs/library/book-added-again.spec.ts).
+
+1. Given a reader with an account who read a book on the phone
+2. And the reader deletes the book on the website
+3. And the reader adds the same file again on the website
+4. When the reader leaves the app on the phone and comes back to it
+5. Then the library of the phone shows the new book
+6. And the book opens on the phone
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/book-added-again
+```
+
 ### Reader moves between the tabs of the book page and goes back to the tab before
 
 Area: library. Runs on: Android and web. Code: [specs/library/book-page-tabs.spec.ts](../../apps/web/e2e/specs/library/book-page-tabs.spec.ts).

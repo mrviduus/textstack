@@ -582,7 +582,7 @@ export function createLocalLibrary(db: Db) {
       const rows = await all<BookRow>(
         `SELECT * FROM books WHERE imported_at IS NOT NULL
            OR (removed_at IS NULL AND has_content = 1 AND content_removed = 0 AND server_sha256 IS NOT NULL
-               AND NOT EXISTS (SELECT 1 FROM books l WHERE l.sha256 = books.server_sha256))
+               AND NOT EXISTS (SELECT 1 FROM books l WHERE l.sha256 = books.server_sha256 AND l.removed_at IS NULL))
            -- #1596: a book deleted here whose removal the server kept refusing: listed not synced, with Try again.
            OR id IN (SELECT target FROM outbox WHERE kind = 'removal' AND failures >= ?)
          ORDER BY imported_at IS NULL, imported_at, rowid`,
@@ -858,6 +858,21 @@ export function createLocalLibrary(db: Db) {
       const b = await bookById(bookId)
       if (!b || b.imported_at != null || !b.server_sha256 || (await bookBySha(b.server_sha256))) return false
       await importServerCopy(bookId, null, now)
+      return true
+    }),
+
+    /**
+     * #2086: a book deleted on the server and added again there is a new book with the same bytes. The deleted one
+     * lets go of the file here and the new one takes it. The place and the highlights stay with the deleted one.
+     * False: no deleted book holds these bytes, nothing changed.
+     */
+    takeFromRemoved: (bookId: string) => tx(async () => {
+      const b = await bookById(bookId)
+      if (!b || b.imported_at != null || b.removed_at || !b.server_sha256) return false
+      const held = await bookBySha(b.server_sha256)
+      if (!held?.removed_at) return false
+      await run('UPDATE books SET file_id = NULL, sha256 = NULL, size = NULL, format = NULL, imported_at = NULL WHERE id = ?', [held.id])
+      await importServerCopy(bookId, held.format, held.imported_at ?? Date.now())
       return true
     }),
 

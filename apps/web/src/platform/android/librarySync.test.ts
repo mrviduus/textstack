@@ -1266,6 +1266,29 @@ describe('V2 local library sync (R6)', () => {
       expect((await lib.books()).map((b) => [b.id, b.local])).toEqual([[sid, true]]) // still one local row
     })
 
+    it.each([[true], [false]])('downloadBook_BookDeletedAndTheSameFileAddedAgainOnTheWeb_TheNewBookTakesTheFileHere_Intact%s (#2086)', async (intact) => {
+      const [old, oldFile, added, addedFile] = [1, 2, 3, 4].map((i) => `aaaaaaaa-0000-4000-8000-00000000000${i}`)
+      const lib = createLocalLibrary(memoryDb())
+      const held = { hasContent: true }
+      fakeApi({ 'GET /library/changes': feed(serverBook(old, oldFile, {}, held)) })
+      await syncLibrary(lib, host())
+      const io = { fetch: vi.fn(async () => 'staging/dl.epub'), retain: vi.fn(async () => {}), intact: vi.fn(() => intact) }
+      await downloadBook(lib, old, io)
+      await lib.writeEntry(SHA, entry(), newId)
+      io.fetch.mockClear()
+
+      fakeApi({ 'GET /library/changes': feed(serverBook(added, addedFile, {}, held), serverBook(old, oldFile, { removedAt: '2026-12-23T00:00:00Z' })) })
+      await syncLibrary(lib, host())
+      expect(await downloadBook(lib, added, io)).toBe(true)
+
+      expect(io.fetch).toHaveBeenCalledTimes(intact ? 0 : 1) // offline too: the file is here; a damaged one is fetched again
+      expect((await lib.books()).map((b) => [b.id, b.local])).toEqual([[added, true]])
+      expect(await lib.localBookId(SHA)).toBe(added)
+      // A new book: the place and the highlights stay with the deleted one.
+      expect(JSON.parse((await lib.readEntry(SHA)) ?? '{}')).toMatchObject({ position: null, highlights: [] })
+      expect((await lib.state(old))?.book_id).toBe(old)
+    })
+
     it('androidHost_ServerOnlyPdf_DownloadOpenTurn_RestoresPullAndPushesPdfPageOnItsRevision', async () => {
       // R7 (#1039), the dev route's calls in order: pull, download on demand, open (restore, addOpened
       // with the page's `format`), a page turn's `store`, the next pass.
