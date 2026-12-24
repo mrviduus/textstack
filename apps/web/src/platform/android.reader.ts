@@ -8,7 +8,7 @@ import { retainBook, retainedFile } from './android/deviceDownload'
 import { deviceLocalLibrary } from './android/deviceLibrary'
 import { syncNow } from './android/library'
 import { deviceFileBlob, uuid } from './android/native'
-import { createDeviceReaderSync, syncAfterSave } from './android/readerSync'
+import { closedSaves, createDeviceReaderSync, syncAfterSave } from './android/readerSync'
 
 const aborted = () => new DOMException('aborted', 'AbortError')
 /** The bytes of each book opened in this process: a session is kept by them, as in Expo (a pass may re-key the id, #1303). */
@@ -28,6 +28,8 @@ export const reader: ReaderPlatform = {
     o.onActivity()
     let file = await retainedFile(id)
     if (!file) {
+      // The writes of a closed book find it by its bytes, and the download can give those bytes to this book (#2086).
+      await Promise.all([closedSaves(), moveSessions()])
       if (!(await retainBook(id, syncNow))) return null
       if (o.signal.aborted) throw aborted()
       file = await retainedFile(id)

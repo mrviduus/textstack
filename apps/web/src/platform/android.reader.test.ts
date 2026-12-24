@@ -19,7 +19,8 @@ vi.mock('./android/library', () => ({ syncNow }))
 vi.mock('./android/native', () => ({ deviceFileBlob: async () => new Blob([bytes]), uuid: { v4: () => 'u' } }))
 vi.mock('./android/account', () => ({ sessionEpoch: () => 7 }))
 vi.mock('./android/api', () => ({ getAccessToken: async () => token }))
-vi.mock('./android/readerSync', () => ({ createDeviceReaderSync: vi.fn(), syncAfterSave }))
+let saves = Promise.resolve()
+vi.mock('./android/readerSync', () => ({ createDeviceReaderSync: vi.fn(), syncAfterSave, closedSaves: () => saves }))
 vi.mock('@textstack/shared', async (original) => ({
   ...(await original<object>()),
   syncApi: { findBySha256: async () => (serverFile ? { currentFile: serverFile } : null) },
@@ -102,6 +103,19 @@ describe('the Android reader (the retained file)', () => {
   it('openBook_NotOnTheDevice_DownloadedFirst', async () => {
     retained = null
     expect(await open()).not.toBeNull()
+    expect(retainBook).toHaveBeenCalledTimes(1)
+  })
+
+  it('openBook_AClosedBookStillSaves_TheDownloadWaitsForIt (#2086)', async () => {
+    retained = null
+    retainBook.mockClear()
+    let landed!: () => void
+    saves = new Promise((r) => { landed = r })
+    const opening = open()
+    await new Promise((r) => setTimeout(r, 0))
+    expect(retainBook).not.toHaveBeenCalled()
+    landed()
+    await opening
     expect(retainBook).toHaveBeenCalledTimes(1)
   })
 

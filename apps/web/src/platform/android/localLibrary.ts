@@ -409,7 +409,7 @@ export function createLocalLibrary(db: Db) {
    * file has them (its server position is this file's: picked before `addOpened` adopts it).
    */
   const bookForBytes = async (sha256: string) =>
-    (await bookBySha(sha256)) ?? one<BookRow>('SELECT * FROM books WHERE imported_at IS NULL AND server_sha256 = ? ORDER BY rowid LIMIT 1', [sha256])
+    (await bookBySha(sha256)) ?? one<BookRow>('SELECT * FROM books WHERE imported_at IS NULL AND removed_at IS NULL AND server_sha256 = ? ORDER BY rowid LIMIT 1', [sha256])
   /** The file version a book's rows on this device are read in. */
   const fileOf = (b: BookRow) => b.file_id ?? b.server_file_id
   const sizeOf = (b: BookRow) => b.size ?? b.server_size
@@ -655,7 +655,7 @@ export function createLocalLibrary(db: Db) {
           if (existing.blocked && b.format && b.format !== existing.format) await unblock(existing.id)
           return
         }
-        const pulled = await one<BookRow>(`SELECT * FROM books WHERE imported_at IS NULL AND server_sha256 = ? AND server_size = ? AND ${NOT_REMOVED}`, [b.sha256, b.size])
+        const pulled = await one<BookRow>(`SELECT * FROM books WHERE imported_at IS NULL AND removed_at IS NULL AND server_sha256 = ? AND server_size = ? AND ${NOT_REMOVED}`, [b.sha256, b.size])
         if (pulled) {
           await importServerCopy(pulled.id, b.format, now, now)
           return
@@ -851,28 +851,18 @@ export function createLocalLibrary(db: Db) {
     }),
 
     /**
-     * `downloadBook` landed the server's bytes: the book is imported here. Never a second local row
-     * for bytes another book already holds (books_sha256 is UNIQUE): false then, nothing changed.
+     * The server's bytes are here (`downloadBook`): the book is imported. Never a second local row for bytes another
+     * book holds (books_sha256 is UNIQUE): false then, nothing changed. But a book deleted on the server lets go of
+     * them (#2086: the same file added again there is a new book); its place, highlights and queued writes stay with
+     * it, so it keeps its `file_id`.
      */
-    markDownloaded: (bookId: string, now = Date.now()) => job(async () => {
+    markDownloaded: (bookId: string, now = Date.now()) => tx(async () => {
       const b = await bookById(bookId)
-      if (!b || b.imported_at != null || !b.server_sha256 || (await bookBySha(b.server_sha256))) return false
-      await importServerCopy(bookId, null, now)
-      return true
-    }),
-
-    /**
-     * #2086: a book deleted on the server and added again there is a new book with the same bytes. The deleted one
-     * lets go of the file here and the new one takes it. The place and the highlights stay with the deleted one.
-     * False: no deleted book holds these bytes, nothing changed.
-     */
-    takeFromRemoved: (bookId: string) => tx(async () => {
-      const b = await bookById(bookId)
-      if (!b || b.imported_at != null || b.removed_at || !b.server_sha256) return false
+      if (!b || b.imported_at != null || !b.server_sha256) return false
       const held = await bookBySha(b.server_sha256)
-      if (!held?.removed_at) return false
-      await run('UPDATE books SET file_id = NULL, sha256 = NULL, size = NULL, format = NULL, imported_at = NULL WHERE id = ?', [held.id])
-      await importServerCopy(bookId, held.format, held.imported_at ?? Date.now())
+      if (held && (!held.removed_at || b.removed_at)) return false
+      if (held) await run('UPDATE books SET sha256 = NULL, imported_at = NULL WHERE id = ?', [held.id])
+      await importServerCopy(bookId, held?.format ?? null, now)
       return true
     }),
 

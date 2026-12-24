@@ -648,13 +648,16 @@ export async function downloadBook(lib: LocalLibrary, bookId: string, io: {
   const b = await lib.book(bookId)
   if (!b?.server_file_id || !b.server_sha256 || !b.has_content) return false
   const sha = b.server_sha256
-  // The same bytes of a book deleted on the server: this book's file now, nothing to fetch (#2086).
-  const taken = b.imported_at == null && !reset() && (await lib.takeFromRemoved(b.id))
   // Imported here: only a damaged copy of the server's same bytes is fetched again, over it (#1602).
-  const repair = taken || b.imported_at != null
-  if (repair && ((!taken && b.sha256 !== sha) || ((await io.intact?.(sha)) ?? true))) return taken
+  const repair = b.imported_at != null
+  if (repair && (b.sha256 !== sha || ((await io.intact?.(sha)) ?? true))) return false
   // Bytes another book here already holds: never a second local copy (books_sha256 is UNIQUE).
-  if (!repair && (await lib.hasLocalBytes(sha))) return false
+  // Only a book deleted on the server gives them up (#2086): its good file is this book's, with nothing to fetch.
+  const holder = repair ? null : await lib.localBookId(sha)
+  if (holder) {
+    if (!(await lib.book(holder))?.removed_at) return false
+    if ((await io.intact?.(sha)) ?? true) return !reset() && lib.markDownloaded(b.id)
+  }
   // #1596: a book deleted (or a session ended) while it downloaded: no book holds these bytes now, so the file the
   // retain moved in goes too. True: dropped. A failed drop is only space: logged.
   const drop = () => io.dropUnheld?.(sha).catch((e) => void console.warn('[v2] downloaded file not dropped:', (e as Error | null)?.name)) ?? false
