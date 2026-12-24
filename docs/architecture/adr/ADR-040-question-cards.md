@@ -1,6 +1,6 @@
 # ADR-040 — Question cards of the reader
 
-**Status:** Proposed (waits for the owner) · **Date:** 2026-12-24 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-039](ADR-039-domain-schemas.md) (domain schemas), [ADR-014](ADR-014-guest-sessions.md) (guest sessions) · **Not a return of:** [ADR-016](ADR-016-chapter-review-lives-in-book-insight.md) (chapter review)
+**Status:** Accepted (owner, 2026-12-24); no code yet · **Date:** 2026-12-24 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-039](ADR-039-domain-schemas.md) (domain schemas), [ADR-014](ADR-014-guest-sessions.md) (guest sessions) · **Not a return of:** [ADR-016](ADR-016-chapter-review-lives-in-book-insight.md) (chapter review)
 
 ## Context
 
@@ -75,9 +75,11 @@ for each kind. A move of the saved words has a risk with no gain.
 - `docs/architecture/database.md`, `data-model.md` and the glossary change in the same PR as the table.
 - Rollback: the down migration drops the table with its cards. The words do not change.
 
-## Open questions for the owner
+## Decisions of the owner (2026-12-24)
 
-1. **Name.** The app already calls the vocabulary "Flashcards" (#1962). Two things cannot have one name.
-   Recommendation: **Questions** for the new cards.
-2. **A deleted book.** Recommendation: its cards go too. A saved word stays after its book is deleted, so this is different.
-3. **Start.** The code starts only after a "yes" of the owner.
+1. **Name.** The app shows the new cards as **Flashcards**. The saved words get the name **Vocabulary** back, so the
+   rename of #1962 is reversed. Only labels change: every saved word and its review state stay. The labels of the words
+   change before the first question card ships, so two things never have one name. Code and docs say "question card".
+2. **A deleted book.** Its cards go too. The confirmation text says so. A saved word stays, as it does today.
+
+The code starts only after a separate "yes" of the owner.
