@@ -93,6 +93,7 @@ export function createBooks({ books, chapters, epoch }: BooksPlatform) {
 
   async function removeBook(id: string): Promise<void> {
     await syncApi.removeBook(id)
+    syncApi.forgetPulls()
     const file = books.get(id)?.currentFile
     if (file) chapters.delete(file.id)
     books.delete(id)
@@ -128,7 +129,7 @@ export function createBooks({ books, chapters, epoch }: BooksPlatform) {
       bookFraction: sameFile ? state.bookFraction : 0,
       completedAt: now,
       clientRecordedAt: now,
-    }), undefined, reset)
+    }), syncApi.forgetPulls, reset)
     return written ? 'done' : 'dropped'
   }
 
@@ -138,7 +139,7 @@ export function createBooks({ books, chapters, epoch }: BooksPlatform) {
     const state = await syncApi.getReadingState(bookId)
     if (reset()) return 'dropped'
     if (!state) return 'done'
-    return (await whileCurrent(syncApi.resetReadingState(bookId, state.revision), undefined, reset)) ? 'done' : 'dropped'
+    return (await whileCurrent(syncApi.resetReadingState(bookId, state.revision), syncApi.forgetPulls, reset)) ? 'done' : 'dropped'
   }
 
   /**

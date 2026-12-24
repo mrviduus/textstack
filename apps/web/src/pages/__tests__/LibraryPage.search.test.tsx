@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter, Route, Routes } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
@@ -14,7 +14,7 @@ const state = vi.hoisted(() => ({
   },
 }))
 vi.mock('../../platform', () => ({
-  platform: { library: { get withoutSession() { return state.withoutSession }, getUserBooks: () => state.getUserBooks(), getUserTags: () => state.getUserTags() } },
+  platform: { library: { get withoutSession() { return state.withoutSession }, getUserBooks: (show?: unknown) => state.getUserBooks(show), getUserTags: () => state.getUserTags() } },
 }))
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => state.auth }))
 vi.mock('@textstack/shared', async (original) => ({
@@ -29,6 +29,7 @@ vi.mock('../../components/library/UploadBookListItem', () => ({
 }))
 
 import { LibraryPage } from '../LibraryPage'
+import { emitDataChange } from '../../lib/dataEvents'
 import { CatalogSearchPage } from '../CatalogSearchPage'
 import { invalidateUserTagsCache } from '../../hooks/useUserTags'
 
@@ -69,6 +70,16 @@ describe('one search field for the library and Open Library', () => {
     expect(await screen.findByRole('heading', { name: 'In your library (1)' })).toBeInTheDocument()
     expect(screen.getByText('Dune Messiah · Reading 42%')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Search Open Library for “dune”' })).toBeInTheDocument()
+  })
+
+  it('shows the list this tab knows at once, and an older answer does not bring a deleted book back', async () => {
+    const answers: ((books: unknown[]) => void)[] = []
+    state.getUserBooks.mockImplementation((show: (books: unknown[]) => void) => { if (!answers.length) show([book]); return new Promise((r) => { answers.push(r) }) })
+    open()
+    expect(await screen.findAllByText('Dune Messiah')).not.toHaveLength(0)
+    act(() => emitDataChange('user-books')) // deleted: the list is asked again
+    await act(async () => { answers[1]([]); answers[0]([book]) })
+    expect(screen.queryByText('Dune Messiah')).toBeNull()
   })
 
   it('hides "In your library" when no own book matches, and keeps the Open Library row', async () => {

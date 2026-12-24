@@ -59,6 +59,8 @@ export const syncAnswer = (): boolean | null => (answered ? known.enabled : null
 export const syncStore = {
   /** The last library pull, by book id: a book's current file. */
   books: new Map<string, Book>(),
+  /** The last reading pull, by book id: the reader's place in each book. Null before the first pull. */
+  states: null as Map<string, ReadingState> | null,
   /** A file's chapters, once its extraction succeeded (they never change after). */
   chapters: new Map<string, FileChapters>(),
   /** The vocabulary cards last read or written, by id (the shared V2 vocabulary's). */
@@ -67,6 +69,7 @@ export const syncStore = {
   epoch: 0,
   reset() {
     for (const cache of [this.books, this.chapters, this.cards]) cache.clear()
+    this.states = null
     syncApi.forgetPulls()
     this.epoch++
   },
@@ -137,10 +140,18 @@ export const keepBooks = (work: Promise<Book[]>) => whileCurrent(work, (items) =
 /**
  * The uploads shelf: live books only, each with its status and the reader's place — two feed pulls,
  * no per-book call: the feed's file carries its status and chapter count; `/chapters` is the reader's.
+ * `show`: the shelf of the last pull, at once, before the server answers.
  */
-export async function getShelfBooks(): Promise<UserBook[]> {
-  const [list, reading] = await Promise.all([pullBooks(), pullFeed<ReadingState>('reading')])
-  const stateOf = new Map(reading.items.map((s) => [s.bookId, s]))
+export async function getShelfBooks(show?: (books: UserBook[]) => void): Promise<UserBook[]> {
+  if (syncStore.states && syncStore.books.size > 0) show?.(shelfOf([...syncStore.books.values()], syncStore.states))
+  const [list, reading] = await Promise.all([
+    pullBooks(),
+    whileCurrent(pullFeed<ReadingState>('reading'), ({ items }) => { syncStore.states = new Map(items.map((s) => [s.bookId, s])) }),
+  ])
+  return shelfOf(list, new Map(reading?.items.map((s) => [s.bookId, s])))
+}
+
+function shelfOf(list: Book[], stateOf: Map<string, ReadingState>): UserBook[] {
   return list.filter(isShelfBook).map((b): UserBook => {
     const file = b.currentFile
     const state = stateOf.get(b.id)
@@ -181,14 +192,25 @@ export function bookDetail(b: Book, chapters: ChapterHeading[], state: BookPlace
 /** What the book page shows and only the server knows: the current file's chapters, and the reader's place. */
 export async function chaptersAndState(b: Book): Promise<[ChapterHeading[], ReadingState | null]> {
   // ponytail: one reading-state read per book open for `completedAt`; the library feed could carry it (#1118).
-  const [toc, state] = await Promise.all([bookChapters(b), syncApi.getReadingState(b.id).catch(() => null)])
+  const [toc, state] = await Promise.all([bookChapters(b), syncApi.getReadingState(b.id).catch(() => syncStore.states?.get(b.id) ?? null)])
   return [toc.items, state]
 }
 
-/** The book page: the server's book, its chapters and the reader's place in it. */
-export async function getBookDetail(id: string): Promise<UserBookDetail> {
+/**
+ * The book page: the server's book, its chapters and the reader's place in it. `show`: the page as the last pulls know
+ * it, at once; `waiting`: its chapters are not known yet.
+ */
+export async function getBookDetail(id: string, show?: (book: UserBookDetail, waiting: boolean) => void): Promise<UserBookDetail> {
+  const known = syncStore.books.get(id)
+  if (known && isShelfBook(known) && syncStore.states) {
+    const toc = known.currentFile && syncStore.chapters.get(known.currentFile.id)
+    show?.(bookDetail(known, toc?.items ?? [], syncStore.states.get(id) ?? null), !toc)
+  }
+  const reset = resetSince()
   const b = await liveBook(id)
-  return bookDetail(b, ...(await chaptersAndState(b)))
+  const [chapters, state] = await chaptersAndState(b)
+  if (state && !reset()) syncStore.states?.set(id, state)
+  return bookDetail(b, chapters, state)
 }
 
 /**

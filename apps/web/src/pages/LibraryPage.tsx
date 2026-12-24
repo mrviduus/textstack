@@ -71,16 +71,19 @@ export function LibraryPage() {
   }, [viewMode])
 
   // Fetch user books
+  // Only the last call shows its answer: one that started before a delete still has the book.
+  const lastFetch = useRef(0)
   const fetchUserBooks = useCallback(async () => {
     if (!canList) return
+    const call = ++lastFetch.current
     setUserBooksLoading(true)
     try {
-      const books = await platform.library.getUserBooks()
-      setUserBooks(books)
+      const books = await platform.library.getUserBooks(setUserBooks)
+      if (call === lastFetch.current) setUserBooks(books)
     } catch {
       // Ignore errors
     } finally {
-      setUserBooksLoading(false)
+      if (call === lastFetch.current) setUserBooksLoading(false)
     }
   }, [canList, isAuthenticated])
 

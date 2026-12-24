@@ -786,6 +786,21 @@ Step by step:
 pnpm e2e:android:debug specs/library/covers-offline
 ```
 
+### Reader comes back to the library and to the page of a book, and sees them before the server answers
+
+Area: library. Runs on: web. Code: [specs/library/library-again-silent-server.spec.ts](../../apps/web/e2e/specs/library/library-again-silent-server.spec.ts).
+
+1. Given a reader with an account who saw the library and the page of a book
+2. When the server stops to answer and the reader opens the page of the book
+3. Then the page shows the book and its chapters
+4. And the library shows the book when the reader goes back
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/library/library-again-silent-server
+```
+
 ### Reader opens the app with no network and sees which books need the network
 
 Area: library. Runs on: Android. Code: [specs/library/library-offline.spec.ts](../../apps/web/e2e/specs/library/library-offline.spec.ts).

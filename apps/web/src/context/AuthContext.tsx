@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, useCallback, useRef, ReactNode, SyntheticEvent } from 'react'
+import { createContext, useContext, useEffect, useLayoutEffect, useState, useCallback, useRef, ReactNode, SyntheticEvent } from 'react'
 import type { User, UpdateProfilePayload } from '../api/auth'
 import type { GuestMergeSkipReason } from '@textstack/shared'
 import { authToastFor, type AuthToast } from '../lib/authToast'
@@ -94,9 +94,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   const probeSync = useCallback(() => platform.session.userSet(), [])
 
   // The V2 cache is one account's: an account change (sign-out, another sign-in) empties it.
+  // A layout effect: before the effects of the screens, which read the cache for the new account.
   const userId = user?.id ?? null
   const cachedForRef = useRef<string | null>(null)
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (cachedForRef.current !== null && cachedForRef.current !== userId) platform.session.accountChanged()
     cachedForRef.current = userId
   }, [userId])

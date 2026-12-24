@@ -438,7 +438,7 @@ export function pullFeed<T>(feed: FeedName): Promise<{ items: T[]; cursor: strin
   return pull as Promise<{ items: T[]; cursor: string | null }>
 }
 
-/** Sign-out / another account / tests: a pull in flight belongs to the previous session. */
+/** A pull in flight answers for the time before: another account, or a write just made. The next caller starts a new one. */
 export const forgetPulls = () => inFlight.clear()
 
 export const findBySha256 = (sha256: string) => orNull(authFetch<Book>(`${V2}/books/by-sha256/${sha256}`))

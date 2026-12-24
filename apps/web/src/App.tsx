@@ -1,4 +1,4 @@
-import { Suspense } from 'react'
+import { Suspense, useEffect } from 'react'
 import { BrowserRouter, Routes, Route, Navigate, useParams, useLocation } from 'react-router-dom'
 import { AuthProvider, useAuth } from './context/AuthContext'
 import { LanguageProvider, isValidLanguage } from './context/LanguageContext'
@@ -32,7 +32,7 @@ const HighlightsPage = lazyPage(() => import('./pages/HighlightsPage').then(m =>
 import { Layout } from './components/Layout'
 import { AuthModal } from './components/auth/AuthModal'
 import { platform } from './platform'
-import { lazyPage } from './lib/lazyPage'
+import { lazyPage, preloadPages } from './lib/lazyPage'
 import { CookieBanner } from './components/CookieBanner'
 import { AndroidAppBanner } from './components/AndroidAppBanner'
 import { Toast } from './components/Toast'
@@ -86,8 +86,18 @@ function GuestMergeSkippedToast() {
 /** The reader screen. AppStarted beside it: the app started when the screen commits (#1762); Layout does the same. */
 const readerScreen = <><ReaderPage /><AppStarted /></>
 
+/** The start of the app comes first: the books, the covers. */
+const PRELOAD_AFTER_MS = 2000
+
 function LanguageRoutes() {
   const { lang } = useParams<{ lang: string }>()
+  const { isAuthenticated } = useAuth()
+  // Only for a reader with a library: a visitor of the landing page needs none of these screens.
+  useEffect(() => {
+    if (!isAuthenticated) return
+    const timer = setTimeout(preloadPages, PRELOAD_AFTER_MS)
+    return () => clearTimeout(timer)
+  }, [isAuthenticated])
 
   // Validate language parameter
   if (!isValidLanguage(lang)) {
