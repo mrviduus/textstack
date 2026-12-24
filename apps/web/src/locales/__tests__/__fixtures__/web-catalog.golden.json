@@ -26,6 +26,7 @@
   "library.cards.add": "Add a flashcard",
   "library.cards.allKnown": "You know all these flashcards.",
   "library.cards.answer": "Answer",
+  "library.cards.changed": "The saved flashcard is different, maybe from another device. Save again to replace it with this text.",
   "library.cards.deleteConfirm": "Delete this flashcard? You cannot undo this.",
   "library.cards.deleteFailed": "The flashcard was not deleted. Try again.",
   "library.cards.loadFailed": "The flashcards did not load. Open this tab again.",

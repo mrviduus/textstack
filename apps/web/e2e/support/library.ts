@@ -32,8 +32,12 @@ export async function addBook(page: Page, file = FILE) {
   const uploadButton = page.getByRole('button', { name: 'Upload book' }).first()
   await expect(fileField.or(uploadButton).first()).toBeAttached()
   // A screen with no file field: the "Upload book" button opens the dialog that has one.
-  if (!(await fileField.count())) await uploadButton.click()
-  await fileField.setInputFiles(file)
+  if (await fileField.count()) await fileField.setInputFiles(file)
+  else {
+    await uploadButton.click()
+    // The field of the dialog: a library that still loads has a hidden one of its own, which goes away with the file.
+    await page.getByRole('dialog').locator('input[type="file"]').setInputFiles(file)
+  }
   // In the app the add ends on the reading screen: the upload dialog opens the book by itself, after a sync pass that can
   // show the book in the library first. A step after the add starts from the reading screen.
   if (target(page) === 'android') await expect(page.getByTitle('Book text')).toBeVisible({ timeout: 60_000 })

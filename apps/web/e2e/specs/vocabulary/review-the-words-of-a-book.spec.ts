@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeTranslation } from '../../support/fakes'
-import { BOOK_WITH_AFTERWORD, addBook, backToLibrary, openBook, openBookPage, openNewBook } from '../../support/library'
+import { BOOK_WITH_AFTERWORD, addBook, backToLibrary, bookInLibrary, openBook, openBookPage, openNewBook } from '../../support/library'
 import { closeWordPopup, expectBookOpen, saveFromCard, tapWord } from '../../support/readingScreen'
 
 // #2113: the Review tab of the book page reviews the words of this book only.
@@ -19,6 +19,7 @@ test.describe('Review', () => {
     })
     await step('And another word in a second book', async () => {
       await backToLibrary(page)
+      await expect(bookInLibrary(page)).toBeVisible() // the library has loaded
       await addBook(page, BOOK_WITH_AFTERWORD.file)
       await openBook(page, BOOK_WITH_AFTERWORD.title)
       expect(await tapWord(page, 1)).not.toBe(word)

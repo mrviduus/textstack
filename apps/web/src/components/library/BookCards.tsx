@@ -1,6 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
 import { Link } from 'react-router-dom'
-import { questionCardsApi, type QuestionCard } from '@textstack/shared'
+import { questionCardsApi, syncApi, type QuestionCard } from '@textstack/shared'
 import { useOnline } from '../../hooks/useOnline'
 import { useTranslation } from '../../hooks/useTranslation'
 
@@ -76,7 +76,7 @@ export function BookCards({ bookId, chapters, reviewPath }: { bookId: string; ch
                       <button type="button" className="book-insights__action" onClick={() => remove(c.id)}>{t('library.notes.delete')}</button>
                       <button type="button" className="book-insights__action" onClick={() => setConfirming(null)}>{t('common.cancel')}</button>
                     </span>
-                  ) : (
+                  ) : c !== writing && (
                     <span className="book-insights__confirm">
                       {/* One form at a time: Edit never throws away what is typed in the open one. */}
                       {writing === null && <button type="button" className="book-insights__action" onClick={() => setWriting(c)}>{t('library.notes.edit')}</button>}
@@ -106,16 +106,23 @@ function CardForm({ bookId, chapters, card, onSaved, onCancel }: {
   const [chapterKey, setChapterKey] = useState(card?.chapterKey ?? '')
   const [question, setQuestion] = useState(card?.question ?? '')
   const [answer, setAnswer] = useState(card?.answer ?? '')
-  const [state, setState] = useState<'idle' | 'saving' | 'failed'>('idle')
+  /** The revision this form edits; none: the card is new. */
+  const [revision, setRevision] = useState(card?.revision)
+  const [state, setState] = useState<'idle' | 'saving' | 'failed' | 'changed'>('idle')
   const submit = async (e: FormEvent) => {
     e.preventDefault()
     setState('saving')
     try {
       onSaved(await questionCardsApi.saveCard(bookId, id, {
-        chapterKey: chapterKey || null, question: question.trim(), answer: answer.trim(), expectedRevision: card?.revision,
+        chapterKey: chapterKey || null, question: question.trim(), answer: answer.trim(), expectedRevision: revision,
       }))
-    } catch {
-      setState('failed')
+    } catch (err) {
+      // Another device changed the card, or an earlier Save landed and its answer was lost. The text stays, and the
+      // next Save writes over the stored card.
+      const lost = syncApi.syncErrorOf(err)
+      const stored = lost?.code === 'stale_revision' ? lost.revision : null
+      if (stored) setRevision(stored)
+      setState(stored ? 'changed' : 'failed')
     }
   }
   return (
@@ -139,10 +146,12 @@ function CardForm({ bookId, chapters, card, onSaved, onCancel }: {
           </select>
         </label>
       )}
-      {state === 'failed' && <p className="book-notes__error" role="alert">{t('library.cards.saveFailed')}</p>}
+      {(state === 'failed' || state === 'changed') && (
+        <p className="book-notes__error" role="alert">{t(state === 'changed' ? 'library.cards.changed' : 'library.cards.saveFailed')}</p>
+      )}
       <div className="book-notes__form-actions">
         <button type="submit" className="book-notes__save" disabled={state === 'saving' || !question.trim() || !answer.trim()}>{t('common.save')}</button>
-        <button type="button" onClick={onCancel}>{t('common.cancel')}</button>
+        <button type="button" onClick={onCancel} disabled={state === 'saving'}>{t('common.cancel')}</button>
       </div>
     </form>
   )

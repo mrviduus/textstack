@@ -10,11 +10,13 @@ vi.mock('@textstack/shared', async (original) => {
 let online = true
 vi.mock('../../../hooks/useOnline', () => ({ useOnline: () => online }))
 
+import { ApiError } from '@textstack/shared'
 import { BookCards } from '../BookCards'
 
 // ADR-040: the reader writes flashcards about a book in its Review tab.
 const card = (id: string, more = {}) => ({ id, bookId: 'bk', chapterKey: null, question: `${id}?`, answer: `${id}.`, retiredAt: null, revision: 3, ...more })
 const page = () => <MemoryRouter><BookCards bookId="bk" chapters={[{ key: 'toc-1', title: 'One' }]} reviewPath="/en/vocabulary/review" /></MemoryRouter>
+const staleAt = (revision: number) => Object.assign(Object.create(ApiError.prototype), { status: 409, body: { code: 'stale_revision', revision } })
 const write = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
 
 describe('BookCards', () => {
@@ -63,6 +65,21 @@ describe('BookCards', () => {
     // Only a card that the reader knows is left.
     expect(screen.getByText('You know all these flashcards.')).toBeInTheDocument()
     expect(screen.queryByRole('link')).toBeNull()
+  })
+
+  it('another device changed the card: the text stays, and the next save replaces the stored card', async () => {
+    api.listCards.mockResolvedValue([card('old')])
+    api.saveCard.mockRejectedValueOnce(staleAt(7)).mockImplementation(async (_b, id, c) => card(id, c))
+    render(page())
+    fireEvent.click(within((await screen.findByText('old?')).closest('li')!).getByRole('button', { name: 'Edit', hidden: true }))
+    // The card in the form cannot be deleted under it.
+    expect(screen.queryByRole('button', { name: 'Delete', hidden: true })).toBeNull()
+    write('Question', 'mine?')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('Save again to replace it')
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    await screen.findByRole('button', { name: 'Add a flashcard' })
+    expect(api.saveCard.mock.calls.map((c) => [c[2].question, c[2].expectedRevision])).toEqual([['mine?', 3], ['mine?', 7]])
   })
 
   it('no network: nothing to show, but an open form keeps its text', () => {

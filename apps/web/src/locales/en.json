@@ -566,6 +566,7 @@
       "deleteConfirm": "Delete this flashcard? You cannot undo this.",
       "deleteFailed": "The flashcard was not deleted. Try again.",
       "saveFailed": "The flashcard was not saved. Try again.",
+      "changed": "The saved flashcard is different, maybe from another device. Save again to replace it with this text.",
       "loadFailed": "The flashcards did not load. Open this tab again."
     },
     "notes": {
