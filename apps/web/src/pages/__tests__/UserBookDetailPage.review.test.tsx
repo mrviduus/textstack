@@ -61,4 +61,17 @@ describe('UserBookDetailPage progress', () => {
     )
     expect(await screen.findByRole('link', { name: 'Continue Reading' })).toHaveAttribute('href', '/en/library/my/bk/read/one')
   })
+
+  it('chapters in one file share a start: the first of them, the one the chapter map shows (#2105)', async () => {
+    const chapter = (slug: string, fraction: number, depth: number) => ({ id: slug, chapterNumber: 0, slug, title: slug, wordCount: null, fraction, depth })
+    getUserBook.mockResolvedValue({ ...book, atFraction: 0.3,
+      chapters: [chapter('one', 0.1, 0), chapter('two', 0.25, 0), chapter('two-a', 0.25, 1), chapter('two-b', 0.25, 1), chapter('three', 0.6, 0)] })
+    getBookInsights.mockResolvedValue([])
+    render(
+      <MemoryRouter initialEntries={['/en/library/my/bk']}>
+        <Routes><Route path="/:lang/library/my/:id" element={<UserBookDetailPage />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('link', { name: 'Continue Reading' })).toHaveAttribute('href', '/en/library/my/bk/read/two')
+  })
 })
