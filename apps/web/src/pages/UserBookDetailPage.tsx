@@ -29,7 +29,9 @@ function chapterHere({ chapters, atFraction: at }: UserBookDetail): string | nul
   if (at == null) return null
   const known = chapters.flatMap((c) => (c.slug ? [{ chapterKey: c.slug, start: c.fraction }] : []))
   if (known.some((c) => c.start === undefined)) return chapterAtFraction(known, at)
-  return (known.filter((c) => c.start! <= at).pop() ?? known[0])?.chapterKey ?? null
+  // Chapters in one file share a start (the TOC knows a file's start only): the first of them, as the chapter map shows.
+  const start = known.filter((c) => c.start! <= at).pop()?.start
+  return (known.find((c) => c.start === start) ?? known[0])?.chapterKey ?? null
 }
 
 export function UserBookDetailPage() {
