@@ -18,7 +18,9 @@ vi.mock('./api', () => ({
   freshAccessToken: async () => token,
   onUnauthorized: async () => (token = 'at-2'),
 }))
-vi.mock('./syncClient', () => ({ startSyncProbe: async () => ({ enabled: true, maxPartBytes: 1000 }) }))
+/** The session of the library sync ended (a sign-out). */
+let sessions = 0
+vi.mock('./syncClient', () => ({ resetSince: () => { const at = sessions; return () => sessions !== at }, startSyncProbe: async () => ({ enabled: true, maxPartBytes: 1000 }) }))
 /** The server's part of a book's page: its chapters and the reading state. */
 let serverPart: () => Promise<unknown> = async () => { throw offline() }
 let sent: { url: string; auth: string | null }[] = []
@@ -130,18 +132,19 @@ describe('the Android library (server online, the device offline)', () => {
     expect(await library.getUserBooks()).toEqual([])
   })
 
-  it('getUserBook_Offline_TheDeviceDetail_NotHere404', async () => {
+  it('getUserBook_Offline_TheDeviceDetail_NotHereNotFound', async () => {
     const id = await bookOnDevice()
     expect(await library.getUserBook(id)).toMatchObject({ id, title: 'Dune', status: 'Ready', hasFile: true })
-    await expect(library.getUserBook('elsewhere')).rejects.toMatchObject({ status: 404 })
+    // Not "gone": the server did not say so.
+    await expect(library.getUserBook('elsewhere')).rejects.toSatisfy((e: { status?: number; message: string }) => e.message === 'Book not found' && e.status === undefined)
   })
 
-  it('getUserBook_ServerError_TheDeviceCopy_SignedOutWithAWipeOwed404', async () => {
+  it('getUserBook_ServerError_TheDeviceCopy_SignedOutWithAWipeOwedNotFound', async () => {
     const id = await bookOnDevice()
     expect(await library.getUserBook(id)).toMatchObject({ id })
     token = null
     mayList = false
-    await expect(library.getUserBook(id)).rejects.toMatchObject({ status: 404 })
+    await expect(library.getUserBook(id)).rejects.toThrow('Book not found')
   })
 
   it('uploadUserBook_APartRefused401_RefreshedAndSentAgainWithTheBearer', async () => {
@@ -289,6 +292,12 @@ describe('the Library reads the database of the phone (#2084)', () => {
       expect(asked).toBe(0)
     })
 
+    it('a book with no chapters does not wait for them again', async () => {
+      serverPart = async () => [[], state()]
+      await library.getUserBook('b2')
+      expect((await atOnce('b2')).waiting).toBe(false)
+    })
+
     it('keeps the chapters and the furthest place, and shows them at once the next time', async () => {
       expect(await library.getUserBook('b2')).toMatchObject({ chapters: [{ slug: 'toc-0' }, { slug: 'toc-1' }], atFraction: 0.4, frontierFraction: 0.6 })
       serverPart = never
@@ -320,7 +329,7 @@ describe('the Library reads the database of the phone (#2084)', () => {
     })
 
     it('a sign-out while the server answers: nothing of the book is kept', async () => {
-      serverPart = async () => { syncStore.reset(); return [CHAPTERS, state()] }
+      serverPart = async () => { sessions++; return [CHAPTERS, state()] }
       await library.getUserBook('b2')
       expect(await lib.contents('f2')).toBeNull()
     })

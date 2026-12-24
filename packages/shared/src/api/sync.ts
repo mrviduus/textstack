@@ -352,8 +352,8 @@ export const shelfFileSummary = (file: BookFile | null | undefined) => ({
 
 /**
  * The chapter a reading state resumes in: its own; none for a PDF page; for an `epub-cfi`, by
- * fraction over `toc`. The reader passes the file's TOC; a shelf only a TOC it already read (the
- * book page, the reader) — it calls no `/chapters`.
+ * fraction over `toc`. The shelf uses it, only with a TOC that the book page already read: it calls
+ * no `/chapters`.
  * ponytail: so on the shelf an `epub-cfi` row without one gets no chapter, no "Continue" until the book is opened.
  * Nobody hits it today: no shipped reader writes `epub-cfi` (the transitional readers write
  * `textstack-position-v1` / `pdf-page`); it becomes real when the V2 reader does (R5) — then put the

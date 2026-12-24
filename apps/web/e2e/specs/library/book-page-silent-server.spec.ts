@@ -26,7 +26,7 @@ test.describe('Book page', () => {
       await bookInLibrary(again).click()
     })
     await step('Then the page shows the book and its chapters, and does not wait for the server', async () => {
-      await expect(again.getByRole('link', { name: 'Continue Reading' })).toBeVisible({ timeout: 5000 })
+      await expect(again.getByRole('link', { name: /^(Start|Continue) Reading$/ })).toBeVisible({ timeout: 5000 })
       await expect(again.getByRole('link', { name: chapter, exact: true })).toBeVisible({ timeout: 5000 })
     })
   })

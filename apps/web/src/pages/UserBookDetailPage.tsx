@@ -24,6 +24,14 @@ import { useTranslation } from '../hooks/useTranslation'
 const BOOK_TABS = ['chapters', 'notes', 'highlights', 'about'] as const
 type BookTab = typeof BOOK_TABS[number]
 
+/** The chapter at the reader's place in the current file, by where each chapter starts; by an even share when a TOC does not say. */
+function chapterHere({ chapters, atFraction: at }: UserBookDetail): string | null {
+  if (at == null) return null
+  const known = chapters.flatMap((c) => (c.slug ? [{ chapterKey: c.slug, start: c.fraction }] : []))
+  if (known.some((c) => c.start === undefined)) return chapterAtFraction(known, at)
+  return (known.filter((c) => c.start! <= at).pop() ?? known[0])?.chapterKey ?? null
+}
+
 export function UserBookDetailPage() {
   const { t } = useTranslation()
   const { id } = useParams<{ id: string }>()
@@ -38,7 +46,7 @@ export function UserBookDetailPage() {
     else next.set('tab', name)
     return next
   })
-  const { isAuthenticated } = useAuth()
+  const { isAuthenticated, user } = useAuth()
   const online = useOnline()
   // Android opens a book of the device with no session.
   const canView = isAuthenticated || platform.library.withoutSession
@@ -56,6 +64,8 @@ export function UserBookDetailPage() {
   const [version, setVersion] = useState(0)
   const reload = () => setVersion((v) => v + 1)
   useDataChange('sync', reload)
+  // Another account: the page of the one before never stays.
+  useEffect(() => { setBook(null); setError(null) }, [user?.id])
   useEffect(() => {
     if (!id || !canView) return
 
@@ -73,14 +83,11 @@ export function UserBookDetailPage() {
       })
 
     return () => { cancelled = true }
-  }, [id, canView, isAuthenticated, version])
+  }, [id, canView, isAuthenticated, user?.id, version])
 
   const shown = book?.id === id ? book : null
   const failed = error?.id === id ? error : null
-  // The chapter at the reader's place in the current file.
-  const continueReadingSlug = shown && shown.atFraction != null
-    ? chapterAtFraction(shown.chapters.flatMap((c) => (c.slug ? [{ chapterKey: c.slug, wordCount: c.wordCount }] : [])), shown.atFraction)
-    : null
+  const continueReadingSlug = shown ? chapterHere(shown) : null
 
   if (!canView) {
     return (
@@ -303,6 +310,8 @@ export function UserBookDetailPage() {
         onSave={async (text) => {
           const description = await platform.library.setUserBookDescription(book.id, text)
           setBook((b) => (b && b.id === book.id ? { ...b, description } : b))
+          // A read on its way has the old text: it is dropped.
+          reload()
           return description
         }}
       />

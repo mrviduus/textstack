@@ -4,6 +4,7 @@ import { MemoryRouter, Routes, Route } from 'react-router-dom'
 
 // --- Mocks -----------------------------------------------------------------
 const getUserBook = vi.fn()
+let user = { id: 'u1', isGuest: false }
 
 vi.mock('../../api/userBooks', () => ({
   getUserBook: (...a: unknown[]) => getUserBook(...a),
@@ -15,7 +16,7 @@ vi.mock('../../api/userBooks', () => ({
 }))
 
 vi.mock('../../context/AuthContext', () => ({
-  useAuth: () => ({ isAuthenticated: true, user: { id: 'u1', isGuest: false } }),
+  useAuth: () => ({ isAuthenticated: true, user }),
 }))
 const useBookReviews = vi.fn((_target: unknown) => ({ reviews: [], insights: [] }))
 vi.mock('../../hooks/useBookReviews', () => ({ useBookReviews: (t: unknown) => useBookReviews(t), currentReviewChapter: () => null }))
@@ -46,15 +47,14 @@ const baseBook = {
   chapters: [],
 }
 
-function renderPage(tab = 'about') {
-  return render(
+const pageAt = (tab: string) => (
     <MemoryRouter initialEntries={[`/en/library/my/bk-1?tab=${tab}`]}>
       <Routes>
         <Route path="/:lang/library/my/:id" element={<UserBookDetailPage />} />
       </Routes>
-    </MemoryRouter>,
-  )
-}
+    </MemoryRouter>
+)
+const renderPage = (tab = 'about') => render(pageAt(tab))
 
 describe('UserBookDetailPage page count', () => {
   it.each([
@@ -97,6 +97,18 @@ describe('UserBookDetailPage on Android (#2088)', () => {
 })
 
 describe('UserBookDetailPage', () => {
+  it('another account never sees the page of the one before, also when its own read fails', async () => {
+    getUserBook.mockReset().mockResolvedValue({ ...baseBook, title: 'Secret' })
+    const { rerender } = renderPage()
+    await screen.findByText('Secret')
+    getUserBook.mockRejectedValue(new Error('no network'))
+    user = { id: 'u2', isGuest: false }
+    rerender(pageAt('about'))
+    expect(await screen.findByText('no network')).toBeInTheDocument()
+    expect(screen.queryByText('Secret')).toBeNull()
+    user = { id: 'u1', isGuest: false }
+  })
+
   it('a book with its file and no Contents shows its insights on the Notes tab, from the assistant, in one list', async () => {
     getUserBook.mockResolvedValue({ ...baseBook, status: 'Ready', hasFile: true })
     useBookReviews.mockReturnValue({ reviews: [], insights: [{

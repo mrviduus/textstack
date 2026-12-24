@@ -3,7 +3,7 @@
 // (`api/userBooks`: the shared client, in bearer mode here); the device stands in when they cannot answer: offline, or
 // with no session, the books whose file is on this device (#1532, #1608). Delete is device-first (#1189).
 import { ApiError, capabilitiesFor, FileUploadError, isOfflineError, isShelfBook } from '@textstack/shared'
-import { bookDetail, chaptersAndState, keepBooks, resetSince, syncStore, uploadBook, whileCurrent } from '../../api/sync'
+import { bookDetail, chaptersAndState, keepBooks, syncStore, uploadBook, whileCurrent } from '../../api/sync'
 import * as web from '../../api/userBooks'
 import type { UserBook, UserBookDetail } from '../../api/userBooks'
 import type { Platform, SyncStatus } from '../index'
@@ -15,7 +15,7 @@ import { keptCoverUrl } from './imageSrc'
 import { deleteBook, retainBook } from './deviceDownload'
 import { deviceLocalLibrary, deviceRemovals, LAST_SYNC, signedOutMayList } from './deviceLibrary'
 import { syncLibrary, type SyncResult } from './librarySync'
-import { startSyncProbe } from './syncClient'
+import { resetSince, startSyncProbe } from './syncClient'
 import { uuid } from './native'
 import { emitDataChange } from '../../lib/dataEvents'
 
@@ -262,7 +262,8 @@ export const library: Platform['library'] = {
   async getUserBook(id, show) {
     const page = await synced(() => devicePage(id))
     if (page) {
-      show?.(pageOf(page), !page.contents?.chapters.length)
+      show?.(pageOf(page), page.contents === null)
+      // The guard that a sign-out moves before it wipes the database.
       const reset = resetSince()
       try {
         const answer = await chaptersAndState(page.card)
@@ -280,7 +281,8 @@ export const library: Platform['library'] = {
     }
     const device = async () => {
       const b = (await deviceMayAnswer()) ? (await deviceLocalLibrary().books()).find((x) => x.id === id && x.local) : undefined
-      if (!b) throw Object.assign(new Error('Book not found'), { status: 404 })
+      // No `status`: only the server can say that a book is gone (404).
+      if (!b) throw new Error('Book not found')
       return { ...cachedUserBookDetail(b), coverPath: await keptCoverUrl(b.id), toc: null, status: 'Ready' } as UserBookDetail
     }
     if (await onlyHere(id)) return device()

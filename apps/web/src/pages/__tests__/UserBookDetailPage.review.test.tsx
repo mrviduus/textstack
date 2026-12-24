@@ -48,4 +48,17 @@ describe('UserBookDetailPage progress', () => {
     const cont = await screen.findByText('Continue Reading')
     expect(cont.closest('a')).toHaveAttribute('href', '/en/library/my/bk/read/prompts')
   })
+
+  it('continues at the chapter that holds the place, by where the chapters start', async () => {
+    const chapter = (slug: string, fraction: number) => ({ id: slug, chapterNumber: 0, slug, title: slug, wordCount: null, fraction })
+    getUserBook.mockResolvedValue({ ...book, atFraction: 0.3,
+      chapters: [chapter('cover', 0), chapter('preface', 0.02), chapter('one', 0.05), chapter('two', 0.5), chapter('index', 0.95)] })
+    getBookInsights.mockResolvedValue([])
+    render(
+      <MemoryRouter initialEntries={['/en/library/my/bk']}>
+        <Routes><Route path="/:lang/library/my/:id" element={<UserBookDetailPage />} /></Routes>
+      </MemoryRouter>,
+    )
+    expect(await screen.findByRole('link', { name: 'Continue Reading' })).toHaveAttribute('href', '/en/library/my/bk/read/one')
+  })
 })
