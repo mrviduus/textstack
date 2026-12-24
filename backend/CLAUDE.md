@@ -42,8 +42,8 @@ The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Progr
 
 **Sync API** `/me/v2` (`SyncGate` filter). Every route, payload and code is in `docs/internal/v2-sync-protocol.md` "Endpoints".
 - status: `GET /status`
-- library: `GET /library/changes`, `GET /books/by-sha256/{sha256}`, `PUT/PATCH/DELETE /books/{id}`, `PUT /books/{id}/files/{fileId}` (replace)
-- bytes: `PUT|GET /books/{id}/files/{fileId}/parts[/{index}]` (GET lists the stored parts: resume), `POST|GET|DELETE /books/{id}/files/{fileId}/content`, `PUT|GET /books/{id}/cover`
+- library: `GET /library/changes`, `GET /books/by-sha256/{sha256}`, `PUT/PATCH/DELETE /books/{id}`
+- bytes: `PUT|GET /books/{id}/files/{fileId}/parts[/{index}]` (GET lists the stored parts: resume), `POST|GET /books/{id}/files/{fileId}/content`, `PUT|GET /books/{id}/cover`
 - TOC (ADR-033 P3): `PUT /books/{id}/files/{fileId}/toc`; chapters: `GET /books/{id}/files/{fileId}/chapters` (the synced `toc`; empty until a reading screen writes it; no chapter text, ADR-033)
 - reading: `GET /reading/changes`, `GET/PUT /books/{id}/reading-state`, `POST /books/{id}/reading-state/reset`, `PUT /reading/sessions/{clientSessionId}`, `GET /stats?period=&tz=` (#1366)
 - annotations (highlights, notes, bookmarks): `GET /annotations/changes`, `PUT/DELETE /annotations/{id}`

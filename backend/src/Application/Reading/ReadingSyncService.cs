@@ -12,8 +12,8 @@ namespace Application.Reading;
 
 /// <summary>
 /// The /me/v2 reading use cases: state, reset, sessions and the reading feed. A lost state write is
-/// classified here, not in the repository (v2-sync-protocol.md "The revision rule"): after a
-/// replacement <c>Current</c> is null exactly as for a book that never had state, and after a reset it
+/// classified here, not in the repository (v2-sync-protocol.md "The revision rule"): on an
+/// earlier version <c>Current</c> is null exactly as for a book that never had state, and after a reset it
 /// is a row with a higher revision exactly as after a move, so only the library can tell them apart.
 /// A removed book still accepts state and sessions (owner decision 11).
 /// </summary>

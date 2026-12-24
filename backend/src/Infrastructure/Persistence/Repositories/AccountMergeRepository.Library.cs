@@ -150,8 +150,8 @@ public sealed partial class AccountMergeRepository
         """;
 
     // The matched guest books' files all stop being anyone's stored current file: the same-bytes one is
-    // deleted below, the others become superseded versions. Their bytes are released as a replacement
-    // releases them, for the caller to delete after the commit.
+    // deleted below, the others become superseded versions. Their bytes are released
+    // for the caller to delete after the commit.
     private const string SelectReleasedKeys = """
         SELECT server_storage_key FROM reading.book_files
         WHERE user_id = @guestId AND book_id = ANY(@guestBooks) AND server_storage_key IS NOT NULL

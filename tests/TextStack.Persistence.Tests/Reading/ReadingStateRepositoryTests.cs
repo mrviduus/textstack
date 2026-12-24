@@ -241,24 +241,14 @@ public class ReadingStateRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task AdvanceAsync_ReaderReplacesTheBooksFile_OldFileLosesAndOnlyTheRemovedFilesStateIsDeleted()
+    public async Task AdvanceAsync_OnAnEarlierVersionOfTheFile_LosesAndTheCurrentOneLands()
     {
         var (user, book, oldFile) = await ReaderWithBookAsync();
-        var newFile = (await _library.ReplaceFileAsync(user, book, PostgresFixture.NewFile(user, book), oldFile, null, Ct)).Current!.Id;
+        var newFile = (await db.ReplaceFileAsync(new() { Id = book, UserId = user, Title = "A book" })).Id;
 
         Assert.False((await _repo.AdvanceAsync(user, book, At(oldFile, 3), null, default, Ct)).Accepted);
         Assert.True((await _repo.AdvanceAsync(user, book, At(newFile, 3), null, default, Ct)).Accepted);
         Assert.False((await _repo.AdvanceAsync(user, book, At(oldFile, 4), 1, default, Ct)).Accepted);
-
-        Assert.False(await _repo.DeleteForFileAsync(user, book, oldFile, null, Ct));
-        Assert.NotNull(await _repo.GetAsync(user, book, Ct));
-
-        await using (var tx = await db.DataSource.BeginAsync(Ct))
-            Assert.True(await _repo.DeleteForFileAsync(user, book, newFile, tx.Transaction, Ct)); // rolled back
-        Assert.NotNull(await _repo.GetAsync(user, book, Ct));
-
-        Assert.True(await _repo.DeleteForFileAsync(user, book, newFile, null, Ct));
-        Assert.Null(await _repo.GetAsync(user, book, Ct));
     }
 
     [Fact]
@@ -304,7 +294,6 @@ public class ReadingStateRepositoryTests(PostgresFixture db)
 
         var reset = await _repo.ResetAsync(bob, book, 1, Ct);
         Assert.Equal((false, (ReadingState?)null), (reset.Accepted, reset.Current));
-        Assert.False(await _repo.DeleteForFileAsync(bob, book, file, null, Ct));
         Assert.Empty(await _repo.ListChangedAsync(bob, DateTimeOffset.UnixEpoch, Guid.Empty, 10, Ct));
 
         var alices = (await _repo.GetAsync(alice, book, Ct))!;

@@ -8,8 +8,8 @@ using static Application.Sync.SyncValidation;
 
 namespace Application.Library;
 
-/// <summary>The /me/v2 library use cases: lookup by bytes, import, metadata edit, file replacement, remove, the library feed.</summary>
-public sealed class LibrarySyncService(ILibraryRepository library, IReadingPositionReset states, IUnitOfWork unitOfWork, ILibraryFileStore files)
+/// <summary>The /me/v2 library use cases: lookup by bytes, import, metadata edit, remove, the library feed.</summary>
+public sealed class LibrarySyncService(ILibraryRepository library)
 {
     public async Task<SyncResult> FindBySha256Async(Guid userId, string sha256, CancellationToken ct)
     {
@@ -84,36 +84,6 @@ public sealed class LibrarySyncService(ILibraryRepository library, IReadingPosit
             invalid = SyncResult.Invalid("metadata", "A metadata field has the wrong type or unstorable text.");
             return false;
         }
-    }
-
-    /// <summary>
-    /// The replacement and the reading-state delete commit together (#1067): the state's locators
-    /// mean nothing in the new version, and a device still on the old file loses by the file guard.
-    /// The old version's bytes go after the commit, best-effort: a failure leaves bytes no row names,
-    /// which the worker's orphan sweep deletes.
-    /// </summary>
-    public async Task<SyncResult> ReplaceFileAsync(Guid userId, Guid bookId, Guid fileId, ReplaceFileRequest r, CancellationToken ct)
-    {
-        if (File("file.", r.File) is { } invalid) return invalid;
-
-        await using var tx = await unitOfWork.BeginAsync(ct);
-        var result = await library.ReplaceFileAsync(userId, bookId, NewFile(fileId, bookId, r.File!), r.ReplacesFileId, tx.Transaction, ct);
-        if (result.Outcome == FileReplaceOutcome.Replaced && result.Superseded is { } old)
-            await states.DeleteForFileAsync(userId, bookId, old.Id, tx.Transaction, ct);
-        await tx.CommitAsync(ct);
-        // ponytail: a friend's granted book keeps the old version (#1763); its bytes stay, outside both quotas, until
-        // the grant ends. Move the grants to the new file if owners replace shared files often.
-        if (result.ReleasedKey is { } released && !await library.IsStorageKeyNamedAsync(released, ct)) files.TryDelete(released);
-
-        return result.Outcome switch
-        {
-            FileReplaceOutcome.Replaced or FileReplaceOutcome.Replayed =>
-                SyncResult.Ok(new FileReplacementDto(result.Current!.ToDto(), result.Superseded?.ToDto())),
-            FileReplaceOutcome.FileReplaced => SyncResult.FileReplaced(result.Current),
-            FileReplaceOutcome.BookRemoved => SyncResult.BookRemoved(result.Book!),
-            FileReplaceOutcome.IdConflict => SyncResult.IdConflict,
-            _ => SyncResult.BookNotFound,
-        };
     }
 
     /// <summary>Idempotent: removing a removed book is 204 too.</summary>

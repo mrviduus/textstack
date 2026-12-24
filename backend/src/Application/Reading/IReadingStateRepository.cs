@@ -38,12 +38,6 @@ public interface IReadingStateRepository
     Task<RevisionedWrite<ReadingState>> ResetAsync(Guid userId, Guid bookId, long expectedRevision, CancellationToken ct);
 
     /// <summary>
-    /// Deletes the state taken in <paramref name="fileId"/>, whose locators mean nothing in another
-    /// version. Runs in <paramref name="tx"/> when given, else on its own. False when there was none.
-    /// </summary>
-    Task<bool> DeleteForFileAsync(Guid userId, Guid bookId, Guid fileId, NpgsqlTransaction? tx, CancellationToken ct);
-
-    /// <summary>
     /// The user's states changed after <c>(since, afterBookId)</c>, ordered by <c>(updated_at, book_id)</c>:
     /// one page of the reading feed.
     /// </summary>

@@ -209,8 +209,8 @@ flowchart LR
 
 The details:
 
-- **One book can have several files.** When the reader replaces the file (a better copy of the same book), a new
-  `book_files` row comes. Only one file of a book is *current* (`is_current`); the reading screen opens that
+- **One book can have several files.** This comes from a guest merge: the guest's
+  other files move to the same book of the account. Only one file of a book is *current* (`is_current`); the reading screen opens that
   one.
 - **The same bytes are the same book.** The app computes the `sha256` (a fingerprint of the bytes) before the
   upload. If the reader's library already has a file with that fingerprint, the app opens that book and uploads

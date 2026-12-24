@@ -98,7 +98,7 @@ server stores them as UTC.
 | `isCurrent` | bool | server | |
 | `hasToc` | bool | server | `toc IS NOT NULL`: the reader's TOC is written; false → `PUT …/toc` (ADR-033 P3) |
 | `hasContent` | bool | server | `server_storage_key IS NOT NULL`: bytes downloadable |
-| `contentRemovedAt` | time | server | the reader stopped syncing this version (`DELETE …/content`): no client uploads its bytes on its own; a deliberate upload clears it (M2.6) |
+| `contentRemovedAt` | time | server | the reader stopped syncing this version: no client uploads its bytes on its own; a deliberate upload clears it (M2.6). No route sets it since #2095 |
 | `chapterCount` | int | server | on the library feed only, absent when null: the entries of the reader's TOC (ADR-033). A TOC write that changes the current file's TOC bumps `books.updated_at` (not `revision`), so the book re-enters a cursor pull with its `hasToc` and `chapterCount` |
 | `createdAt` | time | server | |
 
@@ -363,9 +363,8 @@ As `ReadingStateRepository.AdvanceAsync` implements it (M1.2):
    `COALESCE(old, new)`.
 5. **Reset** (`ResetAsync`) is an `UPDATE`, never a delete: frontier and completion cleared, position
    kept, revision + 1. A deleted row would hand revision 1 out again and a stale device would undo it.
-6. **Replacement** (`ReplaceFileAsync`) **deletes** the row in the same transaction: its locators mean
-   nothing in the new version. A device still holding the old revision names the old file, so rule 2's
-   `file_id` guard makes it lose — with `Current = null`.
+6. **Replacement** is gone (#2095): no route replaces a file. A guest merge still leaves earlier versions.
+   A write that names an earlier version loses by rule 2's `file_id` guard.
 
 Rule 3 alone cannot say *why*: after a replacement `Current` is null, exactly as for a book that never
 had state; after a reset it is a row with a higher revision, exactly as after another device moved.
@@ -542,7 +541,7 @@ annotations, the M2.2 endpoint (M1.3 delta 1); a word id held by another user, t
 |---|---|---|---|---|
 | `stale_revision` | 409 | reading-state PUT and reset, annotation PUT, word PATCH and restore | `current` = stored row (may be null) | state: ADR-019 adopt/move/ask, then rewrite; annotation/word: own write → success, else re-apply changed fields onto `current`, retry once, then keep the server's |
 | `reset` | 409 | reading-state PUT | `current` with `resetRevision` | drop local frontier/completion; resend position with new revision |
-| `file_replaced` | 409 | reading-state PUT; file PUT whose `replacesFileId` is not current, or naming a superseded version; parts/content for a non-current file | `fileId`, `currentFile` | drop queued state writes and uploads for the old file; offer fetch/import |
+| `file_replaced` | 409 | reading-state PUT; parts/content for a non-current file | `fileId`, `currentFile` | drop queued state writes and uploads for the old file; offer fetch/import |
 | `unknown_file` | 409 | every write naming a `fileId` (reading state, annotation, example, share, checkpoint, parts, content) | — | push the file version first; keep the write queued |
 | `chapter_not_found` | 409 | reading-state PUT, annotation PUT with a `textstack-*` locator, insight POST: the key is not in the file's synced TOC, or no TOC is synced (ADR-033) | — | drop the write — the chapter keys changed (resume from `bookFraction`) |
 | `deleted` | 409 | annotation PUT, word save/PATCH, example add, review | `current` = tombstone | drop the edit, delete locally; word: offer restore |
@@ -618,14 +617,7 @@ client that finds its book without content (an earlier upload broke) lists them 
 other parts. A stored part of the wrong size is sent again. The complete's sha256 check stays the only
 proof: after a `content_mismatch` the retry sends every part. The protocol did not break.
 
-**Replacement** (a new version of a book): the same path — `PUT /me/v2/books/{bookId}/files/{fileId}`
-with the new file's metadata and **`replacesFileId`** (the current file the client saw; null = first
-attach) → `ReplaceFileAsync` (new row current, old row kept, reading state deleted), then bytes for
-the new file id as above. `replacesFileId` ≠ the stored current file → 409 `file_replaced` with
-`currentFile`, so two devices replacing offline do not silently last-writer-win (M1.2 delta 2b; owner
-question 10). Attaching the first file to a catalog book (D5, no file) is the same call
-(`Superseded = null`). Replay: the file id is already current → 200; it exists but is no longer
-current → 409 `file_replaced` (M1.2 delta 3).
+**Replacement** of a file is gone (#2095): no client called the route.
 
 Bytes attach only to the **current** file: parts and content for a non-current file → 409
 `file_replaced`, for an unknown one → 409 `unknown_file`; `AttachContentAsync` writes
@@ -635,19 +627,11 @@ Bytes attach only to the **current** file: parts and content for a non-current f
 
 | Accepts (a device reading offline may sync after the removal) | Refuses with 409 `book_removed` |
 |---|---|
-| reading state, annotations, examples, sessions | replace / attach a file, parts, content |
-
-**Local positions after a replacement.** The device that replaced keys its local store by the new
-sha256 (`store/<sha256>.json`), so it starts the new version with no position and no highlights — the
-same as the server. Old highlights stay on the server anchored in the old version (provenance; listed
-as quotations, not drawn): no re-anchoring in V2's first release (ADR-031: no conversion; owner
-question 8). Another
-device learns of the replacement from its next pull (`books.updated_at` bumps on replace) or from a
-`file_replaced` 409, whichever comes first.
+| reading state, annotations, examples, sessions | attach a file, parts, content |
 
 **Storage key** (plan §4.5): `library/{userId[..2]}/{userId}/{bookId}/{fileId}.{epub|pdf}` relative to
-`Storage:LibraryRoot`. As built (M2.6), an old version's bytes are released with the replacement: its
-`server_storage_key` is cleared in the replacing transaction and the bytes deleted after the commit,
+`Storage:LibraryRoot`. As built (M2.6), a guest merge releases an old version's bytes: its
+`server_storage_key` is cleared in the merge's transaction and the bytes deleted after the commit,
 best-effort (the orphan sweep collects a failed delete), so the quota is exact at commit. The baseline's
 column comment ("cleared only once its file is deleted") says the opposite order and is frozen; the next V2
 migration's `COMMENT ON COLUMN` corrects it.
@@ -661,12 +645,9 @@ migration's `COMMENT ON COLUMN` corrects it.
 - **Quota** = `SUM(byte_size)` of the user's files with `server_storage_key` set, against legacy's tier
   limits and `storage_limit_override_bytes`. A part checks it cheaply (stored + this file's size); the
   complete decides inside `AttachContentAsync`'s transaction, which takes `pg_advisory_xact_lock` on
-  the user id, so concurrent completes cannot together pass the limit. A replacement releases the old
-  version's bytes at once, so they stop counting at its commit.
+  the user id, so concurrent completes cannot together pass the limit.
 - **Order of writes.** Attach: lock, checks, row update, place the bytes, commit (a failed place rolls
-  the row back). Stop syncing: clear the row (returning the key it held, under its row lock), then
-  delete those bytes. Replace: clear the old version's key with its currency, delete its bytes after
-  the commit. Cover: stage beside the target, update the row, move into place.
+  the row back). Cover: stage beside the target, update the row, move into place.
 - **Sweeps** (the worker, transitional ingestion host), on their own clocks whatever the queue: about
   once a minute, upload parts untouched for a day (the api never sweeps) and the stuck-jobs gauge; once
   a day, every file under `library/` older than an hour that no `server_storage_key` or
@@ -706,8 +687,8 @@ migration's `COMMENT ON COLUMN` corrects it.
 
 | Feed | Rows | Watermark |
 |---|---|---|
-| `library` | books incl. removed, each with `currentFile` | `books.updated_at` — bumped by **every** library write: import, replace, attach content, remove, checkpoint-saving, metadata edit |
-| `reading` | `reading_state` rows; a replacement deletes the row (rule 6) and the feed carries no tombstone for it: a client learns of it from the `library` feed's `currentFile` (and from `file_replaced` on its next write) | `reading_state.updated_at` |
+| `library` | books incl. removed, each with `currentFile` | `books.updated_at` — bumped by **every** library write: import, attach content, remove, checkpoint-saving, metadata edit |
+| `reading` | `reading_state` rows | `reading_state.updated_at` |
 | `annotations` | annotations incl. tombstones | `annotations.updated_at` (bumped on delete) |
 | `vocabulary` | words incl. tombstones, each with its **live** examples | `vocabulary_words.updated_at`, bumped by every example add and review (M1.3 does; a re-save never changes an existing card) |
 
@@ -893,8 +874,6 @@ All under `/me/v2`, `Features:V2Api`, V2 readiness filter (#1053), user or guest
 | M2.2 | `PUT /books/{bookId}` | book + `file` | 201 · 200 replay · 409 `duplicate_file` / `id_conflict` |
 | M2.2 | `PATCH /books/{bookId}` | `expectedRevision`, `title?`, `author?`, `language?`, `description?`, `genre?`, `publishedYear?`, `tags?` | 200 (revision + 1, bumps `updated_at`) · 409 `stale_revision` · 404 |
 | M2.6 | `PUT /books/{bookId}/cover` · `GET /books/{bookId}/cover` | image bytes, `Content-Type` `image/jpeg` \| `image/png` \| `image/webp`, ≤ 2 MB (client-extracted; the server checks size and the type's magic bytes, never parses the EPUB) | PUT: 200 book (`hasCover`) · 400 `invalid_payload` · 404 `book_not_found` · 409 `book_removed`. GET: 200 bytes, `Cache-Control: private, max-age=31536000` and an `ETag` of the book's `updatedAt` (the URL stays: ask with `?v={updatedAt}` after a change) · 404 `not_found` (no cover) / `book_not_found` |
-| M2.6 | `DELETE /books/{bookId}/files/{fileId}/content` | — | 204 (idempotent; any version): server bytes deleted, `content_removed_at` set, `hasContent=false`; rows, local copies and reading data untouched; no client uploads bytes for that file again **on its own** — a deliberate upload by the reader is allowed and clears `content_removed_at` (a client rule; the server accepts it) · 404 `book_not_found` · 409 `unknown_file` |
-| M2.2 | `PUT /books/{bookId}/files/{fileId}` | `{replacesFileId, file:{…}}` (the import's file shape; the path's id wins) | 200 `{current, superseded}` · 409 `file_replaced` / `book_removed` / `id_conflict` · 404 |
 | M2.2 | `DELETE /books/{bookId}` | — | 204 (idempotent) · 404 |
 | M2.2 | `GET /reading/changes` · `GET /books/{bookId}/reading-state` | — | 200 · 404 |
 | M2.2 | `PUT /books/{bookId}/reading-state` | reading state | 200 state · 409 `stale_revision` / `reset` / `file_replaced` / `unknown_file` / `chapter_not_found` (M2.7a, `textstack-position-v1`) · 404 |
@@ -1107,14 +1086,14 @@ concerns and, where it touches the schema, listed under migration `0001` above.
    deletion, quota".*
 4. **Covers**: the client extracts and uploads; the server checks size/format; no server EPUB parsing.
 5. **Metadata edits are revision-guarded** (`books.revision`); no unguarded LWW anywhere a client edits.
-6. **"Stop syncing this file"** exists (M2.6): server bytes deleted, local copies, metadata and reading
+6. **"Stop syncing this file"** existed until #2095 (M2.6): server bytes deleted, local copies, metadata and reading
    data kept; `content_removed_at` stops any client from re-uploading on its own.
 7. **Merge keeps both insights**: the newer is current, the other becomes a checkpoint row; checkpoints
    merge as separate rows.
 8. **No re-anchoring** of old highlights into a replacement file in the first release; open for later.
 9. **`next_review_at` from server receive time** — a deliberate simplification: a late offline answer
    shifts the schedule.
-10. **Two offline replacements → 409 `file_replaced`** (`replacesFileId`).
+10. **Two offline replacements → 409 `file_replaced`** (`replacesFileId`). Gone with the route (#2095).
 11. **A removed book accepts reading data** (state, annotations, examples, sessions) but is never
     restored, nor its files, automatically.
 12. **Client ids survive the merge**; `ON UPDATE CASCADE` is allowed as the mechanism, but the merge

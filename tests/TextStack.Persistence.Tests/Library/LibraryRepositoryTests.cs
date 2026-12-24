@@ -38,7 +38,7 @@ public class LibraryRepositoryTests(PostgresFixture db)
         // The superseded file is still a version of the book: not an id_conflict that would mint a duplicate book.
         var replaced = await db.ReplaceFileAsync(read);
         var late = await _repo.ImportAsync(user, new Book { Id = book.Id, Title = "A book" }, file, Ct);
-        Assert.Equal((ImportOutcome.Replayed, replaced.Current!.Id), (late.Outcome, late.Book!.CurrentFile!.Id));
+        Assert.Equal((ImportOutcome.Replayed, replaced.Id), (late.Outcome, late.Book!.CurrentFile!.Id));
     }
 
     [Fact]
@@ -146,10 +146,6 @@ public class LibraryRepositoryTests(PostgresFixture db)
         Assert.False(edit.Accepted);
         Assert.Equal(("A book", 1L), (edit.Current!.Title, edit.Current.Revision));
         Assert.NotNull(edit.Current.RemovedAt);
-
-        var replace = await _repo.ReplaceFileAsync(user, book.Id, NewFile(user, book.Id), book.CurrentFile!.Id, null, Ct);
-        Assert.Equal((FileReplaceOutcome.BookRemoved, book.Id), (replace.Outcome, replace.Book!.Id));
-        Assert.Equal(book.CurrentFile.Id, (await _repo.GetAsync(user, book.Id, Ct))!.CurrentFile!.Id);
     }
 
     [Fact]
@@ -203,26 +199,16 @@ public class LibraryRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task ReplaceFileAsync_ReaderReplacesTheFile_OldVersionStaysReadableAsSupersededAndTheReplayIsIdempotent()
+    public async Task GetFileAsync_AnEarlierVersion_IsReadableUnderItsBookOnlyAndIsNoDuplicate()
     {
         var book = await db.NewReaderWithBookAsync();
         var (user, old) = (book.UserId, book.CurrentFile!);
         var other = await db.NewBookAsync(user, "Another book");
-        var replacement = NewFile(user, book.Id);
 
-        var result = await _repo.ReplaceFileAsync(user, book.Id, replacement, old.Id, null, Ct);
+        var current = await db.ReplaceFileAsync(book);
 
-        Assert.Equal((FileReplaceOutcome.Replaced, replacement.Id, true), (result.Outcome, result.Current!.Id, result.Current.IsCurrent));
-        Assert.Equal((old.Id, false), (result.Superseded!.Id, result.Superseded.IsCurrent));
-        var read = (await _repo.GetAsync(user, book.Id, Ct))!;
-        Assert.Equal(replacement.Id, read.CurrentFile!.Id);
-        Assert.True(read.UpdatedAt > book.UpdatedAt);
-
-        var replay = await _repo.ReplaceFileAsync(user, book.Id, replacement, old.Id, null, Ct);
-        Assert.Equal((FileReplaceOutcome.Replayed, replacement.Id), (replay.Outcome, replay.Current!.Id));
-        Assert.Equal(2L, await db.CountAsync("book_files", user, book.Id));
-
-        // The superseded version: readable under its book, never under another book or another reader.
+        Assert.Equal(current.Id, (await _repo.GetAsync(user, book.Id, Ct))!.CurrentFile!.Id);
+        // Readable under its book, never under another book or another reader.
         var superseded = await _repo.GetFileAsync(user, book.Id, old.Id, Ct);
         Assert.Equal((old.Id, false), (superseded!.Id, superseded.IsCurrent));
         Assert.Equal(old.Format, await _repo.FileFormatAsync(user, book.Id, old.Id, Ct));
@@ -232,60 +218,12 @@ public class LibraryRepositoryTests(PostgresFixture db)
 
         // Duplicate lookup sees current files only, and the oldest book when two share bytes.
         Assert.Null(await _repo.FindBySha256Async(user, old.Sha256, Ct));
-        await _repo.ReplaceFileAsync(user, other.Id, NewFile(user, other.Id, replacement.Sha256), other.CurrentFile.Id, null, Ct);
-        Assert.Equal(book.Id, (await _repo.FindBySha256Async(user, replacement.Sha256, Ct))!.Id);
-
-        await _repo.RemoveAsync(user, book.Id, Ct);
-        var replayAfterRemoval = await _repo.ReplaceFileAsync(user, book.Id, replacement, old.Id, null, Ct);
-        Assert.Equal((FileReplaceOutcome.Replayed, replacement.Id), (replayAfterRemoval.Outcome, replayAfterRemoval.Current!.Id));
+        await db.NewBookAsync(user, "The same bytes", current.Sha256);
+        Assert.Equal(book.Id, (await _repo.FindBySha256Async(user, current.Sha256, Ct))!.Id);
     }
 
     [Fact]
-    public async Task ReplaceFileAsync_FromAStaleOrWrongView_IsRefusedWithTheCurrentFileAndStoresNothing()
-    {
-        var book = await db.NewReaderWithBookAsync();
-        var (user, first) = (book.UserId, book.CurrentFile!);
-        var other = await db.NewBookAsync(user);
-
-        await Assert.ThrowsAsync<ArgumentException>(() =>
-            _repo.ReplaceFileAsync(user, book.Id, NewFile(user, Guid.NewGuid()), first.Id, null, Ct));
-        Assert.Equal(first.Id, (await _repo.GetAsync(user, book.Id, Ct))!.CurrentFile!.Id);
-
-        var blind = await _repo.ReplaceFileAsync(user, book.Id, NewFile(user, book.Id), null, null, Ct);
-        Assert.Equal((FileReplaceOutcome.FileReplaced, first.Id), (blind.Outcome, blind.Current!.Id));
-
-        var borrowed = NewFile(user, book.Id);
-        borrowed.Id = other.CurrentFile!.Id;
-        Assert.Equal(FileReplaceOutcome.IdConflict, (await _repo.ReplaceFileAsync(user, book.Id, borrowed, first.Id, null, Ct)).Outcome);
-
-        var winner = await db.ReplaceFileAsync(book); // another device, offline, replaced it first
-
-        var stale = await _repo.ReplaceFileAsync(user, book.Id, NewFile(user, book.Id), first.Id, null, Ct);
-        Assert.Equal((FileReplaceOutcome.FileReplaced, winner.Current!.Id), (stale.Outcome, stale.Current!.Id));
-
-        var backToOld = await _repo.ReplaceFileAsync(user, book.Id, first, winner.Current.Id, null, Ct);
-        Assert.Equal((FileReplaceOutcome.FileReplaced, winner.Current.Id), (backToOld.Outcome, backToOld.Current!.Id));
-        Assert.Equal(2L, await db.CountAsync("book_files", user, book.Id));
-    }
-
-    [Fact]
-    public async Task ReplaceFileAsync_FiveAtOnceFromTheSameView_OneWinsTheOthersAreFileReplaced()
-    {
-        var book = await db.NewReaderWithBookAsync();
-
-        var results = await Task.WhenAll(Enumerable.Range(0, 5)
-            .Select(_ => _repo.ReplaceFileAsync(book.UserId, book.Id, NewFile(book.UserId, book.Id), book.CurrentFile!.Id, null, Ct)));
-
-        var winner = Assert.Single(results, r => r.Outcome == FileReplaceOutcome.Replaced);
-        Assert.All(results.Where(r => r != winner), r => Assert.Equal((FileReplaceOutcome.FileReplaced, winner.Current!.Id), (r.Outcome, r.Current!.Id)));
-        await using var conn = await db.DataSource.OpenConnectionAsync(Ct);
-        Assert.Equal((2L, 1L), await conn.QuerySingleAsync<(long, long)>(new CommandDefinition(
-            "SELECT count(*), count(*) FILTER (WHERE is_current) FROM book_files WHERE user_id = @UserId AND book_id = @Id",
-            book, cancellationToken: Ct)));
-    }
-
-    [Fact]
-    public async Task ReplaceFileAsync_BookWithNoFileYet_ReadsAsNullFileThenGetsOneWithNothingSuperseded()
+    public async Task GetAsync_BookWithNoFile_ReadsAsNullFile()
     {
         var user = await db.NewReaderAsync();
         var bookId = Guid.NewGuid();
@@ -296,22 +234,6 @@ public class LibraryRepositoryTests(PostgresFixture db)
                 new { bookId, user }, cancellationToken: Ct));
         Assert.Null((await _repo.GetAsync(user, bookId, Ct))!.CurrentFile);
         Assert.Null(Assert.Single(await _repo.ListAsync(user, Ct)).CurrentFile);
-
-        var result = await _repo.ReplaceFileAsync(user, bookId, NewFile(user, bookId), null, null, Ct);
-
-        Assert.Equal((FileReplaceOutcome.Replaced, (BookFile?)null, true), (result.Outcome, result.Superseded, result.Current!.IsCurrent));
-    }
-
-    [Fact]
-    public async Task ReplaceFileAsync_InACallersTransactionRolledBack_ChangesNothing()
-    {
-        var book = await db.NewReaderWithBookAsync();
-
-        await using (var tx = await db.DataSource.BeginAsync(Ct))
-            Assert.Equal(FileReplaceOutcome.Replaced, (await _repo.ReplaceFileAsync(
-                book.UserId, book.Id, NewFile(book.UserId, book.Id), book.CurrentFile!.Id, tx.Transaction, Ct)).Outcome);
-
-        Assert.Equal(book.CurrentFile!.Id, (await _repo.GetAsync(book.UserId, book.Id, Ct))!.CurrentFile!.Id);
     }
 
     [Fact]
@@ -343,7 +265,6 @@ public class LibraryRepositoryTests(PostgresFixture db)
         var edit = await _repo.UpdateMetadataAsync(bob, alices.Id, Metadata("bob's"), 1, Ct);
         Assert.Equal((false, (Book?)null), (edit.Accepted, edit.Current));
 
-        Assert.Equal(FileReplaceOutcome.NotFound, (await _repo.ReplaceFileAsync(bob, alices.Id, NewFile(bob, alices.Id), file.Id, null, Ct)).Outcome);
         Assert.False(await _repo.RemoveAsync(bob, alices.Id, Ct));
 
         var read = (await _repo.GetAsync(alice, alices.Id, Ct))!;

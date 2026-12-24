@@ -4,13 +4,13 @@ using Domain.Library;
 
 namespace Infrastructure.Persistence.Repositories;
 
-// The bytes the server holds (M2.6): attach under the quota, "stop syncing", the cover, the keys account delete and the orphan sweep read.
+// The bytes the server holds (M2.6): attach under the quota, the cover, the keys account delete and the orphan sweep read.
 public sealed partial class LibraryRepository
 {
     // One user's attaches run one at a time, so N uploads that each fit cannot together pass the limit.
     // An advisory lock, not FOR UPDATE on users: every V2 insert's FK check takes KEY SHARE on the
     // users row, and FOR UPDATE would block all of the user's writes for the whole attach.
-    // Then the book row, as a replacement or a removal takes it. The reads after it are statements of
+    // Then the book row, as a removal takes it. The reads after it are statements of
     // their own, so each sees what the locks waited for.
     private const string LockQuotaAndReadTarget = $"""
         SELECT pg_advisory_xact_lock(hashtextextended('library-quota:' || @userId::text, 0));
@@ -67,30 +67,6 @@ public sealed partial class LibraryRepository
         placeBytes();
         await tx.CommitAsync(ct);
         return new(AttachOutcome.Attached, attached);
-    }
-
-    // Stamped once: a second "stop syncing" changes nothing and moves no feed. The row lock in `old`
-    // waits for an attach in flight and then reads its key, so the key returned is the one cleared.
-    private const string ClearContent = """
-        WITH old AS (
-            SELECT id, server_storage_key FROM reading.book_files
-            WHERE user_id = @userId AND book_id = @bookId AND id = @fileId
-            FOR UPDATE
-        ), f AS (
-            UPDATE reading.book_files b SET server_storage_key = NULL, content_removed_at = COALESCE(b.content_removed_at, now())
-            FROM old
-            WHERE b.id = old.id AND (old.server_storage_key IS NOT NULL OR b.content_removed_at IS NULL)
-            RETURNING b.book_id, old.server_storage_key
-        ), touched AS (
-            UPDATE reading.books SET updated_at = now() WHERE user_id = @userId AND id IN (SELECT book_id FROM f)
-        )
-        SELECT server_storage_key FROM f
-        """;
-
-    public async Task<string?> RemoveContentAsync(Guid userId, Guid bookId, Guid fileId, CancellationToken ct)
-    {
-        await using var conn = await dataSource.OpenConnectionAsync(ct);
-        return await conn.QuerySingleOrDefaultAsync<string?>(new CommandDefinition(ClearContent, new { userId, bookId, fileId }, cancellationToken: ct));
     }
 
     // Not the keys of a granted book: they are the owner's bytes (#1763).

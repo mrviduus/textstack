@@ -90,6 +90,7 @@ When a grantee's book gets `removed_at`, the next Android sync drops it from the
 - **The grantee keeps the old file.** If the owner replaces the book file, the grantee's `book_files`
   row still points at the old stored file. The byte sweeps keep a stored file while any live row
   points at it. Ceiling: the grantee reads an old version until the owner takes the grant back and gives it again.
+  Since #2095 no route replaces a file, so this case cannot occur.
 - **Only a stored file can be shared.** If the server holds no bytes of the book's current file, the
   grant call returns 404 `no_content`. Ceiling: a book that stays only on a phone cannot be shared
   until the owner syncs its file.

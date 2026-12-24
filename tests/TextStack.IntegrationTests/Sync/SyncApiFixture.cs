@@ -159,10 +159,6 @@ public sealed class SyncApiFixture : IAsyncLifetime
         return (bookId, fileId, sha256);
     }
 
-    /// <summary>A replacement's body: a new file version, and the current one the client saw.</summary>
-    public static object Replacement(Guid? replacesFileId, long byteSize = 2048) =>
-        new { replacesFileId, file = new { sha256 = NewSha256(), byteSize, originalName = "v2.epub", format = "epub" } };
-
     public Task<SyncResponse> WriteStateAsync(SyncSession who, Guid bookId, object state) =>
         SendAsync(who, HttpMethod.Put, $"/me/v2/books/{bookId}/reading-state", state);
 

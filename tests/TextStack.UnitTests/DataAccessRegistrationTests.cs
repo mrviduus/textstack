@@ -33,7 +33,7 @@ public class DataAccessRegistrationTests
             typeof(Application.Friends.IFriendRepository),
             typeof(Application.Friends.IBookGrantRepository),
             typeof(UserRepository), typeof(IAccountMergeRepository), typeof(LlmTraceWriter),
-            typeof(IAccountLookup), typeof(IReadingPositionReset)];
+            typeof(IAccountLookup)];
         foreach (var port in v2Ports)
             Assert.NotNull(services.GetRequiredService(port));
         var open = await Assert.ThrowsAsync<InvalidOperationException>(() =>

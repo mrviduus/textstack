@@ -68,7 +68,6 @@ public static class DataSource
             .AddSingleton<ILibraryRepository, LibraryRepository>()
             .AddSingleton<IBookAccess, BookAccess>()
             .AddSingleton<IReadingStateRepository, ReadingStateRepository>()
-            .AddSingleton<IReadingPositionReset, ReadingPositionReset>()
             .AddSingleton<IReadingSessionRepository, ReadingSessionRepository>()
             .AddSingleton<IAnnotationRepository, AnnotationRepository>()
             .AddSingleton<IVocabularyRepository, VocabularyRepository>()

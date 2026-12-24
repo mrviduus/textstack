@@ -262,24 +262,6 @@ public class LibraryContentServiceTests
         else Assert.Equal(contentTypeOrCode, SyncFakes.Error(result).Code);
     }
 
-    [Fact]
-    public async Task RemoveAsync_ReaderStopsSyncingTwice_RowClearedBeforeTheBytesItNamedAndTheRepeatIs204()
-    {
-        // The key the row held when cleared, not one read earlier: an attach may have landed between.
-        _file.ServerStorageKey = "library/read-before.epub";
-        var order = new List<string>();
-        _library.RemoveContentAsync(User, BookId, FileId, Arg.Any<CancellationToken>())
-            .Returns(_ => { order.Add("row"); return (string?)Key; }, _ => null);
-        _files.TryDelete(Key).Returns(_ => { order.Add("bytes"); return true; });
-
-        Assert.Equal(204, (await Service.RemoveAsync(User, BookId, FileId, Ct)).Status);
-        Assert.Equal(204, (await Service.RemoveAsync(User, BookId, FileId, Ct)).Status);
-        Assert.Equal((404, SyncCodes.BookNotFound), Code(await Service.RemoveAsync(User, Guid.NewGuid(), FileId, Ct)));
-
-        Assert.Equal(["row", "bytes"], order);
-        _files.Received(1).TryDelete(Arg.Any<string>());
-    }
-
     private static readonly byte[] PngMagic = [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A];
 
     private static byte[] Image(byte[] magic, int length)

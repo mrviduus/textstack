@@ -266,7 +266,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         var (theirs, share) = await db.SeedEverythingAsync(guest);
         var oldVersion = theirs.CurrentFile!.Id;
         // The seed's annotation, example and share stay anchored in the old version; the guest reads on in the new one.
-        var current = (await db.ReplaceFileAsync(theirs)).Current!;
+        var current = await db.ReplaceFileAsync(theirs);
         // A second sentence from the new version: the same bytes as the account's current file.
         var guestCard = await ScalarAsync<Guid>("SELECT id FROM vocabulary_words WHERE user_id = @guest", new { guest });
         var fromCurrent = NewExample(new() { Id = guestCard, Language = "en", WordKey = "quiver" }, "From the new version.");
@@ -360,24 +360,6 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
 
         Assert.Equal(AccountMergeOutcome.Merged, (await merge).Outcome);
         Assert.Equal(ours.Id, await ScalarAsync<Guid>("SELECT book_id FROM annotations WHERE user_id = @account AND id = @annotation", new { account, annotation }));
-    }
-
-    [Fact]
-    public async Task MergeAsync_ReplacementInFlightOnAMatchedGuestBook_WaitsAndMovesTheBookWithoutACollision()
-    {
-        var (guest, account, theirs, _) = await SameBytesAsync();
-        await using var writer = await db.DataSource.OpenConnectionAsync(Ct);
-        await using var write = await writer.BeginTransactionAsync(Ct);
-        var replaced = await new LibraryRepository(db.DataSource).ReplaceFileAsync(guest, theirs.Id, NewFile(guest, theirs.Id), theirs.CurrentFile!.Id, write, Ct);
-
-        var merge = MergeAsync(guest, account);
-        await db.WaitUntilBlockedByAsync(writer, merge);
-        await write.CommitAsync(Ct);
-
-        // The merge saw the replacement: the guest book's bytes changed, so it no longer matches and
-        // moves with both its versions, the new one current.
-        Assert.Empty((await merge).Books);
-        Assert.Equal([(replaced.Current!.Id, true), (theirs.CurrentFile.Id, false)], (await FilesAsync(account, theirs.Id)).OrderByDescending(f => f.IsCurrent));
     }
 
     // ===== Vocabulary =====
@@ -543,7 +525,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         // The guest's position is in a version it replaced: its locators mean nothing in the account's file.
         var superseded = await db.NewBookAsync(guest);
         var old = superseded.CurrentFile!.Id;
-        var current = (await db.ReplaceFileAsync(superseded)).Current!;
+        var current = await db.ReplaceFileAsync(superseded);
         await db.ExecAsync("""
             INSERT INTO reading_state (user_id, book_id, file_id, current_locator, book_fraction, client_recorded_at)
             VALUES (@guest, @book, @old, CAST(@loc AS jsonb), 0.3, now())
@@ -555,8 +537,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         var stale = await db.NewBookAsync(account);
         await states.AdvanceAsync(account, stale.Id, State(stale.CurrentFile!.Id, 0.9m, DateTimeOffset.UtcNow), null, default, Ct);
         await db.ExecAsync("UPDATE reading_state SET revision = 4 WHERE user_id = @account AND book_id = @book", new { account, book = stale.Id });
-        // A replacement by the use case would delete the state; here it stays on the old version.
-        var staleCurrent = (await db.ReplaceFileAsync(stale)).Current!;
+        var staleCurrent = await db.ReplaceFileAsync(stale);
         var staleTheirs = await db.NewBookAsync(guest, sha256: staleCurrent.Sha256);
         await states.AdvanceAsync(guest, staleTheirs.Id, State(staleTheirs.CurrentFile!.Id, 0.2m, DateTimeOffset.UtcNow.AddHours(-1)), null, default, Ct);
 

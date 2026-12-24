@@ -30,7 +30,7 @@ public class BookFile
     /// <summary>Relative key of the bytes on the volume; null when the server holds none.</summary>
     public string? ServerStorageKey { get; set; }
 
-    /// <summary>When the reader stopped syncing this version ("stop syncing this file"): no client re-uploads it on its own.</summary>
+    /// <summary>When the reader stopped syncing this version: no client re-uploads it on its own. No route sets it any more (#2095).</summary>
     public DateTimeOffset? ContentRemovedAt { get; set; }
 
     public bool IsCurrent { get; set; }

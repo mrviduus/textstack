@@ -12,7 +12,7 @@ namespace Application.Library;
 
 /// <summary>
 /// The /me/v2 bytes use cases (M2.6, PDD "File sync upload protocol"): parts, complete, download,
-/// "stop syncing this file", the cover. Bytes attach only to a book's current file. The quota is the
+/// the cover. Bytes attach only to a book's current file. The quota is the
 /// bytes the server holds over V2 <c>book_files</c> against legacy's tier limits (owner decision 2):
 /// a part checks it cheaply before a byte lands; the complete decides, inside the attach's transaction.
 /// </summary>
@@ -120,22 +120,6 @@ public sealed class LibraryContentService(
         }
         // A reader's book: no shared cache may keep it (the owner check lives in the API only).
         return SyncResult.Bytes(new StoredBytes(path, ContentTypeOf(file.Format), CacheControl: "private, no-store"));
-    }
-
-    /// <summary>
-    /// "Stop syncing this file": the row says so first, then the bytes it named go (a failed delete leaves
-    /// them to the orphan sweep); idempotent, any version.
-    /// </summary>
-    public async Task<SyncResult> RemoveAsync(Guid userId, Guid bookId, Guid fileId, CancellationToken ct)
-    {
-        if (await library.RemoveContentAsync(userId, bookId, fileId, ct) is { } cleared)
-        {
-            // A friend's granted book may still name the bytes (#1763): then they stay.
-            if (!await library.IsStorageKeyNamedAsync(cleared, ct) && !files.TryDelete(cleared)) logger.LogWarning("Could not delete {StorageKey} of file {FileId}; the orphan sweep will", cleared, fileId);
-            return SyncResult.NoContent;
-        }
-        // Nothing cleared: already stopped or nothing stored (204), or not a version of the user's book.
-        return await library.MissingBookOrFileAsync(userId, bookId, fileId, ct) ?? SyncResult.NoContent;
     }
 
     /// <summary>A client-extracted cover: size and format checked by its first bytes, never parsed (owner decision 4).</summary>

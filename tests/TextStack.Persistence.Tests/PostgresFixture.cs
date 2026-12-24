@@ -149,9 +149,20 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         return (await new LibraryRepository(DataSource).ImportAsync(userId, book, NewFile(userId, book.Id, sha256), Ct)).Book!;
     }
 
-    /// <summary>A new current file for the book, as a client that saw its current one replaces it.</summary>
-    public Task<FileReplacement> ReplaceFileAsync(Book book) =>
-        new LibraryRepository(DataSource).ReplaceFileAsync(book.UserId, book.Id, NewFile(book.UserId, book.Id), book.CurrentFile?.Id, null, Ct);
+    /// <summary>
+    /// A new current file for the book; its old one stays as an earlier version. No use case replaces a file, but a
+    /// guest merge leaves earlier versions, so SQL makes one here. Returns the new file.
+    /// </summary>
+    public async Task<BookFile> ReplaceFileAsync(Book book)
+    {
+        var file = NewFile(book.UserId, book.Id);
+        await ExecAsync("""
+            UPDATE book_files SET is_current = false, server_storage_key = NULL WHERE user_id = @UserId AND book_id = @BookId AND is_current;
+            INSERT INTO book_files (id, user_id, book_id, sha256, byte_size, original_name, format, is_current, created_at)
+            VALUES (@Id, @UserId, @BookId, @Sha256, @ByteSize, @OriginalName, @Format, true, now())
+            """, file);
+        return file;
+    }
 
     /// <summary>
     /// One row of the user in every V2 table that can carry a user (two reading sessions: one of the
