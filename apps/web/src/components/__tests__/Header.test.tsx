@@ -74,17 +74,9 @@ describe('Header', () => {
     expect(screen.getByTitle('About TextStack')).toBeInTheDocument()
   })
 
-  it('authenticated: logo links to /en/library', () => {
-    authState.isAuthenticated = true
+  it.each([true, false])('the logo opens the home page, not the Library (signed in: %s)', (signedIn) => {
+    authState.isAuthenticated = signedIn
     renderHeader()
-    const brand = screen.getByTitle('TextStack')
-    expect(brand).toHaveAttribute('href', '/en/library')
-  })
-
-  it('unauthenticated: logo links to /en (marketing root)', () => {
-    authState.isAuthenticated = false
-    renderHeader()
-    const brand = screen.getByTitle('TextStack')
-    expect(brand).toHaveAttribute('href', '/en')
+    expect(screen.getByTitle('TextStack')).toHaveAttribute('href', '/en')
   })
 })

@@ -23,7 +23,7 @@ export function Header() {
     <header className={`site-header ${isScrolled ? 'site-header--scrolled' : ''}`}>
       <div className="site-header__left">
         <LocalizedLink
-          to={isAuthenticated ? '/library' : '/'}
+          to="/"
           className="site-header__brand"
           title={t('nav.brandTitle')}
           onClick={() => emit('header.click', { item: 'logo', auth: isAuthenticated })}
