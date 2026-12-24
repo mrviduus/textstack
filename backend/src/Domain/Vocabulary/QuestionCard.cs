@@ -1,7 +1,7 @@
 namespace Domain.Vocabulary;
 
 /// <summary>
-/// A question and an answer that the reader wrote about a book (table <c>words.question_cards</c>, ADR-040), with the
+/// A question and an answer about a book, from the reader or their assistant (table <c>words.question_cards</c>, ADR-040), with the
 /// review schedule of a word. The app calls it a flashcard. It is deleted with its book.
 /// </summary>
 public class QuestionCard
@@ -15,8 +15,11 @@ public class QuestionCard
     public string Question { get; set; } = "";
     public string Answer { get; set; } = "";
 
-    /// <summary>Who wrote it: <c>reader</c>, or later <c>mcp</c> (the assistant).</summary>
-    public string Source { get; set; } = "reader";
+    public const string FromReader = "reader";
+    public const string FromAssistant = "mcp";
+
+    /// <summary>Who wrote it: <see cref="FromReader"/> or <see cref="FromAssistant"/>. An edit does not change it.</summary>
+    public string Source { get; set; } = FromReader;
 
     // The schedule and what follows are the server's; ignored on save.
     public int Stage { get; set; }

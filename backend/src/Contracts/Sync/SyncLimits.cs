@@ -20,6 +20,8 @@ public static class SyncLimits
     // Question cards (ADR-040); the CHECKs of words.question_cards hold the same numbers.
     public const int MaxCardQuestion = 500;
     public const int MaxCardAnswer = 2000;
+    // One call of the assistant. A book has no limit.
+    public const int MaxCardsPerCall = 100;
 
     // Annotations: legacy has no cap on highlight text; a selection past this is not a highlight.
     public const int MaxSelectedText = 4000;

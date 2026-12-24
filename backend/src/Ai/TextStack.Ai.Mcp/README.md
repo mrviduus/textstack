@@ -5,7 +5,7 @@ library to Claude Desktop, Cursor, or any [Model Context Protocol](https://model
 client. Search your books, discuss the chapters you share, and manage your highlights and
 vocabulary straight from your AI assistant.
 
-It exposes **25 tools**:
+It exposes **29 tools**:
 
 | Tool | What it does |
 |------|--------------|
@@ -20,6 +20,10 @@ It exposes **25 tools**:
 | `add_vocabulary_words` | Save up to 20 words with translations to your vocabulary (requires sign-in) |
 | `update_vocabulary_word` | Fix a saved word's translation or definition (requires sign-in) |
 | `delete_vocabulary_word` | Remove one word from your vocabulary (requires sign-in) |
+| `list_my_flashcards` | List the flashcards of a book, with their ids (requires sign-in) |
+| `add_flashcards` | Save up to 100 flashcards to a book in one call (requires sign-in) |
+| `update_flashcard` | Change the question or the answer of a flashcard (requires sign-in) |
+| `delete_flashcards` | Delete flashcards by id, for good (requires sign-in) |
 | `get_my_reading` | What you are reading now and every book — no arguments (requires sign-in) |
 | `get_book_progress` | How far you have got in one book (requires sign-in) |
 | `set_book_progress` | Record a chapter you finished, here or elsewhere (requires sign-in) |

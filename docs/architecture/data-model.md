@@ -239,7 +239,7 @@ One word. Unique per `(user_id, language, word_key)`. **Written by** `Vocabulary
 
 ### words.question_cards
 
-One question and its answer that the reader wrote about a book ([ADR-040](adr/ADR-040-question-cards.md)). The app calls
+One question and its answer about a book ([ADR-040](adr/ADR-040-question-cards.md)). The app calls
 it a flashcard. **Written by** `QuestionCardRepository`, `LibraryRepository` (the delete of a book),
 `AccountMergeRepository`.
 
@@ -247,7 +247,7 @@ it a flashcard. **Written by** `QuestionCardRepository`, `LibraryRepository` (th
 |---|---|
 | `book_id`, `chapter_key` | the book, and its chapter when the reader chose one |
 | `question`, `answer` | plain text, at most 500 and 2,000 characters |
-| `source` | who wrote it: `reader`; `mcp` waits for the assistant |
+| `source` | who wrote it: `reader`, or `mcp` for the assistant |
 | `stage`, `interval_days`, `consecutive_correct`, `next_review_at`, `last_reviewed_at`, `retired_at` | the review schedule, as for a word |
 | `last_review_operation_id` | the last answer, so the same answer again is not applied twice |
 | `revision` | +1 on each edit |

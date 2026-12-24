@@ -2,7 +2,7 @@ import type { ReviewCardDto, SubmitReviewResponse } from '../types/api'
 import { authFetch, jsonBody } from './client'
 
 /**
- * ADR-040: a question and an answer that the reader wrote about a book, "Flashcards" in the app. The schedule is the
+ * ADR-040: a question and an answer about a book, from the reader or their assistant, "Flashcards" in the app. The schedule is the
  * one of the saved words, and the server computes it. Online only.
  */
 export interface QuestionCard {
@@ -12,6 +12,7 @@ export interface QuestionCard {
   chapterKey: string | null
   question: string
   answer: string
+  /** `reader`, or `mcp`: the assistant. */
   source: string
   stage: number
   nextReviewAt: string

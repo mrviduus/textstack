@@ -57,14 +57,14 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
     // ── connecting: who the server is, what it offers, who may open a session ──────
 
     [Fact]
-    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheTwentyFiveToolsWithHonestHints()
+    public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheTwentyNineToolsWithHonestHints()
     {
         await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
 
         Assert.Equal("textstack", client.ServerInfo.Name);
         var instructions = client.ServerInstructions;
         Assert.False(string.IsNullOrWhiteSpace(instructions));
-        foreach (var name in new[] { "search_my_library", "get_my_insights", "save_insight", "get_shared_chapter", "save_checkpoint", "add_vocabulary_words", "update_my_highlight" })
+        foreach (var name in new[] { "search_my_library", "get_my_insights", "save_insight", "get_shared_chapter", "save_checkpoint", "add_vocabulary_words", "add_flashcards", "update_my_highlight" })
             Assert.Contains(name, instructions);
         Assert.Contains("(TextStack: book <bookId>, share <shareId>)", instructions);
         // #1749: a shared chapter is read before anything else, and the reader can answer by number on a phone.
@@ -77,12 +77,12 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         // The tool count is asserted here and in three other tests (CLAUDE.md): change all together.
         Assert.Equal(
-            ["add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_my_highlight", "update_vocabulary_word"],
+            ["add_flashcards", "add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_flashcards", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_flashcards", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_flashcard", "update_my_highlight", "update_vocabulary_word"],
             listed.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.Equal(Contracts.Mcp.McpManifestCatalog.Tools.Count, listed.Count);
 
         // Directory review: every tool carries a title and honest hints.
-        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback", "add_to_want_to_read", "remove_from_want_to_read", "tag_my_books", "update_my_highlight"];
+        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback", "add_to_want_to_read", "remove_from_want_to_read", "tag_my_books", "update_my_highlight", "add_flashcards", "update_flashcard", "delete_flashcards"];
         var tools = listed.Select(t => t.ProtocolTool).ToList();
         foreach (var tool in tools)
         {
@@ -102,8 +102,11 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         Assert.False(tools.Single(t => t.Name == "add_to_want_to_read").Annotations!.DestructiveHint); // only adds
         Assert.True(tools.Single(t => t.Name == "remove_from_want_to_read").Annotations!.DestructiveHint);
 
+        Assert.False(tools.Single(t => t.Name == "add_flashcards").Annotations!.DestructiveHint); // only adds
+        Assert.True(tools.Single(t => t.Name == "delete_flashcards").Annotations!.DestructiveHint);
+
         // The appending writes cannot be called without the id that makes a retry safe.
-        foreach (var write in new[] { "add_vocabulary_words", "share_chapter", "save_checkpoint" })
+        foreach (var write in new[] { "add_vocabulary_words", "share_chapter", "save_checkpoint", "add_flashcards" })
             Assert.Contains("operationId", Required(listed.Single(t => t.Name == write)));
     }
 
@@ -442,6 +445,81 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         Assert.Equal((3L, "сутінки", false), (patch.GetProperty("expectedRevision").GetInt64(), patch.GetProperty("translation").GetString(), patch.TryGetProperty("definition", out _)));
         AssertOk(deleted);
         Assert.Equal(("DELETE", $"/me/v2/vocabulary/words/{id}"), (_harness.Stub.Last("v2_delete_word")!.Method, _harness.Stub.Last("v2_delete_word")!.PathAndQuery));
+    }
+
+    // ── the flashcards of a book (ADR-040) ──────────────────────────────────────
+
+    [Fact]
+    public async Task Flashcards_AssistantAddsListsEditsAndDeletes()
+    {
+        await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
+        var operationId = Guid.NewGuid();
+        var cards = JsonDocument.Parse("""[{ "question": "Why the woods?", "answer": "To live on purpose.", "chapterSlug": "ch02.xhtml" }, { "question": "Who?", "answer": "He.", "chapterSlug": null }]""").RootElement;
+
+        var added = await CallAsync(client, "add_flashcards", Args(("bookId", StubBackend.UserBookId), ("flashcards", cards), ("operationId", operationId)));
+
+        AssertOk(added);
+        var post = _harness.Stub.Last("v2_add_cards")!;
+        Assert.Equal(("POST", $"/me/v2/books/{StubBackend.UserBookId}/cards"), (post.Method, post.PathAndQuery));
+        var sent = JsonDocument.Parse(post.Body).RootElement;
+        Assert.Equal(operationId.ToString(), sent.GetProperty("operationId").GetString());
+        Assert.Equal(("Why the woods?", "ch02.xhtml"), (sent.GetProperty("cards")[0].GetProperty("question").GetString(), sent.GetProperty("cards")[0].GetProperty("chapterKey").GetString()));
+        Assert.False(sent.GetProperty("cards")[1].TryGetProperty("chapterKey", out _));
+
+        // The list gives the id that an edit takes; the edit keeps the field it does not name, on the revision just read.
+        var listed = Json(await CallAsync(client, "list_my_flashcards", Args(("bookId", StubBackend.UserBookId))));
+        var card = listed.GetProperty("flashcards")[0];
+        Assert.Equal((1, StubBackend.FlashcardId, "Why the woods?", false),
+            (listed.GetProperty("total").GetInt32(), card.GetProperty("id").GetString(), card.GetProperty("question").GetString(), card.GetProperty("known").GetBoolean()));
+        var updated = await CallAsync(client, "update_flashcard", Args(("bookId", StubBackend.UserBookId), ("id", StubBackend.FlashcardId), ("answer", "To face life.")));
+        AssertOk(updated);
+        var put = JsonDocument.Parse(_harness.Stub.Last("v2_put_card")!.Body).RootElement;
+        Assert.Equal(("Why the woods?", "To face life.", "ch02.xhtml", 3L),
+            (put.GetProperty("question").GetString(), put.GetProperty("answer").GetString(), put.GetProperty("chapterKey").GetString(), put.GetProperty("expectedRevision").GetInt64()));
+        var missing = await CallAsync(client, "update_flashcard", Args(("bookId", StubBackend.UserBookId), ("id", Guid.NewGuid()), ("answer", "x")));
+        Assert.True(missing.IsError);
+        Assert.Equal("update_flashcard: no such flashcard in this book; get ids from list_my_flashcards", TextOf(missing));
+
+        // One line per id; a card that is not there is not an error, and only a real delete says deleted.
+        var deleted = await CallAsync(client, "delete_flashcards", Args(("ids", new[] { StubBackend.FlashcardId, StubBackend.MissingV2WordId })));
+        AssertOk(deleted);
+        Assert.Equal([true, false], Json(deleted).GetProperty("results").EnumerateArray().Select(r => r.GetProperty("deleted").GetBoolean()));
+    }
+
+    /// <summary>A delete has no undo: when the connection breaks in the middle, the answer still names what is gone.</summary>
+    [Fact]
+    public async Task DeleteFlashcards_ConnectionBreaksInTheMiddle_AnswersWhatIsDeletedAndStops()
+    {
+        await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
+
+        var broken = await CallAsync(client, "delete_flashcards",
+            Args(("ids", new[] { StubBackend.FlashcardId, StubBackend.BrokenFlashcardId, StubBackend.MissingV2WordId })));
+
+        AssertOk(broken);
+        var line = Assert.Single(Json(broken).GetProperty("results").EnumerateArray());
+        Assert.Equal((StubBackend.FlashcardId, true), (line.GetProperty("id").GetString(), line.GetProperty("deleted").GetBoolean()));
+        Assert.Contains(StubBackend.BrokenFlashcardId, Json(broken).GetProperty("stopped").GetString());
+        Assert.DoesNotContain(_harness.Stub.All("v2_delete_card"), r => r.PathAndQuery.EndsWith(StubBackend.MissingV2WordId));
+    }
+
+    [Theory]
+    [InlineData("add_flashcards", """{ "bookId": "{book}", "flashcards": [{ "question": "Q", "answer": "A" }] }""", "'operationId' is required and must be a UUID.")]
+    [InlineData("add_flashcards", """{ "bookId": "{book}", "operationId": "{book}", "flashcards": [] }""", "'flashcards' is required and must hold between 1 and 100 items.")]
+    [InlineData("add_flashcards", """{ "bookId": "{book}", "operationId": "{book}", "flashcards": [{ "question": "Q", "answer": "A" }, { "question": "Q" }] }""", "flashcards[1]: 'answer' is required and must be a string.")]
+    [InlineData("update_flashcard", """{ "bookId": "{book}", "id": "{book}" }""", "Pass at least one of 'question' or 'answer'.")]
+    [InlineData("delete_flashcards", """{ "ids": ["{book}", "all"] }""", "'ids[1]' must be a UUID.")]
+    [InlineData("delete_flashcards", """{ "ids": [] }""", "'ids' is required and must hold at least one flashcard id.")]
+    public async Task Flashcards_InvalidArguments_RefusedAndNothingSent(string tool, string argsJson, string expected)
+    {
+        await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
+        var args = JsonDocument.Parse(argsJson.Replace("{book}", StubBackend.UserBookId)).RootElement
+            .EnumerateObject().ToDictionary(p => p.Name, p => (object?)p.Value);
+
+        var refused = await CallAsync(client, tool, args);
+
+        Assert.True(refused.IsError);
+        Assert.Equal(expected, TextOf(refused));
+        Assert.Null(_harness.Stub.Last("v2_add_cards") ?? _harness.Stub.Last("v2_put_card") ?? _harness.Stub.Last("v2_delete_card"));
     }
 
     [Fact]

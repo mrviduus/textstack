@@ -174,7 +174,7 @@ In code: `vocabulary`, the route `/vocabulary`.
 
 ### Flashcard
 
-A question and an answer that the reader wrote about a book (ADR-040). It has the review schedule of a word, and it is
+A question and an answer about a book, from the reader or their assistant (ADR-040). It has the review schedule of a word, and it is
 deleted with its book.
 
 Not: question, quiz, saved word.

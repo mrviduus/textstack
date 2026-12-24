@@ -1,6 +1,6 @@
 # ADR-040 — Question cards of the reader
 
-**Status:** Accepted (owner, 2026-12-24); step 1 is built (#2118, migration 0043) · **Date:** 2026-12-24 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-039](ADR-039-domain-schemas.md) (domain schemas), [ADR-014](ADR-014-guest-sessions.md) (guest sessions) · **Not a return of:** [ADR-016](ADR-016-chapter-review-lives-in-book-insight.md) (chapter review)
+**Status:** Accepted (owner, 2026-12-24); step 1 is built (#2118, migration 0043), and step 2 (#2121) · **Date:** 2026-12-24 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-039](ADR-039-domain-schemas.md) (domain schemas), [ADR-014](ADR-014-guest-sessions.md) (guest sessions) · **Not a return of:** [ADR-016](ADR-016-chapter-review-lives-in-book-insight.md) (chapter review)
 
 ## Context
 
@@ -41,7 +41,7 @@ Nothing stores this today:
    word, so it does not change.
 2. **One reader.** Every query has `user_id`. A friend who reads a shared book sees no cards of its owner.
 3. **On purpose only.** The reader writes a card, or asks the assistant for it. TextStack makes no cards by itself.
-4. **A deleted book deletes its cards**, The row of a
+4. **A deleted book deletes its cards.** The row of a
    deleted book stays (`books.removed_at`), so the delete of the book deletes the cards in the same transaction. The
    foreign key `(user_id, book_id)` deletes them with the account.
 5. **A guest who signs in keeps the cards.** The account merge moves them with the book.
@@ -52,8 +52,13 @@ Nothing stores this today:
 ### Order of work
 
 1. The table, the API and the Review tab: write, edit, delete and review a card. Web and Android, online.
-2. The assistant writes cards over MCP. This is a separate decision: it changes the number of tools (25 today) and needs
-   a new review of both assistant listings.
+2. The assistant works with the cards over MCP. The owner decided on 2026-12-24 that it can do everything: list, add,
+   edit and delete. That is four new tools (25 → 29). Both assistant listings need a new review.
+   - It adds cards only after the reader agrees, and deletes them only when the reader asks. A delete has no undo.
+   - One call holds up to 100 cards, saved all or none. A book has no limit.
+   - The server makes the id of each card from the operation id and the card, so a retry adds nothing. A retry after the
+     reader deleted the card adds it again.
+   - The route of the assistant sets `source` to `mcp`, and the app shows "From the assistant".
 
 Offline review is not in this decision. The review of words needs the network today, and the cards follow it.
 

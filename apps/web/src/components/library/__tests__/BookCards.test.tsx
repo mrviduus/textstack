@@ -14,7 +14,7 @@ import { ApiError } from '@textstack/shared'
 import { BookCards } from '../BookCards'
 
 // ADR-040: the reader writes flashcards about a book in its Review tab.
-const card = (id: string, more = {}) => ({ id, bookId: 'bk', chapterKey: null, question: `${id}?`, answer: `${id}.`, retiredAt: null, revision: 3, ...more })
+const card = (id: string, more = {}) => ({ id, bookId: 'bk', chapterKey: null, question: `${id}?`, answer: `${id}.`, source: 'reader', retiredAt: null, revision: 3, ...more })
 const page = () => <MemoryRouter><BookCards bookId="bk" chapters={[{ key: 'toc-1', title: 'One' }]} reviewPath="/en/vocabulary/review" /></MemoryRouter>
 const staleAt = (revision: number) => Object.assign(Object.create(ApiError.prototype), { status: 409, body: { code: 'stale_revision', revision } })
 const write = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -44,6 +44,13 @@ describe('BookCards', () => {
     const [first, second] = api.saveCard.mock.calls
     expect(second).toEqual(first)
     expect(first[2]).toEqual({ chapterKey: 'toc-1', question: 'Why idempotency?', answer: 'No second charge.', expectedRevision: undefined })
+  })
+
+  it('a card of the assistant says so, and the reader\'s own does not', async () => {
+    api.listCards.mockResolvedValue([card('mine'), card('theirs', { source: 'mcp' })])
+    render(page())
+    expect((await screen.findByText('theirs?')).closest('li')).toHaveTextContent('From the assistant')
+    expect(screen.getByText('mine?').closest('li')).not.toHaveTextContent('From the assistant')
   })
 
   it('an edit names the revision it read, and a delete asks first', async () => {

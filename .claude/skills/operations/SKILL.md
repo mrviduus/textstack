@@ -49,7 +49,7 @@ Rate limiting zones in nginx: API, uploads, translation, MCP (`infra/nginx/texts
 
 ## MCP Server (`backend/src/Ai/TextStack.Ai.Mcp/`)
 
-The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 25 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
+The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 29 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
 
 - **The reader's books**:
   - `search_my_library`: title/author + tags; V2 has no full-text search.
@@ -60,13 +60,16 @@ The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call bec
   - `list_my_vocabulary`: the V2 change feed, filtered and paged in the bridge.
   - `add_vocabulary_words`: ≤20 per call, with a required host `operationId`. The bridge derives one id per word from the `operationId` and the word, the same on a retry in any order. A translation or definition is required. The tool returns one result line per word, and a 429 stops the batch.
   - `update_vocabulary_word` (patches on the revision just read), `delete_vocabulary_word`.
+- **Flashcards** (ADR-040, the reader's question cards):
+  - `list_my_flashcards`, `update_flashcard` (saves on the revision just read), `delete_flashcards` (one line per id).
+  - `add_flashcards`: ≤100 per call, all or none, with a required `operationId`. The server makes each card's id from the operation and the card, and sets `source: mcp`.
 - **Reading state**:
   - `get_my_reading`: the shelf, with **no arguments**. It is the only way in when the model holds no id.
   - `get_book_progress`.
   - `set_book_progress`: records a chapter finished ANYWHERE (audiobook, paper), and the reading screen resumes at the next chapter.
 - **Discussion** (#1316): `share_chapter`, `save_checkpoint`, `list_checkpoints`, `delete_checkpoint`, `get_shared_chapter`. `get_shared_chapter` reads one of the caller's own shares in parts of 40,000 characters. It takes the id that Discuss on the V2 reading screen hands over as `(TextStack: book <bookId>, share <shareId>)`, named in `McpBridgeCore.Instructions`.
 - **Deleted**: `get_my_chapter` went with server-side extraction (ADR-033 P4). The catalog, edition-highlight and chapter-review tools (`search_books`, `get_book`, `get_chapter`, `list_my_highlights`, `save_highlight`, `get_chapter_review`, `save_chapter_review`) were deleted at M6 (D6, NuGet 2.0.0).
-- **Tool count**: four tests assert it (`McpManifestDriftTests`, `McpStdioSmokeTests`, `McpOverTheWireTests`, `McpManifestEndpointTests` — 18). The manifest's names equal the bridge's registered names. The descriptions live once, in `Contracts/Mcp/McpManifest.cs`, which the runtime catalog reads.
+- **Tool count**: four tests assert it (`McpManifestDriftTests`, `McpStdioSmokeTests`, `McpOverTheWireTests`, `McpManifestEndpointTests`). The manifest's names equal the bridge's registered names. The descriptions live once, in `Contracts/Mcp/McpManifest.cs`, which the runtime catalog reads.
 
 **There is no question-answering tool.** `ask_book` and the retrieval spine behind it were deleted 2026-09-10. Only 7 books of 1498 were ever indexed. The vision PDF transcription that fed the index was 94% of the project's lifetime LLM spend. Now an assistant reads a chapter that the reader shares from the reading screen (`get_shared_chapter`). The assistant reasons over it on the reader's own subscription.
 

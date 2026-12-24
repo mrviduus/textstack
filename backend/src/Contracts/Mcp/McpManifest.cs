@@ -81,6 +81,27 @@ public static class McpManifestCatalog
             + "authentication). Pass the word's id from list_my_vocabulary. Only when the user clearly asked for it; if "
             + "you are inferring that they want it gone, confirm first. One word per call — there is no bulk delete. A word deleted before answers deleted: true again "
             + "(it stays as a tombstone); an id with no word answers deleted: false, not an error."),
+        new("list_my_flashcards",
+            "List the flashcards of one of the user's books, the oldest first (requires authentication). A flashcard is a "
+            + "question and an answer about a book, reviewed with spaced repetition; saved words are not flashcards. Pass "
+            + "the bookId. Each card carries its id, its question and answer, and known: true when the user knows it. "
+            + "Read the list before you add cards, so no question comes twice."),
+        new("add_flashcards",
+            "Save new flashcards to one of the user's books, up to 100 in one call (WRITE on their own account — requires "
+            + "authentication). Show the user the questions and answers first, and save only the ones they agreed to. "
+            + "Each card has one question and a short answer, as plain text. Pass chapterSlug when the card is about one "
+            + "chapter (the slug from get_my_book, or a share's chapterKey), and leave it out when it is about the whole "
+            + "book. Pass operationId: a new UUID for each save the user agreed to, and the same one when retrying that "
+            + "call, so a retry never saves twice. The call saves all the cards or none."),
+        new("update_flashcard",
+            "Replace the question or the answer of one flashcard (WRITE on their own account — requires authentication). "
+            + "Pass the bookId, the card's id from list_my_flashcards or add_flashcards, and at least one of question or "
+            + "answer. The review schedule stays."),
+        new("delete_flashcards",
+            "Permanently delete flashcards by id, up to 100 in one call (WRITE on their own account — requires "
+            + "authentication). This cannot be undone. Only when the user clearly asked for it; if you are inferring that "
+            + "they want the cards gone, name them and confirm first. The ids come from list_my_flashcards. Returns one "
+            + "line per id: deleted: true, or deleted: false for an id with no card, which is not an error."),
         new("save_my_highlight",
             "Highlight a passage in one of the books the user UPLOADED (WRITE on their own account — "
             + "requires authentication). Pass the bookId, the chapterId of the chapter the passage is "
