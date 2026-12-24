@@ -438,6 +438,26 @@ pnpm e2e:android:debug specs/vocabulary/explain-without-translation
 pnpm e2e:web:debug specs/vocabulary/explain-without-translation
 ```
 
+### Reader reviews the words of one book, and a word of another book does not show
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/review-the-words-of-a-book.spec.ts](../../apps/web/e2e/specs/vocabulary/review-the-words-of-a-book.spec.ts).
+
+1. Given a reader who saved a word in a book
+2. And another word in a second book
+3. When the reader opens the Review tab on the page of the first book
+4. Then the tab shows one saved word
+5. When the reader reviews the words
+6. Then the review has the word of this book only
+7. When the reader answers and the review ends
+8. Then the reader is on the Review tab of the book again
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/review-the-words-of-a-book
+pnpm e2e:web:debug specs/vocabulary/review-the-words-of-a-book
+```
+
 ### Reader reviews a saved word and the review ends
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/review.spec.ts](../../apps/web/e2e/specs/vocabulary/review.spec.ts).

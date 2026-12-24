@@ -7,6 +7,7 @@ interface Props {
   batchSize: number
   wrongCount: number
   t: (key: string) => string
+  backLabel: string
   onBack: () => void
   onAgain: () => void
   onRetryWrong: () => void
@@ -28,7 +29,7 @@ function formatTime(ms: number): string {
 
 export function SessionSummary({
   reviewed, correct, elapsedMs, batchSize, wrongCount, t,
-  onBack, onAgain, onRetryWrong, onBatchChange,
+  backLabel, onBack, onAgain, onRetryWrong, onBatchChange,
 }: Props) {
   const rate = reviewed > 0 ? Math.round((correct / reviewed) * 100) : 0
   const reward = getReward(rate, t)
@@ -79,7 +80,7 @@ export function SessionSummary({
           Practice more
         </button>
         <button className="review-summary__btn review-summary__btn--link" onClick={onBack}>
-          {t('vocabulary.review.backToVocab')}
+          {backLabel}
         </button>
       </div>
     </div>

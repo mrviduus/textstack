@@ -3,7 +3,7 @@ import { pressBack } from '../../support/device'
 import { signedInReader } from '../../support/account'
 import { addBook, openBookPage } from '../../support/library'
 
-// #1953: the page of a book has four tabs. The tab is in the address: Back goes to the tab before.
+// #1953: the page of a book has five tabs. The tab is in the address: Back goes to the tab before.
 test.describe('Book page', () => {
   test('Reader moves between the tabs of the book page and goes back to the tab before', { tag: ['@story-1'] }, async ({ page, step }) => {
     const tab = (name: string) => page.getByRole('tab', { name })

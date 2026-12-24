@@ -2446,6 +2446,21 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
   color: var(--color-text-secondary);
 }
 
+/* #2113: the Review tab. */
+.book-review p { margin: 0 0 12px; }
+.book-review__about { color: var(--color-text-secondary); }
+.book-review__start {
+  display: inline-flex;
+  align-items: center;
+  min-height: 48px;
+  padding: 0 20px;
+  border-radius: 8px;
+  background: var(--color-primary);
+  color: var(--color-bg);
+  font-weight: 600;
+  text-decoration: none;
+}
+
 /* #1959: the reader writes, edits and deletes notes in the Notes tab. */
 .book-insights__actions { margin-left: auto; display: flex; gap: 4px; }
 .book-insights__action,

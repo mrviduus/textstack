@@ -20,6 +20,8 @@ export function VocabularyReviewPage() {
   const navigate = useNavigate()
   const [searchParams] = useSearchParams()
   const practiceMode = searchParams.get('practice') === '1' || searchParams.get('practice') === 'true'
+  /** #2113: the review of one book's words; it goes back to the book's page. */
+  const bookId = searchParams.get('book') ?? undefined
   const initialBatchSize = useMemo(() => {
     const v = parseInt(searchParams.get('limit') || String(DEFAULT_BATCH_SIZE), 10)
     return (REVIEW_BATCH_SIZES as readonly number[]).includes(v) ? v : DEFAULT_BATCH_SIZE
@@ -32,14 +34,15 @@ export function VocabularyReviewPage() {
   const { play: playSound, toggle: toggleSound, isEnabled: isSoundEnabled } = useSoundEffects()
   const [soundOn, setSoundOn] = useState(() => isSoundEnabled())
   const handleSpeak = (text: string) => speak(text, language)
-  const goBack = () => navigate(`/${language}/vocabulary`)
+  const home = bookId ? `/${language}/library/my/${encodeURIComponent(bookId)}?tab=review` : `/${language}/vocabulary`
+  const goBack = () => navigate(home)
 
   useEffect(() => {
     if (user) {
       sessionStartRef.current = Date.now()
-      review.startSession(initialBatchSize, practiceMode)
+      review.startSession(initialBatchSize, practiceMode, bookId)
     }
-  }, [user, practiceMode]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user, practiceMode, bookId]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAnswer = (isCorrect: boolean, responseTimeMs: number, selfAssessment?: SelfAssessment) => {
     playSound(isCorrect ? 'correct' : 'wrong')
@@ -52,12 +55,12 @@ export function VocabularyReviewPage() {
     if (review.isSessionComplete) playSound('complete')
   }, [review.isSessionComplete]) // eslint-disable-line react-hooks/exhaustive-deps
 
-  // Redirect to vocabulary if no cards available.
+  // Back to the vocabulary (or the book) if no cards available.
   useEffect(() => {
     if (!review.loading && !review.hasCards && !review.error && user) {
-      navigate(`/${language}/vocabulary`, { replace: true })
+      navigate(home, { replace: true })
     }
-  }, [review.loading, review.hasCards, review.error, user, language, navigate])
+  }, [review.loading, review.hasCards, review.error, user, home, navigate])
 
   if (!user) {
     return (
@@ -101,10 +104,11 @@ export function VocabularyReviewPage() {
           batchSize={batchSize}
           wrongCount={review.wrongCards.length}
           t={t}
+          backLabel={t(bookId ? 'vocabulary.review.backToBook' : 'vocabulary.review.backToVocab')}
           onBack={goBack}
           onAgain={() => {
             sessionStartRef.current = Date.now()
-            review.startSession(batchSize)
+            review.startSession(batchSize, false, bookId)
           }}
           onRetryWrong={() => {
             sessionStartRef.current = Date.now()

@@ -99,7 +99,7 @@ The tests of this story: [the scenarios](scenarios.md#story-3).
    from. (today)
 7. The next time the word appears, in any book, the reading screen shows a small translation next to
    it. The reader does not have to stop. (owner)
-8. Later the Reader does a *review* of their words. (today)
+8. Later the Reader does a *review* of their words, from all books or from one book. (today)
 9. Saving a word again never resets what the reader already learned. (owner)
 
 **Words:** the list is the *vocabulary*, one item is a *word*, the practice is a *review*.

@@ -535,12 +535,23 @@
       "chapters": "Chapters",
       "notes": "Notes",
       "highlights": "Highlights",
+      "review": "Review",
       "about": "About",
       "contents": "Contents",
       "download": "Download the file",
       "noChapters": "The chapters show here after you open the book.",
       "noNotes": "No notes yet. Write your own, or discuss the book with your assistant: what you work out shows here.",
       "noHighlights": "No highlights yet. Select a passage in the book to highlight it."
+    },
+    "review": {
+      "title": "Vocabulary",
+      "about": "Words that you saved while you read this book.",
+      "word": "word",
+      "words": "words",
+      "start": "Review words",
+      "allKnown": "You know all these words.",
+      "empty": "No saved words from this book yet. Tap a word in the book to save it.",
+      "offline": "The review needs the network. Your words show when you are online again."
     },
     "notes": {
       "assistant": "From the assistant",
