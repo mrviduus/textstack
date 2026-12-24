@@ -27,12 +27,13 @@ function opened() {
   fromPage({ type: 'ready' })
   fromPage({ type: 'opened', title: 'Walden', book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
 }
-const settingsButton = () => screen.getByRole('button', { name: 'Reading settings' })
+const moreButton = () => screen.getByRole('button', { name: 'More options' })
 const dialog = () => screen.queryByRole('dialog', { name: 'Reading settings' })
-const openSettings = () => act(() => {
-  settingsButton().focus()
-  fireEvent.click(settingsButton())
-})
+const openSettings = () => {
+  act(() => { moreButton().focus() })
+  fireEvent.click(moreButton())
+  fireEvent.click(screen.getByRole('menuitem', { name: 'Reading settings' }))
+}
 const tab = (shiftKey = false) => act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey }) })
 
 describe('ReaderHost accessibility (#1267)', () => {
@@ -45,7 +46,7 @@ describe('ReaderHost accessibility (#1267)', () => {
     expect(document.activeElement).toBe(frame())
   })
 
-  it('settings_ADialogThatKeepsTab_EscapeCloses_FocusBackOnItsButton', () => {
+  it('settings_ADialogThatKeepsTab_EscapeCloses_FocusBackOnMore', () => {
     opened()
     openSettings()
     const d = dialog()!
@@ -60,7 +61,7 @@ describe('ReaderHost accessibility (#1267)', () => {
     expect(document.activeElement).toBe(close)
     act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Escape' }) })
     expect(dialog()).toBeNull()
-    expect(document.activeElement).toBe(settingsButton())
+    expect(document.activeElement).toBe(moreButton())
   })
 
   it('ready_TheLightboxsWordsSentInTheReadersLanguage', () => {

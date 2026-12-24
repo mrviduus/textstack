@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeGitHub } from '../../support/github'
 import { openNewBook } from '../../support/library'
-import { expectBookOpen, showReadingBars } from '../../support/readingScreen'
+import { expectBookOpen, readerOption } from '../../support/readingScreen'
 
 // #1859: a problem found while reading is reported from the book itself.
 test.describe('Account', () => {
@@ -15,9 +15,8 @@ test.describe('Account', () => {
         await openNewBook(page)
         await expectBookOpen(page)
       })
-      await step('When the reader taps Send feedback in the bar of the reading screen', async () => {
-        await showReadingBars(page)
-        await page.getByRole('button', { name: 'Send feedback' }).click()
+      await step('When the reader opens More options in the bar of the reading screen and taps Report a problem', async () => {
+        await readerOption(page, 'Report a problem')
       })
       await step('Then the sheet says the assistant can write it too', async () => {
         await expect(page.getByText('It asks a few questions')).toBeVisible()

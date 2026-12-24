@@ -1140,7 +1140,7 @@ pnpm e2e:web:debug specs/library/suggestions
 Area: account. Runs on: Android and web. Code: [specs/account/send-feedback-from-the-book.spec.ts](../../apps/web/e2e/specs/account/send-feedback-from-the-book.spec.ts).
 
 1. Given a reader with an account and a book open on the reading screen
-2. When the reader taps Send feedback in the bar of the reading screen
+2. When the reader opens More options in the bar of the reading screen and taps Report a problem
 3. Then the sheet says the assistant can write it too
 4. When the reader writes what is wrong and sends it
 5. Then the app thanks the reader, and the book is still open behind the sheet

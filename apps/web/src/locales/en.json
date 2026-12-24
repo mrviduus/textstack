@@ -457,6 +457,8 @@
     "discussTimeout": "The server did not answer in time, so the chapter may not be shared. Try again.",
     "discussFailed": "The chapter was not shared. Try again.",
     "back": "Back to the library",
+    "more": "More options",
+    "report": "Report a problem",
     "settings": "Reading settings",
     "settingsClose": "Close reading settings",
     "theme": "Theme",

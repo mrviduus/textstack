@@ -915,6 +915,8 @@
   "v2Reader.discussTimeout": "The server did not answer in time, so the chapter may not be shared. Try again.",
   "v2Reader.discussFailed": "The chapter was not shared. Try again.",
   "v2Reader.back": "Back to the library",
+  "v2Reader.more": "More options",
+  "v2Reader.report": "Report a problem",
   "v2Reader.settings": "Reading settings",
   "v2Reader.settingsClose": "Close reading settings",
   "v2Reader.theme": "Theme",

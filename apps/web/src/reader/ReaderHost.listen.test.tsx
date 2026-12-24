@@ -167,7 +167,8 @@ describe('ReaderHost Listen', () => {
     // Owner 2026-12-17: a reader, not an audiobook: no speed setting, an old stored one is not used.
     localStorage.setItem('v2reader.ttsSpeed', '1.5')
     opened('de')
-    fireEvent.click(screen.getByRole('button', { name: 'Reading settings' }))
+    fireEvent.click(screen.getByRole('button', { name: 'More options' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Reading settings' }))
     expect(within(screen.getByTestId('v2-settings')).queryByRole('button', { name: '1.5x' })).toBeNull()
     fromPage(word())
     await settle()
