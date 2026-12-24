@@ -361,6 +361,25 @@ Sources: #1790, #1824.
 
 ---
 
+## Story 16. A reader makes flashcards about a book
+
+The tests of this story: [the scenarios](scenarios.md#story-16).
+
+1. The **Reader** opens the Review tab of an own book and adds a *flashcard*: a question and an answer. They can choose
+   the chapter it is about. (owner, 2026-12-24, ADR-040)
+2. The Reader edits or deletes a flashcard in the same place. An edit keeps the review schedule.
+3. The Reader reviews the flashcards of the book. A card shows the question, then the answer, and comes back later on
+   the schedule of the words.
+4. When the Reader deletes the book, its flashcards go too. The warning says so. The saved words stay.
+   (owner, 2026-12-24)
+5. TextStack makes no flashcards by itself.
+
+**Words:** a *flashcard* is a question about a book. A saved word is not a flashcard: it is in the *vocabulary*.
+
+Sources: [ADR-040](../architecture/adr/ADR-040-question-cards.md), #2118.
+
+---
+
 ## The words and the areas
 
 The stories gave the project its words. They live in one place: the [glossary](../glossary.md).

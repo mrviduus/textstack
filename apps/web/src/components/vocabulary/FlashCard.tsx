@@ -15,9 +15,11 @@ interface FlashCardProps {
   onFlip?: () => void
   t: (key: string) => string
   disabled?: boolean
+  /** The card holds sentences (a question and its answer), not one word: smaller text, and it grows with the text. */
+  prose?: boolean
 }
 
-export function FlashCard({ card, onAnswer, onSpeak, onFlip, t, disabled }: FlashCardProps) {
+export function FlashCard({ card, onAnswer, onSpeak, onFlip, t, disabled, prose }: FlashCardProps) {
   const [flipped, setFlipped] = useState(false)
   const [startTime] = useState(() => Date.now())
 
@@ -36,7 +38,7 @@ export function FlashCard({ card, onAnswer, onSpeak, onFlip, t, disabled }: Flas
 
   return (
     <div className="flash-card-wrapper" onClick={!flipped ? handleFlip : undefined}>
-      <div className={`flash-card ${flipped ? 'flash-card--flipped' : ''}`}>
+      <div className={`flash-card ${flipped ? 'flash-card--flipped' : ''} ${prose ? 'flash-card--prose' : ''}`}>
         {/* Front */}
         <div className="flash-card__face flash-card__front">
           <div className="flash-card__word-row">

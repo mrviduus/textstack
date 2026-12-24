@@ -1,4 +1,5 @@
 import { useState, useCallback, useRef } from 'react'
+import { questionCardsApi } from '@textstack/shared'
 import type { ReviewCardDto, SelfAssessment, SubmitReviewResponse } from '../api/vocabulary'
 import { platform } from '../platform'
 
@@ -28,6 +29,9 @@ export function useVocabularyReview() {
   const [wrongCards, setWrongCards] = useState<ReviewCardDto[]>([])
   const [isPractice, setIsPractice] = useState(false)
 
+  /** ADR-040: the session reviews the question cards of a book, not its words. */
+  const questionsRef = useRef(false)
+
   const resetAnswerState = useCallback(() => {
     setLastResult(null)
     setLastAnswerCorrect(false)
@@ -41,7 +45,8 @@ export function useVocabularyReview() {
     }
   }, [])
 
-  const startSession = useCallback(async (limit?: number, practice?: boolean, bookId?: string) => {
+  const startSession = useCallback(async (limit?: number, practice?: boolean, bookId?: string, questions = false) => {
+    questionsRef.current = questions
     const practiceFlag = practice === true
     setIsPractice(practiceFlag)
     setLoading(true)
@@ -50,7 +55,9 @@ export function useVocabularyReview() {
     setWrongCards([])
     resetAnswerState()
     try {
-      const queue = await platform.vocabulary.getReviewQueue(limit, true, bookId)
+      const queue = questions && bookId
+        ? await questionCardsApi.getCardQueue(bookId, limit)
+        : await platform.vocabulary.getReviewQueue(limit, true, bookId)
       setCards(queue.cards)
       setTotalDue(queue.totalDue)
       setSessionStats({ ...EMPTY_STATS, total: queue.cards.length })
@@ -81,15 +88,10 @@ export function useVocabularyReview() {
     const key = `${currentIndex}:${card.wordId}:${cards.length}`
     if (answerOpRef.current?.key !== key) answerOpRef.current = { key, id: crypto.randomUUID() }
     try {
-      const result = await platform.vocabulary.submitReview({
-        operationId: answerOpRef.current.id,
-        wordId: card.wordId,
-        isCorrect,
-        responseTimeMs,
-        selfAssessment,
-        isPractice,
-        reviewMode: REVIEW_MODE,
-      })
+      const answer = { operationId: answerOpRef.current.id, wordId: card.wordId, isCorrect }
+      const result = questionsRef.current
+        ? await questionCardsApi.answerCard(answer)
+        : await platform.vocabulary.submitReview({ ...answer, responseTimeMs, selfAssessment, isPractice, reviewMode: REVIEW_MODE })
       setLastResult(result)
       setLastAnswerCorrect(isCorrect)
       platform.haptic(isCorrect ? 'success' : 'error')

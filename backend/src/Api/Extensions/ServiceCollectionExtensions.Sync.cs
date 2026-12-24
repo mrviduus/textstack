@@ -32,6 +32,7 @@ public static partial class ServiceCollectionExtensions
             .AddSingleton<ReadingSyncService>()
             .AddSingleton<AnnotationSyncService>()
             .AddSingleton<VocabularySyncService>()
+            .AddSingleton<QuestionCardService>()
             .AddSingleton<DiscussionSyncService>()
             .AddSingleton<InsightSyncService>()
             .AddSingleton<Application.Catalog.WishlistService>()

@@ -5,14 +5,14 @@
 -- Each block raises (non-zero exit) with the offending names. Adding or dropping a table means
 -- editing the expected set below, on purpose: it is ADR-031's table list.
 
--- The table set: 13 app tables in their domain schemas (ADR-039, 0033). schema_migrations (public) is not
+-- The table set: 14 app tables in their domain schemas (ADR-039, 0033). schema_migrations (public) is not
 -- counted; data-model.md gives the same count.
 -- It is ADR-031's set minus the drops named here (the ETL's ledger, 0003, dropped by 0007; the two transitional
 -- tables, book_chapters and ingestion_jobs, dropped by 0010; review_question dropped by 0012, agent_run by 0013,
 -- eval_runs by 0018; telegram_links, friendships, book_grants and admin_settings by 0021; wishlist_items (0014) by
 -- 0024; vocabulary_reviews and vocabulary_examples by 0027; mcp_access_keys and oauth_grants by 0029;
 -- password_reset_tokens by 0030; oauth_clients, oauth_authorization_requests and device_authorizations by 0032), plus
--- friend_requests (0016). 0028 renamed user_refresh_tokens to sessions.
+-- friend_requests (0016) and question_cards (0043, ADR-040). 0028 renamed user_refresh_tokens to sessions.
 DO $$
 DECLARE missing text; extra text;
 BEGIN
@@ -21,7 +21,7 @@ BEGIN
         ('reading.books'), ('reading.book_files'),
         ('reading.reading_state'), ('reading.reading_sessions'),
         ('reading.annotations'),
-        ('words.vocabulary_words'),
+        ('words.vocabulary_words'), ('words.question_cards'),
         ('assistant.shared_chapters'), ('assistant.discussion_checkpoints'), ('assistant.book_insight'),
         ('social.friend_requests'),
         ('ops.llm_traces')),

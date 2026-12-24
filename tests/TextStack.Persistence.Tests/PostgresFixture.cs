@@ -64,6 +64,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         ["reading_sessions"] = "reading",
         ["annotations"] = "reading",
         ["vocabulary_words"] = "words",
+        ["question_cards"] = "words",
         ["friend_requests"] = "social",
         ["shared_chapters"] = "assistant",
         ["discussion_checkpoints"] = "assistant",
@@ -206,6 +207,7 @@ public sealed class PostgresFixture : IAsyncLifetime, Identity.IIdentityFixture
         await new SharedChapterRepository(DataSource).ShareAsync(share, Ct);
         await new CheckpointRepository(DataSource).AppendAsync(NewCheckpoint(book, share), Ct);
         await new BookInsightRepository(DataSource).SaveAsync(NewInsight(book, "ch-1"), Ct);
+        await new QuestionCardRepository(DataSource).CreateAsync(new() { Id = Guid.NewGuid(), UserId = userId, BookId = book.Id, Question = "Why?", Answer = "Because." }, Ct);
         await new WishlistRepository(DataSource).AddAsync(new() { Id = Guid.NewGuid(), UserId = userId, WorkKey = "OL893415W", Title = "Dune" }, Ct);
         // Plain SQL: the repository refuses a guest, and the merge tests seed a guest too.
         await ExecAsync("UPDATE users SET telegram_chat_id = @chat, telegram_linked_at = now() WHERE id = @userId",

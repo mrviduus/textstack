@@ -22,6 +22,8 @@ export function VocabularyReviewPage() {
   const practiceMode = searchParams.get('practice') === '1' || searchParams.get('practice') === 'true'
   /** #2113: the review of one book's words; it goes back to the book's page. */
   const bookId = searchParams.get('book') ?? undefined
+  /** ADR-040: with a book, its flashcards (questions) and not its words. */
+  const questions = !!bookId && searchParams.get('cards') === '1'
   const initialBatchSize = useMemo(() => {
     const v = parseInt(searchParams.get('limit') || String(DEFAULT_BATCH_SIZE), 10)
     return (REVIEW_BATCH_SIZES as readonly number[]).includes(v) ? v : DEFAULT_BATCH_SIZE
@@ -40,9 +42,9 @@ export function VocabularyReviewPage() {
   useEffect(() => {
     if (user) {
       sessionStartRef.current = Date.now()
-      review.startSession(initialBatchSize, practiceMode, bookId)
+      review.startSession(initialBatchSize, practiceMode, bookId, questions)
     }
-  }, [user, practiceMode, bookId]) // eslint-disable-line react-hooks/exhaustive-deps
+  }, [user, practiceMode, bookId, questions]) // eslint-disable-line react-hooks/exhaustive-deps
 
   const handleAnswer = (isCorrect: boolean, responseTimeMs: number, selfAssessment?: SelfAssessment) => {
     playSound(isCorrect ? 'correct' : 'wrong')
@@ -104,11 +106,12 @@ export function VocabularyReviewPage() {
           batchSize={batchSize}
           wrongCount={review.wrongCards.length}
           t={t}
+          noun={t(questions ? 'library.cards.noun' : 'vocabulary.review.wordsReviewed')}
           backLabel={t(bookId ? 'vocabulary.review.backToBook' : 'vocabulary.review.backToVocab')}
           onBack={goBack}
           onAgain={() => {
             sessionStartRef.current = Date.now()
-            review.startSession(batchSize, false, bookId)
+            review.startSession(batchSize, false, bookId, questions)
           }}
           onRetryWrong={() => {
             sessionStartRef.current = Date.now()
@@ -148,9 +151,11 @@ export function VocabularyReviewPage() {
 
       {currentCard && !showingNewWord && !answerRevealed && (
         <FlashCard
+          key={`${currentIndex}:${currentCard.wordId}`}
           card={currentCard}
+          prose={questions}
           onAnswer={handleAnswer}
-          onSpeak={handleSpeak}
+          onSpeak={questions ? undefined : handleSpeak}
           onFlip={() => playSound('flip')}
           t={t}
           disabled={submitting}

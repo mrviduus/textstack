@@ -179,6 +179,17 @@ public sealed record InsightDto(
     Guid Id, Guid BookId, string? ChapterKey, int? ChapterNumber, string? ChapterTitle, string Text, string? Question,
     string Source, DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt);
 
+/// <summary>A question card (ADR-040): new without <see cref="ExpectedRevision"/>, an edit with it. No chapter: the whole book.</summary>
+public sealed record QuestionCardRequest(string? ChapterKey, string? Question, string? Answer, long? ExpectedRevision);
+
+/// <summary>One answer to a question card; the same <see cref="OperationId"/> again is not applied twice.</summary>
+public sealed record QuestionCardReviewRequest(Guid? OperationId, bool? IsCorrect);
+
+public sealed record QuestionCardDto(
+    Guid Id, Guid BookId, string? ChapterKey, string Question, string Answer, string Source, int Stage,
+    DateTimeOffset NextReviewAt, DateTimeOffset? LastReviewedAt, DateTimeOffset? RetiredAt,
+    DateTimeOffset CreatedAt, DateTimeOffset UpdatedAt, long Revision);
+
 /// <summary>
 /// <c>GET /me/v2/stats</c> (#1366): reading time in the period holding today in the user's zone (week Monday..Sunday, calendar
 /// month, halfyear = this month and the 5 before it, calendar year). <see cref="From"/>..<see cref="To"/> are inclusive;

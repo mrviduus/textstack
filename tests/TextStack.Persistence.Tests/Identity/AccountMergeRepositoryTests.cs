@@ -290,7 +290,7 @@ public class AccountMergeRepositoryTests(PostgresFixture db)
         Assert.Equal(KeyValuePair.Create(theirs.Id, ours.Id), Assert.Single(merged.Books));
         Assert.Equal(ours.CurrentFile!.Id, merged.Files[current.Id]);
         Assert.Equal(new[] { ours.Id, younger.Id, unmatched.Id }.Order(), (await RowsAsync<Guid>("SELECT id FROM books WHERE user_id = @account", new { account })).Order());
-        foreach (var table in (string[])["annotations", "shared_chapters", "discussion_checkpoints", "book_insight", "reading_sessions"])
+        foreach (var table in (string[])["annotations", "shared_chapters", "discussion_checkpoints", "book_insight", "question_cards", "reading_sessions"])
             Assert.Equal((table, 1L), (table, await db.CountAsync(table, account, ours.Id)));
         // The examples name the account's book: the old version (moved under it), and the account's file for the same bytes.
         Assert.Equal([(ours.Id, oldVersion), (ours.Id, ours.CurrentFile!.Id)], await RowsAsync<(Guid, Guid)>("""

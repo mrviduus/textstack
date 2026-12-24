@@ -46,7 +46,7 @@ flowchart LR
     end
     API["API<br/>(ASP.NET Core)"]:::app
     Worker["Worker<br/>(cleans up once a day)"]:::app
-    subgraph DB["Database textstack_v2 — 13 tables in 6 schemas"]
+    subgraph DB["Database textstack_v2 — 14 tables in 6 schemas"]
         I["identity"]:::identity
         R["reading"]:::reading
         W["words"]:::words
@@ -84,7 +84,7 @@ Two rules come from this picture:
 2. **The Android app works with no network.** It keeps its own copy of the library on the phone. When the network
    is there, it sends its changes to the API and gets the changes of the other devices. That is the *sync*.
 
-## 2. The 13 tables, in 6 schemas
+## 2. The 14 tables, in 6 schemas
 
 A *schema* is a named group of tables inside one database. Each schema is one area of the app
 ([ADR-039](adr/ADR-039-domain-schemas.md)). The SQL in the code always names the schema: `identity.users`,
@@ -105,9 +105,10 @@ flowchart TB
         reading_sessions["reading_sessions<br/>one stretch of reading time"]:::reading
         annotations["annotations<br/>a highlight, a note or a bookmark"]:::reading
     end
-    subgraph words["words — vocabulary"]
+    subgraph words["words — vocabulary and flashcards"]
         direction TB
         vocabulary_words["vocabulary_words<br/>one word"]:::words
+        question_cards["question_cards<br/>one question about a book"]:::words
     end
     subgraph social["social — friends"]
         direction TB
@@ -140,7 +141,7 @@ flowchart TB
     classDef ops fill:#ffffff,stroke:#58645C,color:#202622
 ```
 
-The ledger of the migrations, `public.schema_migrations`, is the 14th table. It is not an app table: it only
+The ledger of the migrations, `public.schema_migrations`, is the 15th table. It is not an app table: it only
 records which migrations ran.
 
 ## 3. Everything belongs to one account
@@ -167,6 +168,7 @@ flowchart LR
     B --> SC["shared_chapters"]:::assistant
     B --> DC["discussion_checkpoints"]:::assistant
     B --> BI["book_insight"]:::assistant
+    B --> QC["question_cards"]:::words
     classDef identity fill:#E3EBF3,stroke:#4A6D92,color:#202622
     classDef reading fill:#E1F1E7,stroke:#236447,color:#202622
     classDef words fill:#F6EED6,stroke:#8F6B1E,color:#202622
@@ -330,6 +332,10 @@ flowchart LR
   server computes it.
 - **An answer is applied once.** The row keeps the ids of its last 20 answers (`last_review_operation_ids`). If
   the app sends the same answer again (a lost response), the server sees the id and does not move the word twice.
+
+**A flashcard** is a question and an answer that the reader writes about a book: one row of `words.question_cards`. It
+has the same schedule as a word, but it belongs to a book. When the reader deletes the book, its flashcards go; the
+saved words stay.
 
 ## 9. Accounts and sign-ins
 

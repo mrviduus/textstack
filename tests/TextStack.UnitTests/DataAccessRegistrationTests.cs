@@ -25,7 +25,7 @@ public class DataAccessRegistrationTests
             .BuildServiceProvider(new ServiceProviderOptions { ValidateOnBuild = true });
 
         Type[] v2Ports = [typeof(IUnitOfWork), typeof(ILibraryRepository), typeof(IBookAccess), typeof(IReadingStateRepository), typeof(IReadingSessionRepository),
-            typeof(IAnnotationRepository), typeof(IVocabularyRepository),
+            typeof(IAnnotationRepository), typeof(IVocabularyRepository), typeof(IQuestionCardRepository),
             typeof(ISharedChapterRepository), typeof(ICheckpointRepository),
             typeof(IBookInsightRepository),
             typeof(Application.Catalog.IWishlistRepository),

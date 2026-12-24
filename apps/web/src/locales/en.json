@@ -20,7 +20,7 @@
     "inAppHeading": "Delete in the Android app",
     "inAppBody": "Open the Profile tab, scroll to \"Delete account\", and confirm. You will be asked to confirm twice, because the deletion cannot be undone.",
     "dataHeading": "What gets deleted",
-    "dataBody": "Deleting your account permanently removes your profile, uploaded books and their extracted text, highlights and notes, saved vocabulary, bookmarks, collections, reading progress and reading history, along with any files stored for you. This action cannot be undone.",
+    "dataBody": "Deleting your account permanently removes your profile, uploaded books and their extracted text, highlights and notes, saved vocabulary, flashcards, bookmarks, collections, reading progress and reading history, along with any files stored for you. This action cannot be undone.",
     "contactHeading": "Need help?",
     "contactBody": "If you can't access your account but want it deleted, contact us at",
     "onWebHeading": "Delete on the website",
@@ -552,6 +552,22 @@
       "allKnown": "You know all these words.",
       "empty": "No saved words from this book yet. Tap a word in the book to save it.",
       "offline": "The review needs the network. Your words show when you are online again."
+    },
+    "cards": {
+      "title": "Flashcards",
+      "about": "Questions about this book that you write and answer yourself.",
+      "add": "Add a flashcard",
+      "question": "Question",
+      "answer": "Answer",
+      "start": "Review flashcards",
+      "allKnown": "You know all these flashcards.",
+      "noun": "flashcards",
+      "oldChapter": "A chapter of an earlier file",
+      "deleteConfirm": "Delete this flashcard? You cannot undo this.",
+      "deleteFailed": "The flashcard was not deleted. Try again.",
+      "saveFailed": "The flashcard was not saved. Try again.",
+      "changed": "The saved flashcard is different, maybe from another device. Save again to replace it with this text.",
+      "loadFailed": "The flashcards did not load. Open this tab again."
     },
     "notes": {
       "assistant": "From the assistant",

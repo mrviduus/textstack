@@ -103,6 +103,16 @@ public static class SyncEndpoints
         v2.MapPost("/vocabulary/reviews", (HttpContext h, IAuthService a, VocabularySyncService s, VocabularyReviewRequest body, CancellationToken ct) =>
             Send(s.RecordReviewAsync(User(h, a), body, ct)));
 
+        // ADR-040: the question cards of a book ("Flashcards").
+        v2.MapGet("/books/{bookId:guid}/cards", (HttpContext h, IAuthService a, QuestionCardService s, Guid bookId, CancellationToken ct) =>
+            Send(s.ListAsync(User(h, a), bookId, ct)));
+        v2.MapPut("/books/{bookId:guid}/cards/{id:guid}", (HttpContext h, IAuthService a, QuestionCardService s, Guid bookId, Guid id, QuestionCardRequest body, CancellationToken ct) =>
+            Send(s.SaveAsync(User(h, a), bookId, id, body, ct))).RequireRateLimiting("insights");
+        v2.MapDelete("/cards/{id:guid}", (HttpContext h, IAuthService a, QuestionCardService s, Guid id, CancellationToken ct) =>
+            Send(s.DeleteAsync(User(h, a), id, ct)));
+        v2.MapPost("/cards/{id:guid}/reviews", (HttpContext h, IAuthService a, QuestionCardService s, Guid id, QuestionCardReviewRequest body, CancellationToken ct) =>
+            Send(s.RecordReviewAsync(User(h, a), id, body, ct)));
+
         v2.MapPost("/books/{bookId:guid}/shares", (HttpContext h, IAuthService a, DiscussionSyncService s, Guid bookId, ShareChapterRequest body, CancellationToken ct) =>
             Send(s.ShareAsync(User(h, a), bookId, body, ct)));
         v2.MapGet("/books/{bookId:guid}/shares", (HttpContext h, IAuthService a, DiscussionSyncService s, Guid bookId, CancellationToken ct) =>

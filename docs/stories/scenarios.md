@@ -110,7 +110,7 @@ Area: library. Runs on: Android and web. Code: [specs/library/find-and-delete-a-
 8. When the reader marks the book as finished
 9. Then the Finished tab of the library shows the book
 10. When the reader chooses Delete
-11. Then the warning says that the book leaves the library, friends lose it and the saved words stay
+11. Then the warning says that the book leaves the library, friends lose it, its flashcards go and the saved words stay
 12. When the reader chooses Keep
 13. Then the book is still in the library
 14. When the reader deletes the book and confirms
@@ -1288,4 +1288,30 @@ Step by step:
 ```bash
 pnpm e2e:android:debug specs/account/write-feedback-with-claude
 pnpm e2e:web:debug specs/account/write-feedback-with-claude
+```
+
+## Story 16
+
+[A reader makes flashcards about a book](index.md#story-16-a-reader-makes-flashcards-about-a-book)
+
+### Reader writes a flashcard about a book, reviews it, edits it and deletes it
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/review-flashcards-of-a-book.spec.ts](../../apps/web/e2e/specs/vocabulary/review-flashcards-of-a-book.spec.ts).
+
+1. Given a reader on the Review tab of a book
+2. When the reader adds a flashcard with a question and an answer
+3. Then the tab shows the question
+4. When the reader starts the review of the flashcards
+5. Then the card asks the question, and shows the answer after a tap
+6. When the reader knew the answer and the review ends
+7. And the reader edits the question
+8. Then the tab shows the new question
+9. When the reader deletes the flashcard and says yes
+10. Then the book has no flashcards
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/review-flashcards-of-a-book
+pnpm e2e:web:debug specs/vocabulary/review-flashcards-of-a-book
 ```

@@ -169,12 +169,20 @@ In code: `vocabulary_words`.
 
 All the words of one reader. It has the same name in the app, in the docs and in the code.
 
-Not: saved words, your words, dictionary, word list, flashcards (that name waits for the question cards, ADR-040).
+Not: saved words, your words, dictionary, word list, flashcards.
 In code: `vocabulary`, the route `/vocabulary`.
+
+### Flashcard
+
+A question and an answer that the reader wrote about a book (ADR-040). It has the review schedule of a word, and it is
+deleted with its book.
+
+Not: question, quiz, saved word.
+In code: `question_cards`, `QuestionCard`.
 
 ### Review
 
-Practising words so they stay.
+Practising words or flashcards so they stay.
 
 Not: study, quiz, training. And not "chapter review": that is a chapter insight.
 

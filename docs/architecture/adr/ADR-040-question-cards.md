@@ -1,6 +1,6 @@
 # ADR-040 — Question cards of the reader
 
-**Status:** Accepted (owner, 2026-12-24); no code yet · **Date:** 2026-12-24 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-039](ADR-039-domain-schemas.md) (domain schemas), [ADR-014](ADR-014-guest-sessions.md) (guest sessions) · **Not a return of:** [ADR-016](ADR-016-chapter-review-lives-in-book-insight.md) (chapter review)
+**Status:** Accepted (owner, 2026-12-24); step 1 is built (#2118, migration 0043) · **Date:** 2026-12-24 · **Builds on:** [ADR-031](ADR-031-v2-schema.md) (the V2 schema), [ADR-039](ADR-039-domain-schemas.md) (domain schemas), [ADR-014](ADR-014-guest-sessions.md) (guest sessions) · **Not a return of:** [ADR-016](ADR-016-chapter-review-lives-in-book-insight.md) (chapter review)
 
 ## Context
 
@@ -32,7 +32,8 @@ Nothing stores this today:
 | `question`, `answer` | Plain text, not empty, with a limit (500 and 2,000 characters). |
 | `source` | `reader` or `mcp`: who wrote the card. |
 | `stage`, `interval_days`, `consecutive_correct`, `next_review_at`, `last_reviewed_at`, `retired_at` | The schedule, as for a word. |
-| `created_at`, `updated_at`, `deleted_at`, `revision` | As for a word. |
+| `last_review_operation_id` | The last answer, so the same answer again is not applied twice. |
+| `created_at`, `updated_at`, `revision` | As for a word. There is no `deleted_at`: only the offline sync needs it, and the cards are online. A delete deletes the row. |
 
 ### Rules
 
@@ -40,8 +41,9 @@ Nothing stores this today:
    word, so it does not change.
 2. **One reader.** Every query has `user_id`. A friend who reads a shared book sees no cards of its owner.
 3. **On purpose only.** The reader writes a card, or asks the assistant for it. TextStack makes no cards by itself.
-4. **A deleted book deletes its cards**, as it deletes its insights and discussion checkpoints. The foreign key
-   `(user_id, book_id)` does this. A deleted account deletes them too.
+4. **A deleted book deletes its cards**, The row of a
+   deleted book stays (`books.removed_at`), so the delete of the book deletes the cards in the same transaction. The
+   foreign key `(user_id, book_id)` deletes them with the account.
 5. **A guest who signs in keeps the cards.** The account merge moves them with the book.
 6. **An edit keeps the schedule.** A new wording is the same card. `revision` finds two edits at the same time.
 7. **A repeated save makes no second card.** The id from the client is the key.
@@ -82,4 +84,4 @@ for each kind. A move of the saved words has a risk with no gain.
    change before the first question card ships, so two things never have one name. Code and docs say "question card".
 2. **A deleted book.** Its cards go too. The confirmation text says so. A saved word stays, as it does today.
 
-The code starts only after a separate "yes" of the owner.
+The owner said "yes" to the code of step 1 on 2026-12-24.

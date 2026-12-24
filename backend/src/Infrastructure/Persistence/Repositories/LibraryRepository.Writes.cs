@@ -120,12 +120,16 @@ public sealed partial class LibraryRepository
     private static readonly string RevokeForBook = BookGrantRepository.Revoke(
         $"({BookGrantRepository.GrantOfBook} AND b.origin->>'ownerUserId' = @userId::text) OR (b.user_id = @userId AND b.id = @bookId)");
 
+    // ADR-040: the row of a removed book stays (removed_at), so no cascade deletes its question cards: this does.
+    private const string DeleteCards = "DELETE FROM words.question_cards WHERE user_id = @userId AND book_id = @bookId";
+
     public async Task<bool> RemoveAsync(Guid userId, Guid bookId, CancellationToken ct)
     {
         var args = new { userId, bookId };
         await using var tx = await dataSource.BeginAsync(ct);
         var removed = await tx.Connection.ExecuteAsync(new CommandDefinition(MarkRemoved, args, tx.Transaction, cancellationToken: ct)) > 0;
         await tx.Connection.ExecuteAsync(new CommandDefinition(RevokeForBook, args, tx.Transaction, cancellationToken: ct));
+        await tx.Connection.ExecuteAsync(new CommandDefinition(DeleteCards, args, tx.Transaction, cancellationToken: ct));
         await tx.CommitAsync(ct);
         return removed;
     }
