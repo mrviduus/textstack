@@ -182,6 +182,11 @@ public sealed record InsightDto(
 /// <summary>A question card (ADR-040): new without <see cref="ExpectedRevision"/>, an edit with it. No chapter: the whole book.</summary>
 public sealed record QuestionCardRequest(string? ChapterKey, string? Question, string? Answer, long? ExpectedRevision);
 
+/// <summary>The assistant's new cards of a book: all of them or none. A retry sends the same <see cref="OperationId"/>.</summary>
+public sealed record AddQuestionCardsRequest(Guid? OperationId, IReadOnlyList<NewQuestionCard?>? Cards);
+
+public sealed record NewQuestionCard(string? ChapterKey, string? Question, string? Answer);
+
 /// <summary>One answer to a question card; the same <see cref="OperationId"/> again is not applied twice.</summary>
 public sealed record QuestionCardReviewRequest(Guid? OperationId, bool? IsCorrect);
 

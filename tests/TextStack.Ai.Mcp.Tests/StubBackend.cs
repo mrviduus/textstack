@@ -60,6 +60,15 @@ public sealed class StubBackend : IAsyncDisposable
     public int FeedStatus { get; set; } = StatusCodes.Status200OK;
 
     // #1584: the real body (the contract's record, serialized as the API does), so a renamed field fails these tests.
+    public const string FlashcardId = "66666666-6666-6666-6666-666666666666";
+
+    /// <summary>A delete of this card loses the connection.</summary>
+    public const string BrokenFlashcardId = "66666666-6666-6666-6666-66666666dead";
+
+    private static readonly string FlashcardJson = System.Text.Json.JsonSerializer.Serialize(new Contracts.Sync.QuestionCardDto(
+        Guid.Parse(FlashcardId), Guid.Parse(UserBookId), "ch02.xhtml", "Why the woods?", "To live on purpose.", "mcp", 0,
+        DateTimeOffset.UnixEpoch, null, null, DateTimeOffset.UnixEpoch, DateTimeOffset.UnixEpoch, 3), System.Text.Json.JsonSerializerOptions.Web);
+
     private static string SyncError(string code, string message) =>
         System.Text.Json.JsonSerializer.Serialize(new Contracts.Sync.SyncError(code, message), System.Text.Json.JsonSerializerOptions.Web);
 
@@ -233,6 +242,30 @@ public sealed class StubBackend : IAsyncDisposable
             if (await DeleteFailureAsync(ctx, id)) return;
             if (id == MissingV2WordId) { await WriteJsonAsync(ctx, SyncError("not_found", "The server has no such item."), StatusCodes.Status404NotFound); return; }
             await WriteJsonAsync(ctx, CardJson((string)ctx.Request.RouteValues["id"]!, revision: 4, deletedAt: "\"2026-11-01T10:00:00.000Z\""));
+        });
+
+        // The flashcards of a book (ADR-040).
+        _app.MapGet("/me/v2/books/{bookId}/cards", async ctx =>
+        {
+            await RecordAsync("v2_cards", ctx);
+            await WriteJsonAsync(ctx, $"[{FlashcardJson}]");
+        });
+        _app.MapPost("/me/v2/books/{bookId}/cards", async ctx =>
+        {
+            await RecordAsync("v2_add_cards", ctx);
+            await WriteJsonAsync(ctx, $"[{FlashcardJson}]", StatusCodes.Status201Created);
+        });
+        _app.MapPut("/me/v2/books/{bookId}/cards/{id}", async ctx =>
+        {
+            await RecordAsync("v2_put_card", ctx);
+            await WriteJsonAsync(ctx, FlashcardJson);
+        });
+        _app.MapDelete("/me/v2/cards/{id}", async ctx =>
+        {
+            await RecordAsync("v2_delete_card", ctx);
+            if ((string)ctx.Request.RouteValues["id"]! == BrokenFlashcardId) ctx.Abort();
+            else if ((string)ctx.Request.RouteValues["id"]! == FlashcardId) ctx.Response.StatusCode = StatusCodes.Status204NoContent;
+            else await WriteJsonAsync(ctx, SyncError("not_found", "The server has no such item."), StatusCodes.Status404NotFound);
         });
 
         // The V2 discussion routes: one append per operation id (the same body replays 200, another

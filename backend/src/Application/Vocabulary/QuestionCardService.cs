@@ -1,5 +1,8 @@
+using System.Security.Cryptography;
+using System.Text;
 using Application.Library;
 using Application.Sync;
+using Application.Transitional;
 using Contracts.Sync;
 using Domain.Vocabulary;
 using TextStack.Vocabulary;
@@ -8,8 +11,11 @@ using static Contracts.Sync.SyncLimits;
 
 namespace Application.Vocabulary;
 
-/// <summary>The /me/v2 question cards of a book (ADR-040): the reader writes them, and <see cref="ISrsEngine"/> schedules them as words.</summary>
-public sealed class QuestionCardService(IBookAccess library, IQuestionCardRepository cards, ISrsEngine srs)
+/// <summary>
+/// The /me/v2 question cards of a book (ADR-040): the reader or their assistant writes them, and
+/// <see cref="ISrsEngine"/> schedules them as words.
+/// </summary>
+public sealed class QuestionCardService(IBookAccess library, IQuestionCardRepository cards, IChapterLookup chapters, ISrsEngine srs)
 {
     public async Task<SyncResult> ListAsync(Guid userId, Guid bookId, CancellationToken ct) =>
         await library.MissingBookOrFileAsync(userId, bookId, null, ct) is { } missing
@@ -38,6 +44,55 @@ public sealed class QuestionCardService(IBookAccess library, IQuestionCardReposi
             ? SyncResult.Ok(ToDto(stored))
             : SyncResult.StaleRevision(stored.Revision, ToDto(stored));
     }
+
+    /// <summary>
+    /// The assistant's new cards, all or none. A chapter must be in the TOC of the book's current file, as for an
+    /// insight: a key it lacks is usually a guessed one.
+    /// </summary>
+    public async Task<SyncResult> AddFromAssistantAsync(Guid userId, Guid bookId, AddQuestionCardsRequest r, CancellationToken ct)
+    {
+        if (ClientId(r.OperationId, "operationId") is { } noOperation) return noOperation;
+        if (r.Cards is not { Count: > 0 and <= MaxCardsPerCall } sent) return SyncResult.Invalid("cards", $"cards must hold 1 to {MaxCardsPerCall} cards.");
+        var added = new List<QuestionCard>(sent.Count);
+        for (var i = 0; i < sent.Count; i++)
+        {
+            var c = sent[i];
+            var chapterKey = string.IsNullOrWhiteSpace(c?.ChapterKey) ? null : c.ChapterKey.Trim();
+            if ((RequiredText(c?.Question, $"cards[{i}].question", MaxCardQuestion) ?? RequiredText(c?.Answer, $"cards[{i}].answer", MaxCardAnswer)
+                 ?? Text(chapterKey, $"cards[{i}].chapterKey", MaxChapterKey)) is { } invalid) return invalid;
+            added.Add(new QuestionCard
+            {
+                Id = AssistantCardId(userId, bookId, r.OperationId!.Value, chapterKey, c!.Question!, c.Answer!),
+                UserId = userId,
+                BookId = bookId,
+                ChapterKey = chapterKey,
+                Question = c.Question!,
+                Answer = c.Answer!,
+                Source = QuestionCard.FromAssistant,
+            });
+        }
+
+        if (await library.GetAsync(userId, bookId, ct) is not { } book) return SyncResult.BookNotFound;
+        if (book.RemovedAt is not null) return SyncResult.BookRemoved(book);
+        if (added.Any(c => c.ChapterKey is not null))
+        {
+            if (book.CurrentFile is not { } file) return SyncResult.ChapterNotFound;
+            if (await chapters.ListTocAsync(userId, bookId, file.Id, ct) is not { } toc) return SyncResult.TocNotSynced;
+            var keys = toc.Select(c => c.ChapterKey).ToHashSet(StringComparer.Ordinal);
+            if (added.Any(c => c.ChapterKey is { } key && !keys.Contains(key))) return SyncResult.ChapterNotFound;
+        }
+
+        var (stored, count) = await cards.AddAsync(added, ct);
+        return SyncResult.Written(count > 0, stored.Select(ToDto).ToList());
+    }
+
+    /// <summary>
+    /// The same card in the same operation has the same id, so a retry adds nothing, and an assistant that uses an
+    /// operation id again for other cards loses none.
+    /// </summary>
+    private static Guid AssistantCardId(Guid userId, Guid bookId, Guid operationId, string? chapterKey, string question, string answer) =>
+        new(SHA256.HashData(Encoding.UTF8.GetBytes(
+            $"{userId:D}\n{bookId:D}\n{operationId:D}\n{chapterKey}\0{question}\0{answer}")).AsSpan(0, 16));
 
     public async Task<SyncResult> DeleteAsync(Guid userId, Guid id, CancellationToken ct) =>
         await cards.DeleteAsync(userId, id, ct) ? SyncResult.NoContent : SyncResult.NotFound;

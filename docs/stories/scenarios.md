@@ -1294,6 +1294,23 @@ pnpm e2e:web:debug specs/account/write-feedback-with-claude
 
 [A reader makes flashcards about a book](index.md#story-16-a-reader-makes-flashcards-about-a-book)
 
+### Reader finds the flashcards of their assistant in the book and reviews them
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/flashcards-from-the-assistant.spec.ts](../../apps/web/e2e/specs/vocabulary/flashcards-from-the-assistant.spec.ts).
+
+1. Given a reader with a book, and an assistant that saved two flashcards about it
+2. When the reader opens the Review tab of the book
+3. Then the tab shows both flashcards, from the assistant
+4. When the reader starts the review of the flashcards
+5. Then the review asks the first of the two questions
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/flashcards-from-the-assistant
+pnpm e2e:web:debug specs/vocabulary/flashcards-from-the-assistant
+```
+
 ### Reader writes a flashcard about a book, reviews it, edits it and deletes it
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/review-flashcards-of-a-book.spec.ts](../../apps/web/e2e/specs/vocabulary/review-flashcards-of-a-book.spec.ts).

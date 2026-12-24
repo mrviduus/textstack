@@ -108,6 +108,9 @@ public static class SyncEndpoints
             Send(s.ListAsync(User(h, a), bookId, ct)));
         v2.MapPut("/books/{bookId:guid}/cards/{id:guid}", (HttpContext h, IAuthService a, QuestionCardService s, Guid bookId, Guid id, QuestionCardRequest body, CancellationToken ct) =>
             Send(s.SaveAsync(User(h, a), bookId, id, body, ct))).RequireRateLimiting("insights");
+        // The assistant's cards: the route sets their source, as for the insights.
+        v2.MapPost("/books/{bookId:guid}/cards", (HttpContext h, IAuthService a, QuestionCardService s, Guid bookId, AddQuestionCardsRequest body, CancellationToken ct) =>
+            Send(s.AddFromAssistantAsync(User(h, a), bookId, body, ct))).RequireRateLimiting("insights");
         v2.MapDelete("/cards/{id:guid}", (HttpContext h, IAuthService a, QuestionCardService s, Guid id, CancellationToken ct) =>
             Send(s.DeleteAsync(User(h, a), id, ct)));
         v2.MapPost("/cards/{id:guid}/reviews", (HttpContext h, IAuthService a, QuestionCardService s, Guid id, QuestionCardReviewRequest body, CancellationToken ct) =>

@@ -19,6 +19,12 @@ public interface IQuestionCardRepository
     Task<RevisionedWrite<QuestionCard>> CreateAsync(QuestionCard card, CancellationToken ct);
 
     /// <summary>
+    /// Inserts the cards of one book, all or none, in their order; an id that is there already stays as it is.
+    /// Returns the stored cards of these ids, and how many are new.
+    /// </summary>
+    Task<(IReadOnlyList<QuestionCard> Cards, int Added)> AddAsync(IReadOnlyList<QuestionCard> cards, CancellationToken ct);
+
+    /// <summary>
     /// New chapter, question and answer; the schedule stays. A stale <paramref name="expectedRevision"/> loses, with
     /// the stored card (null when the user has no such card in this book).
     /// </summary>

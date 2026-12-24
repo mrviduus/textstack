@@ -244,6 +244,14 @@ export async function assistantSavesHighlight(reader: Reader, title: string, tex
   return id
 }
 
+/** The reader's assistant saves flashcards to the book with this title, through the API as the MCP server does (`add_flashcards`). */
+export async function assistantSavesFlashcards(reader: Reader, title: string, cards: { question: string; answer: string }[]) {
+  const api = await asReader(reader)
+  const { bookId } = await bookOf(api, title)
+  await ok(api.post(`${API_URL}/me/v2/books/${bookId}/cards`, { data: { operationId: crypto.randomUUID(), cards } }), 'POST /me/v2/books/{id}/cards')
+  await api.dispose()
+}
+
 /** Waits until the account keeps the highlight with this id at a place in the text (an `epub-cfi`), its note unchanged. */
 export async function expectHighlightPlacedInAccount(reader: Reader, id: string, note: string) {
   const api = await asReader(reader)

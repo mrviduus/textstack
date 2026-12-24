@@ -7,8 +7,8 @@ import { useTranslation } from '../../hooks/useTranslation'
 type Chapter = { key: string; title: string }
 
 /**
- * #2118 (ADR-040): the flashcards of the book, in the Review tab: the reader writes a question and an answer, edits and
- * deletes them, and reviews them. Online only: with no network the words' part of the tab says so.
+ * #2118 (ADR-040): the flashcards of the book, in the Review tab: the reader (or their assistant) writes a question and
+ * an answer; the reader edits, deletes and reviews them. Online only: with no network the words' part of the tab says so.
  */
 export function BookCards({ bookId, chapters, reviewPath }: { bookId: string; chapters: Chapter[]; reviewPath: string }) {
   const { t } = useTranslation()
@@ -67,6 +67,7 @@ export function BookCards({ bookId, chapters, reviewPath }: { bookId: string; ch
                 <details className="book-checkpoint">
                   <summary className="book-checkpoint__summary">
                     {c.chapterKey && titleOf.has(c.chapterKey) && <span className="book-insights__scope">{titleOf.get(c.chapterKey)}</span>}
+                    {c.source !== 'reader' && <span className="book-insights__source">{t('library.notes.assistant')}</span>}
                     <span className="book-insights__question book-cards__text">{c.question}</span>
                   </summary>
                   <p className="book-cards__text">{c.answer}</p>

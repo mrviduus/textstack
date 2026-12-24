@@ -30,6 +30,34 @@ public sealed class QuestionCardRepository(AppDataSource dataSource) : IQuestion
     public Task<RevisionedWrite<QuestionCard>> CreateAsync(QuestionCard card, CancellationToken ct) =>
         WriteAsync(Insert, new DynamicParameters(card), ct);
 
+    // One microsecond apart, so the list (by created_at) keeps the order the assistant gave.
+    private const string InsertMany = """
+        INSERT INTO words.question_cards (id, user_id, book_id, chapter_key, question, answer, source, created_at)
+        SELECT c.id, @userId, @bookId, c.chapter_key, c.question, c.answer, c.source, now() + c.n * interval '1 microsecond'
+        FROM unnest(@ids, @chapterKeys, @questions, @answers, @sources) WITH ORDINALITY AS c(id, chapter_key, question, answer, source, n)
+        ON CONFLICT (id) DO NOTHING
+        """;
+
+    private const string SelectMany =
+        $"SELECT {Columns} FROM words.question_cards WHERE user_id = @userId AND book_id = @bookId AND id = ANY(@ids) ORDER BY created_at, id";
+
+    public async Task<(IReadOnlyList<QuestionCard> Cards, int Added)> AddAsync(IReadOnlyList<QuestionCard> cards, CancellationToken ct)
+    {
+        var args = new
+        {
+            cards[0].UserId,
+            cards[0].BookId,
+            ids = cards.Select(c => c.Id).ToArray(),
+            chapterKeys = cards.Select(c => c.ChapterKey).ToArray(),
+            questions = cards.Select(c => c.Question).ToArray(),
+            answers = cards.Select(c => c.Answer).ToArray(),
+            sources = cards.Select(c => c.Source).ToArray(),
+        };
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        var added = await conn.ExecuteAsync(new CommandDefinition(InsertMany, args, cancellationToken: ct));
+        return ((await conn.QueryAsync<QuestionCard>(new CommandDefinition(SelectMany, args, cancellationToken: ct))).AsList(), added);
+    }
+
     private const string UpdateGuarded = $"""
         UPDATE words.question_cards SET chapter_key = @ChapterKey, question = @Question, answer = @Answer, updated_at = now(), revision = revision + 1
         WHERE user_id = @UserId AND book_id = @BookId AND id = @Id AND revision = @expectedRevision

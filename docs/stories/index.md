@@ -372,11 +372,14 @@ The tests of this story: [the scenarios](scenarios.md#story-16).
    the schedule of the words.
 4. When the Reader deletes the book, its flashcards go too. The warning says so. The saved words stay.
    (owner, 2026-12-24)
-5. TextStack makes no flashcards by itself.
+5. The Reader asks their *assistant* for flashcards. The assistant shows them, and saves the ones the Reader agrees to.
+   The Review tab shows them "From the assistant". The assistant also edits and deletes flashcards when the Reader asks.
+   (owner, 2026-12-24, #2121)
+6. TextStack makes no flashcards by itself.
 
 **Words:** a *flashcard* is a question about a book. A saved word is not a flashcard: it is in the *vocabulary*.
 
-Sources: [ADR-040](../architecture/adr/ADR-040-question-cards.md), #2118.
+Sources: [ADR-040](../architecture/adr/ADR-040-question-cards.md), #2118, #2121.
 
 ---
 

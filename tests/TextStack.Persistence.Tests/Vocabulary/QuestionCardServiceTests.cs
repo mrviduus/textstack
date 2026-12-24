@@ -1,5 +1,6 @@
 using Application.Library;
 using Application.Sync;
+using Application.Transitional;
 using Application.Vocabulary;
 using Contracts.Sync;
 using Domain.Library;
@@ -14,7 +15,8 @@ public class QuestionCardServiceTests(PostgresFixture db)
     private readonly LibraryRepository _library = new(db.DataSource);
     private static CancellationToken Ct => TestContext.Current.CancellationToken;
 
-    private QuestionCardService Service => new(new BookAccess(_library), new QuestionCardRepository(db.DataSource), new SrsEngine());
+    private QuestionCardService Service => new(new BookAccess(_library), new QuestionCardRepository(db.DataSource),
+        new ChapterReadService(new BookAccess(_library)), new SrsEngine());
 
     private static QuestionCardRequest Card(string question, string answer = "To avoid two charges.", long? revision = null) => new(null, question, answer, revision);
 
@@ -97,6 +99,45 @@ public class QuestionCardServiceTests(PostgresFixture db)
         Assert.Equal(("question", "question", "answer"),
             (await Field(Card(" ")), await Field(Card(new string('a', 501))), await Field(Card("Why?", new string('a', 2001)))));
         Assert.Equal(201, (await Service.SaveAsync(book.UserId, book.Id, Guid.NewGuid(), Card(new string('a', 500), new string('b', 2000)), Ct)).Status);
+    }
+
+    [Fact]
+    public async Task AddFromAssistantAsync_SentTwice_OneSetOfCardsInOrderFromTheAssistant()
+    {
+        var book = await db.NewReaderWithBookAsync();
+        await _library.SetTocAsync(book.UserId, book.Id, book.CurrentFile!.Id, """[{"key":"toc-1","title":"One","depth":0,"fraction":0}]""", Ct);
+        var operation = Guid.NewGuid();
+        Task<SyncResult> Add(params NewQuestionCard[] cards) => Service.AddFromAssistantAsync(book.UserId, book.Id, new(operation, cards), Ct);
+        NewQuestionCard first = new("toc-1", "First?", "1"), second = new(" ", "Second?", "2"), third = new(null, "Third?", "3");
+
+        var added = await Add(first, second);
+        var retried = await Add(first, second);
+        // The same operation id for another card: the card is not lost.
+        var more = await Add(third);
+
+        Assert.Equal((201, 200, 201), (added.Status, retried.Status, more.Status));
+        Assert.Equal([("First?", "toc-1", "mcp"), ("Second?", null, "mcp"), ("Third?", (string?)null, "mcp")],
+            (await ListAsync(book)).Select(c => (c.Question, c.ChapterKey, c.Source)));
+    }
+
+    [Fact]
+    public async Task AddFromAssistantAsync_OneBadCardOrAnotherReadersBook_SavesNothing()
+    {
+        var book = await db.NewReaderWithBookAsync();
+        var theirs = await db.NewReaderWithBookAsync();
+        await _library.SetTocAsync(book.UserId, book.Id, book.CurrentFile!.Id, """[{"key":"toc-1","title":"One","depth":0,"fraction":0}]""", Ct);
+        Task<SyncResult> Add(Guid userId, params NewQuestionCard?[] cards) => Service.AddFromAssistantAsync(userId, book.Id, new(Guid.NewGuid(), cards), Ct);
+        NewQuestionCard good = new("toc-1", "Good?", "Yes");
+
+        Assert.Equal("cards[1].answer", ((SyncError)(await Add(book.UserId, good, new(null, "Q", " "))).Body!).Field);
+        Assert.Equal("cards[1].question", ((SyncError)(await Add(book.UserId, good, null)).Body!).Field);
+        Assert.Equal("cards", ((SyncError)(await Add(book.UserId, [.. Enumerable.Repeat(good, 101)])).Body!).Field);
+        Assert.Equal((409, SyncCodes.ChapterNotFound), Code(await Add(book.UserId, good, new("guessed", "Q", "A"))));
+        Assert.Equal((404, SyncCodes.BookNotFound), Code(await Add(theirs.UserId, good)));
+        Assert.Empty(await ListAsync(book));
+
+        await _library.RemoveAsync(book.UserId, book.Id, Ct);
+        Assert.Equal((409, SyncCodes.BookRemoved), Code(await Add(book.UserId, good)));
     }
 
     private static (int, string) Code(SyncResult r) => (r.Status, Assert.IsType<SyncError>(r.Body).Code);

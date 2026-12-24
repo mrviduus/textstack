@@ -48,7 +48,7 @@ The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Progr
 - reading: `GET /reading/changes`, `GET/PUT /books/{id}/reading-state`, `POST /books/{id}/reading-state/reset`, `PUT /reading/sessions/{clientSessionId}`, `GET /stats?period=&tz=` (#1366)
 - annotations (highlights, notes, bookmarks): `GET /annotations/changes`, `PUT/DELETE /annotations/{id}`
 - vocabulary: `GET /vocabulary/changes`, `GET /vocabulary/due`, `PUT /vocabulary/words`, `GET/PATCH/DELETE /vocabulary/words/{id}`, `POST /vocabulary/words/{id}/restore`, `POST /vocabulary/reviews`
-- question cards (ADR-040, "Flashcards"): `GET /books/{id}/cards`, `PUT /books/{id}/cards/{cardId}`, `DELETE /cards/{id}`, `POST /cards/{id}/reviews`
+- question cards (ADR-040, "Flashcards"): `GET /books/{id}/cards`, `POST /books/{id}/cards` (the assistant, up to 100), `PUT /books/{id}/cards/{cardId}`, `DELETE /cards/{id}`, `POST /cards/{id}/reviews`
 - discussion: `POST/GET /books/{id}/shares`, `GET/DELETE /shares/{id}`, `POST/GET /books/{id}/checkpoints`, `DELETE /checkpoints/{id}`, `GET/POST /books/{id}/insights`, `POST /books/{id}/notes` (the reader's note, #1959), `DELETE /insights/{id}`
 - send to Kindle (`KindleEndpoints.cs`, #2018; account only, rate limit `send-to-kindle`, 20 per day per user): `POST /books/{id}/send-to-kindle` mails the current file (EPUB or PDF, 28 MB at most) to the saved Kindle address; with no `ResendApiKey` it sends nothing and answers 204
 - feedback (`FeedbackEndpoints.cs`, #1790; account only, rate limit `feedback`, 10 per day per user): `POST /feedback` makes a GitHub issue in a private repository (`GitHubIssues`); the MCP tool `send_feedback` calls it too
