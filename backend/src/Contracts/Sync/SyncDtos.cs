@@ -38,7 +38,7 @@ public sealed record SharedByDto(Guid UserId, string? Name);
 /// <summary>
 /// No <c>toc</c>: the file's TOC is read from <c>GET …/chapters</c> (ADR-033 P3), so feed rows stay small;
 /// <see cref="HasToc"/> tells a reader whether to <c>PUT …/toc</c>.
-/// <see cref="ContentRemovedAt"/>: the reader stopped syncing this version, so no client uploads its bytes on its own.
+/// <see cref="ContentRemovedAt"/>: the reader stopped syncing this version, so no client uploads its bytes on its own. No route sets it any more (#2095).
 /// <see cref="ChapterCount"/>: the entries of the reader's TOC, on the library feed only and absent when null (no TOC).
 /// </summary>
 public sealed record BookFileDto(
@@ -84,11 +84,6 @@ public sealed record ImportBookRequest(
 public sealed record PatchBookRequest(
     long? ExpectedRevision, JsonElement Title, JsonElement Author, JsonElement Language, JsonElement Description,
     JsonElement Genre, JsonElement PublishedYear, JsonElement Tags);
-
-/// <summary><c>{replacesFileId, file:{…}}</c>: the import's file shape, and the current file the client saw (null: none).</summary>
-public sealed record ReplaceFileRequest(Guid? ReplacesFileId, BookFileRequest? File);
-
-public sealed record FileReplacementDto(BookFileDto Current, BookFileDto? Superseded);
 
 public sealed record ReadingStateRequest(
     long? ExpectedRevision, Guid? FileId, JsonElement? CurrentLocator, decimal? BookFraction,

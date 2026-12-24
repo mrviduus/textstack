@@ -110,21 +110,6 @@ public class ContentEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
     }
 
     [Fact]
-    public async Task Part_SupersededFile_IsFileReplaced()
-    {
-        v2.Require();
-        var bytes = RandomBytes(100);
-        var (book, file) = await v2.ImportBytesAsync(v2.Alice, bytes);
-        var replaced = await v2.SendAsync(v2.Alice, HttpMethod.Put, $"{Files(book, Guid.NewGuid())}", SyncApiFixture.Replacement(file));
-        Assert.Equal(HttpStatusCode.OK, replaced.Status);
-
-        using var response = await v2.SendRawAsync(v2.Alice, HttpMethod.Put, $"{Files(book, file)}/parts/0", new ByteArrayContent(bytes));
-        var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
-
-        Assert.Equal((HttpStatusCode.Conflict, "file_replaced"), (response.StatusCode, body.GetProperty("code").GetString()));
-    }
-
-    [Fact]
     public async Task Part_WithoutContentLength_Is411()
     {
         v2.Require();
@@ -132,24 +117,6 @@ public class ContentEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         var (book, file) = await v2.ImportBytesAsync(v2.Alice, bytes);
 
         Assert.Equal(HttpStatusCode.LengthRequired, await PartAsync(v2.Alice, book, file, 0, bytes, chunked: true));
-    }
-
-    [Fact]
-    public async Task RemoveContent_ThenRead_Is204Then404NoContentAndAReuploadIsAllowed()
-    {
-        v2.Require();
-        var bytes = RandomBytes(100);
-        var (book, file) = await v2.ImportBytesAsync(v2.Alice, bytes);
-        await v2.UploadAsync(v2.Alice, book, file, bytes);
-
-        var removed = await v2.SendAsync(v2.Alice, HttpMethod.Delete, $"{Files(book, file)}/content");
-        var again = await v2.SendAsync(v2.Alice, HttpMethod.Delete, $"{Files(book, file)}/content");
-        var read = await v2.SendAsync(v2.Alice, HttpMethod.Get, $"{Files(book, file)}/content");
-        var reupload = await v2.UploadAsync(v2.Alice, book, file, bytes);
-
-        Assert.Equal((HttpStatusCode.NoContent, HttpStatusCode.NoContent), (removed.Status, again.Status));
-        Assert.Equal((HttpStatusCode.NotFound, "no_content"), (read.Status, read.Code));
-        Assert.Equal((HttpStatusCode.OK, JsonValueKind.Null), (reupload.Status, reupload.Body.GetProperty("contentRemovedAt").ValueKind));
     }
 
     private static readonly byte[] OnePixelPng = Convert.FromBase64String(
@@ -199,7 +166,6 @@ public class ContentEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
             await CompleteAsync(v2.Bob, book, file, 2),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"{Files(book, file)}/parts"),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"{Files(book, file)}/content"),
-            await v2.SendAsync(v2.Bob, HttpMethod.Delete, $"{Files(book, file)}/content"),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"/me/v2/books/{book}/cover"),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"{Files(book, file)}/chapters"),
         ];

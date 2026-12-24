@@ -215,8 +215,6 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(anya, copy.Id, olga, 5, Ct)).Outcome);
         Assert.Null(await _grants.ListAsync(anya, copy.Id, Ct));
         Assert.Empty(await _library.ListAsync(olga, Ct));
-        // Nor a new file over it.
-        Assert.Equal(Application.Library.FileReplaceOutcome.NotFound, (await db.ReplaceFileAsync(copy)).Outcome);
     }
 
     [Fact]
@@ -302,37 +300,6 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task ReplaceFileAsync_VasylReplacesTheFile_AnyaKeepsTheOldVersionAndTheSweepKeepsItsBytes()
-    {
-        var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
-
-        var replaced = await db.ReplaceFileAsync(book);
-
-        // Vasyl's old version lets the key go; Anya's copy still names it, so the bytes stay.
-        Assert.Equal(KeyOf(book), replaced.ReleasedKey);
-        var copy = await GrantedCopyAsync(anya, book.Id);
-        Assert.Equal((book.CurrentFile!.Id != copy.CurrentFile!.Id, KeyOf(book)), (true, copy.CurrentFile.ServerStorageKey));
-        Assert.True(await _library.IsStorageKeyNamedAsync(KeyOf(book), Ct));
-        // Once Anya stops syncing her copy, no row names them: the caller deletes them.
-        Assert.Equal(KeyOf(book), await _library.RemoveContentAsync(anya, copy.Id, copy.CurrentFile.Id, Ct));
-        Assert.False(await _library.IsStorageKeyNamedAsync(KeyOf(book), Ct));
-    }
-
-    [Fact]
-    public async Task IsStorageKeyNamedAsync_VasylStopsSyncingWhileAnyaReads_KeyStaysNamedForTheSweep()
-    {
-        var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
-
-        Assert.Equal(KeyOf(book), await _library.RemoveContentAsync(vasyl, book.Id, book.CurrentFile!.Id, Ct));
-
-        Assert.True(await _library.IsStorageKeyNamedAsync(KeyOf(book), Ct));
-        Assert.Contains(KeyOf(book), await _library.AllStorageKeysAsync(Ct));
-        Assert.Equal(0L, await _library.StoredBytesAsync(vasyl, Ct));
-    }
-
-    [Fact]
     public async Task CompanionsAsync_SharedBook_EachReaderSeesTheOthersWithTheirPlace()
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
@@ -373,10 +340,10 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task GrantAsync_VasylStoppedSyncingTheFile_NoContentAndAnyaGetsNoBook()
+    public async Task GrantAsync_ServerHasNoBytesOfTheFile_NoContentAndAnyaGetsNoBook()
     {
-        var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _library.RemoveContentAsync(vasyl, book.Id, book.CurrentFile!.Id, Ct);
+        var (vasyl, anya, _) = await VasylAndAnyaAsync();
+        var book = await db.NewBookAsync(vasyl); // imported, never uploaded
 
         Assert.Equal(GrantOutcome.NoContent, (await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct)).Outcome);
         Assert.Empty(await _library.ListAsync(anya, Ct));

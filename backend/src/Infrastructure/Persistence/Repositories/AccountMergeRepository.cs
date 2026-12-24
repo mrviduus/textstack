@@ -20,7 +20,7 @@ namespace Infrastructure.Persistence.Repositories;
 /// account already holds, dropped before anything moves (owner decision 12). Every statement names the guest or the account.
 /// <para>Locked before any read, in one statement each and in id order: both users (no new root row,
 /// and a second merge of the guest waits), every guest book and every live account book whose current
-/// file holds the bytes of a guest book's current file (a child or a file replacement in flight commits
+/// file holds the bytes of a guest book's current file (a child in flight commits
 /// first and is seen; the next waits for the merge), and every guest card. Then six round trips and the commit: the steps
 /// are batched as multi-statement commands, in order.</para>
 /// <para>The reading-state rule stays in C# (<see cref="ReadingState.Merge"/>): one SQL
@@ -119,8 +119,8 @@ public sealed partial class AccountMergeRepository(AppDataSource dataSource) : I
     // example or answer appends under the card's lock (0025, 0026), so one in flight commits first and is seen, and
     // the next waits for the merge (then finds no card of the guest). No FK checks an example's book: this lock keeps
     // the book that the API checked from going before the example lands. The subquery reads
-    // current files before the guest books' locks are granted, so an account book matching only the
-    // bytes of a guest replacement in flight is matched but not locked. Id order: no deadlock.
+    // current files before the guest books' locks are granted, so it reads the
+    // files as they were. Id order: no deadlock.
     private const string Lock = """
         SELECT id, is_guest FROM identity.users WHERE id IN (@guestId, @accountId) ORDER BY id FOR UPDATE;
         SELECT b.id, b.user_id = @guestId FROM reading.books b

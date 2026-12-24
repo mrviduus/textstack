@@ -131,7 +131,7 @@ public class CheckpointRepositoryTests(PostgresFixture db)
         Assert.Equal(Mismatch, ToPair(await _repo.AppendAsync(otherBook, Ct)));
 
         var otherVersion = NewCheckpoint(book, share);
-        otherVersion.FileId = (await db.ReplaceFileAsync(book)).Current!.Id;
+        otherVersion.FileId = (await db.ReplaceFileAsync(book)).Id;
         Assert.Equal(Mismatch, ToPair(await _repo.AppendAsync(otherVersion, Ct)));
 
         Assert.Equal((2L, 0L), (await db.CountAsync("discussion_checkpoints", book.UserId, book.Id), await db.CountAsync("discussion_checkpoints", book.UserId, other.Id)));

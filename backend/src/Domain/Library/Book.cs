@@ -2,7 +2,7 @@ namespace Domain.Library;
 
 /// <summary>
 /// A book in one user's library (table <c>reading.books</c>, ADR-031): an upload, a clip, or a grant
-/// (a friend's book, ADR-036). Its id survives renames and file replacement; removal only sets
+/// (a friend's book, ADR-036). Its id survives renames; removal only sets
 /// <see cref="RemovedAt"/>, so what hangs on the book keeps its provenance.
 /// </summary>
 public class Book

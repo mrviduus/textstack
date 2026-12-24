@@ -1,3 +1,4 @@
+using Dapper;
 using Application.Library;
 using Domain.Library;
 using Infrastructure.Persistence.Repositories;
@@ -5,7 +6,7 @@ using static TextStack.Persistence.Tests.PostgresFixture;
 
 namespace TextStack.Persistence.Tests.Library;
 
-/// <summary>The stored-bytes half of <see cref="LibraryRepository"/>: attach under the quota, stop syncing, cover, the keys released and listed.</summary>
+/// <summary>The stored-bytes half of <see cref="LibraryRepository"/>: attach under the quota, cover, the keys listed.</summary>
 public class LibraryContentRepositoryTests(PostgresFixture db)
 {
     private readonly LibraryRepository _repo = new(db.DataSource);
@@ -59,7 +60,7 @@ public class LibraryContentRepositoryTests(PostgresFixture db)
         var superseded = await AttachAsync(replacedBook, place: () => placed = true);
         var removed = await AttachAsync(removedBook, place: () => placed = true);
 
-        Assert.Equal((AttachOutcome.FileReplaced, replaced.Current!.Id), (superseded.Outcome, superseded.File!.Id));
+        Assert.Equal((AttachOutcome.FileReplaced, replaced.Id), (superseded.Outcome, superseded.File!.Id));
         Assert.Null(await StoredKeyAsync(replacedBook));
         Assert.Equal((AttachOutcome.BookRemoved, removedBook.CurrentFile!.Id), (removed.Outcome, removed.Book!.CurrentFile!.Id));
         Assert.False(placed);
@@ -110,7 +111,7 @@ public class LibraryContentRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task AttachContentAsync_AnotherReaderHoldingAlicesIds_CanNeitherStoreNorClearNorCoverHerBook()
+    public async Task AttachContentAsync_AnotherReaderHoldingAlicesIds_CanNeitherStoreNorCoverHerBook()
     {
         var alices = await db.NewReaderWithBookAsync();
         var bob = await db.NewReaderAsync();
@@ -120,67 +121,19 @@ public class LibraryContentRepositoryTests(PostgresFixture db)
         Assert.Null(await StoredKeyAsync(alices));
 
         await AttachAsync(alices);
-        Assert.Null(await _repo.RemoveContentAsync(bob, alices.Id, alices.CurrentFile.Id, Ct));
-        Assert.Equal(KeyOf(alices), await StoredKeyAsync(alices));
-
         Assert.Null(await _repo.SetCoverAsync(bob, alices.Id, "library/cover.png", Ct));
         Assert.Null((await _repo.GetAsync(alices.UserId, alices.Id, Ct))!.CoverKey);
     }
 
-    // "Stop syncing": the first one stamps the file once and moves the feed; a repeat changes nothing.
-    // After an attach it did not see, the key it clears is handed back, so the bytes are its to delete (QA probe).
+    // The book row lock in the attach: a remove holding it commits first, so the attach answers
+    // BookRemoved and never puts bytes on the book it just hid (QA probe).
     [Fact]
-    public async Task RemoveContentAsync_AReaderStopsSyncing_StampsOnceAndHandsBackTheKeyItCleared()
+    public async Task AttachContentAsync_RemoveHoldingTheBookRow_WaitsAndIsBookRemoved()
     {
         var book = await db.NewReaderWithBookAsync();
-        Assert.Null(await _repo.RemoveContentAsync(book.UserId, book.Id, book.CurrentFile!.Id, Ct)); // nothing stored
-        var first = (await _repo.GetAsync(book.UserId, book.Id, Ct))!;
-        Assert.NotNull(first.CurrentFile!.ContentRemovedAt);
-
-        Assert.Null(await _repo.RemoveContentAsync(book.UserId, book.Id, book.CurrentFile.Id, Ct));
-        var again = (await _repo.GetAsync(book.UserId, book.Id, Ct))!;
-        Assert.Equal((first.UpdatedAt, first.CurrentFile.ContentRemovedAt), (again.UpdatedAt, again.CurrentFile!.ContentRemovedAt));
-
-        await AttachAsync(book);
-        Assert.Equal(KeyOf(book), await StoredKeyAsync(book));
-        var before = (await _repo.GetAsync(book.UserId, book.Id, Ct))!.UpdatedAt;
-
-        Assert.Equal(KeyOf(book), await _repo.RemoveContentAsync(book.UserId, book.Id, book.CurrentFile.Id, Ct));
-
-        var read = (await _repo.GetAsync(book.UserId, book.Id, Ct))!;
-        Assert.Equal((string?)null, read.CurrentFile!.ServerStorageKey);
-        Assert.NotNull(read.CurrentFile.ContentRemovedAt);
-        Assert.True(read.UpdatedAt > before);
-    }
-
-    [Fact]
-    public async Task RemoveContentAsync_WhileAnAttachHoldsTheRow_ClearsAndReturnsTheKeyThatAttachCommitted()
-    {
-        var book = await db.NewReaderWithBookAsync();
-        using var placing = new ManualResetEventSlim();
-        using var release = new ManualResetEventSlim();
-        var attach = Task.Run(() => AttachAsync(book, place: () => { placing.Set(); release.Wait(); }), Ct);
-        placing.Wait(Ct);
-
-        var remove = Task.Run(() => _repo.RemoveContentAsync(book.UserId, book.Id, book.CurrentFile!.Id, Ct), Ct);
-        await Task.Delay(200, Ct);
-        release.Set();
-        await attach;
-
-        Assert.Equal(KeyOf(book), await remove);
-        Assert.Null(await StoredKeyAsync(book));
-    }
-
-    // The book row lock in the attach: a replacement holding it commits first, so the attach answers
-    // FileReplaced and never puts bytes on the version it just superseded (QA probe).
-    [Fact]
-    public async Task AttachContentAsync_ReplacementHoldingTheBookRow_WaitsAndIsFileReplaced()
-    {
-        var book = await db.NewReaderWithBookAsync();
-        var oldFile = book.CurrentFile!;
         await using var tx = await db.DataSource.BeginAsync(Ct);
-        Assert.Equal(FileReplaceOutcome.Replaced, (await _repo.ReplaceFileAsync(
-            book.UserId, book.Id, NewFile(book.UserId, book.Id), oldFile.Id, tx.Transaction, Ct)).Outcome);
+        await tx.Transaction.Connection!.ExecuteAsync(new CommandDefinition(
+            "UPDATE books SET removed_at = now() WHERE user_id = @UserId AND id = @Id", book, tx.Transaction, cancellationToken: Ct));
 
         var placed = false;
         var attach = Task.Run(() => AttachAsync(book, place: () => placed = true), Ct);
@@ -188,9 +141,9 @@ public class LibraryContentRepositoryTests(PostgresFixture db)
         Assert.False(attach.IsCompleted, "the attach must wait for the book row");
         await tx.CommitAsync(Ct);
 
-        Assert.Equal(AttachOutcome.FileReplaced, (await attach).Outcome);
+        Assert.Equal(AttachOutcome.BookRemoved, (await attach).Outcome);
         Assert.False(placed);
-        Assert.Null(await StoredKeyAsync(book, oldFile.Id));
+        Assert.Null(await StoredKeyAsync(book));
     }
 
     // #1584: a client caches the cover for a year under its version, so only a new cover moves it, not the book's other writes.
@@ -234,19 +187,5 @@ public class LibraryContentRepositoryTests(PostgresFixture db)
         Assert.Contains(cover, all);
         Assert.Contains(KeyOf(other), all);
         Assert.DoesNotContain(KeyOf(unstored), all);
-    }
-
-    [Fact]
-    public async Task ReplaceFileAsync_AReaderReplacesTheFile_ReleasesAStoredKeyOnlyAndTheQuotaIsExactAtOnce()
-    {
-        var book = await db.NewReaderWithBookAsync();
-        await AttachAsync(book);
-
-        var replaced = await db.ReplaceFileAsync(book);
-
-        Assert.Equal((KeyOf(book), (string?)null), (replaced.ReleasedKey, replaced.Superseded!.ServerStorageKey));
-        Assert.Null(await StoredKeyAsync(book));
-        Assert.Equal(0L, await _repo.StoredBytesAsync(book.UserId, Ct));
-        Assert.Null((await db.ReplaceFileAsync(await db.NewReaderWithBookAsync())).ReleasedKey); // nothing stored, nothing released
     }
 }

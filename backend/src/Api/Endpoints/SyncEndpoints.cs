@@ -42,8 +42,6 @@ public static class SyncEndpoints
             Send(s.ImportAsync(User(h, a), bookId, body, ct)));
         v2.MapPatch("/books/{bookId:guid}", (HttpContext h, IAuthService a, LibrarySyncService s, Guid bookId, PatchBookRequest body, CancellationToken ct) =>
             Send(s.UpdateMetadataAsync(User(h, a), bookId, body, ct)));
-        v2.MapPut("/books/{bookId:guid}/files/{fileId:guid}", (HttpContext h, IAuthService a, LibrarySyncService s, Guid bookId, Guid fileId, ReplaceFileRequest body, CancellationToken ct) =>
-            Send(s.ReplaceFileAsync(User(h, a), bookId, fileId, body, ct)));
         v2.MapDelete("/books/{bookId:guid}", (HttpContext h, IAuthService a, LibrarySyncService s, Guid bookId, CancellationToken ct) =>
             Send(s.RemoveAsync(User(h, a), bookId, ct)));
 
@@ -58,8 +56,6 @@ public static class SyncEndpoints
             Send(s.CompleteAsync(User(h, a), bookId, fileId, body, ct)));
         v2.MapGet("/books/{bookId:guid}/files/{fileId:guid}/content", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, Guid fileId, CancellationToken ct) =>
             SendBytes(h, s.ReadAsync(User(h, a), bookId, fileId, ct)));
-        v2.MapDelete("/books/{bookId:guid}/files/{fileId:guid}/content", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, Guid fileId, CancellationToken ct) =>
-            Send(s.RemoveAsync(User(h, a), bookId, fileId, ct)));
         v2.MapPut("/books/{bookId:guid}/cover", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, CancellationToken ct) =>
             Send(s.PutCoverAsync(User(h, a), bookId, h.Request.ContentType, h.Request.ContentLength, h.Request.Body, ct)));
         v2.MapGet("/books/{bookId:guid}/cover", (HttpContext h, IAuthService a, LibraryContentService s, Guid bookId, CancellationToken ct) =>

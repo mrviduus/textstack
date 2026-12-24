@@ -140,11 +140,6 @@ export interface PatchBook {
   tags?: string[] | null
 }
 
-export interface FileReplacement {
-  current: BookFile
-  superseded: BookFile | null
-}
-
 /** The ADR-031 envelope. Only `epub-cfi` carries `quote` (and, on annotations, `prefix`/`suffix`). */
 export interface Locator {
   version: 1
@@ -444,8 +439,6 @@ export const forgetPulls = () => inFlight.clear()
 export const findBySha256 = (sha256: string) => orNull(authFetch<Book>(`${V2}/books/by-sha256/${sha256}`))
 export const importBook = (bookId: string, body: ImportBook) => authFetch<Book>(book(bookId), jsonBody('PUT', body))
 export const patchBook = (bookId: string, body: PatchBook) => authFetch<Book>(book(bookId), jsonBody('PATCH', body))
-export const replaceFile = (bookId: string, fileId: string, body: { replacesFileId: string | null; file: FileWrite }) =>
-  authFetch<FileReplacement>(file(bookId, fileId), jsonBody('PUT', body))
 export const removeBook = (bookId: string) => authFetch<void>(book(bookId), { method: 'DELETE' })
 
 /** One part of a file's bytes; fetch sends the `Content-Length` the route requires. */
@@ -459,7 +452,6 @@ export const listParts = (bookId: string, fileId: string) => authFetch<UploadedP
 export interface UploadedPart { index: number; size: number }
 export const completeContent = (bookId: string, fileId: string, partCount: number) =>
   authFetch<BookFile>(`${file(bookId, fileId)}/content`, jsonBody('POST', { partCount }))
-export const removeContent = (bookId: string, fileId: string) => authFetch<void>(`${file(bookId, fileId)}/content`, { method: 'DELETE' })
 /** The bytes, Range-capable; cookies or a Bearer header authenticate it as any call. */
 export const contentUrl = (bookId: string, fileId: string) => `${getApiConfig().baseUrl}${file(bookId, fileId)}/content`
 /**

@@ -85,7 +85,7 @@ public class ArchitectureTests
             .ToList();
 
         Assert.True(offenders.Count == 0,
-            "A feature may use only its own repository ports; another feature's goes through that feature's public port (IBookAccess, IChapterLookup, IAccountLookup, IReadingPositionReset). Offending uses:\n  " + string.Join("\n  ", offenders));
+            "A feature may use only its own repository ports; another feature's goes through that feature's public port (IBookAccess, IChapterLookup, IAccountLookup). Offending uses:\n  " + string.Join("\n  ", offenders));
     }
 
     [Fact]

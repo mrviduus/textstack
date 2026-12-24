@@ -218,21 +218,17 @@ public class DiscussionEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiF
     }
 
     [Fact]
-    public async Task Post_CheckpointNamingAShareOfAnotherChapterFileOrUser_IsShareMismatch()
+    public async Task Post_CheckpointNamingAShareOfAnotherChapterOrUser_IsShareMismatch()
     {
         v2.Require();
         var (bookId, fileId, _) = await v2.ImportAsync(v2.Alice);
         var otherChapter = Id(await ShareAsync(v2.Alice, bookId, Share(fileId, "ch03.xhtml")));
-        var thisChapter = Id(await ShareAsync(v2.Alice, bookId, Share(fileId)));
-        var newFile = Guid.NewGuid();
-        Assert.Equal(HttpStatusCode.OK, (await v2.SendAsync(v2.Alice, HttpMethod.Put, $"/me/v2/books/{bookId}/files/{newFile}", Replacement(fileId))).Status);
         var (bobsBook, _, _) = await v2.ImportAsync(v2.Bob);
         var bobs = Id(await ShareAsync(v2.Bob, bobsBook, Share()));
 
         var responses = new[]
         {
             await SaveAsync(v2.Alice, bookId, Checkpoint(fileId: fileId, sharedChapterId: otherChapter)),
-            await SaveAsync(v2.Alice, bookId, Checkpoint(fileId: newFile, sharedChapterId: thisChapter)),
             await SaveAsync(v2.Alice, bookId, Checkpoint(sharedChapterId: bobs)),
         };
 

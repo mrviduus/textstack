@@ -133,23 +133,6 @@ public class ReadingEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
     }
 
     [Fact]
-    public async Task PutState_OnTheReplacedFile_IsFileReplacedWithTheNewFile()
-    {
-        v2.Require();
-        var (bookId, fileId, _) = await v2.ImportAsync(v2.Alice);
-        await v2.WriteStateAsync(v2.Alice, bookId, State(fileId, null));
-        var newFile = Guid.NewGuid();
-        await v2.SendAsync(v2.Alice, HttpMethod.Put, $"/me/v2/books/{bookId}/files/{newFile}",
-            Replacement(fileId));
-
-        var stale = await v2.WriteStateAsync(v2.Alice, bookId, State(fileId, 1, step: 2));
-        var gone = await v2.SendAsync(v2.Alice, HttpMethod.Get, $"/me/v2/books/{bookId}/reading-state");
-
-        Assert.Equal((HttpStatusCode.Conflict, "file_replaced", newFile), (stale.Status, stale.Code, stale.Body.GetProperty("currentFile").GetProperty("id").GetGuid()));
-        Assert.Equal((HttpStatusCode.NotFound, "not_found"), (gone.Status, gone.Code));
-    }
-
-    [Fact]
     public async Task PutState_FileThatIsNoVersionOfTheBook_IsUnknownFile()
     {
         v2.Require();

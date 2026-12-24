@@ -176,7 +176,7 @@ One exact file of a book. **Written by** `LibraryRepository`, `BookGrantReposito
 | `format` | `epub`, `pdf`, `html`, `fb2`, `mobi`, `azw3` or `cbz` |
 | `is_current` | the file that the reading screen opens; one per book (`ix_book_files_user_id_book_id`) |
 | `server_storage_key` | where the bytes are in `data/library`; empty until the upload ends |
-| `content_removed_at` | the reader stopped keeping the bytes on the server (`DELETE …/content`); the book stays on the device |
+| `content_removed_at` | always empty now: the route that set it is gone (#2095) |
 | `toc`, `page_count` | the chapters, sent by the reading screen ([ADR-033](adr/ADR-033-client-is-the-only-parser.md)) |
 
 **Goes away:** with its book.
@@ -196,7 +196,7 @@ Where one reader is in one book. The key is `(user_id, book_id)`: one row per re
 
 The database checks every locator with `reading.is_locator()`.
 
-**Goes away:** with its book file, and when the reader replaces the file (the position pointed into the old file).
+**Goes away:** with its book file.
 
 ### reading.reading_sessions
 

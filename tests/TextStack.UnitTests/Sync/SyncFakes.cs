@@ -26,7 +26,6 @@ internal static class SyncFakes
         var library = Substitute.For<ILibraryRepository>();
         // NSubstitute answers "" for strings: a file is no version of a book, and nothing is removed, unless set up here.
         library.FileFormatAsync(default, default, default, default).ReturnsForAnyArgs((string?)null);
-        library.RemoveContentAsync(default, default, default, default).ReturnsForAnyArgs((string?)null);
         library.ExistsAsync(user, bookId, Arg.Any<CancellationToken>()).Returns(true);
         library.GetAsync(user, bookId, Arg.Any<CancellationToken>()).Returns(_ => new Book { Id = bookId, UserId = user, CurrentFile = current });
         foreach (var file in versions.Append(current).OfType<BookFile>())

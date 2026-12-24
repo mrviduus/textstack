@@ -42,7 +42,7 @@ public interface ILibraryRepository
 
     /// <summary>
     /// Imports a book and its first file under <paramref name="userId"/>, replay-safe (#1065): the
-    /// same import again is <see cref="ImportOutcome.Replayed"/> — also after a replacement, as long
+    /// same import again is <see cref="ImportOutcome.Replayed"/> — as long
     /// as <paramref name="file"/> is any version of the stored book. Another live book of the user
     /// whose current file has these bytes wins (<see cref="ImportOutcome.DuplicateFile"/>); a book or
     /// file id held by anything else is <see cref="ImportOutcome.IdConflict"/>.
@@ -55,15 +55,6 @@ public interface ILibraryRepository
     /// </summary>
     Task<RevisionedWrite<Book>> UpdateMetadataAsync(
         Guid userId, Guid bookId, BookMetadata metadata, long expectedRevision, CancellationToken ct);
-
-    /// <summary>
-    /// Makes <paramref name="file"/> the book's current version if the caller saw the current one:
-    /// <paramref name="replacesFileId"/> is the stored current file, or null for a book with none
-    /// (M1.2 delta 2b). The old version stays as a non-current row. Runs in <paramref name="tx"/> when
-    /// given (it then neither commits nor rolls back), else in a transaction of its own.
-    /// </summary>
-    Task<FileReplacement> ReplaceFileAsync(
-        Guid userId, Guid bookId, BookFile file, Guid? replacesFileId, NpgsqlTransaction? tx, CancellationToken ct);
 
     /// <summary>
     /// Overwrites one file version's TOC (ADR-033 P3: derived, unversioned, last writer wins; current or
@@ -85,19 +76,10 @@ public interface ILibraryRepository
     /// Inside one transaction: lock, checks, the row update (uncommitted), then <paramref name="placeBytes"/>,
     /// then commit. A refused or lost attach places nothing; a failed place rolls the row back; a commit
     /// that fails after the place leaves bytes no row names, which the worker's orphan sweep deletes.
-    /// Clears <c>content_removed_at</c> (a deliberate re-upload after "stop syncing" is allowed).
+    /// Clears <c>content_removed_at</c> (no route sets it any more, #2095).
     /// </summary>
     Task<ContentAttachment> AttachContentAsync(
         Guid userId, Guid bookId, Guid fileId, string storageKey, long limitBytes, Action placeBytes, CancellationToken ct);
-
-    /// <summary>
-    /// "Stop syncing this file" (owner decision 6): the key cleared, <c>content_removed_at</c> stamped
-    /// once, <c>updated_at</c> bumped; any version, current or not. Returns the key it cleared, whose bytes
-    /// the caller then deletes; null when there was none (nothing stored, or not a version of the user's book).
-    /// Clearing first means an attach committing meanwhile cannot have its new key cleared with its bytes
-    /// left behind; a failed delete leaves bytes the orphan sweep collects.
-    /// </summary>
-    Task<string?> RemoveContentAsync(Guid userId, Guid bookId, Guid fileId, CancellationToken ct);
 
     /// <summary>The bytes the server holds for the user: the quota's "used" (owner decision 2). Granted books do not count.</summary>
     Task<long> StoredBytesAsync(Guid userId, CancellationToken ct);
@@ -162,29 +144,3 @@ public enum ImportOutcome
 
 /// <summary>The stored book (<see cref="ImportOutcome.Created"/>, <see cref="ImportOutcome.Replayed"/>), the duplicate, or null.</summary>
 public sealed record ImportResult(ImportOutcome Outcome, Book? Book);
-
-public enum FileReplaceOutcome
-{
-    /// <summary>
-    /// <see cref="FileReplacement.Current"/> is the new file, <see cref="FileReplacement.Superseded"/> the one it replaced (null: there was none).
-    /// The superseded version's key is cleared with it: <see cref="FileReplacement.ReleasedKey"/> names the bytes to delete after the commit.
-    /// </summary>
-    Replaced,
-
-    /// <summary>The file is already the book's current one: nothing changed.</summary>
-    Replayed,
-
-    /// <summary>The caller's view is stale (its <c>replacesFileId</c> is not current, or the file is a superseded version): <see cref="FileReplacement.Current"/> is the book's current file.</summary>
-    FileReplaced,
-
-    /// <summary><see cref="FileReplacement.Book"/> is the removed book.</summary>
-    BookRemoved,
-
-    NotFound,
-
-    /// <summary>The file id belongs to another book (perhaps another user's).</summary>
-    IdConflict,
-}
-
-public sealed record FileReplacement(
-    FileReplaceOutcome Outcome, BookFile? Current = null, BookFile? Superseded = null, Book? Book = null, string? ReleasedKey = null);

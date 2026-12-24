@@ -78,7 +78,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
 
     // The limit is in the insert: no row of src when the book has @limit live grantee books (the count's own b is
     // the grantee's). The friend's book gets the owner's metadata, cover and current file; its origin names the
-    // owner's book. The file row is locked FOR SHARE with its key present: a "stop syncing" of the owner either waits
+    // owner's book. The file row is locked FOR SHARE with its key present: a write that clears the key either waits
     // for this commit (then the friend's row keeps the bytes) or commits first (then src is empty, and the caller
     // reads why). clock_timestamp(): see Revoke.
     private const string Insert = $"""
@@ -146,7 +146,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         // ponytail: a book whose bytes are not on the server cannot be shared; the friend reads the server's copy only.
         if (!stored) return (GrantOutcome.NoContent, null);
         if (await conn.ExecuteAsync(new CommandDefinition(Insert, args, tx.Transaction, cancellationToken: ct)) == 0)
-            // The book lock holds the count, so an empty src is the limit or a "stop syncing" that just committed.
+            // The book lock holds the count, so an empty src is the limit or a cleared key that just committed.
             return (await conn.ExecuteScalarAsync<bool>(new CommandDefinition(Stored, args, tx.Transaction, cancellationToken: ct))
                 ? GrantOutcome.Limit : GrantOutcome.NoContent, null);
         await tx.CommitAsync(ct);
