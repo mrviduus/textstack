@@ -103,7 +103,6 @@ The tests of this story: [the scenarios](scenarios.md#story-3).
 9. Saving a word again never resets what the reader already learned. (owner)
 
 **Words:** the list is the *vocabulary*, one item is a *word*, the practice is a *review*.
-"Flashcards" is one way to do a review, not another name for it.
 
 Sources: `v2-target-model.md` story 1 and the vocabulary row (owner), [flows.md](../architecture/flows.md#5-save-a-word-and-review-it).
 

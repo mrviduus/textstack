@@ -8,7 +8,7 @@
   },
   "nav": {
     "library": "Library",
-    "vocabulary": "Flashcards",
+    "vocabulary": "Vocabulary",
     "about": "About",
     "profile": "Profile",
     "friendRequests": "Friend requests: {{count}}",
@@ -24,7 +24,7 @@
       "afternoon": "Afternoon",
       "evening": "Evening",
       "notificationTitle": "Time to review",
-      "notificationBody": "Keep your streak going — your flashcards are waiting.",
+      "notificationBody": "Keep your streak going — your vocabulary is waiting.",
       "permissionDeniedTitle": "Notifications off",
       "permissionDeniedBody": "Enable notifications in Settings to receive review reminders.",
       "unavailableTitle": "Not available",
@@ -232,8 +232,8 @@
       "delete": "Delete",
       "deleting": "Deleting…",
       "confirmDeleteTitle": "Delete this book?",
-      "confirmDeleteBody": "\"{title}\" leaves your library on all your devices. Friends you let read it can no longer open it. Your flashcards stay.",
-      "confirmDeleteBodyShared": "\"{title}\" leaves your library. Only {name} can let you read it again. Your flashcards stay.",
+      "confirmDeleteBody": "\"{title}\" leaves your library on all your devices. Friends you let read it can no longer open it. Your saved words stay in your vocabulary.",
+      "confirmDeleteBodyShared": "\"{title}\" leaves your library. Only {name} can let you read it again. Your saved words stay in your vocabulary.",
       "confirmDeleteConfirm": "Delete",
       "confirmDeleteCancel": "Keep"
     },
@@ -416,7 +416,7 @@
     }
   },
   "vocabulary": {
-    "title": "Flashcards",
+    "title": "Vocabulary",
     "empty": "No words saved yet. Select words while reading to add them.",
     "dueDate": "Due",
     "editTranslation": "Edit translation",
@@ -446,7 +446,7 @@
       "next": "Next",
       "reviewed": "Reviewed",
       "correctRate": "Correct rate",
-      "backToVocab": "Back to flashcards",
+      "backToVocab": "Back to vocabulary",
       "backToBook": "Back to the book"
     }
   },

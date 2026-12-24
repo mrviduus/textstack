@@ -41,7 +41,7 @@ test.describe('Review', () => {
       await page.getByRole('button', { name: 'Next' }).click()
     })
     await step('Then the review ends, with a way back to the vocabulary', async () => {
-      await expect(page.getByRole('button', { name: 'Back to flashcards' })).toBeVisible()
+      await expect(page.getByRole('button', { name: 'Back to vocabulary' })).toBeVisible()
     })
   })
 })

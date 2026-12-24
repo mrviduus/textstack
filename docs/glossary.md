@@ -167,15 +167,14 @@ In code: `vocabulary_words`.
 
 ### Vocabulary
 
-All the words of one reader. The app shows it as **Flashcards** (#1962): the name of the screen, of its place in
-Profile, and of the Save button on the word card ("Save as a flashcard"). Docs, code and the MCP tools say vocabulary.
+All the words of one reader. It has the same name in the app, in the docs and in the code.
 
-Not: saved words, your words, dictionary, word list.
-In code: `vocabulary`, the route `/vocabulary` (the name of the screen changed, not its address).
+Not: saved words, your words, dictionary, word list, flashcards (that name waits for the question cards, ADR-040).
+In code: `vocabulary`, the route `/vocabulary`.
 
 ### Review
 
-Practising words so they stay. Flashcards are one way to do a review.
+Practising words so they stay.
 
 Not: study, quiz, training. And not "chapter review": that is a chapter insight.
 

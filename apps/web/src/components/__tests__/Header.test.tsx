@@ -49,12 +49,12 @@ describe('Header', () => {
     authState.isLoading = false
   })
 
-  it('authenticated: shows Library and Highlights (Flashcards are in the user menu, #1962), hides Home + About', () => {
+  it('authenticated: shows Library and Highlights (Vocabulary is in the user menu, #1962), hides Home + About', () => {
     authState.isAuthenticated = true
     renderHeader()
     expect(screen.queryByTitle('Home')).not.toBeInTheDocument()
     expect(screen.getByTitle('Library')).toBeInTheDocument()
-    expect(screen.queryByTitle('Flashcards')).not.toBeInTheDocument()
+    expect(screen.queryByTitle('Vocabulary')).not.toBeInTheDocument()
     expect(screen.queryByTitle('About TextStack')).not.toBeInTheDocument()
   })
 

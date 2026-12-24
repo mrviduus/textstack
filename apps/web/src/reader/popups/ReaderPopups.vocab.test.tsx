@@ -92,7 +92,7 @@ beforeEach(() => {
 })
 afterEach(cleanup)
 
-const saveButton = () => screen.queryByRole('button', { name: 'Save as a flashcard' })
+const saveButton = () => screen.queryByRole('button', { name: 'Save to vocabulary' })
 async function tapSave() {
   fireEvent.click(saveButton()!)
   await settle()
@@ -111,7 +111,7 @@ describe('ReaderPopups vocabulary save', () => {
     expect(api.saveWord.mock.calls[0][0]).toMatchObject({
       word: 'pond', language: 'en', userBookId: 'book-1', sentence: 'By the pond.', bookTitle: 'Walden', nativeLanguage: 'uk', translation: 'ставок',
     })
-    expect(screen.getByText('Saved as a flashcard')).toBeInTheDocument()
+    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
     expect(saveButton()).toBeNull()
   })
 
@@ -150,7 +150,7 @@ describe('ReaderPopups vocabulary save', () => {
     v.next('Pond')
     await settle()
     expect(saveButton()).toBeNull()
-    expect(screen.getByText('Saved as a flashcard')).toBeInTheDocument()
+    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
     expect(api.saveWord).toHaveBeenCalledTimes(1)
   })
 
@@ -159,7 +159,7 @@ describe('ReaderPopups vocabulary save', () => {
     show('Pond')
     await settle()
     expect(saveButton()).toBeNull()
-    expect(screen.getByText('Saved as a flashcard')).toBeInTheDocument()
+    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
   })
 
   it('aLanguageSwitchedMidCard_ItsTranslationIsDisplayOnly', async () => {
@@ -409,7 +409,7 @@ describe('ReaderPopups says what happened (#2109)', () => {
     await tapSave()
     expect(saveButton()).toHaveTextContent('Saving…')
     await act(async () => answer(saved('pond')))
-    expect(screen.getByText('Saved as a flashcard')).toBeInTheDocument()
+    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
   })
 })
 
