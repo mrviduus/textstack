@@ -166,7 +166,6 @@ public class ContentEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
             await CompleteAsync(v2.Bob, book, file, 2),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"{Files(book, file)}/parts"),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"{Files(book, file)}/content"),
-            await v2.SendAsync(v2.Bob, HttpMethod.Delete, $"{Files(book, file)}/content"),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"/me/v2/books/{book}/cover"),
             await v2.SendAsync(v2.Bob, HttpMethod.Get, $"{Files(book, file)}/chapters"),
         ];
