@@ -222,6 +222,15 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
   const spoken = spokenOf(popup)
 
   const close = () => onClose(popup?.kind === 'selection')
+  /** #2109: said only when it is true: the clipboard can refuse, or be absent. */
+  const copy = async () => {
+    try {
+      await navigator.clipboard.writeText(text)
+      setToast(t('reader.card.copied'))
+    } catch {
+      setToast(t('reader.card.copyFailed'))
+    }
+  }
 
   return (
     <>
@@ -240,13 +249,14 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
               ? { pick: !hasConfirmedLanguage || nativeLanguage === bookLanguage, run: () => setAskedFor(askKey) }
               : undefined,
             onHighlight: popup?.kind === 'selection' && onHighlight ? (color) => { onHighlight(color); onClose(false) } : undefined,
-            onCopy: () => { void navigator.clipboard?.writeText(text); close() },
+            onCopy: () => { void copy(); close() },
             onSpeak: canListen ? () => listener.press(spoken) : undefined,
             speakState: listener.state(spoken),
             tooLong,
             save: bookId && saveText.length <= MAX_VOCABULARY_TEXT ? {
               saved: vocab.isKnown(saveText),
               busy: saving === saveText || (!loaded && !loadFailed),
+              saving: saving === saveText,
               onSave: save,
               onRemove: removable ? () => {
                 void vocab.removeWord(removable, saveText).catch(() => setToast(t('reader.vocab.removeFailed')))

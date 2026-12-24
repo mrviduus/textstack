@@ -567,6 +567,22 @@ Step by step:
 pnpm e2e:android:debug specs/highlights/note-kept-when-app-stops
 ```
 
+### Reader copies a passage, and the reading screen says that it is copied
+
+Area: reading. Runs on: Android and web. Code: [specs/reading/copy-a-passage.spec.ts](../../apps/web/e2e/specs/reading/copy-a-passage.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader selects a passage and taps Copy
+3. Then the reading screen says that the text is copied
+4. And the page stays, with no card over it
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/copy-a-passage
+pnpm e2e:web:debug specs/reading/copy-a-passage
+```
+
 ### Reader holds a finger on a word and sees only the TextStack selection bar
 
 Area: reading. Runs on: Android. Code: [specs/reading/select-text-no-system-menu.spec.ts](../../apps/web/e2e/specs/reading/select-text-no-system-menu.spec.ts).

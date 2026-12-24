@@ -41,7 +41,8 @@ export default defineConfig({
     // 3 min: the emulator's speed changes a lot from run to run. The same scenario took 35 s and then more than 90 s
     // (the sign-in and the first open of a book alone can take a minute). A full run had 6 of 49 out of time.
     { name: 'android', grepInvert: /@web/, fullyParallel: false, workers: 1, timeout: steps ? 0 : 180_000 },
-    { name: 'web', grepInvert: /@android/, use: { ...devices['Desktop Chrome'] } },
+    // A headless browser refuses the clipboard; the browser of a reader allows a copy after a click.
+    { name: 'web', grepInvert: /@android/, use: { ...devices['Desktop Chrome'], permissions: ['clipboard-write'] } },
   ],
 
   // The Android target needs the web app too: the second device of a reader is a browser.

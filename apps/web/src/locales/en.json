@@ -135,6 +135,9 @@
     "card": {
       "save": "Save",
       "saveToVocabulary": "Save as a flashcard",
+      "saving": "Saving…",
+      "copied": "Copied",
+      "copyFailed": "Could not copy.",
       "saveFailed": "Could not save. Try again.",
       "translate": "Translate",
       "translateFailed": "Could not translate.",
