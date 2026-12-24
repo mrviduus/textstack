@@ -57,8 +57,10 @@ async function load(url: string): Promise<string | undefined> {
   // #1990: keptCoverUrl's URL with no version gives the kept file only. It is never fetched: it is one URL for every
   // version, and it is for a library with no network.
   const bare = url.endsWith('?v=')
-  if (bare) await wiped
-  const kept = version || bare ? await keptSrc(name) : undefined
+  // The list of versions can be lost (#1990) when the file is still here: a file with no version shows too, and the
+  // fetch brings its version. It can be the previous account's only until the wipe ends.
+  if (!version) await wiped
+  const kept = await keptSrc(name)
   if (kept) {
     if (version !== url && !bare) void queued(() => fetchAndKeep(name, url)).catch(() => {})
     return kept

@@ -62,7 +62,8 @@ const SCHEMA = `
     content_removed INTEGER NOT NULL DEFAULT 0,
     removed_at TEXT,
     blocked TEXT,
-    upload_failures INTEGER NOT NULL DEFAULT 0
+    upload_failures INTEGER NOT NULL DEFAULT 0,
+    card TEXT
   );
   CREATE UNIQUE INDEX IF NOT EXISTS books_sha256 ON books (sha256);
   CREATE TABLE IF NOT EXISTS reading_state (
@@ -135,7 +136,21 @@ const ADDED_COLUMNS = [
   'ALTER TABLE annotations ADD COLUMN note_known INTEGER NOT NULL DEFAULT 1',
   'ALTER TABLE books ADD COLUMN upload_failures INTEGER NOT NULL DEFAULT 0',
   'ALTER TABLE reading_state ADD COLUMN finish_unsent INTEGER NOT NULL DEFAULT 0',
+  'ALTER TABLE books ADD COLUMN card TEXT',
 ]
+/**
+ * #2084: the library and reading feeds were read to the end. Its value is the library cursor, moved with it by this
+ * bundle only. Named as a cursor: it goes when the cursors go.
+ */
+const SHELF_PULLED = 'cursor:shelf'
+/**
+ * #2084: a server book with no `card` (a database from before the column), or a library cursor that an older bundle
+ * moved (after a rollback; it keeps no `card`): the library feed is pulled again from the start. Until that pull ends,
+ * the Library asks the server.
+ */
+const FILL_CARDS = `DELETE FROM meta WHERE key IN ('cursor:library', '${SHELF_PULLED}')
+  AND (EXISTS (SELECT 1 FROM books WHERE card IS NULL AND server_file_id IS NOT NULL AND removed_at IS NULL)
+    OR (SELECT value FROM meta WHERE key = '${SHELF_PULLED}') <> COALESCE((SELECT value FROM meta WHERE key = 'cursor:library'), ''))`
 /** SQLite's own text (sqlite3_errmsg), in node:sqlite's message and expo-sqlite's "Error code 1: …" alike. */
 const isDuplicateColumn = (e: unknown) => /duplicate column name/i.test(String((e as Error | null)?.message ?? e))
 
@@ -176,6 +191,16 @@ export interface BookRow {
   blocked: string | null
   /** #1593: failed uploads of its bytes (file sync) since the last success, "Try again" or session's first pass; at MAX_FAILURES not retried. */
   upload_failures: number
+  /** #2084: the server's book as the feed gave it (JSON): what the Library shows. Null: the server's book is not known. */
+  card: string | null
+}
+
+/** #2084: a book as the Library lists it, from the device database. */
+export interface ShelfRow {
+  row: BookRow
+  card: Book | null
+  completedAt: string | null
+  place: BookPlace | null
 }
 
 export interface StateRow {
@@ -331,6 +356,12 @@ export async function ownedLoss(lib: Pick<LocalLibrary, 'owner' | 'signOutLoss'>
   }
 }
 
+/** A stored position as a fraction of the book, and when the page took it; null without one. */
+function placeOf(position: string | null): BookPlace | null {
+  const p = parse<PagePosition>(position)
+  return typeof p?.fraction === 'number' ? { fraction: p.fraction, at: p.at ?? null } : null
+}
+
 export function createLocalLibrary(db: Db) {
   const queue = createWriteQueue()
   let ready: Promise<void> | null = null
@@ -341,6 +372,7 @@ export function createLocalLibrary(db: Db) {
       await db.execAsync(alter).catch((e) => { if (!isDuplicateColumn(e)) throw e })
     }
     if (!(await db.getFirstAsync('SELECT 1 FROM meta WHERE key = ?', [NOTES_UPGRADE]))) await db.withTransactionAsync(() => db.execAsync(NOTES_UPGRADE_SQL))
+    await db.execAsync(FILL_CARDS)
     // #1593: failed uploads count per app run: every launch retries them, whatever its first pass did.
     await db.execAsync('UPDATE books SET upload_failures = 0 WHERE upload_failures > 0')
   }
@@ -436,10 +468,16 @@ export function createLocalLibrary(db: Db) {
    * The server's book onto its row: current file, removal, title and author (the server's metadata
    * wins). The server holds this book, so a park (a refusal of its import) no longer stands.
    */
-  const setServer = (b: Book) => run(
-    `UPDATE books SET ${SERVER_FILE}, content_removed = ?, removed_at = ?, title = ?, author = ?, blocked = NULL WHERE id = ?`,
-    [...serverFile(b.currentFile), b.currentFile?.contentRemovedAt ? 1 : 0, b.removedAt, b.title, b.author ?? '', b.id],
-  )
+  const setServer = async (b: Book) => {
+    const f = b.currentFile
+    // Only the feed names the file's chapter count: an answer to a write keeps the count of the same file (#2084).
+    const old = f && f.chapterCount == null ? parse<Book>((await bookById(b.id))?.card ?? null)?.currentFile : null
+    const card: Book = f && old?.id === f.id ? { ...b, currentFile: { ...f, chapterCount: old.chapterCount } } : b
+    await run(
+      `UPDATE books SET ${SERVER_FILE}, content_removed = ?, removed_at = ?, title = ?, author = ?, card = ?, blocked = NULL WHERE id = ?`,
+      [...serverFile(f), f?.contentRemovedAt ? 1 : 0, b.removedAt, b.title, b.author ?? '', JSON.stringify(card), b.id],
+    )
+  }
 
   /** The revision the next reading-state write names (the position untouched). */
   const upsertRevision = (bookId: string, revision: number | null, fileId: string | null) => run(
@@ -560,11 +598,28 @@ export function createLocalLibrary(db: Db) {
     progress: () => job(async () => {
       const out = new Map<string, BookPlace>()
       for (const r of await all<{ book_id: string; position: string }>('SELECT book_id, position FROM reading_state WHERE position IS NOT NULL')) {
-        const p = parse<PagePosition>(r.position)
-        if (typeof p?.fraction === 'number') out.set(r.book_id, { fraction: p.fraction, at: p.at ?? null })
+        const place = placeOf(r.position)
+        if (place) out.set(r.book_id, place)
       }
       return out
     }),
+
+    /** #2084: the database has the whole library of this account: the feeds were read to the end at least once. */
+    shelfPulled: (userId: string) => job(async () => (await getMeta('account')) === userId && (await getMeta(SHELF_PULLED)) !== null),
+    setShelfPulled: () => job(async () => setMeta(SHELF_PULLED, (await getMeta('cursor:library')) ?? '')),
+    /**
+     * #2084: the Library's books: on this device, or known from the server. Not the ones deleted here (the removal can
+     * still wait), nor the ones removed on the server, unless their file is here (`removed_at`: the caller decides).
+     */
+    shelf: () => job(async (): Promise<ShelfRow[]> => (await all<BookRow & { finished: string | null; position: string | null }>(
+      `SELECT b.*, s.completed_at AS finished, s.position FROM books b LEFT JOIN reading_state s ON s.book_id = b.id
+       WHERE (b.imported_at IS NOT NULL OR (b.removed_at IS NULL AND b.server_file_id IS NOT NULL))
+         AND b.id NOT IN (SELECT target FROM outbox WHERE kind = 'removal')
+       ORDER BY b.rowid`,
+    )).map(({ finished, position, ...row }) => {
+      const card = parse<Book>(row.card)
+      return { row, card: card && { ...card, id: row.id }, completedAt: finished, place: placeOf(position) }
+    })),
 
     /** Whether a book on this device already holds these bytes. */
     hasLocalBytes: (sha256: string) => localBookId(sha256).then((id) => id !== null),
@@ -684,8 +739,15 @@ export function createLocalLibrary(db: Db) {
          AND book_id IN (SELECT target FROM outbox WHERE kind = 'state')`,
     )).map((r) => [r.book_id, r.completed_at]))),
 
-    /** #2038: marked unfinished on the server from this device: no later write carries the old finish. A queued place stays. */
-    unfinish: (bookId: string) => job(() => run('UPDATE reading_state SET completed_at = NULL, finish_unsent = 0 WHERE book_id = ?', [bookId])),
+    /**
+     * Marked finished (`at`) or unfinished (null) on the server from this device (#2038, #2084): the row says so at once,
+     * and no later write carries an old finish. A queued place stays.
+     */
+    finishedOnServer: (bookId: string, at: string | null) => job(() => run(
+      `INSERT INTO reading_state (book_id, completed_at) VALUES (?, ?)
+       ON CONFLICT (book_id) DO UPDATE SET completed_at = excluded.completed_at, finish_unsent = 0`,
+      [bookId, at],
+    )),
 
     /**
      * A reading session ended (#1313): kept under a new client session id and queued for the server, for the book
@@ -990,7 +1052,9 @@ export function createLocalLibrary(db: Db) {
           await setServer(b)
         }
       }
-      if (cursor !== undefined) await setMeta('cursor:library', cursor)
+      if (cursor === undefined) return
+      await setMeta('cursor:library', cursor)
+      await run('UPDATE meta SET value = ? WHERE key = ?', [cursor ?? '', SHELF_PULLED])
     }),
 
     /**
@@ -1021,7 +1085,10 @@ export function createLocalLibrary(db: Db) {
            ON CONFLICT (book_id) DO UPDATE SET position = excluded.position, file_id = excluded.file_id, revision = excluded.revision, revision_file_id = excluded.revision_file_id`,
           [s.bookId, JSON.stringify(position), s.fileId, s.revision, s.fileId],
         )
-        const wasReset = s.resetRevision != null && st?.revision != null && st.revision_file_id === s.fileId && s.resetRevision > st.revision
+        // A finish the server took from here with no revision known yet (`finishedOnServer`): gone on the server now, by a reset.
+        const wasReset = s.resetRevision != null && !!st && (st.revision === null
+          ? !st.finish_unsent
+          : st.revision_file_id === s.fileId && s.resetRevision > st.revision)
         // Finished here on another file version (replaced since): not this file's completion.
         const otherFile = st?.revision_file_id != null && st.revision_file_id !== s.fileId
         const completed = s.completedAt ?? (wasReset || otherFile ? null : st?.completed_at ?? null)
@@ -1171,8 +1238,9 @@ export function createLocalLibrary(db: Db) {
       await run('DELETE FROM vocabulary')
       // A park's entry is gone (deleted when it parked): the new identity is sent every book it clears.
       for (const { id } of await all<{ id: string }>('SELECT id FROM books WHERE blocked IS NOT NULL')) await enqueue('book', id)
-      await run('UPDATE books SET server_file_id = NULL, server_sha256 = NULL, server_size = NULL, server_format = NULL, has_content = 0, content_removed = 0, removed_at = NULL, blocked = NULL, upload_failures = 0')
-      await run('UPDATE reading_state SET revision = NULL, revision_file_id = NULL')
+      await run('UPDATE books SET server_file_id = NULL, server_sha256 = NULL, server_size = NULL, server_format = NULL, has_content = 0, content_removed = 0, removed_at = NULL, blocked = NULL, upload_failures = 0, card = NULL')
+      // A finish the guest's server had is owed to the new identity.
+      await run('UPDATE reading_state SET revision = NULL, revision_file_id = NULL, finish_unsent = completed_at IS NOT NULL')
       await run('UPDATE annotations SET revision = NULL')
       await run('UPDATE outbox SET failures = 0')
       await clearCursors()

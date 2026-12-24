@@ -126,6 +126,22 @@ function baseBook(b: Book) {
 }
 
 /**
+ * A Library row: the server's book and the reader's place in it. One mapping for the web (the feeds) and the Android
+ * app (the device database, #2084).
+ */
+export const shelfBook = (b: Book, place: Pick<UserBook, 'completedAt' | 'progressPercent' | 'progressUpdatedAt' | 'progressChapterSlug'>): UserBook =>
+  ({ ...baseBook(b), ...shelfFileSummary(b.currentFile), ...place, tags: b.tags })
+
+/**
+ * Android (#2084): the books of the device database are the last library pull: a book's page does not pull the feed
+ * again. Dropped when the session changed while `work` ran.
+ */
+export const keepBooks = (work: Promise<Book[]>) => whileCurrent(work, (items) => {
+  syncStore.books.clear()
+  for (const b of items) syncStore.books.set(b.id, b)
+})
+
+/**
  * The uploads shelf: live books only, each with its status and the reader's place — two feed pulls,
  * no per-book call: the feed's file carries its status and chapter count; `/chapters` is the reader's.
  */
@@ -135,15 +151,12 @@ export async function getShelfBooks(): Promise<UserBook[]> {
   return list.filter(isShelfBook).map((b): UserBook => {
     const file = b.currentFile
     const state = stateOf.get(b.id)
-    return {
-      ...baseBook(b),
-      ...shelfFileSummary(file),
+    return shelfBook(b, {
       completedAt: state?.completedAt ?? null,
       progressPercent: state ? state.bookFraction : null,
       progressUpdatedAt: state?.updatedAt ?? null,
       progressChapterSlug: state ? resumeChapterOf(state, file ? syncStore.chapters.get(file.id)?.items : undefined) : null,
-      tags: b.tags,
-    }
+    })
   })
 }
 

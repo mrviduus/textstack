@@ -1,4 +1,5 @@
 import { execFileSync } from 'node:child_process'
+import { createServer, type AddressInfo } from 'node:net'
 import { homedir } from 'node:os'
 import { join } from 'node:path'
 import type { AndroidDevice, Page } from '@playwright/test'
@@ -61,6 +62,14 @@ export function networkOff() {
 export function networkOn() {
   adb('shell', 'cmd', 'connectivity', 'airplane-mode', 'disable')
   mapApi()
+}
+
+/** The network is on, but the server never answers: the app's API port goes to a socket that stays silent. */
+export async function serverSilent() {
+  const silent = createServer((socket) => socket.on('error', () => {}))
+  await new Promise<void>((resolve) => silent.listen(0, '127.0.0.1', resolve))
+  silent.unref()
+  adb('reverse', 'tcp:8080', `tcp:${(silent.address() as AddressInfo).port}`)
 }
 
 const within = <T>(ms: number, work: Promise<T>): Promise<T | null> =>

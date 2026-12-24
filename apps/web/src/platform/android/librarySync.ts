@@ -333,6 +333,8 @@ async function pull(lib: LocalLibrary, host: SyncHost, reset: Reset, feed: Local
     if (!page.hasMore) {
       // The feed read to its end: a row whose note was never read (before notes were kept) is not on the server.
       if (feed === 'annotations') await checked(reset, () => lib.annotationsPulled())
+      // #2084: `library` comes before `reading` (FEEDS), so the whole shelf is here now.
+      if (feed === 'reading') await checked(reset, () => lib.setShelfPulled())
       return
     }
   }

@@ -2,6 +2,7 @@ import type { Platform } from '.'
 import { account } from './android/account'
 import { startAppLinks } from './android/appLinks'
 import { isTokenExpiring } from '@textstack/shared'
+import { syncStore } from '../api/sync'
 import { applyMergeMap } from '../lib/mergeMap'
 import { APP_HEADERS, cachedAccessToken, freshAccessToken, getAccessToken, setupApi } from './android/api'
 import { onBackButton, startBackButton } from './android/backButton'
@@ -91,8 +92,8 @@ export const platform: Platform = {
     },
     settled: () => {},
     // account.ts bumps its session epoch where the tokens change (`sessionEpoch`), before the UI knows.
-    // The covers held in memory are the previous account's.
-    accountChanged: clearImages,
+    // The covers and the books held in memory are the previous account's.
+    accountChanged: () => { clearImages(); syncStore.reset() },
     // account.ts already claimed the device library and adopted a guest's. The web stores in the WebView
     // (queued words, queued sessions) are re-keyed as on the web.
     signedIn: async (merge) => { if (merge) await applyMergeMap(merge) },

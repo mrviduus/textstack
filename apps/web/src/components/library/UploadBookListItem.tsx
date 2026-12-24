@@ -5,6 +5,7 @@ import type { UserBook } from '../../api/userBooks'
 import { platform } from '../../platform'
 import { BookActionMenu } from './BookActionMenu'
 import { useCoverRetry } from '../../hooks/useCoverRetry'
+import { useNeedsNetwork } from '../../hooks/useOnline'
 import { stringToColor } from '../../utils/colors'
 import { formatTimeAgo } from '@textstack/shared'
 
@@ -26,9 +27,11 @@ export function UploadBookListItem({
 }) {
   // Ready = the file's bytes are in: the reader parses the file itself (ADR-033).
   const readable = book.status === 'Ready'
+  const needsNetwork = useNeedsNetwork(book)
+  const opens = readable && !needsNetwork
   const percent = book.progressPercent ?? 0
   // The row opens the book's page; "Continue" goes straight into the text.
-  const destination = readable ? `/${language}/library/my/${book.id}` : '#'
+  const destination = opens ? `/${language}/library/my/${book.id}` : '#'
   // A PDF's position is a page, not a chapter — its Original reader resumes it from /read.
   const continueHref = book.progressChapterSlug
     ? `/${language}/library/my/${book.id}/read/${book.progressChapterSlug}`
@@ -36,7 +39,7 @@ export function UploadBookListItem({
     : percent > 0
       ? `/${language}/library/my/${book.id}/read`
       : null
-  const showContinue = readable && !!continueHref && !book.completedAt
+  const showContinue = opens && !!continueHref && !book.completedAt
   const coverUrl = platform.library.getUserBookCoverUrl(book.coverPath)
   const [coverHidden, onCoverError, coverSrc] = useCoverRetry(coverUrl)
   const cover = (
@@ -52,12 +55,12 @@ export function UploadBookListItem({
     </>
   )
   return (
-    <article data-book-id={book.id} className={`library-list-item${highlighted ? ' library-list-item--highlighted' : ''}`}>
-      {readable
+    <article data-book-id={book.id} className={`library-list-item${highlighted ? ' library-list-item--highlighted' : ''}${needsNetwork ? ' library-list-item--needs-network' : ''}`}>
+      {opens
         ? <Link to={destination} className="library-list-item__cover">{cover}</Link>
         : <div className="library-list-item__cover library-list-item__cover--disabled">{cover}</div>}
       <div className="library-list-item__content">
-        {readable ? (
+        {opens ? (
           <Link to={destination} className="library-list-item__title">
             {book.title}
           </Link>
@@ -101,6 +104,12 @@ export function UploadBookListItem({
             <span className="library-list-item__info-item">
               <span className="material-icons-outlined">schedule</span>
               {t('library.lastRead')} {formatTimeAgo(book.progressUpdatedAt)}
+            </span>
+          )}
+          {needsNetwork && (
+            <span className="library-list-item__info-item">
+              <span className="material-icons-outlined" aria-hidden="true">cloud_off</span>
+              {t('library.needsNetwork')}
             </span>
           )}
           {!readable && (

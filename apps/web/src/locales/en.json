@@ -556,6 +556,7 @@
     },
     "continue": "Continue",
     "continueReading": "Continue reading",
+    "needsNetwork": "Needs the network",
     "empty": {
       "uploads": {
         "title": "Drop your first book here",

@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react'
+import type { UserBook } from '../api/userBooks'
 
 export function useOnline(): boolean {
   const [online, setOnline] = useState(() =>
@@ -17,4 +18,9 @@ export function useOnline(): boolean {
   }, [])
 
   return online
+}
+
+/** #2084: the book cannot open now: its file is not on this device, and there is no network. Never on the web. */
+export function useNeedsNetwork(book: Pick<UserBook, 'onDevice'>): boolean {
+  return !useOnline() && book.onDevice === false
 }

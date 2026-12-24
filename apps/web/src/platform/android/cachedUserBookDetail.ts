@@ -1,6 +1,8 @@
-import type { UserBookDetailResponse, UserBookDto } from '@textstack/shared'
+import type { Book, UserBookDetailResponse } from '@textstack/shared'
+import { shelfBook } from '../../api/sync'
+import type { UserBook } from '../../api/userBooks'
 import type { LibraryBook } from './hostStorage'
-import type { BookPlace, LocalLibrary } from './localLibrary'
+import type { ShelfRow } from './localLibrary'
 
 /**
  * The detail payload for a book whose file is on this device (the V2 local library), so the book's
@@ -37,36 +39,27 @@ export function cachedUserBookDetail(b: LibraryBook): UserBookDetailResponse {
 }
 
 /**
- * The Library's row for a book whose file is on this device, offline (#1532): its place from the local
- * library (`LocalLibrary.progress`), so the row shows how far in and the Continue pill appears with no
- * account or network. A place with no time of its own dates from the last open.
+ * A Library row from the device database (#1532, #2084), with no network: the server's book (`card`) and the place kept
+ * here. A book the server's data is not known for has its title, its author and its place. A place with no time of its
+ * own dates from the last open.
  */
-export function cachedUserBook(b: LibraryBook, progress: BookPlace | undefined): UserBookDto {
-  const at = progress ? progress.at || b.openedAt || b.importedAt : null
-  return {
-    id: b.id,
-    title: b.title,
-    author: b.author || null,
-    language: 'en',
-    coverPath: null,
-    genre: null,
-    totalWordCount: null,
-    // Its file is here: readable.
-    status: 'Ready',
-    chapterCount: 0,
-    createdAt: new Date(b.importedAt).toISOString(),
-    // Finished here or on another device (#1552): the row and the book page show it as read offline too.
-    completedAt: b.completedAt,
-    errorMessage: null,
-    progressPercent: progress?.fraction ?? null,
-    progressUpdatedAt: at ? new Date(at).toISOString() : null,
-    progressChapterSlug: null,
-    hasOriginalPdf: false,
+export function deviceUserBook({ row, card, completedAt, place }: ShelfRow): UserBook {
+  const here = row.imported_at !== null
+  const at = place ? place.at || row.opened_at || row.imported_at : null
+  const createdAt = new Date(row.imported_at ?? 0).toISOString()
+  const book: Book = card ?? {
+    id: row.id, title: row.title, author: row.author || null, language: null, description: null, genre: null, publishedYear: null, tags: [],
+    checkpointSavingEnabled: false, hasCover: false, revision: 0, createdAt, updatedAt: createdAt, removedAt: null, currentFile: null,
   }
-}
-
-/** The Library's rows for the books whose file is on this device, with their places: no account or network (#1532, #1608). */
-export async function deviceUserBooks(lib: Pick<LocalLibrary, 'books' | 'progress'>): Promise<UserBookDto[]> {
-  const [here, progress] = await Promise.all([lib.books().then(bs => bs.filter(b => b.local)), lib.progress()])
-  return here.map(b => cachedUserBook(b, progress.get(b.id)))
+  return {
+    ...shelfBook(book, {
+      completedAt,
+      progressPercent: place?.fraction ?? null,
+      progressUpdatedAt: at ? new Date(at).toISOString() : null,
+      progressChapterSlug: null,
+    }),
+    // A file on this device is readable, whatever the server holds.
+    status: here || row.has_content ? 'Ready' : 'Failed',
+    onDevice: here,
+  }
 }

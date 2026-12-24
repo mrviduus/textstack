@@ -1,14 +1,15 @@
-// The seam's `library` on Android. Online it is the web's own calls (`api/userBooks`: the shared client, in bearer
-// mode here). The device library stands in when they cannot answer, as in the Expo Library screen: offline, or
+// The seam's `library` on Android. The list and the shelves come from the device database, which the sync fills
+// (#2084). Until the first full sync of an account ends, and for a book's page, it is the web's own calls
+// (`api/userBooks`: the shared client, in bearer mode here); the device stands in when they cannot answer: offline, or
 // with no session, the books whose file is on this device (#1532, #1608). Delete is device-first (#1189).
-import { ApiError, capabilitiesFor, FileUploadError, isOfflineError } from '@textstack/shared'
-import { uploadBook } from '../../api/sync'
+import { ApiError, capabilitiesFor, FileUploadError, isOfflineError, isShelfBook } from '@textstack/shared'
+import { keepBooks, syncStore, uploadBook } from '../../api/sync'
 import * as web from '../../api/userBooks'
 import type { UserBook, UserBookDetail, UserBookProgress } from '../../api/userBooks'
 import type { Platform, SyncStatus } from '../index'
 import { storedUser } from './account'
 import { APP_HEADERS, freshAccessToken, getAccessToken, onUnauthorized } from './api'
-import { cachedUserBookDetail, deviceUserBooks } from './cachedUserBookDetail'
+import { cachedUserBookDetail, deviceUserBook } from './cachedUserBookDetail'
 import { withDeadline } from './deadline'
 import { keptCoverUrl } from './imageSrc'
 import { deleteBook, retainBook } from './deviceDownload'
@@ -138,12 +139,28 @@ const KEEP_UPLOAD_MS = 15_000
 
 const hasSession = async () => !!(await getAccessToken().catch(() => null))
 
-/** The Library rows of the books on this device (the Expo `cachedUserBook`, with the web row's extra fields). */
-async function deviceShelf(): Promise<UserBook[]> {
-  const [books, removed] = await Promise.all([deviceUserBooks(deviceLocalLibrary()), deviceRemovals()])
-  // The cover the device keeps (#1857): the local library keeps no cover of its own.
-  return Promise.all(books.filter((b) => !removed.has(b.id))
-    .map(async (b): Promise<UserBook> => ({ ...b, coverPath: await keptCoverUrl(b.id), title: b.title ?? '', status: 'Ready', slug: '', description: null })))
+/** The Library rows from the device database: every book, or only the ones whose file is here (`hereOnly`). */
+async function deviceShelf(hereOnly: boolean): Promise<UserBook[]> {
+  const read = deviceLocalLibrary().shelf()
+  if (!hereOnly) await keepBooks(read.then((rows) => rows.flatMap((r) => (r.card && !r.row.removed_at ? r.card : []))))
+  // Removed on the server, its file still here: in the list of the books on this device only, as it opens from there.
+  const rows = (await read).filter((r) => (hereOnly ? r.row.imported_at !== null : !r.row.removed_at && (!r.card || r.row.imported_at !== null || isShelfBook(r.card))))
+  // With no server data the cover is the one the device keeps (#1857).
+  return Promise.all(rows.map(async (r) => (r.card ? deviceUserBook(r) : { ...deviceUserBook(r), coverPath: await keptCoverUrl(r.row.id) })))
+}
+
+/**
+ * #2084: this session's whole library from the device database, and the server is not asked. Null: the first full sync
+ * has not ended, the database is another account's, or it cannot be read; the caller then asks the server.
+ */
+async function syncedShelf(): Promise<UserBook[] | null> {
+  try {
+    const user = (await hasSession()) ? await storedUser() : null
+    return user && (await deviceLocalLibrary().shelfPulled(user.id)) ? await deviceShelf(false) : null
+  } catch (e) {
+    console.warn('[v2] library not read from the device:', e)
+    return null
+  }
 }
 
 /**
@@ -188,10 +205,20 @@ async function sendOwedFinishes(ids: string[]): Promise<void> {
   await withDeadline(syncNow(false, true), OWED_FINISH_MS).catch((e: unknown) => console.warn('[v2] owed finish not sent yet:', e))
 }
 
+/** A book of this device that the server does not have yet: the server has no page of it. A failed read asks the server. */
+async function onlyHere(id: string): Promise<boolean> {
+  const b = await deviceLocalLibrary().book(id).catch(() => null)
+  return !!b && b.imported_at !== null && b.server_file_id === null
+}
+
+/** The server took the finish: the row says so at once. A failure here is not the reader's: the next sync brings it. */
+const keepFinished = (id: string) =>
+  deviceLocalLibrary().finishedOnServer(id, new Date().toISOString()).catch((e: unknown) => console.warn('[v2] finish not kept on the device yet:', e))
+
 export const library: Platform['library'] = {
   withoutSession: true,
   async getUserBooks() {
-    return orDevice(
+    return (await syncedShelf()) ?? orDevice(
       async () => {
         // #1189: a book deleted here whose removal the server has not taken yet stays hidden.
         const [books, removed] = await Promise.all([
@@ -200,24 +227,31 @@ export const library: Platform['library'] = {
         ])
         return books.filter((b) => !removed.has(b.id))
       },
-      async () => ((await deviceMayAnswer()) ? deviceShelf() : []),
+      async () => ((await deviceMayAnswer()) ? deviceShelf(true) : []),
     )
   },
   async getUserBook(id) {
-    return orDevice(() => withOwedFinishes(() => web.getUserBook(id), asFinished), async () => {
+    const device = async () => {
       const b = (await deviceMayAnswer()) ? (await deviceLocalLibrary().books()).find((x) => x.id === id && x.local) : undefined
       if (!b) throw Object.assign(new Error('Book not found'), { status: 404 })
       return { ...cachedUserBookDetail(b), coverPath: await keptCoverUrl(b.id), toc: null, status: 'Ready' } as UserBookDetail
-    }, true)
+    }
+    if (await onlyHere(id)) return device()
+    return orDevice(() => withOwedFinishes(() => web.getUserBook(id), asFinished), device, true)
   },
   async getUserBookProgress(id) {
-    return orDevice(() => web.getUserBookProgress(id), async (): Promise<UserBookProgress | null> => {
+    const device = async (): Promise<UserBookProgress | null> => {
       if (!(await deviceMayAnswer())) return null
       const place = (await deviceLocalLibrary().progress()).get(id)
       return place ? { chapterSlug: null, locator: null, percent: place.fraction, updatedAt: place.at ? new Date(place.at).toISOString() : null, positionJson: null, clientUpdatedAt: null } : null
-    }, true)
+    }
+    if (await onlyHere(id)) return device()
+    return orDevice(() => web.getUserBookProgress(id), device, true)
   },
-  getUserTags: () => orDevice(() => web.getUserTags(), async () => []),
+  async getUserTags() {
+    const books = await syncedShelf()
+    return books ? web.countTags(books) : orDevice(() => web.getUserTags(), async () => [])
+  },
   // The web upload sequence with a bearer part sender. Then the book is kept on this device, as a Download does:
   // the reader opens the retained file, and the upload dialog goes straight to the reader.
   // ponytail: the bytes come back from the server; keep the picked file itself if a big book makes that slow.
@@ -232,20 +266,30 @@ export const library: Platform['library'] = {
   },
   // Off this device too (rows, queued writes, the retained file), offline and with no account; the pass pushes the removal.
   deleteUserBook: (id) => deleteBook(id, async () => {}, () => syncSoon()),
-  markUserBookComplete: (id) => web.markUserBookComplete(id),
+  async markUserBookComplete(id) {
+    const outcome = await web.markUserBookComplete(id)
+    if (outcome === 'done') await keepFinished(id)
+    return outcome
+  },
   // #2038: off this device too, or a finish still in the outbox would come back.
   async unmarkUserBookComplete(id) {
     await sendOwedFinishes([id])
     const outcome = await web.unmarkUserBookComplete(id)
-    if (outcome === 'done') await deviceLocalLibrary().unfinish(id)
+    if (outcome === 'done') await deviceLocalLibrary().finishedOnServer(id, null)
     return outcome
   },
-  // #1917: the server's book only (the description is not kept on the device): online, as the book page shows it.
-  setUserBookDescription: (id, text) => web.setUserBookDescription(id, text),
+  // #1917: online, as the book page shows it. The saved book goes to the device too (#2084).
+  async setUserBookDescription(id, text) {
+    const description = await web.setUserBookDescription(id, text)
+    const saved = syncStore.books.get(id)
+    // Saved on the server: a failure here is not the reader's, the next sync brings it.
+    if (saved) await deviceLocalLibrary().applyBooks([saved]).catch((e: unknown) => console.warn('[v2] description not kept on the device yet:', e))
+    return description
+  },
   async bulkFinishUserBooks(ids, isFinished) {
     if (!isFinished) await sendOwedFinishes(ids)
     const result = await web.bulkFinishUserBooks(ids, isFinished)
-    if (!isFinished) for (const id of result.succeeded) await deviceLocalLibrary().unfinish(id)
+    for (const id of result.succeeded) await (isFinished ? keepFinished(id) : deviceLocalLibrary().finishedOnServer(id, null))
     return result
   },
   // Device-first as one delete is; one pass pushes every removal. Finish and unfinish stay the server's (as in Expo).

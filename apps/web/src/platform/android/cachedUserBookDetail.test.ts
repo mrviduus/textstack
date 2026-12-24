@@ -1,7 +1,7 @@
 // @vitest-environment node
 import { describe, it, expect } from 'vitest'
 import { rankContinueReading } from '@textstack/shared'
-import { cachedUserBook, cachedUserBookDetail, deviceUserBooks } from './cachedUserBookDetail'
+import { cachedUserBookDetail, deviceUserBook } from './cachedUserBookDetail'
 import type { LibraryBook } from './hostStorage'
 import { createLocalLibrary } from './localLibrary'
 import { memoryDb } from './sqliteShim'
@@ -27,8 +27,8 @@ describe('cachedUserBookDetail', () => {
   })
 })
 
-describe('cachedUserBook (#1532)', () => {
-  it('cachedUserBook_ReadToAThirdThenOfflineColdStart_RowShowsProgressAndContinue', async () => {
+describe('deviceUserBook (#1532)', () => {
+  it('deviceUserBook_ReadToAThirdThenOfflineColdStart_RowShowsProgressAndContinue', async () => {
     const db = memoryDb()
     const SHA = 'cd'.repeat(32)
     let n = 0
@@ -41,15 +41,14 @@ describe('cachedUserBook (#1532)', () => {
 
     // The app killed: a new process opens the same database, no account and no network involved.
     const lib = createLocalLibrary(db)
-    const [book] = (await lib.books()).filter((b) => b.local)
-    const row = cachedUserBook(book, (await lib.progress()).get(book.id))
+    const row = deviceUserBook((await lib.shelf())[0])
 
-    expect(row).toMatchObject({ id: book.id, progressPercent: 0.3, progressUpdatedAt: new Date(at).toISOString() })
+    expect(row).toMatchObject({ title: 'T', status: 'Ready', onDevice: true, progressPercent: 0.3, progressUpdatedAt: new Date(at).toISOString() })
     const [pick] = rankContinueReading({ library: [], serverProgress: [], userBooks: [row], localCatalogMap: new Map(), localUserBookMap: new Map() })
-    expect(pick).toMatchObject({ type: 'userbook', id: book.id, percent: 0.3 })
+    expect(pick).toMatchObject({ type: 'userbook', id: row.id, percent: 0.3 })
   })
 
-  it('cachedUserBook_FinishedThenOfflineColdStart_RowAndBookPageShowRead', async () => {
+  it('deviceUserBook_FinishedThenOfflineColdStart_RowAndBookPageShowRead', async () => {
     const db = memoryDb()
     const SHA = 'ef'.repeat(32)
     const reading = createLocalLibrary(db)
@@ -59,30 +58,7 @@ describe('cachedUserBook (#1532)', () => {
     const lib = createLocalLibrary(db)
     const [book] = (await lib.books()).filter((b) => b.local)
 
-    expect(cachedUserBook(book, undefined).completedAt).toBe('2026-11-20T10:00:00.000Z')
+    expect(deviceUserBook((await lib.shelf())[0]).completedAt).toBe('2026-11-20T10:00:00.000Z')
     expect(cachedUserBookDetail(book).completedAt).toBe('2026-11-20T10:00:00.000Z')
-  })
-})
-
-describe('deviceUserBooks (#1608)', () => {
-  it('deviceUserBooks_SignedOutWithABookReadHereAndOneOnlyOnTheServer_ListsTheBookOnTheDeviceWithItsPlace', async () => {
-    const db = memoryDb()
-    const SHA = 'ef'.repeat(32)
-    let n = 0
-    const newId = () => `00000000-0000-4000-8000-${String(++n).padStart(12, '0')}`
-    const lib = createLocalLibrary(db)
-    await lib.addOpened({ sha256: SHA, size: 10, title: 'Here', author: '', originalName: 'b.epub', format: 'epub' }, newId)
-    const position = { cfi: 'epubcfi(/6/14!/4/2/1:0)', quote: 'q', index: 6, fraction: 0.5, at: Date.now() }
-    await lib.writeEntry(SHA, JSON.stringify({ v: 1, book: { sha256: SHA, size: 10, name: 'b.epub' }, position, highlights: [] }), newId)
-    // A book the server listed but whose file never came to this device.
-    await lib.applyBooks([{
-      id: 'server-only', title: 'Elsewhere', author: null, tags: [], hasCover: false, revision: 1, createdAt: '2026-11-10T00:00:00Z', updatedAt: '2026-11-10T00:00:00Z', removedAt: null,
-      currentFile: { id: 'f-server', sha256: '12'.repeat(32), byteSize: 10, originalName: 'e.epub', format: 'epub', hasContent: false, contentRemovedAt: null, isCurrent: true },
-    } as never])
-
-    const rows = await deviceUserBooks(lib)
-
-    expect(rows.map(r => r.title)).toEqual(['Here'])
-    expect(rows[0]).toMatchObject({ status: 'Ready', progressPercent: 0.5 })
   })
 })

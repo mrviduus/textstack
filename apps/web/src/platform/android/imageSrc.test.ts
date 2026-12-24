@@ -171,8 +171,9 @@ describe('a cover on Android', () => {
       const url = await keptCoverUrl('15')
       expect(url).toBe('https://api/me/v2/books/15/cover?v=')
       expect(await imageSrc(url!)).toBe('https://localhost/_capacitor_file_/data/v2/covers/api_me_v2_books_15_cover')
+      // The Library lists the server's own URL, with the version (#2084).
+      expect(await imageSrc('https://api/me/v2/books/15/cover?v=1')).toBe('https://localhost/_capacitor_file_/data/v2/covers/api_me_v2_books_15_cover')
       expect(await keptCoverUrl('16')).toBeNull()
-      expect(fetch).not.toHaveBeenCalled()
     })
 
     it('leaves the device when the account changes', async () => {
