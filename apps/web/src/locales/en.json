@@ -43,7 +43,7 @@
       "yourLanguage": "your language"
     },
     "page": {
-      "label": "An example page on the reading screen: a highlighted sentence, a word explanation and a note from the assistant",
+      "label": "An example page on the reading screen that you can try: explain a word, highlight a sentence, discuss it and save the thought",
       "chapter": "Chapter 1",
       "lead1": "It is a truth universally",
       "word": "acknowledged",
@@ -51,8 +51,21 @@
       "rest": "However little known the feelings or views of such a man may be on his first entering a neighbourhood, this truth is so well fixed in the minds of the surrounding families, that he is considered the rightful property of some one or other of their daughters.",
       "popup": "Accepted by everyone as true. Austen says it with irony: the “truth” is what the neighbours want.",
       "progress": "Pride and Prejudice, 3% read",
+      "start": "Try it: tap the underlined word.",
+      "startNext": "Explain the word",
+      "explained": "The explanation opens over the page. You stay in the book.",
+      "explainedNext": "Highlight the sentence",
+      "highlighted": "Your highlight stays with the book.",
+      "highlightedNext": "Discuss with your assistant",
+      "you": "You",
+      "question": "Does Austen mean this seriously?",
       "assistant": "Your assistant",
-      "chat": "I saved a checkpoint for chapter 1: the first line is ironic. Next time we start from here."
+      "answer": "No, it is irony. The neighbours want it to be true, so they call it a universal truth. Should I save this thought with the book?",
+      "discussedNext": "Yes, save it",
+      "savedTitle": "Saved with the book",
+      "saved": "The first line is ironic: the “truth” is what the neighbours want.",
+      "savedNext": "Start again",
+      "example": "An example. Nothing is sent or saved."
     },
     "map": {
       "heading": "Every book opens a new direction.",
