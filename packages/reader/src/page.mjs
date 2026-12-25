@@ -16,7 +16,7 @@ import { createSaveScheduler } from './saveScheduler.mjs'
 import { isFractionOnly } from '../../shared/src/reader/fractionPosition'
 import { emptyEntry, entryFor, foldText, isPdfPage, isPosition, isQuotation, quoteOf, sha1, sha256Yielding, withHighlight, withPosition } from './store.mjs'
 import { uuidV4 } from './uuid.mjs'
-import { nearestHit, outsideBy, openableHref, rectInPage, sentenceOf, sentenceOfRange, trimRange } from './tap.mjs'
+import { isOnLine, nearestHit, outsideBy, openableHref, rectInPage, sentenceOf, sentenceOfRange, trimRange } from './tap.mjs'
 import { MAX_SELECTION_CFI, selectionMessage } from './selection.mjs'
 import { SPOKEN_FILL } from './listen.mjs'
 import { navKey } from './chrome.mjs'
@@ -372,7 +372,11 @@ function charsAt(doc, x, y, range) {
 const isVertical = (doc) => /^vertical/.test(writingModeOf(doc.body) ?? '')
 
 /** A point of `doc` is on text, the gap between its lines too: not in a margin, after a short line or between paragraphs. */
-const onText = (doc, x, y) => !!nearestHit([{ rects: charsAt(doc, x, y) }], x, y, { vertical: isVertical(doc) })
+function onText(doc, x, y) {
+  const at = doc.caretRangeFromPoint?.(x, y)?.startContainer.parentElement
+  const line = at ? parseFloat(doc.defaultView.getComputedStyle(at).lineHeight) || 0 : 0   // 'normal': no gap to speak of
+  return isOnLine(charsAt(doc, x, y), x, y, line, isVertical(doc))
+}
 
 /** The word under a point of `doc` (its own coordinates) or at most 4px from it, or null. */
 function wordAt(doc, x, y) {

@@ -1,7 +1,7 @@
 {
   "name": "TextStack Reader",
   "short_name": "TextStack",
-  "description": "Read your own books with Claude or ChatGPT. Tap a word for an explanation, save words to review, and discuss each chapter with your AI assistant.",
+  "description": "Read your own books with Claude or ChatGPT. Select a word for an explanation, save words to review, and discuss each chapter with your AI assistant.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAFAF9",

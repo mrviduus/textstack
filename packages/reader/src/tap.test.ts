@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { nearestHit, openableHref, outsideBy, rectInPage, sentenceOf, sentenceOfRange, trimRange } from './tap.mjs'
+import { isOnLine, nearestHit, openableHref, outsideBy, rectInPage, sentenceOf, sentenceOfRange, trimRange } from './tap.mjs'
 
 /** Taps the first `word` the way page.mjs does: a text node and the word's offsets in it. XHTML when `mime` says so. */
 function tap(html: string, word: string, mime?: DOMParserSupportedType): string {
@@ -190,5 +190,21 @@ describe('v2 reader tap', () => {
   ])('openableHref_%s_OnlyHttpOrHttps', (_, html, want) => {
     document.body.innerHTML = html
     expect(openableHref(document.querySelector('a')!)).toBe(want)
+  })
+})
+
+describe('isOnLine (#2128: a tap on text never turns the page)', () => {
+  // A character 24 px high in a line of 44 px: 10 px of gap over and under it.
+  const char = [{ left: 100, right: 110, top: 200, bottom: 224 }]
+  it.each([
+    ['on the character', 105, 210, true], ['in the gap under it', 105, 233, true], ['in the space after the paragraph', 105, 240, false],
+    ['at the end of the line', 113, 210, true], ['past the end of the line', 120, 210, false],
+  ])('%s', (_, x, y, on) => {
+    expect(isOnLine(char, x, y, 44)).toBe(on)
+  })
+  it('no character near, or a line of no known height', () => {
+    expect(isOnLine([], 105, 210, 44)).toBe(false)
+    expect(isOnLine(char, 105, 227, 0)).toBe(true)
+    expect(isOnLine(char, 105, 233, 0)).toBe(false)
   })
 })

@@ -128,3 +128,16 @@ export function nearestHit(drawn, x, y, { vertical = false, holds = () => false 
   }
   return hit
 }
+
+/**
+ * A point is on a line of text (#2128): on one of its characters' boxes (`rects`), at most `LINE_END` from it along the
+ * line, and across it in the line's own height (`lineHeight`, px), so between two lines it is on one of them.
+ */
+export function isOnLine(rects, x, y, lineHeight, vertical = false) {
+  return rects.some((r) => {
+    const thick = vertical ? r.right - r.left : r.bottom - r.top
+    const gap = Math.max(LINE_END, (lineHeight - thick) / 2 + 1)
+    const [w, h] = vertical ? [gap, LINE_END] : [LINE_END, gap]
+    return x >= r.left - w && x <= r.right + w && y >= r.top - h && y <= r.bottom + h
+  })
+}
