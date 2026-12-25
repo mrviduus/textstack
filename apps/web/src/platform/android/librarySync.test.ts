@@ -9,6 +9,7 @@ import { ApiError, initApi, UploadNotOnServer, type OpenReader } from '@textstac
 import { resetSyncForTests, syncStore, FileUploadError } from './syncClient'
 import { CHANGES_NOT_SYNCED, FILE_NOT_UPLOADED, createLocalLibrary, identityStep, ownedLoss, wipeLibrary, type LocalLibrary, type PositionAction } from './localLibrary'
 import { memoryDb } from './sqliteShim'
+import { draftsOf, putDraft } from '../../lib/noteDrafts'
 import { createHostStorage } from './hostStorage'
 import { adoptLocalAccount, claimLibraryFor, downloadBook, MAX_FAILURES, holdReaderHost, openBookHost, pushBeforeSignOut, removeLocalBook, syncLibrary, tryAgainBook, type SyncHost } from './librarySync'
 import {
@@ -2622,15 +2623,32 @@ describe('V2 local library sync (R6)', () => {
       expect(await lib.annotation(HL)).toMatchObject({ revision: 4, note: 'written elsewhere' })
     })
 
-    it('staleRevision_NoteEditedHere_OursReappliedOnce', async () => {
+    // #2126: a newer note is never written over in silence, and ours is never thrown away.
+    it('staleRevision_NoteEditedOnBothDevices_TheirsStays_OursWaitsForTheReader', async () => {
+      localStorage.clear()
       const { lib, bookId, fileId } = await synced()
       await lib.setNote(HL, 'mine')
       const calls = fakeApi({
-        [`PUT /annotations/${HL}`]: [conflict('stale_revision', { revision: 3, current: serverAnnotation(bookId, fileId, 3, { noteText: 'theirs' }) }), ok(serverAnnotation(bookId, fileId, 4, { noteText: 'mine' }))],
+        [`PUT /annotations/${HL}`]: [conflict('stale_revision', { revision: 3, current: serverAnnotation(bookId, fileId, 3, { noteText: 'theirs' }) }), ok(serverAnnotation(bookId, fileId, 4, { noteText: 'theirs' }))],
       })
       await syncLibrary(lib, host())
-      expect(putsOf(calls).map((b) => [b.expectedRevision, b.noteText])).toEqual([[1, 'mine'], [3, 'mine']])
-      expect(await lib.annotation(HL)).toMatchObject({ revision: 4, note: 'mine', note_dirty: 0 })
+      expect(putsOf(calls).map((b) => [b.expectedRevision, b.noteText])).toEqual([[1, 'mine'], [3, 'theirs']])
+      expect(await lib.annotation(HL)).toMatchObject({ revision: 4, note: 'theirs', note_dirty: 0 })
+      expect(draftsOf(host().userId, SHA)).toEqual([expect.objectContaining({ id: HL, note: 'mine', conflict: true })])
+    })
+
+    it('draft_ConfirmedByTheServer_Gone_AGuestsMovesToTheAccount', async () => {
+      localStorage.clear()
+      const { lib, bookId, fileId } = await synced()
+      putDraft(host().userId, SHA, HL, 'a thought', null)
+      await lib.setNote(HL, 'a thought')
+      fakeApi({ [`PUT /annotations/${HL}`]: [ok(serverAnnotation(bookId, fileId, 2, { noteText: 'a thought' }))] })
+      await syncLibrary(lib, host())
+      expect(draftsOf(host().userId)).toEqual([])
+      putDraft('guest', SHA, HL, 'as a guest', null)
+      await adoptLocalAccount('guest', 'account', undefined, () => lib)
+      expect(JSON.parse(localStorage.getItem('reader.noteDrafts')!)).toEqual([expect.objectContaining({ account: 'account' })])
+      expect(draftsOf('account').map((d) => d.note)).toEqual(['as a guest'])
     })
 
     it('noteEditedWhileItsWriteIsInFlight_StillAnEdit_WrittenNext', async () => {
@@ -2758,10 +2776,11 @@ describe('V2 local library sync (R6)', () => {
       const theirs = serverAnnotation(bookId, fileId, 2, { noteText: 'theirs' })
       const calls = fakeApi({
         'GET /annotations/changes': feed(theirs),
-        [`PUT /annotations/${HL}`]: [conflict('stale_revision', { revision: 2, current: theirs }), ok(serverAnnotation(bookId, fileId, 3, { noteText: 'edited here' }))],
+        [`PUT /annotations/${HL}`]: [conflict('stale_revision', { revision: 2, current: theirs }), ok(serverAnnotation(bookId, fileId, 3, { noteText: 'theirs' }))],
       })
       await syncLibrary(lib, host())
-      expect(calls.filter((c) => c.method === 'PUT' && c.path === `/annotations/${HL}`).map((c) => c.body.noteText)).toEqual(['edited here', 'edited here'])
+      expect(calls.filter((c) => c.method === 'PUT' && c.path === `/annotations/${HL}`).map((c) => c.body.noteText)).toEqual(['edited here', 'theirs'])
+      expect(draftsOf(host().userId).map((d) => d.note)).toContain('edited here')
       // Done once: a later start keeps the cursor.
       db.raw.exec(`INSERT OR REPLACE INTO meta (key, value) VALUES ('cursor:annotations', 'c2')`)
       expect(await createLocalLibrary(db).cursor('annotations')).toBe('c2')

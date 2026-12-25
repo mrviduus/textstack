@@ -1,7 +1,7 @@
 import { ApiError, type PageHighlight, type PagePosition, type PageQuotation, type Annotation, type AnnotationWrite, type ReadingState, type ReadingStateWrite } from '@textstack/shared'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { syncStore } from '../api/sync'
-import { createReaderSync, KEEPALIVE_BUDGET, readerSyncApi, type ReaderSyncApi, type SaveStatus, type SyncTarget } from './readerSync'
+import { createReaderSync, KEEPALIVE_BUDGET, readerSyncApi, type NoteConflict, type ReaderSyncApi, type SaveStatus, type SyncTarget } from './readerSync'
 
 // #1226: the web V2 host's sync decisions against a fake server — restore (no read, no session), highlights after
 // their pull (none written before it), diff, the 409 paths, terminal refusals, the stale-open and account guards,
@@ -35,6 +35,8 @@ const deferred = <T>() => {
   return { promise, resolve, reject }
 }
 
+let who: string
+let conflictLists: NoteConflict[][]
 let api: { [K in keyof ReaderSyncApi]: ReturnType<typeof vi.fn> }
 let statuses: SaveStatus[]
 let drawnLists: (PageHighlight | PageQuotation)[][]
@@ -45,6 +47,8 @@ const OLD = '1970-01-01T00:00:00.000Z'
 
 beforeEach(() => {
   localStorage.clear()
+  who = 'reader'
+  conflictLists = []
   statuses = []
   drawnLists = []
   newer = []
@@ -62,7 +66,7 @@ beforeEach(() => {
 
 const open = (t: SyncTarget = T, after?: Promise<unknown>, highlights?: boolean, bookmarksOnly?: boolean) => createReaderSync(t, {
   api: api as unknown as ReaderSyncApi, onStatus: (s) => statuses.push(s), onHighlights: (l) => drawnLists.push(l),
-  onNewerPlace: (p) => newer.push(p), newId: () => MINTED, after, highlights, bookmarksOnly,
+  onNewerPlace: (p) => newer.push(p), account: who, onNoteConflicts: (l) => conflictLists.push(l), newId: () => MINTED, after, highlights, bookmarksOnly,
 })
 const expectedOf = (call: unknown[]) => (call[1] as { expectedRevision: number | null }).expectedRevision
 const last = () => statuses[statuses.length - 1]
@@ -853,6 +857,7 @@ describe('createReaderSync', () => {
   // #1312: notes (the host's), recolours (the page's form) and removals (a DELETE), against the server's rows.
   describe('notes and removals', () => {
     const body = (n = 0) => api.putAnnotation.mock.calls[n][1] as AnnotationWrite
+    const drafts = () => JSON.parse(localStorage.getItem('reader.noteDrafts') ?? '[]') as { note: string }[]
     async function withServerRow(row: Partial<Annotation> = {}) {
       api.annotations.mockResolvedValue([annotation({ id: H1, revision: 2, ...row })])
       return opened()
@@ -885,13 +890,167 @@ describe('createReaderSync', () => {
       expect(s.note(H1)).toBe('written elsewhere')
     })
 
-    it('staleRevision_NoteEditedHere_OursReappliedOnce', async () => {
+    it('staleRevision_NoteEditedOnBothDevices_TheirsStays_OursWaitsForTheReader', async () => {
       const s = await withServerRow()
       api.putAnnotation.mockRejectedValueOnce(conflict('stale_revision', annotation({ id: H1, revision: 3, noteText: 'written elsewhere' })))
       s.setNote(H1, 'mine')
       await s.flush()
-      expect(body(1)).toMatchObject({ expectedRevision: 3, noteText: 'mine' })
-      expect(s.note(H1)).toBe('mine')
+      // #2126: a newer note is never written over in silence, and ours is never thrown away.
+      expect(body(1)).toMatchObject({ expectedRevision: 3, noteText: 'written elsewhere' })
+      expect(s.note(H1)).toBe('written elsewhere')
+      const [waiting] = conflictLists[conflictLists.length - 1]
+      expect(waiting).toMatchObject({ draft: { id: H1, note: 'mine' }, theirs: 'written elsewhere', gone: false })
+
+      s.resolveNote(waiting.draft, true)
+      await s.flush()
+      expect(body(2)).toMatchObject({ expectedRevision: 4, noteText: 'mine' })
+      expect(conflictLists[conflictLists.length - 1]).toEqual([])
+      expect(drafts()).toEqual([])
+    })
+
+    describe('drafts (#2126)', () => {
+      it('draft_TheTabDiedWhileTyping_WrittenOnTheNextOpen_ThenGone', async () => {
+        const s = await withServerRow()
+        s.draft(H1, 'half a tho', null)
+        expect(api.putAnnotation).not.toHaveBeenCalled()
+        const again = await opened()
+        expect(again.note(H1)).toBe('half a tho')
+        await again.flush()
+        expect(body()).toMatchObject({ expectedRevision: 2, noteText: 'half a tho' })
+        expect(drafts()).toEqual([])
+      })
+
+      it('setNote_Offline_TheDraftStays_TheNextOpenWritesIt', async () => {
+        const s = await withServerRow()
+        api.putAnnotation.mockRejectedValueOnce(offline())
+        s.setNote(H1, 'offline', null)
+        await s.flush()
+        expect(drafts()).toEqual([expect.objectContaining({ account: 'reader', id: H1, note: 'offline' })])
+        const again = await opened()
+        await again.flush()
+        expect(body(1)).toMatchObject({ noteText: 'offline' })
+        expect(drafts()).toEqual([])
+      })
+
+      it('keptWrite_ItsAnswerNeverRead_TheReaderTypedOn_NoFalseConflict', async () => {
+        const s = await withServerRow()
+        s.setNote(H1, 'one', null)
+        s.flushKeepalive()
+        s.draft(H1, 'one two', null)
+        api.annotations.mockResolvedValue([annotation({ id: H1, revision: 3, noteText: 'one' })])
+        const again = await opened()
+        expect(again.note(H1)).toBe('one two')
+        expect(conflictLists.flat()).toEqual([])
+      })
+
+      it('staleRevision_WithOurEarlierWriteWhoseAnswerWasLost_TheNewerTextIsWritten', async () => {
+        const s = await withServerRow({ noteText: 'A' })
+        api.putAnnotation.mockRejectedValueOnce(offline())
+        s.setNote(H1, 'one', 'A')
+        await s.flush()
+        api.putAnnotation.mockRejectedValueOnce(conflict('stale_revision', annotation({ id: H1, revision: 3, noteText: 'one' })))
+        s.setNote(H1, 'two', 'one')
+        await s.flush()
+        expect(body(2)).toMatchObject({ expectedRevision: 3, noteText: 'two' })
+        expect(conflictLists.flat()).toEqual([])
+      })
+
+      it('staleRevision_TheReaderTypedOnMeanwhile_TheNewestTextWaits', async () => {
+        const s = await withServerRow()
+        const put = deferred<Annotation>()
+        api.putAnnotation.mockReturnValueOnce(put.promise)
+        s.setNote(H1, 'B', null)
+        await Promise.resolve()
+        s.draft(H1, 'B and more', 'B')
+        put.reject(conflict('stale_revision', annotation({ id: H1, revision: 3, noteText: 'theirs' })))
+        await s.flush()
+        expect(drafts().map((d) => d.note)).toEqual(['B and more'])
+      })
+
+      it('aRecolourRetriedOnTheirNote_ANoteSavedMeanwhile_NotWrittenOverTheirs', async () => {
+        const s = await withServerRow()
+        const retry = deferred<Annotation>()
+        api.putAnnotation.mockRejectedValueOnce(conflict('stale_revision', annotation({ id: H1, revision: 3, noteText: 'theirs' }))).mockReturnValueOnce(retry.promise)
+        s.store(entry(null, [hl(H1, 'pink')]))
+        await vi.waitFor(() => expect(api.putAnnotation).toHaveBeenCalledTimes(2))
+        s.setNote(H1, 'mine', null)
+        retry.resolve(annotation({ id: H1, revision: 4, color: 'pink', noteText: 'theirs' }))
+        await s.flush()
+        expect(api.putAnnotation.mock.calls.map((c) => (c[1] as AnnotationWrite).noteText)).not.toContain('mine')
+        expect(conflictLists[conflictLists.length - 1]).toMatchObject([{ draft: { note: 'mine' }, theirs: 'theirs' }])
+      })
+
+      it('theirNoteIsOursCutShort_TheReaderIsAsked', async () => {
+        const s = await withServerRow({ noteText: 'Call Anna, 1234' })
+        s.draft(H1, 'Call Anna, 1234 today', 'Call Anna, 1234')
+        api.annotations.mockResolvedValue([annotation({ id: H1, revision: 5, noteText: 'Call Anna' })])
+        const again = await opened()
+        expect(again.note(H1)).toBe('Call Anna')
+        expect(conflictLists[conflictLists.length - 1]).toHaveLength(1)
+      })
+
+      it('conflict_TheStorageIsFull_TheTextWaitsInMemory', async () => {
+        const s = await withServerRow()
+        const full = vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('quota') })
+        try {
+          api.putAnnotation.mockRejectedValueOnce(conflict('stale_revision', annotation({ id: H1, revision: 3, noteText: 'theirs' })))
+          s.setNote(H1, 'mine', null)
+          await s.flush()
+          expect(conflictLists[conflictLists.length - 1]).toMatchObject([{ draft: { note: 'mine' }, theirs: 'theirs' }])
+        } finally {
+          full.mockRestore()
+          s.remove(H1)
+        }
+      })
+
+      it('draft_AnotherAccountOpensTheBook_NeverSeesIt_TheOwnerGetsItBack', async () => {
+        const s = await withServerRow()
+        s.draft(H1, 'private', null)
+        who = 'someone-else'
+        const theirs = await opened()
+        expect(theirs.note(H1)).toBeNull()
+        expect(conflictLists.flat()).toEqual([])
+        who = 'reader'
+        expect((await opened()).note(H1)).toBe('private')
+      })
+
+      it('draft_TheNoteChangedElsewhereBeforeTheNextOpen_NothingWritten_DiscardKeepsTheirs', async () => {
+        const s = await withServerRow()
+        s.draft(H1, 'mine', null)
+        api.annotations.mockResolvedValue([annotation({ id: H1, revision: 5, noteText: 'theirs' })])
+        const again = await opened()
+        await again.flush()
+        expect(api.putAnnotation).not.toHaveBeenCalled()
+        const [waiting] = conflictLists[conflictLists.length - 1]
+        again.resolveNote(waiting.draft, false)
+        expect(drafts()).toEqual([])
+        expect(again.note(H1)).toBe('theirs')
+      })
+
+      it('setNote_TheHighlightWasDeletedElsewhere_TheTextWaits', async () => {
+        const s = await withServerRow()
+        api.putAnnotation.mockRejectedValueOnce(conflict('deleted', annotation({ id: H1, revision: 3, deletedAt: '2026-12-01T00:00:00.000Z' })))
+        s.setNote(H1, 'mine', null)
+        await s.flush()
+        expect(conflictLists[conflictLists.length - 1]).toMatchObject([{ draft: { note: 'mine' }, gone: true }])
+      })
+
+      it('typedOnAfterAConflict_TheLongerTextTakesThePlaceOfTheOther', async () => {
+        const s = await withServerRow()
+        api.putAnnotation.mockRejectedValueOnce(conflict('stale_revision', annotation({ id: H1, revision: 3, noteText: 'theirs' })))
+        s.setNote(H1, 'mine', null)
+        await s.flush()
+        s.setNote(H1, 'mine and more', 'mine')
+        expect(s.note(H1)).toBe('theirs')
+        expect(drafts().map((d) => d.note)).toEqual(['mine and more'])
+      })
+
+      it('remove_TheReaderDeletesTheHighlight_ItsDraftGoesToo', async () => {
+        const s = await withServerRow()
+        s.draft(H1, 'mine', null)
+        s.remove(H1)
+        expect(drafts()).toEqual([])
+      })
     })
 
     it('noteEditedWhileItsWriteIsInFlight_TheNewerOneWrittenNext', async () => {

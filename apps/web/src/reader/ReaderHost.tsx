@@ -19,6 +19,7 @@ import { FinishBook } from './FinishBook'
 import { Companions } from './Companions'
 import { readBookmarkList, type BookmarkList } from '../../../../packages/reader/src/bookmarks.mjs'
 import { chapterKey, offersDiscuss, readChapterEnd, readChapterText, type ChapterEnd } from '../../../../packages/reader/src/chapters.mjs'
+import { NoteConflicts } from './NoteConflicts'
 import { ChapterNote, ChapterNoteSheet, type NoteChapter } from './ChapterNote'
 import { ChapterDiscuss, type DiscussState } from './assistant/ChapterDiscuss'
 import { BarDiscuss } from './assistant/BarDiscuss'
@@ -52,7 +53,7 @@ import { useTranslation } from '../hooks/useTranslation'
 import { readItem, writeItem } from '../lib/safeLocalStorage'
 import { useGlosses, usePageSettings, ReaderSettingsDrawer } from './ReaderSettings'
 import type { MarkWord } from '../../../../packages/reader/src/wordMarks.mjs'
-import type { ReaderSync, SaveStatus, SyncTarget } from '../lib/readerSync'
+import type { NoteConflict, ReaderSync, SaveStatus, SyncTarget } from '../lib/readerSync'
 
 /**
  * The V2 reader page (ADR-029) on the web: one host for the dev route (/dev/reader, a picked file) and the
@@ -571,6 +572,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const openedSha = useRef<string | null>(null)
   const devNotes = useRef(new Map<string, string | null>())
   const [, setNotesSeen] = useState(0)
+  /** #2126: notes the reader typed that another device's change stopped: they decide. */
+  const [noteConflicts, setNoteConflicts] = useState<NoteConflict[]>([])
   const pendingHighlight = useRef<string | null>(null)
   /**
    * #1923: the contents entry a book-page link asked for (`toc-<n>`), until the place is restored (a jump before it
@@ -599,9 +602,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * the route (before the session's close), the tab hidden or closed (before the keepalive writes).
    */
   const editorDraft = useRef<{ id: string; text: string; from: string | null; session: ReaderSync | null } | null>(null)
-  const writeNote = (id: string, note: string | null, session: ReaderSync | null) => {
+  const writeNote = (id: string, note: string | null, session: ReaderSync | null, from: string | null) => {
     if (dev) devNotes.current.set(id, note)
-    else session?.setNote(id, note)
+    else session?.setNote(id, note, from)
     setNotesSeen((n) => n + 1)
   }
   /**
@@ -612,9 +615,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     const d = editorDraft.current
     editorDraft.current = null
     const note = d && noteChange(d.text, d.from)
-    // One the server holds as deleted (elsewhere) is not edited: it leaves the page, nothing is saved (#1312 review).
+    if (d && note !== undefined) writeNote(d.id, note, d.session, d.from)
+    // One the server holds as deleted (elsewhere) leaves the page (#1312 review); the note waits for the reader (#2126).
     if (d && note !== undefined && d.session?.deleted(d.id)) call('removeHighlight', [d.id])
-    else if (d && note !== undefined) writeNote(d.id, note, d.session)
     if (d && keep) editorDraft.current = { ...d, from: note === undefined ? d.from : note }
   }
   const main = useRef<HTMLElement>(null)
@@ -664,7 +667,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   /** A tap, word or selection from the page (validated): what is open, and what the tap zones do (`popupStep`). */
   const onPopupEvent = (e: PopupEvent) => {
     // Desktop: no tap zones (scrolled flow has none), and the mouse, not a click, shows the bars.
-    const { popup: next, turn } = popupStep(popupRef.current, e, { width: frame.current?.clientWidth, flow: mouse ? 'scrolled' : effectiveFlow(), dir: pageDir.current })
+    const { popup: next, turn } = popupStep(popupRef.current, e, { width: frame.current?.clientWidth, flow: mouse && e.type !== 'moved' ? 'scrolled' : effectiveFlow(), dir: pageDir.current })
     const opens = next && !popupRef.current
     setPopup(next)
     // #2042: on a phone the bars go over the text: a card that opens clears the first line of them. One that stays
@@ -811,6 +814,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       retryRead.current = null
       setSaveStatus('saved')
       setHighlightsReady(false)
+      setNoteConflicts([])
       setReadFailed(false)
       // Not `atEnd`: cleared where the open started; this book's first relocate (its end, for a book one screen
       // long) comes before its `opened` and must stand.
@@ -850,6 +854,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       } else {
         const s = reader.createSync(target, {
           onStatus: setSaveStatus,
+          account: account.current,
+          onNoteConflicts: setNoteConflicts,
           // Drawn without moving the reader; highlighting is offered from now on.
           onHighlights: (list) => {
             setHighlightsReady(true)
@@ -1469,7 +1475,12 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     // The baseline is the host's once set (a flush moves it); the session, the one the editor opened in.
     onDraft: (d) => {
       const was = editorDraft.current
-      editorDraft.current = d && { text: d.text, from: was ? was.from : d.from, id: tapped.id, session: was?.session ?? sync.current }
+      const now = d && { text: d.text, from: was ? was.from : d.from, id: tapped.id, session: was?.session ?? sync.current }
+      editorDraft.current = now
+      // #2126: each keystroke is kept on this device at once: a stopped app loses nothing.
+      if (!now) return
+      const typed = noteChange(now.text, now.from)
+      now.session?.draft(now.id, typed === undefined ? now.from : typed, now.from)
     },
     onDelete: () => call('removeHighlight', [tapped.id]),
   } : null
@@ -1676,6 +1687,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             <button inert={lightboxOpen} onClick={() => { hostMove('goTo', [offer, true]); setOffer(null) }}>{t('v2Reader.goThere')}</button>
           </div>
         )}
+        <NoteConflicts items={noteConflicts} inert={lightboxOpen} onResolve={(d, mine) => { sync.current?.resolveNote(d, mine); setNotesSeen((n) => n + 1) }} />
         {readFailed && (
           <span role="alert" data-testid="v2-read-failed">
             {t('v2Reader.readFailed')} <button inert={lightboxOpen} onClick={() => retryRead.current?.()}>{t('v2Reader.retry')}</button>

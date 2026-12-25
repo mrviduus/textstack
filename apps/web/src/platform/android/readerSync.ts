@@ -19,6 +19,10 @@
  *   rejects while the server has none.
  */
 import { entryFor, pageEntry, type PagePosition } from '@textstack/shared'
+import {
+  discardDraft, rekeyDrafts, hasConflict, draftConfirmed, draftConflicts, draftOf, draftSent, draftsOf, hasDrafts, isOurs, moveDrafts, NO_ACCOUNT, putDraft, type NoteDraft,
+} from '../../lib/noteDrafts'
+import { readItem, writeItem } from '../../lib/safeLocalStorage'
 import { NO_PLACE_YET, type createReaderSync, type ReaderSync, type SaveStatus, type SyncTarget } from '../../lib/readerSync'
 import { readerStorage } from './deviceDownload'
 import type { HostStorage } from './hostStorage'
@@ -34,50 +38,69 @@ let syncTimer: ReturnType<typeof setTimeout> | undefined
  * One pass, 10 s after the last call. ponytail: not cleared when the reader closes (Expo clears it on unmount), so the
  * last saves of an open still go with a pass soon after.
  */
-/**
- * #1989: a note on its way to the device database, kept at once in localStorage too. The device write takes a second
- * or more on a slow phone (its queue, then the write), and Android can stop the app before it lands. localStorage is
- * written in the same tick and survives the stop. The key is the highlight's real id (after a re-key), unique across books.
- */
-const KEPT_NOTES = 'v2reader.unsavedNotes'
-/** A kept note with no highlight row this long is dropped (the highlight is gone, or another account's). */
-const KEPT_FOR_MS = 24 * 60 * 60 * 1000
-type Kept = Record<string, { note: string | null; at: number }>
-const readKept = (): Kept => {
-  try { return JSON.parse(localStorage.getItem(KEPT_NOTES) ?? '{}') ?? {} } catch { return {} }
+/** #1989: where the build before #2126 kept the notes on their way to the device database. Read once more, then gone. */
+const OLD_KEPT_NOTES = 'v2reader.unsavedNotes'
+
+/** The one answer of the device database to a draft (#2126). True: a note was written, for the next pass to send. */
+async function writeDraft(storage: HostStorage, account: string, d: NoteDraft): Promise<boolean> {
+  const landed = await storage.setNote(d.id, d.note, (theirs) => isOurs(d, theirs))
+  if (landed === 'changed') draftConflicts(account, d.book, d.id, d.note)
+  else if (landed === 'same') draftConfirmed(account, d.id, d.note)
+  else if (landed) draftSent(account, d.id, d.note)
+  // Written by an earlier try already: no new pass for it.
+  return landed === true && !d.sent?.includes(d.note)
 }
-const writeKept = (kept: Kept) => {
-  try {
-    if (Object.keys(kept).length) localStorage.setItem(KEPT_NOTES, JSON.stringify(kept))
-    else localStorage.removeItem(KEPT_NOTES)
-  } catch { /* no localStorage: the device write is the only one, as before */ }
-}
-const keepNote = (id: string, note: string | null) => writeKept({ ...readKept(), [id]: { note, at: Date.now() } })
-const dropKept = (id: string) => { const { [id]: _, ...rest } = readKept(); writeKept(rest) }
 
 /**
- * The kept notes into the device database. At app start, before the Highlights page reads, and when a book opens.
- * A copy goes only when its write lands: a device error keeps it for the next try; a highlight with no row yet (a
- * session's store still queued) keeps it too, until KEPT_FOR_MS. Nothing kept: no work.
+ * The drafts of notes (`lib/noteDrafts.ts`) into the device database: Android can stop the app before a device write
+ * lands (#1989), and a sign-in again brings a library without them. At app start, before the Highlights page reads, and
+ * when a book opens. A draft with no highlight row yet waits here. No drafts: the device library is not opened.
+ * `here`: the highlights whose notes the open session writes itself (one may still be typed, and cancelled).
  */
-export function recoverKeptNotes(storage?: HostStorage, sync: () => void = syncAfterSave): Promise<void> {
-  // Nothing kept: no work, and the device library is not opened for it.
-  if (!Object.keys(readKept()).length) return Promise.resolve()
+export function recoverDrafts(storage?: HostStorage, sync: () => void = syncAfterSave, here: ReadonlySet<string> = NONE): Promise<void> {
+  if (!hasDrafts() && readItem(OLD_KEPT_NOTES) === null) return Promise.resolve()
   // One run at a time: the app's start and the Highlights page can both ask.
-  return (recovering ??= recoverOnce(storage ?? readerStorage(), sync).finally(() => { recovering = null }))
+  return (recovering ??= recoverOnce(storage ?? readerStorage(), sync, here).finally(() => { recovering = null }))
 }
 let recovering: Promise<void> | null = null
+const NONE: ReadonlySet<string> = new Set()
 
-async function recoverOnce(storage: HostStorage, sync: () => void): Promise<void> {
+/** Whose drafts: the library's owner. What was typed here with no account is theirs, as the library with no owner is. */
+async function ownerOf(storage: HostStorage): Promise<string> {
+  const owner = (await storage.owner())?.id
+  if (owner) moveDrafts(NO_ACCOUNT, owner)
+  return owner ?? NO_ACCOUNT
+}
+
+async function recoverOnce(storage: HostStorage, sync: () => void, here: ReadonlySet<string>): Promise<void> {
   let wrote = false
-  for (const [id, { note, at }] of Object.entries(readKept())) {
+  const old = readItem(OLD_KEPT_NOTES)
+  if (old !== null) {
     try {
-      if (await storage.setNote(id, note)) {
+      const kept = JSON.parse(old) as Record<string, { note: string | null; at: number }>
+      for (const [id, { note, at }] of Object.entries(kept)) {
+        // What it began from is not known: after a day it is written over an empty note only.
+        const landed = await storage.setNote(id, note, (theirs) => theirs === null || Date.now() - at < 24 * 60 * 60 * 1000)
+        if (!landed || landed === 'changed') continue
         wrote = true
-        dropKept(id)
-      } else if (Date.now() - at > KEPT_FOR_MS) dropKept(id)
+        delete kept[id]
+      }
+      // One with no highlight row yet stays for the next time.
+      if (Object.keys(kept).length) writeItem(OLD_KEPT_NOTES, JSON.stringify(kept))
+      else localStorage.removeItem(OLD_KEPT_NOTES)
     } catch (e) {
-      console.warn('[v2] a kept note not saved on the device yet:', e)
+      console.warn('[v2] the notes kept by an older version are not saved on the device yet:', e)
+    }
+  }
+  const me = await ownerOf(storage)
+  for (const { id, conflict } of draftsOf(me)) {
+    // Read again just before its write: the reader may have typed on.
+    const d = conflict || here.has(id) ? undefined : draftOf(me, id)
+    if (!d) continue
+    try {
+      if (await writeDraft(storage, me, d)) wrote = true
+    } catch (e) {
+      console.warn('[v2] a draft of a note not saved on the device yet:', e)
     }
   }
   if (wrote) sync()
@@ -129,6 +152,34 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
   /** Edits made in memory: a notes read started before one is not taken. */
   let edits = 0
 
+  /** #2126: whose library this is, so whose drafts. Read with the place and after every pass (a sign-in can change it). */
+  let me = NO_ACCOUNT
+  const readOwner = async () => { me = await ownerOf(storage) }
+  const isGone = (id: string) => isDeleted(id) || !(notes.known.has(id) || notes.known.has(real(id)) || isUnknown(id))
+  /** A pass read the account's highlights to the end: a draft whose highlight is not here lost it. */
+  let passed = false
+  let told = 0
+  /** The highlights whose notes were typed in this session: it writes them, no recovery does. */
+  const here = new Set<string>()
+  const keepDraft = (id: string, note: string | null, from: string | null) => {
+    here.add(real(id))
+    putDraft(me, sha, real(id), note, from)
+  }
+  const tellConflicts = () => {
+    if (!highlightsLoaded || !current()) return
+    for (const d of draftsOf(me, sha)) {
+      // A minute: the row of a highlight made just now comes with the page's next store.
+      if (!d.conflict && (isDeleted(d.id) || (passed && isGone(d.id) && Date.now() - d.at > 60_000))) draftConflicts(me, sha, d.id, d.note)
+    }
+    // One whose highlight has not come with a pass yet is not said to be deleted.
+    const waiting = draftsOf(me, sha).filter((d) => d.conflict && (passed || isDeleted(d.id) || !isGone(d.id)))
+    if (!waiting.length && !told) return
+    told = waiting.length
+    const settled = waiting.filter((d) => !isGone(d.id) && noteOf(d.id) === d.note)
+    for (const d of settled) discardDraft(me, d.id, d)
+    o.onNoteConflicts?.(waiting.filter((d) => !settled.includes(d)).map((draft) => ({ draft, theirs: noteOf(draft.id), gone: isGone(draft.id) })))
+  }
+
   /** Every device write of this session, in order. */
   let chain: Promise<unknown> = Promise.resolve()
   const run = <T>(fn: () => Promise<T>): Promise<T> => {
@@ -160,6 +211,7 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
     }
     notes = m
     notesRead = true
+    tellConflicts()
   }
   const refreshNotes = () => {
     const at = edits
@@ -175,9 +227,12 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
       else o.onNewerPlace(a.position)
     }),
     // A pass may have pulled notes or a completion (a reset elsewhere brings the button back).
-    passed: () => {
+    passed: (full) => {
       if (!current()) return
-      refreshNotes()
+      passed ||= full
+      run(readOwner).catch(() => {})
+      // A highlight the pass brought may have a draft that waited for it.
+      void recoverDrafts(storage, sync, here).catch(() => {}).then(refreshNotes)
       completion().catch(() => {})
     },
   })
@@ -186,11 +241,18 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
   async function writeNotes() {
     for (const [id, note] of [...pendingNotes]) {
       try {
-        if (!(await storage.setNote(id, note))) continue
-        if (pendingNotes.get(id) === note) {
-          pendingNotes.delete(id)
-          dropKept(real(id))
+        const d = draftOf(me, real(id))
+        // A pass met another device's note meanwhile: the reader decides, nothing is written over it.
+        if (!d && hasConflict(me, real(id))) {
+          if (pendingNotes.get(id) === note) pendingNotes.delete(id)
+          continue
         }
+        const landed = await storage.setNote(id, note, (theirs) => !d || isOurs(d, theirs))
+        if (!landed) continue
+        if (landed === 'changed') draftConflicts(me, sha, real(id), note)
+        else if (landed === 'same') draftConfirmed(me, real(id), note)
+        else draftSent(me, real(id), note)
+        if (pendingNotes.get(id) === note) pendingNotes.delete(id)
         sync()
       } catch (e) {
         console.warn('[v2] note not saved on the device:', e)
@@ -215,6 +277,13 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
           await storage.writeStore(sha, json)
           saved = json
           storeFailed = false
+          // The store can find that a highlight made here is one the library holds: its draft goes with it.
+          for (const id of [...here]) {
+            if (real(id) === id) continue
+            rekeyDrafts(me, id, real(id))
+            here.delete(id)
+            here.add(real(id))
+          }
           sync()
         } catch (e) {
           // A wiped library (sign-out, another account) has no book with these bytes: unsaved, never silent.
@@ -242,8 +311,8 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
     if (highlightsLoaded || !current()) return Promise.resolve()
     return (pulling ??= (async () => {
       try {
-        // #1989: a note kept when the app was stopped before its device write goes to the device first, once.
-        await recoverKeptNotes(storage, sync)
+        // #1989: a note kept when the app was stopped before its device write goes to the device first.
+        await recoverDrafts(storage, sync)
         const at = edits
         // The notes with them: an editor opened on a drawn highlight shows its note.
         const [json, m] = await Promise.all([run(() => storage.readStore(sha)), run(() => storage.notes(sha))])
@@ -253,6 +322,7 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
         if (!notesRead) refreshNotes()
         highlightsLoaded = true
         if (current()) o.onHighlights([...(e?.highlights ?? []), ...(e?.quotations ?? [])])
+        if (notesRead) tellConflicts()
       } catch (e) {
         console.warn('[v2] highlights not read:', e)
         if (!o.bookmarksOnly) status('noHighlights')
@@ -275,6 +345,7 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
       adopted = null
       // Throws when the entry cannot be read: the host offers a retry.
       const json = await run(() => storage.readStore(sha))
+      await run(readOwner)
       if (!current()) return null
       const position: PagePosition | null = adopted ?? entryFor(json, { sha256: sha, size: t.size })?.position ?? null
       ready = true
@@ -306,8 +377,10 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
       })().finally(() => { completing = null }))
     },
     note: noteOf,
-    setNote(id, note) {
-      if (!current() || isDeleted(id) || noteOf(id) === note) return
+    setNote(id, note, from) {
+      if (!current() || (!isDeleted(id) && noteOf(id) === note)) return
+      keepDraft(id, note, from === undefined ? noteOf(id) : from)
+      if (isDeleted(id)) return tellConflicts()
       if (isUnknown(id)) {
         console.warn(`[v2] note not saved: the note of highlight ${id} is not read on this device yet`)
         noteRefused = true
@@ -316,10 +389,24 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
       edits++
       notes.known.set(id, note)
       pendingNotes.set(id, note)
-      keepNote(real(id), note)
       // After this tick: on pagehide the host writes the editor's note before it hands over the page's last store
       // (`flushKeepalive(last)`, `close(last)`), and that store may make the highlight's row.
       queueMicrotask(() => { if (!closed) void save() })
+    },
+    draft(id, note, from) {
+      if (current()) keepDraft(id, note, from)
+    },
+    resolveNote(d, mine) {
+      if (!current()) return
+      if (mine) {
+        keepDraft(d.id, d.note, noteOf(d.id))
+        edits++
+        notes.known.set(d.id, d.note)
+        pendingNotes.set(d.id, d.note)
+        void save()
+      }
+      discardDraft(me, d.id, d)
+      tellConflicts()
     },
     remove(id) {
       if (!current() || isDeleted(id)) return
@@ -327,6 +414,8 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
       notes.deleted.add(id)
       notes.known.delete(id)
       pendingNotes.delete(id)
+      discardDraft(me, real(id))
+      tellConflicts()
       run(() => storage.removeHighlight(id)).then((done) => {
         if (!done) console.warn(`[v2] highlight removal: highlight ${id} is not held here`)
         refreshNotes()

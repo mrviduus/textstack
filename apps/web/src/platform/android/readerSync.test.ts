@@ -4,9 +4,10 @@
  * (node:sqlite) and its host storage. Only the server of the sync pass is faked.
  */
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { initApi, type PagePosition } from '@textstack/shared'
+import { initApi, type Annotation, type PagePosition } from '@textstack/shared'
 import { createLocalLibrary, type LocalLibrary } from './localLibrary'
 import { memoryDb } from './sqliteShim'
+import { draftConflicts } from '../../lib/noteDrafts'
 import { createHostStorage, type HostFiles } from './hostStorage'
 import { syncLibrary } from './librarySync'
 import { resetSyncForTests, syncStore } from './syncClient'
@@ -16,7 +17,7 @@ import { fakeApi as fakeV2, feed, type Answer } from '../../../../../packages/sh
 vi.mock('./deviceDownload', () => ({ readerStorage: () => { throw new Error('the test passes its storage') } }))
 vi.mock('./library', () => ({ syncSoon: () => {} }))
 
-const { createDeviceReaderSync, recoverKeptNotes } = await import('./readerSync')
+const { createDeviceReaderSync, recoverDrafts } = await import('./readerSync')
 
 const V2 = 'http://api/me/v2'
 const SHA = 'ab'.repeat(32)
@@ -57,16 +58,31 @@ async function opened() {
   return { db, lib, storage, bookId, fileId, open, seen, sync }
 }
 
+/** The highlight as the server would answer it. */
+const serverForm = async (lib: LocalLibrary, bookId: string, fileId: string) => {
+  const h = JSON.parse((await lib.annotation(hl.id))!.highlight)
+  return {
+    id: hl.id, bookId, fileId, selectedText: h.selectedText ?? h.quote, noteText: null as string | null, color: h.color,
+    locator: { version: 1, scheme: 'epub-cfi', value: h.cfi, quote: h.quote }, createdAt: '2026-11-01T00:00:00.000Z', updatedAt: '2026-11-01T00:00:00.000Z', deletedAt: null as string | null, revision: 1,
+  } as Annotation
+}
+
+const latest = <T,>(l: T[]): T | undefined => l[l.length - 1]
 const positionOf = (json: string | null) => (JSON.parse(json!) as { position: PagePosition | null }).position
 
 describe('the Android reader saves on the device', () => {
+  let store: Map<string, string>
   beforeEach(() => {
+    store = new Map()
+    vi.stubGlobal('localStorage', {
+      getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) },
+    })
     resetSyncForTests()
     n = 0
   })
   afterEach(async () => {
-    vi.unstubAllGlobals()
     await Promise.all(sessions.splice(0).map((x) => x.close()))
+    vi.unstubAllGlobals()
   })
 
   it('restore_AfterAStoreAndAReopen_ThePlaceSurvives', async () => {
@@ -114,66 +130,125 @@ describe('the Android reader saves on the device', () => {
     await again.close()
   })
 
-  it('setNote_AppStoppedBeforeTheDeviceWrite_TheNoteIsBackOnTheNextOpen', async () => {
-    // #1989: Android stops the app a second after it goes to the background; the device write had not landed.
-    const store = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) },
+  describe('drafts of notes (#2126)', () => {
+    const KEY = 'reader.noteDrafts'
+    const drafts = () => JSON.parse(store.get(KEY) ?? '[]') as Record<string, unknown>[]
+    /** A highlight of an account's library, made in one visit. */
+    async function highlighted(account = 'reader') {
+      const o = await opened()
+      await o.lib.setAccount(account)
+      const conflicts: { draft: { id: string; note: string | null }; theirs: string | null; gone: boolean }[][] = []
+      const visit = async () => {
+        const s = o.open({ onNoteConflicts: (l: never) => conflicts.push(l) })
+        await s.restore()
+        await s.loadHighlights()
+        return s
+      }
+      const s = await visit()
+      s.store(entry(pos, [hl]))
+      await s.flush()
+      return { ...o, s, visit, conflicts }
+    }
+
+    it('draft_TypedThenTheAppStopped_TheNoteIsBackOnTheNextOpen', async () => {
+      const { s, visit, lib } = await highlighted()
+      s.draft(hl.id, 'typed, never saved', null)
+      expect(await lib.notes(SHA)).toMatchObject({ known: new Map([[hl.id, null]]) })
+      await s.close()
+      expect((await visit()).note(hl.id)).toBe('typed, never saved')
     })
-    const { open, lib } = await opened()
-    const first = open()
-    await first.restore()
-    await first.loadHighlights()
-    first.store(entry(pos, [hl]))
-    await first.flush()
-    first.setNote(hl.id, 'typed, then the app stopped')
-    // The stop: the queued device write never ran; only what setNote kept at once is left.
-    const kept = store.get('v2reader.unsavedNotes')
-    expect(JSON.parse(kept!)).toEqual({ [hl.id]: { note: 'typed, then the app stopped', at: expect.any(Number) } })
-    await first.close()
-    await lib.setNote(hl.id, null)
-    store.set('v2reader.unsavedNotes', kept!)
 
-    const again = open()
-    await again.restore()
-    await again.loadHighlights()
-    expect(again.note(hl.id)).toBe('typed, then the app stopped')
-    expect(store.has('v2reader.unsavedNotes')).toBe(false)
-  })
-
-  it('setNote_TheDeviceWriteLanded_NothingKept', async () => {
-    const store = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) },
+    it('setNote_OnTheDeviceOnly_TheDraftStaysUntilTheServerHasTheNote', async () => {
+      const { s } = await highlighted()
+      s.setNote(hl.id, 'offline', null)
+      await s.flush()
+      expect(drafts()).toEqual([expect.objectContaining({ account: 'reader', book: SHA, id: hl.id, note: 'offline' })])
     })
-    const { open } = await opened()
-    const s = open()
-    await s.restore()
-    await s.loadHighlights()
-    s.store(entry(pos, [hl]))
-    await s.flush()
-    s.setNote(hl.id, 'saved')
-    await s.flush()
-    expect(store.has('v2reader.unsavedNotes')).toBe(false)
-  })
 
-  it('recoverKeptNotes_AFailedWriteOrNoRowYet_TheCopyStays_ALandedWriteOrADayOld_ItGoes', async () => {
-    // #1989 review: a copy goes only when its note is on the device, or when its highlight is gone for a day.
-    const store = new Map<string, string>()
-    vi.stubGlobal('localStorage', {
-      getItem: (k: string) => store.get(k) ?? null, setItem: (k: string, v: string) => { store.set(k, v) }, removeItem: (k: string) => { store.delete(k) },
+    it('draft_TheLibraryIsAnotherAccounts_NotRead', async () => {
+      const { s, visit, lib, conflicts } = await highlighted()
+      s.draft(hl.id, 'private', null)
+      await s.close()
+      await lib.setAccount('someone-else')
+      const other = await visit()
+      expect(other.note(hl.id)).toBeNull()
+      expect(conflicts.flat()).toEqual([])
+      expect(drafts()).toEqual([expect.objectContaining({ account: 'reader', note: 'private' })])
     })
-    const now = Date.now()
-    store.set('v2reader.unsavedNotes', JSON.stringify({
-      lands: { note: 'a', at: now }, throws: { note: 'b', at: now }, noRow: { note: 'c', at: now }, gone: { note: 'd', at: now - 25 * 3600_000 },
-    }))
-    const storage = { setNote: vi.fn(async (id: string) => { if (id === 'throws') throw new Error('database locked'); return id === 'lands' }) }
-    const sync = vi.fn()
 
-    await recoverKeptNotes(storage as never, sync)
+    it('draft_AnotherDeviceChangedTheNoteMeanwhile_NothingWritten_TheReaderDecides', async () => {
+      const { s, visit, lib, bookId, fileId, conflicts } = await highlighted()
+      s.draft(hl.id, 'mine', null)
+      await s.close()
+      const theirs = { ...(await serverForm(lib, bookId, fileId)), noteText: 'theirs', revision: 2 }
+      await lib.setAnnotation(theirs)
+      const again = await visit()
+      expect(again.note(hl.id)).toBe('theirs')
+      expect(latest(conflicts)).toEqual([{ draft: expect.objectContaining({ id: hl.id, note: 'mine' }), theirs: 'theirs', gone: false }])
 
-    expect(Object.keys(JSON.parse(store.get('v2reader.unsavedNotes')!)).sort()).toEqual(['noRow', 'throws'])
-    expect(sync).toHaveBeenCalledOnce()
+      again.resolveNote(latest(conflicts)![0].draft as never, true)
+      await again.flush()
+      expect((await lib.notes(SHA)).known.get(hl.id)).toBe('mine')
+      expect(latest(conflicts)).toEqual([])
+    })
+
+    it('draft_TheHighlightWasDeletedElsewhere_TheTextWaitsUntilTheReaderDiscardsIt', async () => {
+      const { s, visit, lib, bookId, fileId, conflicts } = await highlighted()
+      s.draft(hl.id, 'mine', null)
+      await s.close()
+      await lib.setAnnotation({ ...(await serverForm(lib, bookId, fileId)), deletedAt: '2026-12-01T00:00:00.000Z', revision: 2 })
+      const again = await visit()
+      expect(latest(conflicts)).toEqual([{ draft: expect.objectContaining({ note: 'mine' }), theirs: null, gone: true }])
+      again.resolveNote(latest(conflicts)![0].draft as never, false)
+      expect(drafts()).toEqual([])
+    })
+
+    it('aPassMeetsAnotherDevicesNote_WhileOursWaitsForTheDevice_TheirsIsNotWrittenOver', async () => {
+      const { s, lib, bookId, fileId, storage, conflicts } = await highlighted()
+      const setNote = vi.spyOn(storage, 'setNote').mockResolvedValueOnce(false)
+      s.setNote(hl.id, 'mine', null)
+      await vi.waitFor(() => expect(setNote).toHaveBeenCalledOnce())
+      // The pass: theirs into the row, ours waits for the reader.
+      draftConflicts('reader', SHA, hl.id, 'mine')
+      await lib.setAnnotation({ ...(await serverForm(lib, bookId, fileId)), noteText: 'theirs', revision: 2 })
+      await s.flush()
+      expect((await lib.notes(SHA)).known.get(hl.id)).toBe('theirs')
+      await vi.waitFor(() => expect(latest(conflicts)).toMatchObject([{ draft: { note: 'mine' }, theirs: 'theirs', gone: false }]))
+    })
+
+    it('aConflict_ItsHighlightIsNotHereYet_NotSaidToBeDeleted', async () => {
+      const { s, visit, conflicts } = await highlighted()
+      await s.close()
+      draftConflicts('reader', SHA, '33333333-3333-4333-8333-333333333333', 'mine')
+      await visit()
+      expect(conflicts.flat()).toEqual([])
+    })
+
+    it('oldKeptNote_WithNoRowYet_StaysForTheNextTime', async () => {
+      store.set('v2reader.unsavedNotes', JSON.stringify({ lands: { note: 'a', at: 0 }, noRow: { note: 'b', at: 0 } }))
+      await recoverDrafts({ owner: async () => null, setNote: async (id: string) => id === 'lands' } as never, vi.fn())
+      expect(JSON.parse(store.get('v2reader.unsavedNotes')!)).toEqual({ noRow: { note: 'b', at: 0 } })
+    })
+
+    it('remove_TheReaderDeletesTheHighlight_ItsDraftGoesToo', async () => {
+      const { s } = await highlighted()
+      s.draft(hl.id, 'mine', null)
+      s.remove(hl.id)
+      expect(drafts()).toEqual([])
+    })
+
+    it('recoverDrafts_ADeviceErrorOrNoRowYet_TheDraftWaits', async () => {
+      const d = (id: string) => ({ account: 'reader', book: SHA, id, note: id, base: null, at: 0 })
+      store.set(KEY, JSON.stringify([d('lands'), d('throws'), d('noRow')]))
+      const storage = {
+        owner: async () => ({ id: 'reader', guest: false }),
+        setNote: vi.fn(async (id: string) => { if (id === 'throws') throw new Error('database locked'); return id === 'lands' }),
+      }
+      const sync = vi.fn()
+      await recoverDrafts(storage as never, sync)
+      expect(drafts().map((x) => [x.id, x.sent])).toEqual([['lands', ['lands']], ['throws', undefined], ['noRow', undefined]])
+      expect(sync).toHaveBeenCalledOnce()
+    })
   })
 
   it('remove_AStoredHighlight_DeletedHereAndNotRestored', async () => {
@@ -380,6 +455,40 @@ describe('the Android reader saves on the device', () => {
       expect(await appPass(o.lib)).toBe('done')
       return o
     }
+
+    // #2126: after a sign-in again, the library comes back in passes and the drafts wait for their highlights.
+    it('draft_ItsHighlightComesWithAPassWhileTheBookIsOpen_TheNoteIsBack_NothingSaidToBeDeleted', async () => {
+      const draft = { account: 'u1', book: SHA, id: hl.id, note: 'waited', base: null, at: 0 }
+      store.set('reader.noteDrafts', JSON.stringify([draft]))
+      const { lib, open, bookId, fileId } = await pushed()
+      const conflicts: unknown[] = []
+      const s = open({ onNoteConflicts: (l: unknown[]) => conflicts.push(...l) })
+      await s.restore()
+      await s.loadHighlights()
+      expect(s.note(hl.id)).toBeNull()
+      const form = { id: hl.id, bookId, fileId, selectedText: 'It was', noteText: null, color: 'yellow', locator: { version: 1, scheme: 'epub-cfi', value: hl.cfi, quote: hl.quote },
+        createdAt: '2026-11-10T00:00:00Z', updatedAt: '2026-11-10T00:00:00Z', deletedAt: null, revision: 1 }
+      routes({ 'GET /annotations/changes': feed(form) })
+      await appPass(lib)
+      await vi.waitFor(() => expect(s.note(hl.id)).toBe('waited'))
+      expect(conflicts).toEqual([])
+    })
+
+    it('draft_StillTypedWhenAPassEnds_NotWritten_CancelTakesItBack', async () => {
+      const { lib, open } = await pushed()
+      const s = open()
+      await s.restore()
+      await s.loadHighlights()
+      s.store(entry(pos, [hl]))
+      await s.flush()
+      s.draft(hl.id, 'half', null)
+      routes({})
+      await appPass(lib)
+      await s.flush()
+      expect((await lib.notes(SHA)).known.get(hl.id)).toBeNull()
+      s.draft(hl.id, null, null)
+      expect(JSON.parse(store.get('reader.noteDrafts')!)).toEqual([])
+    })
 
     it('pull_ANewerPlaceElsewhere_OfferedNotApplied', async () => {
       const { lib, open, seen, bookId, fileId } = await pushed()

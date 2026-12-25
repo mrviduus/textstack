@@ -41,7 +41,7 @@ NetInfo.addEventListener((s) => {
 // activity's stop, a second or more later.
 let active = true
 // #1989: a note kept when Android stopped the app goes to the device (and from there to the server) at start.
-void import('./android/readerSync').then((m) => m.recoverKeptNotes()).catch((e) => console.warn('[v2] kept notes not recovered:', e))
+void import('./android/readerSync').then((m) => m.recoverDrafts()).catch((e) => console.warn('[v2] kept notes not recovered:', e))
 
 /** `platform.onAppHidden`: the reader's save of its last page, before the push. */
 const onHidden = new Set<() => void>()

@@ -127,7 +127,9 @@ describe('v2 reader word popup', () => {
 
   it('highlightEditor_KeptByAMoveAndASelectionCleared_ClosedByATap', () => {
     const open = { kind: 'highlight' as const, ...hlTap(500) }
-    expect(popupStep(open, { type: 'moved' }, paged).popup).toBe(open)
+    // #2126: a page turned leaves the highlight behind: its editor closes. A scroll does not.
+    expect(popupStep(open, { type: 'moved' }, paged).popup).toBeNull()
+    expect(popupStep(open, { type: 'moved' }, { ...paged, flow: 'scrolled' }).popup).toBe(open)
     expect(popupStep(open, { type: 'selection-cleared' }, paged).popup).toBe(open)
     expect(popupStep(open, { type: 'tap', x: 500 }, paged)).toEqual({ popup: null, turn: null })
   })

@@ -217,7 +217,8 @@ const FOLIATE_SHA = 'dfdb52c61eb811fc4a8f8486cc80f93a2e4adf90'
 // +2035 (#2125): the highlight a tap is on is the nearest one (tap.mjs `nearestHit`), the gaps between its lines its own
 // unless other text is nearer.
 // +142 (#2126): a scroll with a finger keeps the selection.
-const BUDGET = 376657
+// +257 (#2126): a page that the reader turns ends the selection on it.
+const BUDGET = 376914
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).

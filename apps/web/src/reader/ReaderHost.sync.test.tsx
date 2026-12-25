@@ -11,6 +11,7 @@ interface FakeSync {
   target: SyncTarget
   onStatus(s: SaveStatus): void
   onHighlights(list: unknown[]): void
+  onNoteConflicts(list: unknown[]): void
   highlights?: boolean
   onNewerPlace(p: PagePosition): void
   /** The next `restore` call's answer (a new one per call: Retry calls it again). */
@@ -26,19 +27,21 @@ interface FakeSync {
   real: ReturnType<typeof vi.fn>
   deleted: ReturnType<typeof vi.fn>
   setNote: ReturnType<typeof vi.fn>
+  draft: ReturnType<typeof vi.fn>
+  resolveNote: ReturnType<typeof vi.fn>
   remove: ReturnType<typeof vi.fn>
 }
 const sessions: FakeSync[] = []
 vi.mock('../lib/readerSync', () => ({
-  createReaderSync: (target: SyncTarget, o: Pick<FakeSync, 'onStatus' | 'onHighlights' | 'highlights' | 'onNewerPlace'>) => {
+  createReaderSync: (target: SyncTarget, o: Pick<FakeSync, 'onStatus' | 'onHighlights' | 'onNoteConflicts' | 'highlights' | 'onNewerPlace'>) => {
     let settle: { ok(json: string | null): void; no(e: unknown): void } | null = null
     const closed = Promise.resolve()
     const s: FakeSync = {
-      target, onStatus: o.onStatus, onHighlights: o.onHighlights, highlights: o.highlights, onNewerPlace: o.onNewerPlace,
+      target, onStatus: o.onStatus, onHighlights: o.onHighlights, onNoteConflicts: o.onNoteConflicts, highlights: o.highlights, onNewerPlace: o.onNewerPlace,
       answer: (json) => settle?.ok(json), fail: () => settle?.no(new Error('offline')),
       restore: vi.fn(() => new Promise((ok, no) => { settle = { ok, no } })), loadHighlights: vi.fn(async () => {}),
       store: vi.fn(), flush: vi.fn(async () => {}), flushKeepalive: vi.fn(), close: vi.fn(() => closed),
-      note: vi.fn(() => 'their note'), setNote: vi.fn(), remove: vi.fn(), real: vi.fn((id: string) => id), deleted: vi.fn(() => false),
+      note: vi.fn(() => 'their note'), setNote: vi.fn(), draft: vi.fn(), resolveNote: vi.fn(), remove: vi.fn(), real: vi.fn((id: string) => id), deleted: vi.fn(() => false),
     }
     sessions.push(s)
     return s
@@ -399,17 +402,47 @@ describe('ReaderHost, server sync', () => {
     })
 
     // #1312 review: one the server holds as deleted (a 409 `deleted`, another device) is not edited: it leaves the page.
-    it('aHighlightDeletedElsewhere_TappedOrSaved_NoEditorNothingSaved_ItLeavesThePage', async () => {
+    it('aHighlightDeletedElsewhere_TappedOrSaved_NoEditor_TheNoteGoesToTheSession_ItLeavesThePage', async () => {
       const { s, order } = await typing()
       posted.length = 0
       s.deleted.mockReturnValue(true)
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-      expect(order).toEqual([])
+      // #2126: the session keeps the text for the reader's decision.
+      expect(order).toEqual([`setNote ${ID} typed`])
       expect(posted.filter((m) => m.call === 'removeHighlight').map((m) => m.args)).toEqual([[ID]])
       posted.length = 0
       fromPage({ type: 'highlight-tap', id: ID, x: 500, y: 100, rect: { x: 480, y: 90, w: 40, h: 20 } })
       expect(document.querySelector('.pdf-hl-popup')).toBeNull()
       expect(posted.filter((m) => m.call === 'removeHighlight').map((m) => m.args)).toEqual([[ID]])
+    })
+
+    it('eachKeystroke_KeptByTheSession_CancelTakesItBack', async () => {
+      const { s } = await typing()
+      expect(s.draft).toHaveBeenLastCalledWith(ID, 'typed', 'their note')
+      fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+      expect(s.draft).toHaveBeenLastCalledWith(ID, 'their note', 'their note')
+      expect(s.setNote).not.toHaveBeenCalled()
+    })
+
+    it('aPageTurn_WritesTheNote_ClosesTheEditor', async () => {
+      const { order } = await typing()
+      fromPage({ type: 'relocate', index: 1, sections: 3, fraction: 0.4, cfi: 'epubcfi(/6/4!/4/2/1:0)', moved: true, cause: 'turn' })
+      expect(order).toEqual([`setNote ${ID} typed`])
+      expect(screen.queryByPlaceholderText('Add a note...')).toBeNull()
+    })
+
+    it('aNoteChangedElsewhere_BothTextsShown_TheReaderChooses', async () => {
+      const { s } = await typing()
+      const draft = { account: 'a', book: 'b', id: ID, note: 'my text', base: null, at: 0 }
+      act(() => s.onNoteConflicts([{ draft, theirs: 'other text', gone: false }]))
+      expect(screen.getByText('Your note: my text')).toBeTruthy()
+      expect(screen.getByText('The saved note: other text')).toBeTruthy()
+      fireEvent.click(screen.getByRole('button', { name: 'Save my note' }))
+      expect(s.resolveNote).toHaveBeenLastCalledWith(draft, true)
+      act(() => s.onNoteConflicts([{ draft, theirs: null, gone: true }]))
+      expect(screen.queryByRole('button', { name: 'Save my note' })).toBeNull()
+      fireEvent.click(screen.getByRole('button', { name: 'Discard my note' }))
+      expect(s.resolveNote).toHaveBeenLastCalledWith(draft, false)
     })
 
     it('anUntouchedDraft_LeavingTheRoute_WritesNothing', async () => {
@@ -436,7 +469,7 @@ describe('ReaderHost, server sync', () => {
       expect(screen.getByPlaceholderText('Add a note...')).toHaveValue('their note')
       fireEvent.change(screen.getByPlaceholderText('Add a note...'), { target: { value: 'mine ' } })
       fireEvent.click(screen.getByRole('button', { name: 'Save' }))
-      expect(s.setNote.mock.calls).toEqual([[ID, 'mine']])
+      expect(s.setNote.mock.calls).toEqual([[ID, 'mine', 'their note']])
     })
 
     it('highlightRemoved_ThisBooks_TheSessionTombstonesIt_AnotherBooksIgnored', async () => {

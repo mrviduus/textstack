@@ -41,8 +41,9 @@ export function readLang(m) {
  * - A tap closes what is open; an edge still turns, a centre tap does nothing more (it was the dismissal).
  * - A selection replaces what is open (a double-click is `word`, then `selection`).
  * - `selection-cleared` closes the toolbar, never a word popup; a move closes a word popup (its word left the
- *   place it points at), never the toolbar (the page sends the selection again where it moved, or clears it), never
- *   the highlight editor (a note being typed is not lost to a scroll).
+ *   place it points at) and, in paginated flow, the highlight editor (#2126: its highlight left the screen; the host
+ *   writes the note). Never the toolbar (the page sends the selection again where it moved, or clears it), never the
+ *   editor in scrolled flow (a small scroll is no goodbye).
  * - A highlight tapped opens its editor, replacing what was open: anywhere on the page, an edge too (#2125).
  */
 export function popupStep(popup, e, zone) {
@@ -63,7 +64,7 @@ export function popupStep(popup, e, zone) {
     case 'selection-cleared':
       return { popup: popup?.kind === 'selection' ? null : popup, turn: null }
     case 'moved':
-      return { popup: popup?.kind === 'word' ? null : popup, turn: null }
+      return { popup: popup?.kind === 'word' || (popup?.kind === 'highlight' && zone.flow === 'paginated') ? null : popup, turn: null }
   }
   return { popup, turn: null }
 }
