@@ -61,6 +61,8 @@ let annotatable = true
 const overlays = new Map()
 /** cfi → the range foliate last drew it over (its section document's): where a tap finds a highlight (#1312). */
 const drawnRanges = new Map()
+/** The same for the saved words' marks (#2128). */
+const markRanges = new Map()
 /**
  * #1314, bookmarks (bookmarks.mjs: entry highlights of colour `BOOKMARK_COLOR`, never drawn):
  * - `placed`: the ids of the entry's bookmarks whose text is still at their CFI in this file (as a drawn highlight's is);
@@ -325,8 +327,21 @@ function onTap(doc, index, e) {
   if (img) return post(tapAt(doc, e))
   // A drawn highlight under the tap (#1312): the host's editor for it, not a word or a chrome tap. The gaps between its
   // lines are its own (#2125), unless text that is not in it is nearer.
-  const hit = highlightAt(doc, e.clientX, e.clientY)
-  if (hit && !(hit.by > 0 && textOutside(hit.item.range, doc, e.clientX, e.clientY) < hit.by)) return post({ ...tapAt(doc, e), type: 'highlight-tap', id: hit.item.id, rect: rectInPage(doc.defaultView.frameElement, hit.item.range.getBoundingClientRect()) })
+  const hl = drawnAt(doc, e.clientX, e.clientY, drawnRanges, 'hl')
+  if (hl) return post({ ...tapAt(doc, e), type: 'highlight-tap', id: hl.of.id, rect: rectInPage(doc.defaultView.frameElement, hl.range.getBoundingClientRect()) })
+  // The gesture contract (#2128): a tap opens a card on a saved word only, the whole saved phrase; on other text it is
+  // a tap that says so (it turns no page), and a long press selects. A fixed layout (a PDF, a pre-paginated EPUB) has no
+  // marks to tap and no swipe: it keeps a card for every word, and a turn at the edge.
+  if (!view.isFixedLayout) {
+    const saved = drawnAt(doc, e.clientX, e.clientY, markRanges, 'mark')
+    if (!saved) return post({ ...tapAt(doc, e), ...(onText(doc, e.clientX, e.clientY) && { text: true }) })
+    const { range, cfi } = saved
+    return post({
+      type: 'word', index, saved: true, word: range.toString().replace(/\u00ad/g, '').replace(/\s+/g, ' '),
+      sentence: sentenceOfRange(range.startContainer, range.startOffset, range.endContainer, range.endOffset), cfi,
+      rect: boxOnScreen(doc.defaultView.frameElement, range),
+    })
+  }
   const word = wordAt(doc, e.clientX, e.clientY)
   if (!word) return post(tapAt(doc, e))
   const { node, start, end, range, rect } = word
@@ -339,22 +354,25 @@ function onTap(doc, index, e) {
   })
 }
 
-/** How far a point of `doc` is from the character nearest to it (any: a digit, a comma), when that one is not in `range`. */
-function textOutside(range, doc, x, y) {
+/** The boxes of the characters nearest to a point of `doc` (any: a digit, a comma, a space), those in `range` left out. */
+function charsAt(doc, x, y, range) {
   const c = doc.caretRangeFromPoint?.(x, y)
   const node = c?.startContainer
-  if (node?.nodeType !== Node.TEXT_NODE) return Infinity
-  let by = Infinity
+  if (node?.nodeType !== Node.TEXT_NODE) return []
   // The caret stands between two characters: the point is over one of them.
-  for (const i of [c.startOffset - 1, c.startOffset]) {
-    if (i < 0 || i >= node.length || (range.isPointInRange(node, i) && range.isPointInRange(node, i + 1))) continue
+  return [c.startOffset - 1, c.startOffset].flatMap((i) => {
+    if (i < 0 || i >= node.length || (range?.isPointInRange(node, i) && range.isPointInRange(node, i + 1))) return []
     const one = doc.createRange()
     one.setStart(node, i)
     one.setEnd(node, i + 1)
-    for (const r of one.getClientRects()) by = Math.min(by, outsideBy(r, x, y))
-  }
-  return by
+    return [...one.getClientRects()]
+  })
 }
+
+const isVertical = (doc) => /^vertical/.test(writingModeOf(doc.body) ?? '')
+
+/** A point of `doc` is on text, the gap between its lines too: not in a margin, after a short line or between paragraphs. */
+const onText = (doc, x, y) => !!nearestHit([{ rects: charsAt(doc, x, y) }], x, y, { vertical: isVertical(doc) })
 
 /** The word under a point of `doc` (its own coordinates) or at most 4px from it, or null. */
 function wordAt(doc, x, y) {
@@ -592,7 +610,8 @@ function selectionIn(doc) {
   const rect = live && clipToViewport(rectInPage(live.frame, live.range.getBoundingClientRect()))
   if (!rect) return null
   const sel = describe(live)
-  const m = selectionMessage({ index: sel.index, text: sel.text, cfi: sel.cfi, sentence: sel.sentence, rect })
+  // As `word`: a new word is saved from here, so without the soft hyphens that nobody sees.
+  const m = selectionMessage({ index: sel.index, text: sel.text.replace(/\u00ad/g, ''), cfi: sel.cfi, sentence: sel.sentence, rect })
   return m && { m, sel }
 }
 
@@ -600,6 +619,14 @@ function selectionIn(doc) {
 function clipToViewport({ x, y, w, h }) {
   const [l, t, r, b] = [Math.max(x, 0), Math.max(y, 0), Math.min(x + w, innerWidth), Math.min(y + h, innerHeight)]
   return r > l && b > t ? { x: l, y: t, w: r - l, h: b - t } : null
+}
+
+/** The box around the lines of `range` on screen: a phrase that goes on in the next column is not as high as the page. */
+function boxOnScreen(frame, range) {
+  const lines = [...range.getClientRects()].map((r) => clipToViewport(rectInPage(frame, r))).filter(Boolean)
+  const x = Math.min(...lines.map((r) => r.x))
+  const y = Math.min(...lines.map((r) => r.y))
+  return { x, y, w: Math.max(...lines.map((r) => r.x + r.w)) - x, h: Math.max(...lines.map((r) => r.y + r.h)) - y }
 }
 
 function sendSelection() {
@@ -1114,6 +1141,7 @@ function markSection({ index, doc, overlayer } = {}, glosses = false) {
   for (const { range, word } of wordMarksIn(doc.body, vocab)) want.set(view.getCFI(index, range), { range, mark: { stage: word.stage, gloss: word.gloss } })
   for (const [cfi, a] of overlays) if (a.index === index && a.mark && !want.has(cfi)) undecorate(cfi, { mark: undefined })
   for (const [cfi, { range, mark }] of want) {
+    markRanges.set(cfi, range)
     const prev = overlays.get(cfi)
     if (sameMark(prev?.mark, mark) && !(glosses && mark.gloss)) continue
     const a = mergeOverlay(prev, { value: cfi, index, mark })
@@ -1133,6 +1161,7 @@ function undecorate(cfi, patch) {
   if (!overlays.has(cfi)) return
   const a = { ...overlays.get(cfi), ...patch }
   if (!a.hl) drawnRanges.delete(cfi)
+  if (!a.mark) markRanges.delete(cfi)
   if (a.hl || a.gloss || a.mark || a.spoken) return annotate(a)
   overlays.delete(cfi)
   return view.deleteAnnotation({ value: cfi })
@@ -1161,11 +1190,13 @@ function speaking(cfi, index) {
 
 /**
  * Ranges of sections no longer loaded go (their frame removed: no window). Run when a section's overlayer is made
- * and on every tap, so the map holds the loaded sections' highlights only (#1312 review: it grew with every section
+ * and on every tap, so the maps hold the loaded sections' highlights and marks only (#1312 review: it grew with every section
  * visited, and every tap scanned it).
  */
 function pruneDrawn() {
-  for (const [cfi, range] of drawnRanges) if (!range.startContainer.ownerDocument?.defaultView) drawnRanges.delete(cfi)
+  for (const ranges of [drawnRanges, markRanges]) {
+    for (const [cfi, range] of ranges) if (!range.startContainer.ownerDocument?.defaultView) ranges.delete(cfi)
+  }
 }
 
 /** A highlight was drawn, over every other (foliate draws one drawn again last): `drawnRanges` holds them in that order. */
@@ -1174,18 +1205,23 @@ function drewHighlight(cfi, range) {
   drawnRanges.set(cfi, range)
 }
 
-/** The drawn highlight under a point of `doc` (its own coordinates) as `nearestHit`'s `{ item: { id, range }, by }`, or null. */
-function highlightAt(doc, x, y) {
+/**
+ * The highlight (`drawnRanges`, 'hl') or the saved word (`markRanges`, 'mark') drawn under a point of `doc` (its own
+ * coordinates): `{ cfi, of, range }`, `of` its part of the overlay, or null: none, or text that is not in it is nearer.
+ */
+function drawnAt(doc, x, y, ranges, part) {
   pruneDrawn()
   const drawn = []
-  for (const [cfi, range] of drawnRanges) {
-    const hl = overlays.get(cfi)?.hl
-    if (hl && range.startContainer.ownerDocument === doc) drawn.push({ id: hl.id, range, rects: range.getClientRects() })
+  for (const [cfi, range] of ranges) {
+    const of = overlays.get(cfi)?.[part]
+    if (of && range.startContainer.ownerDocument === doc) drawn.push({ cfi, of, range, rects: range.getClientRects() })
   }
-  return nearestHit(drawn, x, y, {
-    vertical: /^vertical/.test(writingModeOf(doc.body) ?? ''),
+  const hit = nearestHit(drawn, x, y, {
+    vertical: isVertical(doc),
     holds: ({ range: a }, { range: b }) => a.compareBoundaryPoints(Range.START_TO_START, b) <= 0 && a.compareBoundaryPoints(Range.END_TO_END, b) >= 0,
   })
+  if (!hit || (hit.by > 0 && charsAt(doc, x, y, hit.item.range).some((r) => outsideBy(r, x, y) < hit.by))) return null
+  return hit.item
 }
 
 /**
@@ -1722,6 +1758,7 @@ async function open(bytes, name, kind, mine) {
   view?.remove()
   overlays.clear()
   drawnRanges.clear()
+  markRanges.clear()
   // Bookmarks: nothing queued for the old book (an `addHighlights` behind a navigation that never settles) holds up
   // this one's. (`placed`, the list and `awaitingMore` are set again by this book's restore.)
   placing.clear()

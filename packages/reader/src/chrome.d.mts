@@ -4,7 +4,7 @@ export const NAV_KEYS: readonly NavKey[]
 export function navKey(e: { key: string; shiftKey?: boolean; ctrlKey?: boolean; altKey?: boolean; metaKey?: boolean; repeat?: boolean; target?: unknown }):
   { type: 'key'; key: NavKey; shift: boolean; repeat: boolean } | null
 /** Where a tap landed, in page-viewport px (the space of `word.rect`). */
-export function readTap(m: unknown): { x: number; y: number } | null
+export function readTap(m: unknown): { x: number; y: number; text?: true } | null
 /** The direction the book pages in, from `opened` or `relocate`; null when absent or malformed (left to right). */
 export function readDir(m: unknown): 'ltr' | 'rtl' | null
 /** `repeat`: the key is held (auto-repeat); hosts turn once per press. */

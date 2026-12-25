@@ -239,7 +239,7 @@
     },
     "firstBook": {
       "title": "Your reader is ready",
-      "copy": "Add a book you already want to finish. Tap any word while you read to translate it and save it to your vocabulary.",
+      "copy": "Add a book you already want to finish. Hold any word while you read, or double-click it, to translate it and save it to your vocabulary.",
       "upload": "Upload a book"
     },
     "signedOut": {

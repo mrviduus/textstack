@@ -6,9 +6,12 @@ Open a book from your library. The reading screen shows the page where you stopp
 
 ## Turn pages
 
-- On a phone: tap the right edge of the page for the next page, and the left edge for the page before.
-- On a computer: use the arrow keys, or click the edges.
-- Tap the middle of the page to show or hide the bars.
+- On a phone: swipe, or tap the empty margin beside the text. The right margin is the next page, and the
+  left margin is the page before.
+- On a computer: use the arrow keys, or click the arrows beside the page.
+- On a phone, tap the text to show or hide the bars. On a computer, move the mouse.
+
+In a PDF or another book with a fixed layout, a tap near the edge of the page also turns the page, and a tap on a word opens its card.
 
 The top bar has the contents of the book, search, the bookmark and the settings. The bottom bar shows
 the chapter and the time left in it.
@@ -45,4 +48,4 @@ A bookmark keeps a place that you want to find again. It is not your reading pla
 ## Listen
 
 TextStack can read aloud. Select a passage and select the speaker button, or select the speaker
-next to a word that you tapped.
+on the card of a word.

@@ -135,8 +135,9 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     return () => ctrl.abort()
   }, [request, bookLanguage])
 
-  // Explain streams into the card. A tapped word with nothing to translate (the reader's own language, or translation
-  // off) is explained at once. Translation off: in the language of the book.
+  // Explain streams into the card. A word with nothing to translate (the reader's own language, or translation off) is
+  // explained at once, tapped or selected (#2128: a long press is the way to a new word). A PDF's selection (no CFI) is
+  // not: there a tap on the word does it. Translation off: in the language of the book.
   const explaining = useExplain()
   /** The reader pressed Explain: only then a failure is said (the automatic one fails silently, as before). */
   const [explainAsked, setExplainAsked] = useState(false)
@@ -144,6 +145,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   const trimmed = text.trim()
   const whole = trimmed.length <= 100
   const target = /\s/.test(trimmed) && whole ? trimmed : tokenizeVocabWords(trimmed)[0]?.word ?? trimmed.split(/\s+/)[0]
+  const atOnce = (popup?.kind === 'word' && whole) || (popup?.kind === 'selection' && !!popup.cfi && !/\s/.test(trimmed) && tokenizeVocabWords(trimmed).length === 1)
   const question = { word: target, sentence: sentence || trimmed.slice(0, 200), targetLang: translates ? nativeLanguage : bookLanguage }
   // The answer is the card's that asked: another one has none, from its first frame.
   const [explainedFor, setExplainedFor] = useState<object | null>(null)
@@ -157,7 +159,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     explaining.reset()
     setExplainedFor(null)
     setExplainAsked(false)
-    if (popup?.kind === 'word' && (!translates || (!targetLang && hasConfirmedLanguage))) runExplain()
+    if (atOnce && (!translates || (!targetLang && hasConfirmedLanguage))) runExplain()
   }, [about])
 
   // Save is the reader's choice (a button), never a tap's side effect. A word, a phrase or a sentence, up to the

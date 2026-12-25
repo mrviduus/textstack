@@ -46,10 +46,10 @@ export const expectReadingScreen = (page: Page) => expect(page.getByTitle('Book 
 export async function turnPage(page: Page) {
   let before = ''
   await expect.poll(async () => (before = await pageText(page)), { message: 'the page on screen' }).not.toBe('')
-  // On the phone the reader taps the right edge of the page. On the web: the arrow key. Both work with the bars hidden.
+  // On the phone the reader taps the right margin of the page. On the web: the arrow key. Both work with the bars hidden.
   if (target(page) === 'android') {
     const [width, height] = await page.evaluate(() => [innerWidth, innerHeight])
-    await page.mouse.click(width * 0.93, height / 2)
+    await page.mouse.click(width - 8, height / 2)
   } else await page.keyboard.press('ArrowRight')
   // No text: the section frame is between two layouts. That is not a new page.
   await expect.poll(async () => { const now = await pageText(page); return now !== '' && now !== before }, { message: 'the next page' }).toBe(true)
@@ -58,7 +58,7 @@ export async function turnPage(page: Page) {
 interface WordOnScreen { word: string; x: number; y: number; start: number; end: number }
 
 /**
- * A word of the first paragraph (4 letters or more) in the middle of the screen: a tap at an edge turns the page.
+ * A word of the first paragraph (4 letters or more) in the middle of the screen.
  * `nth`: the second such word (1), the third (2): for a scenario that needs two different words.
  * Two reads in a row must agree, so the layout holds still.
  */
@@ -131,13 +131,11 @@ async function seen(page: Page, width: number) {
   }))).then((frames) => ({ width, frames }))
 }
 
-/**
- * The reader taps a word of the book. TextStack saves the word with its translation: this waits for the write
- * that carries the translation, so the vocabulary has it when the reader opens it.
- */
-export async function tapWord(page: Page, nth = 0): Promise<string> {
-  const word = await wordOnScreen(page, nth)
-  await page.mouse.click(word.x, word.y)
+/** The reader opens the card of a word by hand: a long press on the phone, a double click on the web (#2128). */
+export async function openWordCard(page: Page, word?: WordOnScreen): Promise<string> {
+  word ??= await wordOnScreen(page)
+  if (target(page) === 'android') await longPressWord(page, word)
+  else await page.mouse.dblclick(word.x, word.y)
   await expect(page.getByRole('dialog', { name: word.word })).toBeVisible()
   return word.word
 }
@@ -194,14 +192,14 @@ export async function moveFinger(page: Page, from: { x: number; y: number }, by:
   drag(at(from.x, from.y), at(from.x + by.x, from.y + by.y), hold)
 }
 
-/** A word in the lowest lines of the page, near its middle: where a card at the bottom of the screen would be. */
-export async function lowWordOnScreen(page: Page): Promise<WordOnScreen> {
+/** The lowest word (4 letters or more) in this part of the page, in shares of the screen. `only`: this word, where it stands first. */
+export async function wordIn(page: Page, part: { left: number; right: number; bottom: number }, only?: string): Promise<WordOnScreen | null> {
   const [width, height] = await page.evaluate(() => [innerWidth, innerHeight])
   let low: WordOnScreen | null = null
   for (const frame of sectionFrames(page)) {
     const box = await frame.frameElement().then((e) => e.boundingBox()).catch(() => null)
     if (!box) continue
-    const found = await frame.evaluate(({ left, top, width, height }) => {
+    const found = await frame.evaluate(({ left, top, width, height, part, only }) => {
       let best: { word: string; x: number; y: number; start: number; end: number } | null = null
       const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
       for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null) {
@@ -212,15 +210,41 @@ export async function lowWordOnScreen(page: Page): Promise<WordOnScreen> {
           const b = range.getBoundingClientRect()
           const x = left + b.left + b.width / 2
           const y = top + b.top + b.height / 2
-          if (x > width * 0.3 && x < width * 0.6 && y < height - 40 && (!best || y > best.y)) best = { word: m[0], x, y, start: m.index!, end: m.index! + m[0].length }
+          if (only && m[0] !== only) continue
+          if (x > width * part.left && x < width * part.right && y > 0 && y < height * part.bottom && (!best || (!only && y > best.y))) best = { word: m[0], x, y, start: m.index!, end: m.index! + m[0].length }
         }
       }
       return best
-    }, { left: box.x, top: box.y, width, height }).catch(() => null)
+    }, { left: box.x, top: box.y, width, height, part, only }).catch(() => null)
     if (found && (!low || found.y > low.y)) low = found
   }
-  expect(low?.y ?? 0, 'a word low on the page').toBeGreaterThan(height * 0.7)
+  return low
+}
+
+/** A word in the lowest lines of the page, near its middle: where a card at the bottom of the screen would be. */
+export async function lowWordOnScreen(page: Page): Promise<WordOnScreen> {
+  const low = await wordIn(page, { left: 0.3, right: 0.6, bottom: 0.95 })
+  expect(low?.y ?? 0, 'a word low on the page').toBeGreaterThan(await page.evaluate(() => innerHeight * 0.7))
   return low!
+}
+
+/** The reader selects two or three words by hand: on the phone, a long press and a drag of the handle; on the web, a double click and a drag. */
+export async function selectAPhrase(page: Page): Promise<string> {
+  const word = await wordOnScreen(page)
+  if (target(page) === 'android') {
+    await longPressWord(page, word)
+    await expect(page.getByRole('button', { name: 'Highlight green' })).toBeVisible()
+    await moveFinger(page, (await selectedText(page))!.handle, { x: 70, y: 0 })
+  } else {
+    await page.mouse.click(word.x, word.y)
+    await page.mouse.down({ clickCount: 2 })
+    await page.mouse.move(word.x + 90, word.y, { steps: 5 })
+    await page.mouse.up()
+  }
+  await expect.poll(async () => (await selectedText(page))?.text.trim() ?? '', { message: 'the selected phrase' }).toMatch(/\S\s+\S/)
+  const text = (await selectedText(page))!.text.trim()
+  await expect(page.getByRole('dialog', { name: text })).toBeVisible()
+  return text
 }
 
 /** The selected text of the book, and where its end handle is on the screen (Android draws it under the last letter). */

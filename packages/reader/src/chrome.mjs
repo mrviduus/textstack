@@ -25,10 +25,10 @@ export function navKey(e) {
 
 const coord = (v) => typeof v === 'number' && v >= -MAX_SELECTION_PX && v <= MAX_SELECTION_PX
 
-/** A host's read of `tap`: `{ x, y }` in page-viewport px, or null (dropped). Never throws. */
+/** A host's read of `tap`: `{ x, y }` in page-viewport px, `text` when it is on text (#2128), or null (dropped). Never throws. */
 export function readTap(m) {
   if (m?.type !== 'tap' || !coord(m.x) || !coord(m.y)) return null
-  return { x: m.x, y: m.y }
+  return { x: m.x, y: m.y, ...(m.text === true && { text: true }) }
 }
 
 /** `opened.dir`: 'rtl' or 'ltr'; anything else is null (the host's default, left to right). */

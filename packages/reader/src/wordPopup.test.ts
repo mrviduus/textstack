@@ -16,6 +16,8 @@ describe('v2 reader word popup', () => {
   it('readWord_AWord_TheKnownFieldsOnly', () => {
     expect(readWord(wordMsg({ extra: '<b>' }))).toEqual({ index: 2, word: 'pond', sentence: 'By the pond.', cfi: 'epubcfi(/6/4!/4/2,/1:7,/1:11)', rect: RECT })
     expect(readWord(wordMsg({ cfi: null }))?.cfi).toBeNull()
+    expect(readWord(wordMsg({ saved: true }))?.saved).toBe(true)
+    expect(readWord(wordMsg({ saved: 'yes' }))).not.toHaveProperty('saved')
   })
 
   it.each([
@@ -57,6 +59,29 @@ describe('v2 reader word popup', () => {
     expect(readLang({ type: 'opened', lang })).toBe(want)
   })
 
+  // #2128, the gesture contract: a saved word opens its card anywhere; a tap on other text never turns the page.
+  it.each([
+    ['the middle', 480, paged], ['the left edge', 10, paged], ['the right edge', WIDTH - 60, paged],
+    ['the left edge, right-to-left book', 10, { ...paged, dir: 'rtl' as const }], ['the right edge, scrolled', WIDTH - 60, scrolled],
+  ])('savedWordTapped_In_%s_OpensItsCard_NoTurn', (_, x, zone) => {
+    const saved = readWord(wordMsg({ saved: true, word: 'by the pond', rect: { ...RECT, x } }))!
+    expect(popupStep(null, { type: 'word', word: saved }, zone)).toEqual({ popup: { kind: 'word', ...saved }, turn: null })
+  })
+
+  it.each([
+    ['the middle', 500, paged], ['the left edge', 10, paged], ['the right edge', WIDTH - 5, paged],
+    ['the left edge, right-to-left book', 10, { ...paged, dir: 'rtl' as const }], ['the right edge, scrolled', WIDTH - 5, scrolled],
+  ])('textTapped_In_%s_TogglesTheControls_OrClosesTheOpenCard_NeverTurns', (_, x, zone) => {
+    expect(popupStep(null, { type: 'tap', x, text: true }, zone)).toEqual({ popup: null, turn: 'toggle' })
+    expect(popupStep({ kind: 'word', ...word() }, { type: 'tap', x, text: true }, zone)).toEqual({ popup: null, turn: null })
+  })
+
+  it('emptyMarginTapped_TurnsThePage_ARightToLeftBookTheOtherWay', () => {
+    expect(popupStep(null, { type: 'tap', x: 10 }, paged).turn).toBe('prev')
+    expect(popupStep(null, { type: 'tap', x: 10 }, { ...paged, dir: 'rtl' }).turn).toBe('next')
+  })
+
+  // From here to `anotherWord`: a word that is not saved, a fixed layout's.
   it('wordInTheCentre_OpensItsPopup_NoTurn', () => {
     expect(popupStep(null, { type: 'word', word: word() }, paged)).toEqual({ popup: { kind: 'word', ...word() }, turn: null })
   })

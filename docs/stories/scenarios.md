@@ -456,13 +456,13 @@ pnpm e2e:android:debug specs/reading/explanation-stays-while-scrolling
 pnpm e2e:web:debug specs/reading/explanation-stays-while-scrolling
 ```
 
-### Reader who turned translation off taps a word, reads its explanation, and asks for the translation
+### Reader who turned translation off selects a word, reads its explanation, and asks for the translation
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/explain-without-translation.spec.ts](../../apps/web/e2e/specs/vocabulary/explain-without-translation.spec.ts).
 
 1. Given a reader with an account and a book open on the reading screen
 2. And the reader turned off Translation in the reading settings
-3. When the reader taps a word
+3. When the reader selects a word
 4. Then the card explains the word, with no translation
 5. When the reader taps Translate on the card
 6. Then the card shows the translation and the explanation
@@ -514,12 +514,12 @@ pnpm e2e:android:debug specs/vocabulary/review
 pnpm e2e:web:debug specs/vocabulary/review
 ```
 
-### Reader taps a word, sees its translation, saves it and finds the word in the vocabulary
+### Reader selects a word, sees its translation, saves it and finds the word in the vocabulary
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/save-a-word.spec.ts](../../apps/web/e2e/specs/vocabulary/save-a-word.spec.ts).
 
 1. Given a reader with an account and a book open on the reading screen
-2. When the reader taps a word
+2. When the reader selects a word
 3. Then a card at the bottom of the screen shows the word with its translation
 4. When the reader taps Save on the card
 5. When the reader opens the vocabulary
@@ -532,12 +532,28 @@ pnpm e2e:android:debug specs/vocabulary/save-a-word
 pnpm e2e:web:debug specs/vocabulary/save-a-word
 ```
 
+### Reader saves a phrase, taps one of its words, and sees the card of the whole phrase
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/tap-a-saved-phrase.spec.ts](../../apps/web/e2e/specs/vocabulary/tap-a-saved-phrase.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader selects a phrase and saves it
+3. And the reader taps one word of the phrase
+4. Then the card is about the whole phrase
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/tap-a-saved-phrase
+pnpm e2e:web:debug specs/vocabulary/tap-a-saved-phrase
+```
+
 ### Reader saves a word and finds it under the chapter in the Words tab of the Contents panel
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/words-in-the-reader.spec.ts](../../apps/web/e2e/specs/vocabulary/words-in-the-reader.spec.ts).
 
 1. Given a reader with an account and a book open on the reading screen
-2. When the reader taps a word and saves it
+2. When the reader selects a word and saves it
 3. And the reader opens the Words tab of the Contents panel
 4. Then the tab shows the word with its translation, under This chapter
 
@@ -726,6 +742,26 @@ Step by step:
 ```bash
 pnpm e2e:android:debug specs/reading/copy-a-passage
 pnpm e2e:web:debug specs/reading/copy-a-passage
+```
+
+### Reader taps text, a saved word and the margin near the edge of the page, and each tap does one thing
+
+Area: reading. Runs on: Android. Code: [specs/reading/one-tap-one-result.spec.ts](../../apps/web/e2e/specs/reading/one-tap-one-result.spec.ts).
+
+1. Given a reader with an account and a book open, with the controls hidden
+2. When the reader taps an ordinary word near the edge of the page
+3. Then the reader controls show, no card opens, and the page stays
+4. When the reader holds the word and saves it from its card
+5. And the reader taps the saved word
+6. Then the card of the word opens, and the page stays
+7. When the reader taps ordinary text
+8. Then the card closes, and nothing more happens
+9. And a tap on the empty margin opens the next page
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/one-tap-one-result
 ```
 
 ### Reader holds a finger on a word and sees only the TextStack selection bar
