@@ -8,11 +8,12 @@ export const MAX_WORD: number
 export interface PageWord { index: number; word: string; sentence: string; cfi: string | null; rect: Rect }
 export function readWord(m: unknown): PageWord | null
 export function readLang(m: unknown): string | null
-export type Popup = ({ kind: 'word' } & PageWord) | ({ kind: 'selection' } & PageSelection) | ({ kind: 'highlight' } & HighlightTap)
+export type Popup = ({ kind: 'word' } & PageWord) | ({ kind: 'selection'; changing?: true } & PageSelection) | ({ kind: 'highlight' } & HighlightTap)
 export type PopupEvent =
   | { type: 'word'; word: PageWord }
   | { type: 'tap'; x: number }
   | { type: 'selection'; selection: PageSelection }
+  | { type: 'selection-changing' }
   | { type: 'selection-cleared' }
   | { type: 'moved' }
   | { type: 'highlight'; highlight: HighlightTap }

@@ -52,8 +52,14 @@ interface Props {
   text: string
   /** Distance from the bottom of the screen: the bottom bar's height when it shows. */
   above: number
-  /** A wide screen with a mouse: the card opens next to this rect (the word, in this document's coordinates). None: at the bottom. */
-  anchor?: Rect | null
+  /** Distance from the top of the screen for a card at the top: the top bar's height when it shows. */
+  below?: number
+  /** The word or the selection, in this document's coordinates. None (a highlight): the card is at the bottom. */
+  box?: Rect | null
+  /** A wide screen with a mouse: next to `box`. Else at the bottom, or at the top when the bottom would cover `box`. */
+  anchored?: boolean
+  /** #2127: the selection changes (a handle moves): the card is hidden and lets touches pass. */
+  away?: boolean
   onClose: () => void
   card: { kind: 'text'; text: TextCard } | { kind: 'highlight'; highlight: HighlightCard }
 }
@@ -91,6 +97,30 @@ export function placeCard(anchor: Rect, size: { w: number; h: number }, view: { 
   return { top: chosen === 'below' ? bottom + GAP : top - GAP - h, left, maxHeight: room, side: chosen }
 }
 
+/** The selection handles of a touch screen hang this far under the text. */
+const HANDLE = 48
+/** Room for a translation or the start of an explanation, which come after the card opens. */
+const GOOD_ROOM = 240
+/** Less than this shows no card worth reading, scrolled or not. */
+const SMALL_ROOM = 120
+export interface Dock { side: 'bottom' | 'top'; maxHeight: number }
+
+/**
+ * #2127: the edge of the screen for a card `h` high on touch: the bottom, else the top when the bottom would cover `box`
+ * or the `under` px below it (a handle). With good room on no side: the side with more, when it is usable;
+ * else the top (a selection of the whole page: its end stays visible). `view`: the screen between the bars. `last`: the
+ * side of the same selection before it changed, kept while it has room. The height is capped to the free room: a card
+ * that grows scrolls, it never moves.
+ */
+export function dockCard(box: Rect, h: number, view: { top: number; bottom: number }, under = GAP, last?: Dock['side']): Dock {
+  const half = Math.round((view.bottom - view.top) / 2)
+  const room = { bottom: view.bottom - MARGIN - (box.y + box.h + under), top: box.y - GAP - MARGIN - view.top }
+  const good = (side: Dock['side']) => room[side] >= Math.min(Math.max(h, GOOD_ROOM), half)
+  const more = room.bottom >= room.top ? 'bottom' : 'top'
+  const side = last && good(last) ? last : good('bottom') ? 'bottom' : good('top') ? 'top' : room[more] >= SMALL_ROOM ? more : 'top'
+  return { side, maxHeight: Math.min(half, room[side] >= SMALL_ROOM ? room[side] : MIN_ROOM) }
+}
+
 const CLOSE_MS_MIN = 3000
 const CLOSE_MS_MAX = 8000
 const CLOSE_MS_PER_WORD = 350
@@ -108,6 +138,55 @@ export function closeAfter(card: TextCard): number | null {
   return Math.min(CLOSE_MS_MAX, Math.max(CLOSE_MS_MIN, words * CLOSE_MS_PER_WORD))
 }
 
+/** The card's height with all its content in view, its own cap aside. */
+function fullHeight(card: HTMLElement, body: HTMLElement) {
+  const cs = getComputedStyle(card)
+  return [cs.paddingTop, cs.paddingBottom, cs.borderTopWidth, cs.borderBottomWidth].reduce((h, px) => h + (parseFloat(px) || 0), body.offsetHeight)
+}
+
+const touches = (a: Rect, b: Rect) => a.x <= b.x + b.w && b.x <= a.x + a.w && a.y <= b.y + b.h && b.y <= a.y + a.h
+
+/** The screen between the bars: the reader's own when they show, the system's (`useUnderBars`), the cookie banner. */
+function viewBetween(topBar: number, bottomBar: number) {
+  const root = getComputedStyle(document.documentElement)
+  const px = (name: string) => parseFloat(root.getPropertyValue(name)) || 0
+  // The bottom bar's height has the system bar in it.
+  return { top: topBar + px('--bars-top'), bottom: innerHeight - px('--cookie-banner-height') - (bottomBar || px('--bars-bottom')) }
+}
+
+/**
+ * The place of a card on touch (`dockCard`): chosen when the card opens, and again only when a selection that changed
+ * stops, or the screen or the bars have another size. A scroll moves the selection and leaves the card. A changed selection that does
+ * not touch the old one is new.
+ */
+function useDock(box: Rect | null, bars: { top: number; bottom: number }, selection: boolean, away: boolean, card: React.RefObject<HTMLDivElement | null>, body: React.RefObject<HTMLDivElement | null>) {
+  const [dock, setDock] = useState<Dock | null>(null)
+  const last = useRef<{ box: Rect; side: Dock['side']; selection: boolean; changed: boolean; screen: string } | null>(null)
+  useLayoutEffect(() => {
+    const was = last.current
+    if (!box || !card.current || !body.current) {
+      last.current = null
+      return setDock(null)
+    }
+    if (away) {
+      if (was) was.changed = true
+      return
+    }
+    const screen = [innerWidth, innerHeight, bars.top, bars.bottom].join()
+    const same = was?.selection && selection
+    const resized = !!was && was.screen !== screen
+    if (same && !was.changed && !resized) {
+      was.box = box
+      return
+    }
+    const next = dockCard(box, fullHeight(card.current, body.current), viewBetween(bars.top, bars.bottom), selection ? HANDLE : GAP, same && (resized || touches(was.box, box)) ? was.side : undefined)
+    // Resized: this box is from before the new layout. The page sends the new one next: placed again then.
+    last.current = { box, side: next.side, selection, changed: resized, screen }
+    setDock(next)
+  }, [box, away, selection, bars.top, bars.bottom])
+  return dock
+}
+
 /** The anchored card's place: measured before paint, again whenever its content changes size. */
 function usePlace(anchor: Rect | null | undefined, bottomBar: number, card: React.RefObject<HTMLDivElement | null>, body: React.RefObject<HTMLDivElement | null>) {
   const [place, setPlace] = useState<ReturnType<typeof placeCard> | null>(null)
@@ -117,9 +196,7 @@ function usePlace(anchor: Rect | null | undefined, bottomBar: number, card: Reac
     if (!anchor || !el || !inner) return setPlace(null)
     let side: Side | undefined
     const measure = () => {
-      const cs = getComputedStyle(el)
-      const frame = parseFloat(cs.paddingTop) + parseFloat(cs.paddingBottom) + parseFloat(cs.borderTopWidth) + parseFloat(cs.borderBottomWidth)
-      const next = placeCard(anchor, { w: el.offsetWidth, h: inner.offsetHeight + frame }, { w: innerWidth, h: innerHeight - bottomBar }, side)
+      const next = placeCard(anchor, { w: el.offsetWidth, h: fullHeight(el, inner) }, { w: innerWidth, h: innerHeight - bottomBar }, side)
       side = next.side
       setPlace(next)
     }
@@ -133,16 +210,18 @@ function usePlace(anchor: Rect | null | undefined, bottomBar: number, card: Reac
 
 /**
  * One card for the reading screen for a tapped word, a selection and a tapped highlight: the translation
- * at once, Explain inside it, and every action in one row. At the bottom of the screen, or next to the word on a wide
- * screen with a mouse (`anchor`). Non-modal: the book stays readable and a new tap replaces what the card shows.
+ * at once, Explain inside it, and every action in one row. At the bottom or the top of the screen, never over the word
+ * (`dockCard`), or next to the word on a wide screen with a mouse (`anchored`). Non-modal: the book stays readable and a new tap replaces what the card shows.
  * Closes on ×, Escape and a tap in the book (the host's `popupStep`), and by itself for a tapped word the reader does not
  * use the card of (`closeAfter`).
  */
-export function ReaderCard({ text, above, anchor, onClose, card }: Props) {
+export function ReaderCard({ text, above, below = 0, box = null, anchored = false, away = false, onClose, card }: Props) {
   const { t } = useTranslation()
   const root = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
+  const anchor = anchored ? box : null
   const place = usePlace(anchor, above, root, body)
+  const dock = useDock(anchored ? null : box, { top: below, bottom: above }, card.kind === 'text' && !card.text.tapped, away, root, body)
   const [picker, setPicker] = useState(false)
   const pickerRef = useRef(picker)
   pickerRef.current = picker
@@ -180,13 +259,13 @@ export function ReaderCard({ text, above, anchor, onClose, card }: Props) {
   return (
     <div
       ref={root}
-      className={anchor ? 'reader-card reader-card--anchored' : 'reader-card'}
+      className={`reader-card${anchor ? ' reader-card--anchored' : dock?.side === 'top' ? ' reader-card--top' : ''}${away ? ' reader-card--away' : ''}`}
       role="dialog"
       aria-label={text}
       style={anchor
         // Hidden for the one frame before it is measured: it never shows at the wrong place.
         ? { top: place?.top ?? 0, left: place?.left ?? 0, maxHeight: place?.maxHeight, visibility: place ? undefined : 'hidden' }
-        : { '--reader-card-above': `${above}px` } as CSSProperties}
+        : { '--reader-card-above': `${above}px`, '--reader-card-below': `${below}px`, maxHeight: dock?.maxHeight } as CSSProperties}
       onMouseDown={keepSelection}
       onPointerDown={use}
       onPointerEnter={use}

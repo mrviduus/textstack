@@ -1147,6 +1147,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           onPopupEvent({ type: 'selection', selection: s })
           return
         }
+        case 'selection-changing':
+          onPopupEvent({ type: 'selection-changing' })
+          return
         case 'selection-cleared':
           onPopupEvent({ type: 'selection-cleared' })
           return
@@ -1844,8 +1847,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           key={bookLanguage}
           popup={popup}
           above={barsHidden ? 0 : footerHeight}
-          // A wide screen with a mouse: next to the word. A phone or a touch screen: at the bottom.
-          anchored={mouse && !phone ? { frame } : undefined}
+          // .reader-top-bar's height, the system bar aside.
+          below={barsHidden ? 0 : 56}
+          // A wide screen with a mouse: next to the word. A phone or a touch screen: at the bottom, or at the top.
+          frame={frame}
+          anchored={mouse && !phone}
           bookLanguage={bookLanguage}
           marksLanguage={marksLanguage}
           bookId={vocabBook?.id}
