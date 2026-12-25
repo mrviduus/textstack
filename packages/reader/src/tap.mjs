@@ -99,3 +99,32 @@ export function openableHref(a) {
     return null
   }
 }
+
+/** How far a point is outside a box, in px (the larger of the two distances); 0: inside. */
+export const outsideBy = (r, x, y) => Math.max(r.left - x, x - r.right, r.top - y, y - r.bottom, 0)
+
+/** A finger just past the end of a line is still on it, in px. */
+const LINE_END = 4
+/** The share of a line's height over and under it that is its own: the gap between two lines, where a label is drawn. */
+const LINE_GAP = 0.3
+/** Never more than this, in px: a paragraph wholly in a range answers one box, as high as all its lines. */
+const LINE_GAP_MAX = 14
+
+/**
+ * The drawn thing a tap is on (#2125): `{ item, by }`, `by` how far outside its nearest line the point is, or null.
+ * `drawn`: `{ rects }` items in the order they were drawn. The nearest wins; of two as near, the one inside the other
+ * (`holds(a, b)`: a holds all of b), else the one drawn last, on top. `vertical`: lines run down the page.
+ */
+export function nearestHit(drawn, x, y, { vertical = false, holds = () => false } = {}) {
+  let hit = null
+  for (const item of drawn) {
+    for (const r of item.rects) {
+      const by = outsideBy(r, x, y)
+      const along = vertical ? Math.max(r.top - y, y - r.bottom) : Math.max(r.left - x, x - r.right)
+      const thick = vertical ? r.right - r.left : r.bottom - r.top
+      if (along > LINE_END || by > Math.max(LINE_END, Math.min(thick * LINE_GAP, LINE_GAP_MAX))) continue
+      if (!hit || by < hit.by || (by === hit.by && !holds(item, hit.item))) hit = { item, by }
+    }
+  }
+  return hit
+}

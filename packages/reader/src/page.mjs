@@ -16,7 +16,7 @@ import { createSaveScheduler } from './saveScheduler.mjs'
 import { isFractionOnly } from '../../shared/src/reader/fractionPosition'
 import { emptyEntry, entryFor, foldText, isPdfPage, isPosition, isQuotation, quoteOf, sha1, sha256Yielding, withHighlight, withPosition } from './store.mjs'
 import { uuidV4 } from './uuid.mjs'
-import { openableHref, rectInPage, sentenceOf, sentenceOfRange, trimRange } from './tap.mjs'
+import { nearestHit, outsideBy, openableHref, rectInPage, sentenceOf, sentenceOfRange, trimRange } from './tap.mjs'
 import { MAX_SELECTION_CFI, selectionMessage } from './selection.mjs'
 import { SPOKEN_FILL } from './listen.mjs'
 import { navKey } from './chrome.mjs'
@@ -321,28 +321,55 @@ function onTap(doc, index, e) {
   // No `tap`, `word` or `highlight-tap` then.
   const img = format === 'epub' && !view.isFixedLayout && imageAt(e.target)
   if (img && tapAction({ x: tapAt(doc, e).x, width: innerWidth, flow, dir: pagedDir() }) === 'toggle') return lightbox.open(img, doc.defaultView.frameElement)
-  // A drawn highlight under the tap (#1312): the host's editor for it, not a word or a chrome tap.
+  // On an edge an image turns the page, one a highlight runs across too.
+  if (img) return post(tapAt(doc, e))
+  // A drawn highlight under the tap (#1312): the host's editor for it, not a word or a chrome tap. The gaps between its
+  // lines are its own (#2125), unless text that is not in it is nearer.
   const hit = highlightAt(doc, e.clientX, e.clientY)
-  if (hit) return post({ ...tapAt(doc, e), type: 'highlight-tap', id: hit.id, rect: rectInPage(doc.defaultView.frameElement, hit.range.getBoundingClientRect()) })
-  const c = doc.caretRangeFromPoint?.(e.clientX, e.clientY)
+  if (hit && !(hit.by > 0 && textOutside(hit.item.range, doc, e.clientX, e.clientY) < hit.by)) return post({ ...tapAt(doc, e), type: 'highlight-tap', id: hit.item.id, rect: rectInPage(doc.defaultView.frameElement, hit.item.range.getBoundingClientRect()) })
+  const word = wordAt(doc, e.clientX, e.clientY)
+  if (!word) return post(tapAt(doc, e))
+  const { node, start, end, range, rect } = word
+  post({
+    type: 'word', index, word: node.data.slice(start, end).replace(/­/g, ''),
+    // No CFI where nothing can be drawn at one (a PDF's text layer has no CFI that means anything).
+    sentence: sentenceOf(node, start, end), cfi: annotatable ? view.getCFI(index, range) : null,
+    // Host-viewport coordinates of the word.
+    rect: rectInPage(doc.defaultView.frameElement, rect),
+  })
+}
+
+/** How far a point of `doc` is from the character nearest to it (any: a digit, a comma), when that one is not in `range`. */
+function textOutside(range, doc, x, y) {
+  const c = doc.caretRangeFromPoint?.(x, y)
   const node = c?.startContainer
-  if (!node || node.nodeType !== Node.TEXT_NODE) return post(tapAt(doc, e))
+  if (node?.nodeType !== Node.TEXT_NODE) return Infinity
+  let by = Infinity
+  // The caret stands between two characters: the point is over one of them.
+  for (const i of [c.startOffset - 1, c.startOffset]) {
+    if (i < 0 || i >= node.length || (range.isPointInRange(node, i) && range.isPointInRange(node, i + 1))) continue
+    const one = doc.createRange()
+    one.setStart(node, i)
+    one.setEnd(node, i + 1)
+    for (const r of one.getClientRects()) by = Math.min(by, outsideBy(r, x, y))
+  }
+  return by
+}
+
+/** The word under a point of `doc` (its own coordinates) or at most 4px from it, or null. */
+function wordAt(doc, x, y) {
+  const c = doc.caretRangeFromPoint?.(x, y)
+  const node = c?.startContainer
+  if (!node || node.nodeType !== Node.TEXT_NODE) return null
   // Same word rule as the reader engine's wordAt (soft hyphens kept inside the word).
   const w = tokenizeVocabWords(node.data.replace(/­/g, 'a')).find((t) => t.start <= c.startOffset && c.startOffset <= t.end)
-  if (!w || !/\p{L}/u.test(w.word)) return post(tapAt(doc, e))
+  if (!w || !/\p{L}/u.test(w.word)) return null
   const range = doc.createRange()
   range.setStart(node, w.start)
   range.setEnd(node, w.end)
   // The caret snaps to the nearest text: a tap in a margin is not a tap on the line's last word.
-  const r = range.getBoundingClientRect()
-  if (e.clientX < r.left - 4 || e.clientX > r.right + 4 || e.clientY < r.top - 4 || e.clientY > r.bottom + 4) return post(tapAt(doc, e))
-  post({
-    type: 'word', index, word: node.data.slice(w.start, w.end).replace(/­/g, ''),
-    // No CFI where nothing can be drawn at one (a PDF's text layer has no CFI that means anything).
-    sentence: sentenceOf(node, w.start, w.end), cfi: annotatable ? view.getCFI(index, range) : null,
-    // Host-viewport coordinates of the word.
-    rect: rectInPage(doc.defaultView.frameElement, r),
-  })
+  const rect = range.getBoundingClientRect()
+  return outsideBy(rect, x, y) > 4 ? null : { node, start: w.start, end: w.end, range, rect }
 }
 
 /** Each section document's index: the fixed-layout renderer's `getContents()` gives none. */
@@ -1076,7 +1103,7 @@ function markSection({ index, doc, overlayer } = {}, glosses = false) {
     overlays.set(cfi, a)
     // Straight to the section's overlayer with the range in hand, under the overlay's key (what foliate's
     // `addAnnotation` would do after resolving the CFI again: measured, that doubled a dense section's time).
-    if (a.hl) drawnRanges.set(cfi, range)
+    if (a.hl) drewHighlight(cfi, range)
     overlayer.add(cfi, range, decorate, { hl: a.hl, gloss: a.gloss, mark, spoken: a.spoken, el: elementOf(range) })
   }
 }
@@ -1124,15 +1151,24 @@ function pruneDrawn() {
   for (const [cfi, range] of drawnRanges) if (!range.startContainer.ownerDocument?.defaultView) drawnRanges.delete(cfi)
 }
 
-/** The drawn highlight under a point of `doc` (its own coordinates), or null. */
+/** A highlight was drawn, over every other (foliate draws one drawn again last): `drawnRanges` holds them in that order. */
+function drewHighlight(cfi, range) {
+  drawnRanges.delete(cfi)
+  drawnRanges.set(cfi, range)
+}
+
+/** The drawn highlight under a point of `doc` (its own coordinates) as `nearestHit`'s `{ item: { id, range }, by }`, or null. */
 function highlightAt(doc, x, y) {
   pruneDrawn()
+  const drawn = []
   for (const [cfi, range] of drawnRanges) {
     const hl = overlays.get(cfi)?.hl
-    if (!hl || range.startContainer.ownerDocument !== doc) continue
-    for (const r of range.getClientRects()) if (x >= r.left && x <= r.right && y >= r.top && y <= r.bottom) return { id: hl.id, range }
+    if (hl && range.startContainer.ownerDocument === doc) drawn.push({ id: hl.id, range, rects: range.getClientRects() })
   }
-  return null
+  return nearestHit(drawn, x, y, {
+    vertical: /^vertical/.test(writingModeOf(doc.body) ?? ''),
+    holds: ({ range: a }, { range: b }) => a.compareBoundaryPoints(Range.START_TO_START, b) <= 0 && a.compareBoundaryPoints(Range.END_TO_END, b) >= 0,
+  })
 }
 
 /**
@@ -1721,7 +1757,7 @@ async function open(bytes, name, kind, mine) {
     })
   })
   view.addEventListener('draw-annotation', ({ detail: { draw, annotation: a, range } }) => {
-    if (a.hl) drawnRanges.set(a.value, range)
+    if (a.hl) drewHighlight(a.value, range)
     draw(decorate, { hl: a.hl, gloss: a.gloss, mark: a.mark, spoken: a.spoken, el: elementOf(range) })
   })
   // A link within the book: followed as view.js would, its landing a navigation (#1313).

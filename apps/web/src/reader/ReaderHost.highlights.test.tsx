@@ -125,12 +125,12 @@ describe('ReaderHost highlights', () => {
     expect(screen.getByPlaceholderText('Add a note...')).toHaveValue('')
   })
 
-  it('tapOnAHighlightOnAnEdge_TurnsThePage_NoEditor', () => {
+  it('tapOnAHighlightOnAnEdge_OpensItsEditor_NoTurn', () => {
     opened()
     list([item(ID1, 'by the pond')])
     tap(ID1, WIDTH - 10)
-    expect(calls('next')).toHaveLength(1)
-    expect(document.querySelector('.reader-card')).toBeNull()
+    expect(screen.getByPlaceholderText('Add a note...')).toBeInTheDocument()
+    expect(calls('next')).toHaveLength(0)
   })
 
   it('deepLink_JumpsOnceTheHighlightIsListed_Once_TheRouteToldToDropTheParameter', () => {

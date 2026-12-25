@@ -1,6 +1,6 @@
 // @vitest-environment jsdom
 import { describe, expect, it } from 'vitest'
-import { openableHref, rectInPage, sentenceOf, sentenceOfRange, trimRange } from './tap.mjs'
+import { nearestHit, openableHref, outsideBy, rectInPage, sentenceOf, sentenceOfRange, trimRange } from './tap.mjs'
 
 /** Taps the first `word` the way page.mjs does: a text node and the word's offsets in it. XHTML when `mime` says so. */
 function tap(html: string, word: string, mime?: DOMParserSupportedType): string {
@@ -134,6 +134,49 @@ describe('v2 reader tap', () => {
   it('rectInPage_UntransformedFractionalWidthDeepInAChapter_NoDrift', () => {
     // offsetWidth rounds 600.4 to 600: read as a scale, 3000 px down would drift 2 px.
     expect(rectInPage(frame(0, -2990, 600.4, 600), { left: 10, top: 3000, width: 30, height: 20 } as DOMRect)).toEqual({ x: 10, y: 10, w: 30, h: 20 })
+  })
+
+  // #2125: which drawn highlight a tap is on. Lines as with translations on: 31 px high, 9 px apart.
+  const line = (top: number, left = 30, right = 380) => ({ left, right, top, bottom: top + 31 })
+  const blue = { id: 'blue', rects: [line(100), line(140), line(180)] }
+  const yellow = { id: 'yellow', rects: [line(140, 100, 200)] }
+  it.each([
+    ['onALine', [blue], 50, 110, 'blue', 0],
+    ['betweenTwoLines_JustUnderTheFirst', [blue], 50, 133, 'blue', 2],
+    ['betweenTwoLines_JustOverTheSecond', [blue], 50, 138, 'blue', 2],
+    ['justOverTheFirstLine_ALabelIsThere', [blue], 50, 92, 'blue', 8],
+    ['farUnderTheLastLine', [blue], 50, 225, undefined, undefined],
+    ['aLittlePastTheEndOfALine', [blue], 383, 110, 'blue', 3],
+    ['farPastTheEndOfALine', [blue], 390, 110, undefined, undefined],
+    ['oneOverAnother_TheOneDrawnLast', [blue, yellow], 150, 150, 'yellow', 0],
+    ['oneOverAnother_BesideTheTopOne', [blue, yellow], 300, 150, 'blue', 0],
+    ['twoLinesOfTwoHighlights_TheNearerOne', [{ id: 'a', rects: [line(100)] }, { id: 'b', rects: [line(140)] }], 50, 133, 'a', 2],
+    ['noHighlight', [], 50, 110, undefined, undefined],
+  ])('nearestHit_%s', (_, drawn, x, y, id, by) => {
+    const hit = nearestHit(drawn, x, y)
+    expect([hit?.item.id, hit?.by]).toEqual([id, by])
+  })
+
+  it('nearestHit_AWholeParagraphsBox_TheSpaceUnderItIsNotItsOwn', () => {
+    const paragraph = { rects: [{ left: 30, right: 380, top: 100, bottom: 400 }] }
+    expect(nearestHit([paragraph], 50, 410)?.by).toBe(10)
+    expect(nearestHit([paragraph], 50, 440)).toBeNull()
+  })
+
+  it('nearestHit_OneInsideAnother_TheInnerOne_WhicheverWasDrawnLast', () => {
+    const holds = (a: { id: string }, b: { id: string }) => a.id === 'blue' && b.id === 'yellow'
+    for (const drawn of [[blue, yellow], [yellow, blue]]) expect(nearestHit(drawn, 150, 150, { holds })?.item.id).toBe('yellow')
+  })
+
+  it('nearestHit_VerticalText_TheGapIsBesideTheLine_NotUnderIt', () => {
+    const column = { rects: [{ left: 200, right: 231, top: 40, bottom: 540 }] }
+    expect(nearestHit([column], 239, 100, { vertical: true })?.by).toBe(8)
+    expect(nearestHit([column], 210, 550, { vertical: true })).toBeNull()
+  })
+
+  it('outsideBy_APointInsideIsZero_OutsideTheLargerOfTheTwoDistances', () => {
+    expect(outsideBy(line(100), 50, 110)).toBe(0)
+    expect(outsideBy(line(100), 27, 95)).toBe(5)
   })
 
   it.each([

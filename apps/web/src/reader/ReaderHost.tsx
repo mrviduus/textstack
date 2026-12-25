@@ -1013,10 +1013,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           return
         }
         case 'highlight-tap': {
-          // A tap on a drawn highlight: its editor where the toolbar would be (popupStep: an edge still turns).
-          // Where no highlight is offered yet (the server's not in), a tap like any other.
+          // A tap on a drawn highlight: its editor where the toolbar would be, on an edge too (#2125).
+          // Where no highlight is offered yet (the server's not in), nothing: never a page turn.
           const h = readHighlightTap(m)
-          if (h) onPopupEvent(offersRef.current ? { type: 'highlight', highlight: h } : { type: 'tap', x: h.x })
+          if (h && offersRef.current) onPopupEvent({ type: 'highlight', highlight: h })
           return
         }
         case 'highlight-removed': {

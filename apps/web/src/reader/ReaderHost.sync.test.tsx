@@ -419,16 +419,18 @@ describe('ReaderHost, server sync', () => {
       expect(order[0]).toBe('close')
     })
 
-    it('beforeThePullLands_NoEditorOnATap_AfterIt_TheSessionsNote', async () => {
+    it('beforeThePullLands_ATapDoesNothing_AfterIt_TheSessionsNote', async () => {
       const s = await reading()
       fromPage({ type: 'highlight-list', key: SHA('a'), highlights: [item] })
       Object.defineProperty(screen.getByTitle('Book text'), 'clientWidth', { value: 1000, configurable: true })
-      // Not offered yet: a centre tap like any other (it toggles the bars).
+      // Not offered yet: a tap on it does nothing, near the edge too (#2125): no page turn, no bars.
       const bars = () => document.querySelector('main')!.getAttribute('data-bars')
       const before = bars()
-      fromPage({ type: 'highlight-tap', id: ID, x: 500, y: 100, rect: { x: 480, y: 90, w: 40, h: 20 } })
-      expect(document.querySelector('.pdf-hl-popup')).toBeNull()
-      expect(bars()).not.toBe(before)
+      posted.length = 0
+      for (const x of [500, 990]) fromPage({ type: 'highlight-tap', id: ID, x, y: 100, rect: { x: 480, y: 90, w: 40, h: 20 } })
+      expect(screen.queryByPlaceholderText('Add a note...')).toBeNull()
+      expect(bars()).toBe(before)
+      expect(posted.filter((m) => m.call === 'next' || m.call === 'prev')).toEqual([])
       act(() => s.onHighlights([]))
       fromPage({ type: 'highlight-tap', id: ID, x: 500, y: 100, rect: { x: 480, y: 90, w: 40, h: 20 } })
       expect(screen.getByPlaceholderText('Add a note...')).toHaveValue('their note')

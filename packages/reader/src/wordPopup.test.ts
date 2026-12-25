@@ -113,16 +113,16 @@ describe('v2 reader word popup', () => {
     expect(popupStep(open, { type: 'moved' }, paged)).toEqual({ popup: open, turn: null })
   })
 
-  // #1312: a tap on a drawn highlight opens its editor, by the word's edge rule.
+  // #1312, #2125: a tap on a drawn highlight opens its editor, anywhere on the page.
   const hlTap = (x: number) => ({ id: 'h1', rect: RECT, x, y: 110 })
   it('highlightTapped_InTheCentre_OpensItsEditor_ReplacingWhatWasOpen', () => {
     expect(popupStep({ kind: 'selection', ...selection }, { type: 'highlight', highlight: hlTap(500) }, paged)).toEqual({ popup: { kind: 'highlight', ...hlTap(500) }, turn: null })
   })
 
-  it('highlightTapped_OnAnEdge_Paginated_TurnsThePage_Scrolled_OpensIt', () => {
-    expect(popupStep(null, { type: 'highlight', highlight: hlTap(10) }, paged)).toEqual({ popup: null, turn: 'prev' })
-    expect(popupStep(null, { type: 'highlight', highlight: hlTap(990) }, paged)).toEqual({ popup: null, turn: 'next' })
-    expect(popupStep(null, { type: 'highlight', highlight: hlTap(10) }, scrolled).popup).toEqual({ kind: 'highlight', ...hlTap(10) })
+  it.each([
+    ['left', 10, paged], ['right', 990, paged], ['left, right-to-left book', 10, { ...paged, dir: 'rtl' as const }], ['left, scrolled', 10, scrolled],
+  ])('highlightTapped_OnAnEdge_%s_OpensItsEditor_NoTurn', (_, x, zone) => {
+    expect(popupStep(null, { type: 'highlight', highlight: hlTap(x) }, zone)).toEqual({ popup: { kind: 'highlight', ...hlTap(x) }, turn: null })
   })
 
   it('highlightEditor_KeptByAMoveAndASelectionCleared_ClosedByATap', () => {
