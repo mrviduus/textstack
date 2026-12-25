@@ -455,7 +455,9 @@ that name (kept from the first host) and posts the JSON to the parent at the fra
 **Taps and selections** (#1268): `word` and `tap` are sent at once. A press (`pointerdown`) while a selection is
 sent is that selection's dismissal, decided at the press whatever its length: the selection is removed from every
 shown section, `selection-cleared` is sent at once, and the press's click is no `word`/`tap`. In scrolled flow a
-finger's press can be the start of a scroll, which keeps the selection: there the click ends it (#2126). A double-click is a tap and then a selection, so
+finger's press can be the start of a scroll, which keeps the selection: there the click ends it (#2126). In paginated
+flow a page that the reader turns (a key, an arrow, a jump) ends the selection on it; a page that turns under a
+dragged selection does not. A double-click is a tap and then a selection, so
 it sends `word` then `selection`: **a `selection` supersedes a `word`** for the host (it closes a word popup when a
 selection arrives).
 
@@ -656,7 +658,8 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
   flow turns the page as a tap there would, so page turning stays reliable on text; any other word (the centre,
   scrolled flow) opens its popup at once, no delay. A `tap` closes what is open; on an edge it still turns, in the
   centre it does nothing more (it was the dismissal). A `selection` replaces what is open; `selection-cleared` closes
-  the toolbar, never a word popup; a `relocate` with `moved` closes a word popup (its word left), never the toolbar.
+  the toolbar, never a word popup; a `relocate` with `moved` closes a word popup (its word left) and, in paginated
+  flow, the highlight editor (#2126: the host writes its note), never the toolbar.
   A new open closes both.
 - *Fetched by the host* (the page has no network): the translation from the book's language (`opened.lang` via
   `readLang`; else `en`, the legacy reader's default)

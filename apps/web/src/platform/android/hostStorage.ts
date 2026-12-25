@@ -6,6 +6,7 @@
 // Books, positions and highlights live in SQLite (localLibrary.ts, R6); only file bytes are files.
 import { createWriteQueue } from './sessionWrites'
 import { entryFor } from '@textstack/shared'
+import type { Owner } from './localLibrary'
 import { parseLibrary, type LibraryEntry } from '../../../../../packages/reader/src/library.mjs'
 
 /** What the dev route lists: a book on this device, or one the server holds bytes for (download). */
@@ -50,7 +51,9 @@ export interface LocalLibrary {
   writeEntry(sha256: string, json: string, newId: () => string): Promise<void>
   finish(sha256: string): Promise<boolean>
   /** #1312: a highlight's note (null: none), its removal, a book's notes (id → note). */
-  setNote(id: string, note: string | null): Promise<boolean>
+  setNote(id: string, note: string | null, ours?: (note: string | null) => boolean): Promise<boolean | 'same' | 'changed'>
+  /** #2126: whose library this is: the drafts of notes are this account's. */
+  owner(): Promise<Owner>
   removeHighlight(id: string): Promise<boolean>
   /** The id a page id is held under (in memory: after a re-key, the new one). */
   realId(id: string): string
@@ -212,7 +215,8 @@ export function createHostStorage(files: HostFiles, newId: () => string, lib: Lo
      * #1312: a highlight's note, its removal (the page's `highlight-removed`), the open book's notes: after the store
      * writes queued before them (the page's `store` and `highlight-removed` arrive in its order).
      */
-    setNote: (id: string, note: string | null) => afterMigration(() => lib.setNote(id, note)),
+    setNote: (id: string, note: string | null, ours?: (note: string | null) => boolean) => afterMigration(() => lib.setNote(id, note, ours)),
+    owner: () => lib.owner(),
     removeHighlight: (id: string) => afterMigration(() => lib.removeHighlight(id)),
     notes: (key: string) => afterMigration(() => lib.notes(sha256Key(key))),
     realId: (id: string) => lib.realId(id),

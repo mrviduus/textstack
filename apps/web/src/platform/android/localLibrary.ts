@@ -792,13 +792,17 @@ export function createLocalLibrary(db: Db) {
 
     /**
      * #1312: the reader's note (null: none) on highlight `id`: this device's edit (`note_dirty`), queued when the
-     * highlight's text may sync. False: no such highlight here, or it is deleted.
+     * highlight's text may sync. False: no such highlight here, or it is deleted. 'same': the server holds this note.
+     * `ours` (#2126): says if the server's note is the one the reader began from. It is not: 'changed', nothing written.
      */
-    setNote: (pageId: string, note: string | null) => tx(async () => {
+    setNote: (pageId: string, note: string | null, ours?: (note: string | null) => boolean) => tx(async (): Promise<boolean | 'same' | 'changed'> => {
       const id = rekeyedTo(pageId)
       const row = await annotationById(id)
       if (!row || row.deleted_at) return false
-      if ((row.note ?? null) === note && row.note_known) return true
+      if ((row.note ?? null) === note && row.note_known) return row.note_dirty ? true : 'same'
+      // Not read from the server yet: nothing to compare with. The draft waits.
+      if (ours && !row.note_known) return false
+      if (ours && !row.note_dirty && !ours(row.note ?? null)) return 'changed'
       await run('UPDATE annotations SET note = ?, note_dirty = 1, note_known = 1 WHERE id = ?', [note, id])
       const h = parse<PageHighlight>(row.highlight)
       if (h && syncableText(h)) await enqueue('annotation', id)
@@ -1036,6 +1040,10 @@ export function createLocalLibrary(db: Db) {
      */
     takeServerRevision: (id: string, revision: number, note: string | null) => job(() =>
       run('UPDATE annotations SET revision = ?, note = CASE WHEN note_dirty = 1 THEN note ELSE ? END, note_known = 1 WHERE id = ?', [revision, note, id])),
+
+    /** #2126: a write lost to another device's note: theirs is kept, with its revision. An edit made since `mine` stays. */
+    takeServerNote: (id: string, revision: number, note: string | null, mine: string | null) => job(() =>
+      run('UPDATE annotations SET revision = ?, note = ?, note_dirty = 0, note_known = 1 WHERE id = ? AND note IS ?', [revision, note, id, mine])),
 
     /**
      * #1312 review: the annotations feed was read to its end. A row still not known is not on the server (a tombstone or

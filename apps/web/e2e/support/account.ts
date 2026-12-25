@@ -279,3 +279,19 @@ export async function assistantPutsOnShelf(reader: Reader, title: string, shelf:
   await ok(api.patch(`${API_URL}/me/v2/books/${book!.id}`, { data: { expectedRevision: book!.revision, tags: [shelf] } }), 'PATCH /me/v2/books')
   await api.dispose()
 }
+
+/**
+ * Another device of the reader (or their assistant, `update_my_highlight`) writes a note on the one highlight of the
+ * account, through the API. The highlight must be in the account already.
+ */
+export async function noteWrittenOnAnotherDevice(reader: Reader, note: string) {
+  const api = await asReader(reader)
+  type Row = { id: string; revision: number; deletedAt: string | null } & Record<'bookId' | 'fileId' | 'selectedText' | 'color' | 'locator', unknown>
+  const r = await api.get(`${API_URL}/me/v2/annotations/changes`)
+  expect(r.ok(), `GET /me/v2/annotations/changes: ${r.status()}`).toBeTruthy()
+  const a = ((await r.json()) as { items: Row[] }).items.find((x) => !x.deletedAt)
+  expect(a, 'the account has a highlight').toBeTruthy()
+  const { bookId, fileId, selectedText, color, locator } = a!
+  await ok(api.put(`${API_URL}/me/v2/annotations/${a!.id}`, { data: { expectedRevision: a!.revision, bookId, fileId, selectedText, color, locator, noteText: note } }), 'PUT /me/v2/annotations')
+  await api.dispose()
+}

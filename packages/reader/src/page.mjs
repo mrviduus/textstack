@@ -2204,6 +2204,14 @@ function endSelection() {
   selectionSent = null
 }
 
+/**
+ * #2126: a page the reader turns (a key, an arrow, a jump) is the end of the selection on it. Not a scroll, and not the
+ * paginator's own turn under a drag, which carries the selection on to the next page. A swipe ends it by its press.
+ */
+function leaveSelection() {
+  if (view?.renderer && !view.isFixedLayout && !view.renderer.scrolled) endSelection()
+}
+
 const openFailed = (name, error, retry = false) => {
   post({ type: 'open-failed', name, error, ...(retry && { retry }) })
   // The view still on screen (a superseded open failed, before any swap): what it said that its host dropped meanwhile.
@@ -2328,6 +2336,7 @@ window.__fol = {
   // #1933: `id` (a host's jump): `goto-landed` says if it landed, whether foliate relocated or not.
   goTo: (target, chosen = false, id = null) => navigate(async () => {
     let landedAt = -1
+    if (chosen) leaveSelection()
     try { landedAt = await goToTarget(target, chosen) } finally {
       // Always answered, a throw too: the host never waits for a jump that is over.
       if (isRequestId(id)) post({ type: 'goto-landed', id, ok: landedAt >= 0 })
@@ -2336,14 +2345,16 @@ window.__fol = {
   // The target is read once the previous navigation has landed: two quick taps move two sections.
   section: (delta) => navigate(() => {
     if (!view?.book) return
+    leaveSelection()
     const i = (view.lastLocation?.section?.current ?? 0) + delta
     if (i >= 0 && i < view.book.sections.length) return asNav(() => view.goTo(i))
   }),
   // A turn is the reader acting, when it runs (behind a navigation queued before it).
-  next: () => (scrolledFirst(1) ? undefined : navigate(() => { readerActed = true; return view?.next() })),
+  next: () => (scrolledFirst(1) ? undefined : navigate(() => { readerActed = true; leaveSelection(); return view?.next() })),
   // A zoomed page turned back to opens at its bottom: going back reads it from its end.
   prev: () => (scrolledFirst(-1) ? undefined : navigate(async () => {
     readerActed = true
+    leaveSelection()
     const done = await view?.prev()
     const r = view?.isFixedLayout && view.renderer
     if (r && r.scrollHeight > r.clientHeight + 1) r.scrollTop = r.scrollHeight

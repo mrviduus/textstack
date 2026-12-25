@@ -606,6 +606,26 @@ pnpm e2e:android:debug specs/highlights/highlights-under-their-chapter
 pnpm e2e:web:debug specs/highlights/highlights-under-their-chapter
 ```
 
+### Reader writes a note that another device changed meanwhile, sees both notes and saves their own
+
+Area: highlights. Runs on: Android and web. Code: [specs/highlights/note-changed-on-another-device.spec.ts](../../apps/web/e2e/specs/highlights/note-changed-on-another-device.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. And the reader marks a passage green
+3. When the reader types a note on the highlight
+4. And another device saves a note on the same highlight
+5. And the reader saves their note
+6. Then the reader sees both notes
+7. When the reader chooses their own note
+8. Then the Highlights page shows it
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/note-changed-on-another-device
+pnpm e2e:web:debug specs/highlights/note-changed-on-another-device
+```
+
 ### Reader writes a note, leaves the app before saving it, and finds the note after Android stops the app
 
 Area: highlights. Runs on: Android. Code: [specs/highlights/note-kept-when-app-stops.spec.ts](../../apps/web/e2e/specs/highlights/note-kept-when-app-stops.spec.ts).
@@ -621,6 +641,24 @@ Step by step:
 
 ```bash
 pnpm e2e:android:debug specs/highlights/note-kept-when-app-stops
+```
+
+### Reader types a note, turns the page without saving, and the note is kept
+
+Area: highlights. Runs on: Android and web. Code: [specs/highlights/note-kept-when-the-page-turns.spec.ts](../../apps/web/e2e/specs/highlights/note-kept-when-the-page-turns.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. And the reader marks a passage green
+3. When the reader types a note on the highlight and does not save it
+4. And the reader turns the page
+5. Then the note editor is closed
+6. And the Highlights page shows the note
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/note-kept-when-the-page-turns
+pnpm e2e:web:debug specs/highlights/note-kept-when-the-page-turns
 ```
 
 ### Reader opens a highlight from the Highlights page and sees its passage in the book

@@ -1,9 +1,11 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useState, useCallback, useRef, ReactNode, SyntheticEvent } from 'react'
-import type { User, UpdateProfilePayload } from '../api/auth'
+import { capabilitiesFor } from '@textstack/shared'
+import type { AuthResponse, User, UpdateProfilePayload } from '../api/auth'
 import type { GuestMergeSkipReason } from '@textstack/shared'
 import { authToastFor, type AuthToast } from '../lib/authToast'
 import { trackLogin, trackSignUp } from '../lib/analytics'
 import type { MergeMap } from '../lib/mergeMap'
+import { forgetDrafts, moveDrafts } from '../lib/noteDrafts'
 import { platform } from '../platform'
 
 export type AuthModalView = 'login' | 'register'
@@ -79,6 +81,11 @@ const AuthContext = createContext<AuthContextValue>({
 /** Hard ceiling on how long waitForSession waits for bootstrap to settle. */
 const SESSION_BOOTSTRAP_TIMEOUT_MS = 15_000
 
+/** #2126: a guest's notes not saved yet go with their work to the account. Run twice, it changes nothing more. */
+function keepGuestDrafts(prev: User | null, next: AuthResponse) {
+  if (prev && capabilitiesFor(prev).isGuest && !next.guestMergeSkipped) moveDrafts(prev.id, next.user.id)
+}
+
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<User | null>(null)
   const [isLoading, setIsLoading] = useState(true)
@@ -110,6 +117,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       // Capture prev before setUser — if a real user logs in again (re-auth), no toast.
       setUser(prev => {
         const toast = authToastFor(prev, authResponse.guestMergeSkipped)
+        keepGuestDrafts(prev, authResponse)
         if (toast === 'merge-skipped') setGuestMergeSkipped(authResponse.guestMergeSkipped!)
         else setAuthSuccessToast(toast)
         return authResponse.user
@@ -244,6 +252,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     // anonymous/guest to real. A returning real user re-authenticating had nothing at risk.
     setUser(prev => {
       const toast = authToastFor(prev, response.guestMergeSkipped)
+      keepGuestDrafts(prev, response)
       if (toast === 'merge-skipped') setGuestMergeSkipped(response.guestMergeSkipped!)
       else setAuthSuccessToast(toast)
       return response.user
@@ -287,6 +296,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   // on failure so the caller keeps the user signed in and surfaces an error.
   const deleteAccount = useCallback(async () => {
     await platform.account.deleteAccount()
+    if (cachedForRef.current) forgetDrafts(cachedForRef.current)
     platform.google.signOut()
     setUser(null)
   }, [])

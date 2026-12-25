@@ -18,6 +18,7 @@ import {
 import { syncOn, resetSince, startSyncProbe, whileCurrent, FileUploadError } from './syncClient'
 import { uuid } from './native'
 import { withDeadline } from './deadline'
+import { draftConfirmed, draftConflicts, draftOf, isOurs, moveDrafts, NO_ACCOUNT, rekeyDrafts } from '../../lib/noteDrafts'
 import { createSingleFlight } from './singleFlight'
 import { clearDeviceFiles, deviceLocalLibrary } from './deviceLibrary'
 import { bookFile, type HostFiles } from './hostStorage'
@@ -121,8 +122,8 @@ async function failedOnce(lib: LocalLibrary, reset: Reset, item: OutboxItem, e: 
   else console.warn(`[v2 sync] ${item.kind} ${item.target} failed ${n} times (last: ${brief(e)}): kept on the device, not retried until it changes, "Try again" or the next session`)
 }
 
-/** A mounted reader, as sync sees it (#1598); `passed`: a pass it did not ask for ended (its screen reads again). */
-type ReaderHost = Pick<SyncHost, 'reader' | 'onPosition' | 'upload'> & { passed?(): void }
+/** A mounted reader, as sync sees it (#1598); `passed`: a pass it did not ask for ended (its screen reads again); `full`: it read every feed to its end. */
+type ReaderHost = Pick<SyncHost, 'reader' | 'onPosition' | 'upload'> & { passed?(full: boolean): void }
 /** Mounted readers, the top one last (a reader opened over another, then closed, leaves the first in place). */
 const mountedReaders: ReaderHost[] = []
 const mountedReader = (): ReaderHost | undefined => mountedReaders[mountedReaders.length - 1]
@@ -167,7 +168,7 @@ export function syncLibrary(lib: LocalLibrary, host: SyncHost): Promise<SyncResu
         next = null
         result = await pass(asked.lib, withMountedReader(asked.host), asked.reset, asked.host.pushOnly)
         // A pass no reader asked for may have pulled what the open one shows.
-        if (!asked.host.onPosition) mountedReader()?.passed?.()
+        if (!asked.host.onPosition) mountedReader()?.passed?.(!asked.host.pushOnly && (result === 'done' || result === 'failed'))
         asked.host.ended?.(result, !!asked.host.pushOnly)
       }
       return result
@@ -239,8 +240,10 @@ async function account(lib: LocalLibrary, host: SyncHost, reset: Reset) {
       if (owner!.guest !== host.guest) await checked(reset, () => lib.setAccount(host.userId, host.guest))
       return
     case 'claim':
+      moveDrafts(NO_ACCOUNT, host.userId)
       return void (await checked(reset, () => lib.setAccount(host.userId, host.guest)))
     case 'carry':
+      moveDrafts(owner!.id, host.userId)
       return void (await checked(reset, () => lib.forgetServerState(host.userId, host.guest)))
     case 'foreign':
       console.warn('[v2 sync] the local V2 library belongs to another account: pass refused (it is wiped at that sign-in)')
@@ -291,6 +294,7 @@ export async function removeLocalBook(lib: LocalLibrary, files: Pick<HostFiles, 
  * bundle has no local library). Safe to replay: the re-key is idempotent.
  */
 export async function adoptLocalAccount(guestId: string, accountId: string, merge?: MergeMap, lib: () => LocalLibrary = deviceLocalLibrary) {
+  moveDrafts(guestId, accountId)
   await lib().adoptAccount(guestId, merge?.books ?? {}, merge?.files ?? {}, accountId)
 }
 
@@ -539,7 +543,14 @@ async function pushAnnotation(lib: LocalLibrary, host: SyncHost, reset: Reset, i
   if (!format && isBookmark(h) && (b.format === 'pdf' || b.server_format === 'pdf')) return
   const write = highlightWrite(h, a.book_id, fileId, a.revision, a.note ?? null, format)
   if (!write) return drop(lib, reset, item)
-  const landed = (revision: number) => Promise.all([lib.annotationLanded(a.id, revision, write.noteText ?? null), lib.done(item)])
+  const mine = a.note ?? null
+  /** #2126: the reader's own note, not on the server: never dropped, it waits for their decision. */
+  const waits = () => draftConflicts(host.userId, b.sha256 ?? local.sha256 ?? '', a.id, mine)
+  const landed = (revision: number) => {
+    // The draft first: stopped between the two, the row is still dirty and is sent again.
+    if (a.note_dirty) draftConfirmed(host.userId, a.id, write.noteText ?? null)
+    return Promise.all([lib.annotationLanded(a.id, revision, write.noteText ?? null), lib.done(item)])
+  }
   try {
     await current(reset, syncApi.putAnnotation(a.id, write), (s) => landed(s.revision))
   } catch (e) {
@@ -549,12 +560,19 @@ async function pushAnnotation(lib: LocalLibrary, host: SyncHost, reset: Reset, i
       case 'stale_revision':
         if (cur && ownAnnotationWrite(cur, write)) return void (await checked(reset, () => landed(cur.revision)))
         if (cur && !retried) {
-          await checked(reset, () => lib.takeServerRevision(a.id, cur.revision, cur.noteText ?? null))
+          const theirs = cur.noteText ?? null
+          // No draft (a note from before drafts were kept): what it began from is not known, so the reader is asked.
+          const draft = draftOf(host.userId, a.id)
+          const ours = !a.note_dirty || theirs === mine || (!!draft && isOurs(draft, theirs))
+          if (!ours) waits()
+          await checked(reset, () => ours ? lib.takeServerRevision(a.id, cur.revision, theirs) : lib.takeServerNote(a.id, cur.revision, theirs, mine))
           return pushAnnotation(lib, host, reset, item, true)
         }
+        if (a.note_dirty && (cur?.noteText ?? null) !== mine) waits()
         // Lost twice: keep the server's, as for a tombstone (web tsconfig: no fallthrough, so the line is repeated).
         return void (await checked(reset, () => Promise.all([cur ? lib.setAnnotation(cur) : null, lib.done(item)])))
       case 'deleted':
+        if (a.note_dirty) waits()
         return void (await checked(reset, () => Promise.all([cur ? lib.setAnnotation(cur) : null, lib.done(item)])))
       case 'id_conflict': {
         if (retried) {
@@ -562,6 +580,7 @@ async function pushAnnotation(lib: LocalLibrary, host: SyncHost, reset: Reset, i
           return drop(lib, reset, item)
         }
         item.target = await checked(reset, () => lib.rekeyAnnotation(a.id, host.newId))
+        rekeyDrafts(host.userId, a.id, item.target)
         return pushAnnotation(lib, host, reset, item, true)
       }
       default:

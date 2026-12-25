@@ -1648,3 +1648,10 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   cursor: pointer;
 }
 .reader-settings-drawer__font-list button.active { border-color: currentColor; border-width: 2px; }
+
+/* #2126: two texts and a choice, above the book: long notes scroll inside `__notices`. */
+.v2-reader__note-conflict p {
+  margin: 4px 0;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}

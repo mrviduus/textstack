@@ -237,6 +237,14 @@ fraction`, `clientRecordedAt = at`.
 | `deletedAt` | time | server | tombstone; set by `DELETE` |
 | `revision`, `createdAt`, `updatedAt` | | server | |
 
+**A note changed on two devices (#2126).** The server only refuses the late write (`stale_revision`). The client decides.
+A client whose reader did not edit the note takes the server's note and writes its own change of colour over it. A client
+whose reader edited the note compares three values: the note that the reader began from, the note that it last sent, and
+the server's note. The server's note is one of the first two, or
+the first with a part of the reader's own text after it: the client writes the reader's note. It is another note: the
+client keeps the server's note, keeps the reader's text on the device, and asks the reader. The same applies when the
+highlight was deleted (`deleted`). Drafts: `apps/web/src/lib/noteDrafts.ts`, by account, book (sha256) and annotation.
+
 **Bookmarks (#1314; owner decision 2026-11-15, ADR-031 "Amended 2026-11-15").** A bookmark is an annotation whose `color` is `bookmark`:
 `selectedText` is the first words at the place (≤ 120 UTF-16 units, non-blank as for every annotation), `locator` an
 `epub-cfi` over those words with its `quote`, `noteText` null. The server has no rule of its own for it: created,

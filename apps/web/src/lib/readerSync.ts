@@ -43,6 +43,7 @@ import {
 } from '@textstack/shared'
 import { resetSince } from '../api/sync'
 import { keepaliveWrite } from './progressSync'
+import { discardDraft, draftConfirmed, draftConflicts, draftOf, draftSent, draftsOf, isOurs, NO_ACCOUNT, putDraft, rekeyDrafts, type NoteDraft } from './noteDrafts'
 
 /** The open book on the server: its current file, as the page's entry names it. */
 export interface SyncTarget {
@@ -105,6 +106,9 @@ type Noted = PageHighlight & { noteText: string | null }
 /** The page's form of a noted highlight (what the page holds and `held` keeps). */
 const pageFormOf = ({ noteText: _, ...h }: Noted): PageHighlight => h
 
+/** #2126: a note of the reader's that waits for their decision. `theirs`: the note that is saved. `gone`: its highlight was deleted. */
+export interface NoteConflict { draft: NoteDraft; theirs: string | null; gone: boolean }
+
 export interface ReaderSync {
   readonly target: SyncTarget
   /** The page's entry for `restore` (JSON, the position only); null when closed meanwhile. Throws when the state cannot be read. */
@@ -128,8 +132,15 @@ export interface ReaderSync {
   complete(): Promise<string>
   /** #1312: the note of highlight `id` as this tab holds it (its own edit, else the server's), null for none. */
   note(id: string): string | null
-  /** #1312: the reader's note (null: none) for highlight `id`, written with it. Ignored for one removed. */
-  setNote(id: string, note: string | null): void
+  /**
+   * #1312: the reader's note (null: none) for highlight `id`, written with it. Ignored for one removed. `from`: the note
+   * the editor opened with. The saved note is another one by now: nothing is written, the reader decides (`onNoteConflicts`).
+   */
+  setNote(id: string, note: string | null, from?: string | null): void
+  /** #2126: the note as it is typed: kept on this device only, and not lost if the app stops here. */
+  draft(id: string, note: string | null, from: string | null): void
+  /** #2126: the reader's answer to a conflict: their note is written over the saved one, or it is discarded. */
+  resolveNote(d: NoteDraft, mine: boolean): void
   /** #1312: the page removed highlight `id` (`highlight-removed`): tombstoned on the server. */
   remove(id: string): void
   /** #1312 review: the id the server holds a page id under (after an `id_conflict` re-key, the new one). */
@@ -164,6 +175,10 @@ export function createReaderSync(t: SyncTarget, o: {
   onNewerPlace(p: PagePosition): void
   /** The book's completion as the server holds it, from every state the session takes (null: not finished): the host's Finish book block (#1266). */
   onCompleted?(completedAt: string | null): void
+  /** #2126: whose drafts these are. No other account's are read. */
+  account?: string | null
+  /** #2126: the notes in this book that wait for the reader's decision, each time they change. */
+  onNoteConflicts?(list: NoteConflict[]): void
   /** Waited for before the first read; by default the last session of this book still writing (a reopen). */
   after?: Promise<unknown>
   /** False where the page offers neither highlights nor bookmarks: no annotations pull. */
@@ -245,6 +260,35 @@ export function createReaderSync(t: SyncTarget, o: {
     const id = real(pageId)
     return notes.has(id) ? notes.get(id)! : held.get(id)?.note ?? null
   }
+  const me = o.account ?? NO_ACCOUNT
+  const book = t.sha256.toLowerCase()
+  const isGone = (id: string) => held.get(id)?.deleted !== false
+  /** Told once the server's rows are in: before that no note is known to be another device's. */
+  let told = 0
+  const tellConflicts = () => {
+    if (!highlightsLoaded || !current()) return
+    const waiting = draftsOf(me, book).filter((d) => d.conflict)
+    if (!waiting.length && !told) return
+    told = waiting.length
+    const settled = waiting.filter((d) => !isGone(d.id) && noteFor(d.id) === d.note)
+    for (const d of settled) discardDraft(me, d.id, d)
+    o.onNoteConflicts?.(waiting.filter((d) => !settled.includes(d)).map((draft) => ({ draft, theirs: noteFor(draft.id), gone: isGone(draft.id) })))
+  }
+  const conflictOn = (id: string, note: string | null) => {
+    draftConflicts(me, book, id, note)
+    notes.delete(id)
+    tellConflicts()
+  }
+  /** The drafts of an earlier visit, once the server's rows are in: written, done already, or the reader's to decide. */
+  const recoverDrafts = () => {
+    for (const d of draftsOf(me, book)) {
+      if (d.conflict) continue
+      const theirs = held.get(d.id)?.note ?? null
+      if (isGone(d.id) || !isOurs(d, theirs)) conflictOn(d.id, d.note)
+      else if (theirs === d.note) draftConfirmed(me, d.id, theirs)
+      else notes.set(d.id, d.note)
+    }
+  }
   const noted = (h: PageHighlight, note = noteFor(h.id)): Noted => ({ ...h, noteText: note })
 
   /** The position written; false when it did not land or was refused. One retry after a lost revision. */
@@ -295,8 +339,11 @@ export function createReaderSync(t: SyncTarget, o: {
   async function pushHighlight(h: Noted, expected: number | null, retried = false, pageId = h.id): Promise<boolean> {
     const write = highlightWrite(h, t.bookId, t.fileId, expected, h.noteText, t.format)
     if (!write) return false
+    const edited = notes.has(pageId)
+    if (edited) draftSent(me, pageId, h.noteText)
     /** The note sent is what this tab holds now: its edit is done (a newer edit meanwhile stays). */
     const landed = (a: Annotation) => {
+      const before = held.get(h.id)?.note ?? null
       keep(a, pageFormOf(h))
       if (h.id !== pageId) {
         // A re-key (`id_conflict`) landed: the page keeps the old id until the next open (its restore carries the new
@@ -306,7 +353,14 @@ export function createReaderSync(t: SyncTarget, o: {
         notes.delete(pageId)
         if (removals.delete(pageId)) removals.add(h.id)
         rekeyed.set(pageId, h.id)
+        rekeyDrafts(me, pageId, h.id)
       }
+      if (edited) draftConfirmed(me, h.id, a.noteText ?? null)
+      // A note saved here while this write was on its way, and the write brought another device's note: the reader decides.
+      const newer = notes.get(h.id)
+      if (newer !== undefined && !isOurs(draftOf(me, h.id) ?? { note: newer, base: before }, a.noteText ?? null)) conflictOn(h.id, newer)
+      // The note that is saved is known now: shown beside the one that waits.
+      tellConflicts()
       if (notes.has(h.id) && notes.get(h.id) === (a.noteText ?? null)) notes.delete(h.id)
     }
     try {
@@ -318,9 +372,14 @@ export function createReaderSync(t: SyncTarget, o: {
       const err = syncApi.syncErrorOf(e)
       const cur = (err?.current ?? null) as Annotation | null
       const sentForm = { ...h, id: pageId }
-      // Re-applied once on their revision: the page's form, and the note only if this tab edited it.
+      // Re-applied once on their revision: the page's form, and the note only if this tab edited it and no other device did
+      // (#2126: a newer note is never written over without the reader).
       if (err?.code === 'stale_revision' && cur && !retried && !ownAnnotationWrite(cur, write)) {
-        return pushHighlight({ ...h, noteText: notes.has(pageId) ? notes.get(pageId)! : cur.noteText ?? null }, cur.revision, true, pageId)
+        const theirs = cur.noteText ?? null
+        const mine = notes.get(pageId)
+        const ours = mine !== undefined && isOurs(draftOf(me, pageId) ?? { note: mine, base: held.get(pageId)?.note ?? null }, theirs)
+        if (mine !== undefined && !ours) conflictOn(pageId, mine)
+        return pushHighlight({ ...h, noteText: ours ? mine : theirs }, cur.revision, true, pageId)
       }
       if ((err?.code === 'stale_revision' || err?.code === 'deleted') && cur) {
         if (ownAnnotationWrite(cur, write)) {
@@ -329,8 +388,10 @@ export function createReaderSync(t: SyncTarget, o: {
         }
         // Lost twice, or deleted elsewhere: the server's row (its note too) is kept, and the page's form (still on
         // screen until the next open) is not written over it again until the reader changes it.
+        const mine = notes.get(pageId)
         keep(cur)
-        notes.delete(pageId)
+        if (mine !== undefined) conflictOn(pageId, mine)
+        tellConflicts()
         overridden.set(pageId, noted(pageFormOf(sentForm), cur.noteText ?? null))
         return true
       }
@@ -389,7 +450,11 @@ export function createReaderSync(t: SyncTarget, o: {
     const heldNoted = [...held.values()].map((r) => ({ ...r, deleted: r.deleted || removals.has(r.id), highlight: r.highlight && noted(r.highlight, r.note) }))
     const changes = entryChanges<Noted>(t.fileId, { position, highlights: heldNoted }, { position: entry?.position ?? null, highlights }, newId)
     // A page id skipped as a held row's twin is that row from now on (#1314 review), as a re-key is.
-    for (const { from, to } of changes.aliases) if (!rekeyed.has(from)) rekeyed.set(from, to)
+    for (const { from, to } of changes.aliases) {
+      if (rekeyed.has(from)) continue
+      rekeyed.set(from, to)
+      rekeyDrafts(me, from, to)
+    }
     return changes
   }
 
@@ -498,7 +563,10 @@ export function createReaderSync(t: SyncTarget, o: {
           if (q) drawn.push(q)
         }
         highlightsLoaded = true
+        recoverDrafts()
         if (current()) o.onHighlights(drawn)
+        tellConflicts()
+        if (notes.size && current()) void kick()
       } catch (e) {
         console.warn('[v2 sync] highlights not loaded:', errorCode(e))
         if (!o.bookmarksOnly) status('noHighlights')
@@ -559,6 +627,7 @@ export function createReaderSync(t: SyncTarget, o: {
       if (highlightsLoaded) {
         for (const { highlight: h } of changes.highlights) {
           const w = highlightWrite(h, t.bookId, t.fileId, held.get(h.id)?.revision ?? null, h.noteText, t.format)
+          if (w && notes.has(h.id)) draftSent(me, h.id, h.noteText)
           if (w) bodies.push([(b) => api.keepalivePutAnnotation(h.id, b), JSON.stringify(w)])
         }
       }
@@ -577,11 +646,28 @@ export function createReaderSync(t: SyncTarget, o: {
       return (completing ??= completeOnce().finally(() => { completing = null }))
     },
     note: noteFor,
-    setNote(pageId, note) {
+    setNote(pageId, note, from) {
       const id = real(pageId)
-      if (!current() || removals.has(id) || held.get(id)?.deleted || noteFor(id) === note) return
+      if (!current() || removals.has(id) || (!held.get(id)?.deleted && noteFor(id) === note)) return
+      const base = from === undefined ? noteFor(id) : from
+      putDraft(me, book, id, note, base)
+      const r = held.get(id)
+      if (r && (r.deleted || !(notes.has(id) || isOurs(draftOf(me, id) ?? { note, base }, r.note)))) return conflictOn(id, note)
       notes.set(id, note)
       void kick()
+    },
+    draft(pageId, note, from) {
+      if (current() && !removals.has(real(pageId))) putDraft(me, book, real(pageId), note, from)
+    },
+    resolveNote(d, mine) {
+      if (!current()) return
+      if (mine) {
+        putDraft(me, book, d.id, d.note, held.get(d.id)?.note ?? null)
+        notes.set(d.id, d.note)
+        void kick()
+      }
+      discardDraft(me, d.id, d)
+      tellConflicts()
     },
     real,
     deleted: (pageId) => !!held.get(real(pageId))?.deleted,
@@ -591,6 +677,8 @@ export function createReaderSync(t: SyncTarget, o: {
       if (!current() || removals.has(id) || held.get(id)?.deleted) return
       removals.add(id)
       notes.delete(id)
+      discardDraft(me, id)
+      tellConflicts()
       void kick()
     },
     close(last) {
