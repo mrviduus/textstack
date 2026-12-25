@@ -249,7 +249,8 @@ export async function selectSomeLines(page: Page) {
   const [first, second] = lines
   return {
     nearTheEdge: { x: first.right - 12, y: (first.top + first.bottom) / 2 },
-    betweenTwoLines: { x: (second.left + Math.min(second.right, first.right)) / 2, y: (first.bottom + second.top) / 2 },
+    // Where both lines are selected: beside that, the text of the first line that is not selected is as near.
+    betweenTwoLines: { x: (Math.max(second.left, first.left) + Math.min(second.right, first.right)) / 2, y: (first.bottom + second.top) / 2 },
   }
 }
 
