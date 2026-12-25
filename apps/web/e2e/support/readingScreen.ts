@@ -209,6 +209,28 @@ export async function selectedText(page: Page): Promise<{ text: string; handle: 
   return null
 }
 
+/** The reader selects one word by hand: a long press on the phone, a double click on the web. Its card opens. */
+export async function selectAWord(page: Page) {
+  if (target(page) === 'android') await longPressWord(page)
+  else {
+    const word = await wordOnScreen(page)
+    await page.mouse.dblclick(word.x, word.y)
+  }
+  await expect(page.getByRole('button', { name: 'Highlight green' })).toBeVisible()
+}
+
+/** The reader moves the book a little in scrolled mode: a short drag on the phone, the wheel on the web. */
+export async function scrollALittle(page: Page) {
+  const [w, h] = await page.evaluate(() => [innerWidth, innerHeight])
+  if (target(page) === 'android') await moveFinger(page, { x: w * 0.9, y: h * 0.45 }, { x: 0, y: -40 })
+  else {
+    await page.mouse.move(w / 2, h * 0.4)
+    await page.mouse.wheel(0, 20)
+  }
+  // The page says where the selection is a moment after the scroll stops: longer than that.
+  await page.waitForTimeout(500)
+}
+
 /** The lines of the selected text on the page, top to bottom, in CSS px of the screen. */
 async function selectedLines(page: Page): Promise<{ left: number; right: number; top: number; bottom: number }[]> {
   for (const frame of sectionFrames(page)) {

@@ -454,7 +454,8 @@ that name (kept from the first host) and posts the JSON to the parent at the fra
 
 **Taps and selections** (#1268): `word` and `tap` are sent at once. A press (`pointerdown`) while a selection is
 sent is that selection's dismissal, decided at the press whatever its length: the selection is removed from every
-shown section, `selection-cleared` is sent at once, and the press's click is no `word`/`tap`. A double-click is a tap and then a selection, so
+shown section, `selection-cleared` is sent at once, and the press's click is no `word`/`tap`. In scrolled flow a
+finger's press can be the start of a scroll, which keeps the selection: there the click ends it (#2126). A double-click is a tap and then a selection, so
 it sends `word` then `selection`: **a `selection` supersedes a `word`** for the host (it closes a word popup when a
 selection arrives).
 

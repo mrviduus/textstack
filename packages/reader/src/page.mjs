@@ -313,9 +313,9 @@ function decorate(rects, { hl, gloss, mark, spoken, el }) {
 const lightbox = createLightbox(document, post, () => view)
 
 function onTap(doc, index, e) {
-  if (e.target.closest?.('a[href]')) return   // foliate owns links
+  if (e.target.closest?.('a[href]')) return void (dismissing && endSelection())   // foliate owns links
+  if (dismissing) return endSelection()   // it ends the selection sent (`selection-cleared`), nothing else
   if (!doc.getSelection().isCollapsed) return   // a selection, not a word tap
-  if (dismissing) return   // it ended the selection sent (`selection-cleared`), nothing else
   // An image (reflowable EPUB only: not a comic, not a fixed-layout page) opens the lightbox from the middle zone only
   // (tapZone.mjs, the hosts' rule): an edge still turns the page, so a page-filling image does not take every tap.
   // No `tap`, `word` or `highlight-tap` then.
@@ -482,19 +482,23 @@ function scrolledFirst(dir) {
   return true
 }
 
-/** A press while a selection is sent ends it, in every shown section, at once; its click is no tap. */
-function onPress() {
+/**
+ * A press while a selection is sent ends it, in every shown section, at once; its click is no tap. In scrolled flow a
+ * finger's press can be the start of a scroll, which keeps the selection (#2126): there its click ends it.
+ */
+function onPress(e) {
   dismissing = !!selectionSent
-  if (!dismissing) return
+  if (!dismissing || (e.pointerType === 'touch' && view.renderer.scrolled)) return
   for (const d of shownDocs()) d.getSelection()?.removeAllRanges()
   selectionSent = null
   post({ type: 'selection-cleared' })
 }
 // The page's own document: the paginator's margins and outer columns, beside a letterboxed fixed-layout page.
 // A tap there is a `tap` too (the hosts' edge zones are mostly there). Nothing before a book is on screen.
-document.addEventListener('pointerdown', () => { if (view) onPress() })
+document.addEventListener('pointerdown', (e) => { if (view) onPress(e) })
 document.addEventListener('click', (e) => {
-  if (!view || dismissing) return
+  if (!view) return
+  if (dismissing) return endSelection()
   post({ type: 'tap', x: Math.round(e.clientX), y: Math.round(e.clientY) })
 })
 

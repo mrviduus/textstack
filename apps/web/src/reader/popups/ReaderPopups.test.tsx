@@ -1,4 +1,4 @@
-import { act, cleanup, render } from '@testing-library/react'
+import { act, cleanup, render, waitFor } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Popup } from '../../../../../packages/reader/src/wordPopup.mjs'
 import type { TextCard } from './ReaderCard'
@@ -7,18 +7,34 @@ import { ReaderPopups } from './ReaderPopups'
 // #1269 review: what the card is rendered with, render by render (the first frame of a new word included).
 
 const renders: { text: string; translation: TextCard['translation'] }[] = []
+let card: TextCard | null = null
 vi.mock('./ReaderCard', () => ({
   ReaderCard: (p: { text: string; card: { kind: string; text: TextCard } }) => {
+    card = p.card.text
     renders.push({ text: p.text, translation: p.card.text.translation })
     return null
   },
 }))
 const answers: Record<string, (v: unknown) => void> = {}
+const translated = vi.fn()
 vi.mock('../../api/translation', () => ({
-  translate: (text: string) => new Promise((r) => { answers[text] = r }),
+  translate: (text: string) => { translated(text); return new Promise((r) => { answers[text] = r }) },
+}))
+const explained = vi.fn()
+vi.mock('../../lib/sse', async (original) => ({
+  ...(await original<typeof import('../../lib/sse')>()),
+  postSse: async (_: string, body: { word: string }, on: (e: { event: string; data: string }) => void) => {
+    explained(body.word)
+    on({ event: 'delta', data: `about ${body.word}` })
+    on({ event: 'done', data: '{}' })
+  },
+}))
+vi.mock('../../lib/offlineDb', async (original) => ({
+  ...(await original<typeof import('../../lib/offlineDb')>()),
+  getCachedExplain: async () => null, cacheExplain: async () => {},
 }))
 
-afterEach(cleanup)
+afterEach(() => { cleanup(); vi.clearAllMocks(); card = null })
 
 const word = (w: string): Popup => ({ kind: 'word', index: 0, word: w, sentence: `The ${w}.`, cfi: null, rect: { x: 400, y: 100, w: 30, h: 10 } })
 
@@ -34,5 +50,58 @@ describe('ReaderPopups card', () => {
     expect(wald.length).toBeGreaterThan(0)
     // From its first frame: loading, never "pond".
     expect(wald.every((r) => r.translation?.text === null && r.translation.loading)).toBe(true)
+  })
+
+  // #2126: what a card is about is a place in the book; where that place is on the screen is only where the card goes.
+  const passage = (over: Partial<Extract<Popup, { kind: 'selection' }>> = {}): Popup => ({
+    kind: 'selection', index: 2, text: 'im Wald', cfi: 'epubcfi(/6/6!/4/2,/1:0,/1:7)', sentence: 'Er war im Wald.', tooLong: false,
+    rect: { x: 40, y: 300, w: 90, h: 20 }, ...over,
+  })
+  const props = { above: 0, bookLanguage: 'de', onClose: () => {} }
+  const explain = async () => { await act(async () => { card!.onExplain!() }) }
+
+  it('theSameSelectionSomewhereElseOnTheScreen_ItsExplanationAndTranslationStay_NothingAskedAgain', async () => {
+    const view = render(<ReaderPopups {...props} popup={passage()} />)
+    await act(async () => { answers['im Wald']({ translatedText: 'in the woods' }) })
+    await explain()
+    await waitFor(() => expect(card!.explain!.text).toBe('about im Wald'))
+    // Three small scrolls, a resize: the page sends the selection again with a new box each time.
+    for (const y of [280, 260, 240]) view.rerender(<ReaderPopups {...props} popup={passage({ rect: { x: 40, y, w: 90, h: 20 } })} />)
+    await act(async () => {})
+    expect(card!.explain!.text).toBe('about im Wald')
+    expect(card!.translation).toEqual({ text: 'in the woods', loading: false, failed: false })
+    expect(translated).toHaveBeenCalledTimes(1)
+    expect(explained).toHaveBeenCalledTimes(1)
+  })
+
+  it('theSameWordsInAnotherPlace_AnotherCard_NoExplanationYet', async () => {
+    const view = render(<ReaderPopups {...props} popup={passage()} />)
+    await explain()
+    await waitFor(() => expect(card!.explain!.text).toBe('about im Wald'))
+    view.rerender(<ReaderPopups {...props} popup={passage({ cfi: 'epubcfi(/6/6!/4/8,/1:0,/1:7)' })} />)
+    expect(card!.explain!.text).toBeNull()
+    await act(async () => {})
+    expect(card!.explain!.text).toBeNull()
+    expect(translated).toHaveBeenCalledTimes(2)
+  })
+
+  it('aWordTappedAgain_AskedAgain_AFailedTranslationIsRetried', async () => {
+    const view = render(<ReaderPopups {...props} popup={word('Teich')} />)
+    await act(async () => { answers.Teich(null) })
+    expect(card!.translation!.failed).toBe(true)
+    view.rerender(<ReaderPopups {...props} popup={word('Teich')} />)
+    expect(card!.translation!.loading).toBe(true)
+    await act(async () => { answers.Teich({ translatedText: 'pond' }) })
+    expect(card!.translation!.text).toBe('pond')
+  })
+
+  it('aCardClosedAndOpenedAgainOnTheSameWords_StartsFresh', async () => {
+    const view = render(<ReaderPopups {...props} popup={passage()} />)
+    await explain()
+    await waitFor(() => expect(card!.explain!.text).toBe('about im Wald'))
+    view.rerender(<ReaderPopups {...props} popup={null} />)
+    view.rerender(<ReaderPopups {...props} popup={passage()} />)
+    await act(async () => {})
+    expect(card!.explain!.text).toBeNull()
   })
 })

@@ -440,6 +440,22 @@ pnpm e2e:web:debug specs/reading/second-device
 
 [A reader meets a hard word](index.md#story-3-a-reader-meets-a-hard-word)
 
+### Reader scrolls a little while they read an explanation, and the explanation stays
+
+Area: reading. Runs on: Android and web. Code: [specs/reading/explanation-stays-while-scrolling.spec.ts](../../apps/web/e2e/specs/reading/explanation-stays-while-scrolling.spec.ts).
+
+1. Given a reader with an account and a book open in scrolled mode
+2. And the reader selects a word and asks for its explanation
+3. When the reader scrolls a little, three times
+4. Then the explanation is still there, and nothing was translated again
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/explanation-stays-while-scrolling
+pnpm e2e:web:debug specs/reading/explanation-stays-while-scrolling
+```
+
 ### Reader who turned translation off taps a word, reads its explanation, and asks for the translation
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/explain-without-translation.spec.ts](../../apps/web/e2e/specs/vocabulary/explain-without-translation.spec.ts).
