@@ -340,6 +340,26 @@ pnpm e2e:android:debug specs/reading/search-the-book
 pnpm e2e:web:debug specs/reading/search-the-book
 ```
 
+### Guest explains a word, highlights the sentence, discusses it and saves the thought
+
+Area: reading. Runs on: web. Code: [specs/reading/try-a-page-on-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/try-a-page-on-the-landing-page.spec.ts).
+
+1. Given a guest who sees the example page of a book
+2. When the guest taps the underlined word
+3. Then its explanation shows over the page
+4. When the guest highlights the sentence
+5. Then the sentence is marked
+6. When the guest discusses it with the assistant and agrees to save the thought
+7. Then the thought is with the book, and the guest can add a book
+8. When the guest starts again
+9. Then the page is as before
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/try-a-page-on-the-landing-page
+```
+
 ### Reader turns the pages with the arrows at the edges of the screen
 
 Area: reading. Runs on: web. Code: [specs/reading/turn-pages-with-the-side-arrows.spec.ts](../../apps/web/e2e/specs/reading/turn-pages-with-the-side-arrows.spec.ts).

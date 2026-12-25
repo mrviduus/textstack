@@ -2,6 +2,7 @@
    Each part is a .home-section of 1120px. A .home-band is as wide as the window.
    The colors are the brand green of the theme, and the highlighter of the reading screen. */
 .home-page {
+  --sky-mint: #A5DFBC;
   --home-mark: rgba(242, 201, 76, 0.45);
 }
 
@@ -116,6 +117,11 @@ html.dark .home-page {
   font: 600 16px/1 var(--font-sans);
   text-decoration: none;
   cursor: pointer;
+}
+
+/* The link of a signed-in reader, also inside a .home-section. */
+.home-cta a.home-cta__primary {
+  color: #14251B;
 }
 
 .home-cta__primary:hover {
@@ -300,6 +306,12 @@ html.dark .home-page {
 }
 
 .home-spec__word {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
   text-decoration: underline;
   text-decoration-thickness: 1.5px;
   text-underline-offset: 4px;
@@ -347,18 +359,66 @@ html.dark .home-page {
   color: var(--color-text-secondary);
 }
 
+/* The room of the tallest state: the page does not jump from one state to the next. */
+.home-spec__below {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  min-height: 300px;
+  margin-top: 20px;
+}
+
+.home-spec__below p,
+.home-spec__below .home-cta {
+  margin: 0;
+}
+
+.home-spec__hint {
+  font-size: 16px;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
+.home-spec__next {
+  min-height: 44px;
+  padding: 0 22px;
+  border: 1px solid var(--color-text);
+  border-radius: 999px;
+  background: none;
+  color: var(--color-text);
+  font: 600 15px/1.2 var(--font-sans);
+  cursor: pointer;
+}
+
+.home-spec__next:hover {
+  background: var(--color-bg-secondary);
+}
+
+.home-spec__note {
+  padding: 2px 0 2px 16px;
+  border-left: 3px solid var(--sky-mint);
+  font-size: 15px;
+  line-height: 1.45;
+  color: var(--color-text);
+}
+
 /* The assistant speaks from outside the page: it is the reader's own chat, not part of TextStack. */
 .home-spec__chat {
-  max-width: 300px;
-  margin: 16px 0 0 auto;
+  max-width: 320px;
   padding: 14px 18px;
-  border-radius: 18px 18px 4px 18px;
+  border-radius: 18px 18px 18px 4px;
   background: var(--color-bg);
   border: 1px solid var(--color-border);
   font-size: 15px;
   line-height: 1.45;
   color: var(--color-text);
   box-shadow: 0 16px 40px -20px rgba(0, 0, 0, 0.35);
+}
+
+.home-spec__chat--reader {
+  align-self: flex-end;
+  border-radius: 18px 18px 4px 18px;
 }
 
 .home-spec__who {

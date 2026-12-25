@@ -14,6 +14,7 @@ const DYNAMIC = [
   /^home\.map\.(read|discuss|remember|reflect|learn|discover)(Sub)?$/,
   /^home\.steps\.s\d(Title|Text)$/,
   /^home\.tools\.(tap|review|listen|highlight|stats)(Text)?$/,
+  /^home\.page\.(start|explained|highlighted|discussed|saved)(Next)?$/,
   /^home\.answers\.(free|app|assistant|delete)[QA]$/,
   /^library\.(sort|status|badge)\.\w+$/,
   /^library\.bookTabs\.(chapters|notes|highlights|review|about)$/,
