@@ -67,6 +67,14 @@ interface Props {
 }
 
 /**
+ * #2126: what a card is about: the place in the book (its section and CFI), not the message that named it. The page sends
+ * a selection again each time it moves on the screen; the same words elsewhere in the book are another place. A PDF has
+ * no CFI: the page, the words and their sentence. Not the key of a kept translation or explanation (its text is).
+ */
+const placeOf = (p: Extract<Popup, { kind: 'word' | 'selection' }>, bookId?: string) =>
+  JSON.stringify([bookId, p.kind, p.index, p.cfi ?? p.sentence, p.kind === 'word' ? p.word : p.text])
+
+/**
  * The reading screen's one card (#1485's decision, on the web and Android): a tapped word, a selection and a tapped
  * highlight open it at the bottom of the screen. It shows the translation at once, streams Explain inside it, and saves
  * to the vocabulary only on Save. Listen (#1272): the legacy `useTts`, the page marking the range spoken. The vocabulary
@@ -98,11 +106,13 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
   const subject = popup?.kind === 'word' || popup?.kind === 'selection' ? popup : null
   const text = popup?.kind === 'word' ? popup.word : popup?.kind === 'selection' ? popup.text : ''
   const sentence = subject?.sentence || undefined
-  // #2107: translation off, and the reader tapped Translate: this text only. By its words: a selection sent again in
-  // place is a new object.
+  const place = subject && placeOf(subject, bookId)
+  // A selection sent again only moved on the screen: the same card. A word is sent by a tap only: tapped again, it is
+  // asked again (a failed translation), and its card has its full time again.
+  const about = useMemo(() => (place ? { place } : null), [subject?.kind === 'word' ? subject : place])
+  // #2107: translation off, and the reader tapped Translate: this text only.
   const [askedFor, setAskedFor] = useState<string | null>(null)
-  const askKey = `${text}\n${sentence ?? ''}`
-  const asked = !!subject && askedFor === askKey
+  const asked = !!place && askedFor === place
   // As ReaderHighlights' resolveTargetLang: null (definition mode) when the reader's language is the book's, or when
   // the reader wants no translation.
   const targetLang = (translates || asked) && nativeLanguage !== bookLanguage ? nativeLanguage : null
@@ -110,7 +120,7 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
 
   // The translation, at once, for a word and a selection alike. Keyed by the request: a new text (or language) shows
   // loading from its first frame, never the previous translation.
-  const request = useMemo(() => (subject && targetLang && !tooLong ? { subject, targetLang } : null), [subject, targetLang, tooLong])
+  const request = useMemo(() => (about && targetLang && !tooLong ? { about, targetLang } : null), [about, targetLang, tooLong])
   const [fetched, setFetched] = useState<{ for: unknown; text: string | null; failed: boolean } | null>(null)
   const shown = fetched?.for === request ? fetched : null
   useEffect(() => {
@@ -124,7 +134,7 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
 
   // Explain streams into the card. A tapped word with nothing to translate (the reader's own language, or translation
   // off) is explained at once. Translation off: in the language of the book.
-  const explain = useExplain()
+  const explaining = useExplain()
   /** The reader pressed Explain: only then a failure is said (the automatic one fails silently, as before). */
   const [explainAsked, setExplainAsked] = useState(false)
   // A phrase is explained whole; a longer text, by its first word.
@@ -132,12 +142,20 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
   const whole = trimmed.length <= 100
   const target = /\s/.test(trimmed) && whole ? trimmed : tokenizeVocabWords(trimmed)[0]?.word ?? trimmed.split(/\s+/)[0]
   const question = { word: target, sentence: sentence || trimmed.slice(0, 200), targetLang: translates ? nativeLanguage : bookLanguage }
-  const runExplain = () => { if (target) void explain.explain(question) }
+  // The answer is the card's that asked: another one has none, from its first frame.
+  const [explainedFor, setExplainedFor] = useState<object | null>(null)
+  const explain = about && explainedFor === about ? explaining : { explanation: null, isLoading: false, error: null }
+  const runExplain = () => {
+    if (!target) return
+    setExplainedFor(about)
+    void explaining.explain(question)
+  }
   useEffect(() => {
-    explain.reset()
+    explaining.reset()
+    setExplainedFor(null)
     setExplainAsked(false)
     if (popup?.kind === 'word' && (!translates || (!targetLang && hasConfirmedLanguage))) runExplain()
-  }, [subject])
+  }, [about])
 
   // Save is the reader's choice (a button), never a tap's side effect. A word, a phrase or a sentence, up to the
   // vocabulary's limit; with its sentence, the book and the translation the card shows.
@@ -175,10 +193,10 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
       .finally(() => setSaving((s) => (s === saveText ? null : s)))
   }
   // TR-2: the translation fills a saved word that has none, in the language the card opened in.
-  const openedLang = useMemo(() => targetLang, [subject, hasConfirmedLanguage, asked])
+  const openedLang = useMemo(() => targetLang, [about, hasConfirmedLanguage, asked])
   useEffect(() => {
     if (subject && shown?.text && !shown.failed && targetLang === openedLang) updateTranslation(saveText, shown.text)
-  }, [subject, shown?.text, vocabMap])
+  }, [about, shown?.text, vocabMap])
   const restore = async () => {
     if (!deleted) return
     setDeleted(null)
@@ -246,7 +264,7 @@ export function ReaderPopups({ popup, above, anchored, bookLanguage, marksLangua
             explain: { text: explain.explanation, loading: explain.isLoading, error: explainAsked || !translates ? explain.error : null },
             onExplain: () => { setExplainAsked(true); runExplain() },
             translate: !translates && !asked && !tooLong
-              ? { pick: !hasConfirmedLanguage || nativeLanguage === bookLanguage, run: () => setAskedFor(askKey) }
+              ? { pick: !hasConfirmedLanguage || nativeLanguage === bookLanguage, run: () => setAskedFor(place) }
               : undefined,
             onHighlight: popup?.kind === 'selection' && onHighlight ? (color) => { onHighlight(color); onClose(false) } : undefined,
             onCopy: () => { void copy(); close() },

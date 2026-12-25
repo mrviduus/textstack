@@ -41,7 +41,8 @@ export function useExplain() {
 
     try {
       const hit = await getCachedExplain(req.word, req.sentence, req.genre, targetLang)
-      if (hit) {
+      // #2126: the reader moved on while it was read: this answer is not for the card open now.
+      if (hit && !ctrl.signal.aborted) {
         setState({
           explanation: hit.explanation,
           isLoading: false,
@@ -53,6 +54,7 @@ export function useExplain() {
     } catch {
       // cache read failed — fall through
     }
+    if (ctrl.signal.aborted) return null
 
     if (!navigator.onLine) {
       setState({ explanation: null, isLoading: false, error: 'Offline', cached: false })

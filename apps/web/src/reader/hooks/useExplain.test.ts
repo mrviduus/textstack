@@ -70,6 +70,24 @@ describe('useExplain (streaming)', () => {
     expect(result.current.explanation).toBe('Cached text.')
   })
 
+  // #2126: the kept answer of the previous word, read slowly, came up on the card of the next one.
+  it('explain_ResetWhileTheKeptAnswerIsRead_NothingShown_NoRequest', async () => {
+    let read!: (hit: unknown) => void
+    mockGetCached.mockReturnValueOnce(new Promise((r) => { read = r }))
+    const { result } = renderHook(() => useExplain())
+    let asked!: Promise<unknown>
+    act(() => { asked = result.current.explain(REQ) })
+    act(() => result.current.reset())
+    await act(async () => { read({ explanation: 'about the previous word' }); await asked })
+    expect(result.current).toMatchObject({ explanation: null, isLoading: false, error: null })
+    // Nothing kept, and the reader moved on: no request either.
+    mockGetCached.mockReturnValueOnce(new Promise((r) => { read = r }))
+    act(() => { asked = result.current.explain(REQ) })
+    act(() => result.current.reset())
+    await act(async () => { read(null); await asked })
+    expect(mockPostSse).not.toHaveBeenCalled()
+  })
+
   it('surfaces a server error event, keeping partial text', async () => {
     emit(
       { event: 'delta', data: 'Partial ' },
