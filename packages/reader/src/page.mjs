@@ -520,6 +520,7 @@ function onLoad({ detail: { doc, index } }) {
   doc.addEventListener('selectionchange', () => {
     // One selection at a time: a new one in this section ends the one in another shown section (a spread).
     if (!doc.getSelection().isCollapsed) for (const d of shownDocs()) if (d !== doc) d.getSelection()?.removeAllRanges()
+    selectionChanges(doc)
     settleSelection()
   })
 }
@@ -535,6 +536,16 @@ let selectionTimer = 0
 function settleSelection() {
   clearTimeout(selectionTimer)
   selectionTimer = setTimeout(sendSelection, SELECTION_SETTLE_MS)
+}
+/** The `selectionSent` that `selection-changing` went for: once per change, until the next `selection`. */
+let changingFrom = null
+/** #2127: the selection sent is another one now (a handle moves): the host's card goes out of the way until it stops. */
+function selectionChanges(doc) {
+  if (!selectionSent || changingFrom === selectionSent) return
+  const live = liveRange(doc)
+  if (!live || (lastSelection?.doc === doc && sameRange(lastSelection.range, live.range))) return
+  changingFrom = selectionSent
+  post({ type: 'selection-changing' })
 }
 addEventListener('resize', settleSelection)
 // #1350: a resize re-renders the side foliate calls current (no relocate): the page here is that one again.
@@ -598,12 +609,14 @@ function sendSelection() {
     // What `highlightSelection` highlights: exactly the range this message describes.
     lastSelection = found.sel
     const json = JSON.stringify(found.m)
-    if (json !== selectionSent) post(found.m)
+    // Back to the same range after a change: sent all the same, the host waits for it.
+    if (json !== selectionSent || changingFrom) post(found.m)
     selectionSent = json
   } else if (selectionSent) {
     selectionSent = null
     post({ type: 'selection-cleared' })
   }
+  changingFrom = null
 }
 
 /**

@@ -176,8 +176,8 @@ export async function selectPassage(page: Page): Promise<WordOnScreen> {
  * Android: the reader holds a finger on a word of the book, as a person does. Not `selectPassage`: a selection
  * made from a script opens no system text menu, so it cannot show #1854.
  */
-export async function longPressWord(page: Page): Promise<WordOnScreen> {
-  const word = await wordOnScreen(page)
+export async function longPressWord(page: Page, word?: WordOnScreen): Promise<WordOnScreen> {
+  word ??= await wordOnScreen(page)
   const scale = await page.evaluate(() => devicePixelRatio)
   const view = screenNodes().find((n) => n.className === 'android.webkit.WebView')
   if (!view) throw new Error('No WebView on the screen')
@@ -192,6 +192,35 @@ export async function moveFinger(page: Page, from: { x: number; y: number }, by:
   if (!view) throw new Error('No WebView on the screen')
   const at = (x: number, y: number) => ({ x: view.box.x1 + x * scale, y: view.box.y1 + y * scale })
   drag(at(from.x, from.y), at(from.x + by.x, from.y + by.y), hold)
+}
+
+/** A word in the lowest lines of the page, near its middle: where a card at the bottom of the screen would be. */
+export async function lowWordOnScreen(page: Page): Promise<WordOnScreen> {
+  const [width, height] = await page.evaluate(() => [innerWidth, innerHeight])
+  let low: WordOnScreen | null = null
+  for (const frame of sectionFrames(page)) {
+    const box = await frame.frameElement().then((e) => e.boundingBox()).catch(() => null)
+    if (!box) continue
+    const found = await frame.evaluate(({ left, top, width, height }) => {
+      let best: { word: string; x: number; y: number; start: number; end: number } | null = null
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null) {
+        for (const m of node.data.matchAll(/\p{L}{4,}/gu)) {
+          const range = document.createRange()
+          range.setStart(node, m.index!)
+          range.setEnd(node, m.index! + m[0].length)
+          const b = range.getBoundingClientRect()
+          const x = left + b.left + b.width / 2
+          const y = top + b.top + b.height / 2
+          if (x > width * 0.3 && x < width * 0.6 && y < height - 40 && (!best || y > best.y)) best = { word: m[0], x, y, start: m.index!, end: m.index! + m[0].length }
+        }
+      }
+      return best
+    }, { left: box.x, top: box.y, width, height }).catch(() => null)
+    if (found && (!low || found.y > low.y)) low = found
+  }
+  expect(low?.y ?? 0, 'a word low on the page').toBeGreaterThan(height * 0.7)
+  return low!
 }
 
 /** The selected text of the book, and where its end handle is on the screen (Android draws it under the last letter). */
@@ -232,7 +261,7 @@ export async function scrollALittle(page: Page) {
 }
 
 /** The lines of the selected text on the page, top to bottom, in CSS px of the screen. */
-async function selectedLines(page: Page): Promise<{ left: number; right: number; top: number; bottom: number }[]> {
+export async function selectedLines(page: Page): Promise<{ left: number; right: number; top: number; bottom: number }[]> {
   for (const frame of sectionFrames(page)) {
     const box = await frame.frameElement().then((e) => e.boundingBox()).catch(() => null)
     const lines = box && await frame.evaluate(() => {

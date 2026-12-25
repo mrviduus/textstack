@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { placeCard } from './ReaderCard'
+import { dockCard, placeCard } from './ReaderCard'
 
 // The card next to the word on a wide screen: below the word when it fits, else above, never off the screen, and it
 // keeps its side while it grows (Explain streams), so it never jumps over the word.
@@ -45,5 +45,45 @@ describe('placeCard', () => {
     expect(first.side).toBe('below')
     const grown = placeCard(word(500, 500), { w: 360, h: 600 }, view, first.side)
     expect(grown).toMatchObject({ side: 'below', top: 528, maxHeight: 264 })
+  })
+})
+
+// #2127: on touch the card is at the bottom, or at the top when the bottom would cover the text or its handle.
+describe('dockCard', () => {
+  const screen = { top: 0, bottom: 800 }
+  const text = (y: number, h = 24) => ({ x: 100, y, w: 60, h })
+
+  it('textHighOnTheScreen_AtTheBottom_CappedAboveTheHandle', () => {
+    expect(dockCard(text(100), 200, screen, 48)).toEqual({ side: 'bottom', maxHeight: 400 })
+    expect(dockCard(text(460), 200, screen, 48)).toEqual({ side: 'bottom', maxHeight: 260 })
+  })
+
+  it('theBottomWouldCoverTheTextOrItsHandle_AtTheTop', () => {
+    expect(dockCard(text(700), 200, screen, 48).side).toBe('top')
+    expect(dockCard(text(500), 200, screen, 48).side).toBe('top')
+    expect(dockCard(text(500), 200, screen, 8).side).toBe('bottom')
+  })
+
+  it('aSmallCardThatWillGrow_GoesWhereTheExplanationHasRoom', () => {
+    expect(dockCard(text(616), 130, screen)).toEqual({ side: 'top', maxHeight: 400 })
+  })
+
+  it('theBarsTakeTheirRoom', () => {
+    expect(dockCard(text(500), 200, { top: 0, bottom: 700 }).side).toBe('top')
+    expect(dockCard(text(300, 250), 200, { top: 97, bottom: 800 })).toEqual({ side: 'bottom', maxHeight: 234 })
+  })
+
+  it('aLowScreen_TheSideWithMoreRoom_CappedToIt', () => {
+    expect(dockCard(text(150), 170, { top: 0, bottom: 360 }, 48)).toEqual({ side: 'top', maxHeight: 134 })
+  })
+
+  it('aSelectionOfTheWholePage_AtTheTop_ItsEndStaysVisible', () => {
+    expect(dockCard(text(10, 780), 200, screen, 48)).toEqual({ side: 'top', maxHeight: 160 })
+  })
+
+  it('theSameSelectionChanged_KeepsItsSideWhileItHasRoom_NeverOverTheText', () => {
+    expect(dockCard(text(300), 200, screen, 48, 'top').side).toBe('top')
+    expect(dockCard(text(300, 300), 200, screen, 48, 'bottom').side).toBe('top')
+    expect(dockCard(text(20, 100), 200, screen, 48, 'top').side).toBe('bottom')
   })
 })

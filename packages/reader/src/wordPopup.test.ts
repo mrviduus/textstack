@@ -101,6 +101,15 @@ describe('v2 reader word popup', () => {
     expect(popupStep({ kind: 'word', ...word() }, { type: 'selection', selection }, paged)).toEqual({ popup: { kind: 'selection', ...selection }, turn: null })
   })
 
+  it('selectionChanging_MarksTheSelection_UntilTheNextOne_NeverAWordPopup', () => {
+    const changing = popupStep({ kind: 'selection', ...selection }, { type: 'selection-changing' }, paged).popup
+    expect(changing).toEqual({ kind: 'selection', ...selection, changing: true })
+    expect(popupStep(changing, { type: 'selection', selection }, paged).popup).toEqual({ kind: 'selection', ...selection })
+    const open = { kind: 'word' as const, ...word() }
+    expect(popupStep(open, { type: 'selection-changing' }, paged).popup).toBe(open)
+    expect(popupStep(null, { type: 'selection-changing' }, paged).popup).toBeNull()
+  })
+
   it('selectionCleared_ClosesTheToolbar_NeverAWordPopup', () => {
     expect(popupStep({ kind: 'selection', ...selection }, { type: 'selection-cleared' }, paged).popup).toBeNull()
     const open = { kind: 'word' as const, ...word() }

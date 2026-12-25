@@ -155,6 +155,32 @@ describe('ReaderHost word popup and selection toolbar', () => {
     expect(document.querySelector('.reader-card')).toBeNull()
   })
 
+  it('aHandleMoves_TheCardIsHidden_ThenBackOffTheText_AndAScrollNeverMovesIt', async () => {
+    opened()
+    const card = () => document.querySelector('.reader-card')!
+    const at = (y: number, h: number) => ({ ...selection(), rect: { x: 400, y, w: 200, h } })
+    fromPage(at(100, 20))
+    await settle()
+    expect(card()).not.toHaveClass('reader-card--top')
+    fromPage({ type: 'selection-changing' })
+    expect(card()).toHaveClass('reader-card--away')
+    expect(card()).not.toHaveClass('reader-card--top')
+    fromPage(at(100, innerHeight - 110))
+    expect(card()).not.toHaveClass('reader-card--away')
+    expect(card()).toHaveClass('reader-card--top')
+    fromPage(at(20, 20))
+    expect(card()).toHaveClass('reader-card--top')
+    // The screen turns: the card is placed again.
+    const height = innerHeight
+    Object.defineProperty(window, 'innerHeight', { value: 2000, configurable: true })
+    fireEvent(window, new Event('resize'))
+    expect(card()).not.toHaveClass('reader-card--top')
+    // The page says where the selection is after the new layout.
+    fromPage(at(1800, 20))
+    expect(card()).toHaveClass('reader-card--top')
+    Object.defineProperty(window, 'innerHeight', { value: height, configurable: true })
+  })
+
   it('selectionCleared_ClosesTheToolbar', () => {
     opened()
     fromPage(selection())

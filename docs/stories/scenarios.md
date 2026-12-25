@@ -696,6 +696,22 @@ pnpm e2e:android:debug specs/highlights/tap-a-highlight
 pnpm e2e:web:debug specs/highlights/tap-a-highlight
 ```
 
+### Reader selects text low on the page, and the card never covers it
+
+Area: reading. Runs on: Android. Code: [specs/reading/card-stays-off-the-selected-text.spec.ts](../../apps/web/e2e/specs/reading/card-stays-off-the-selected-text.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader holds a finger on a word low on the page
+3. Then the card is at the top, and the word is visible
+4. When the reader drags the end of the selection
+5. Then the card was hidden while the selection changed, and it is back in the same place
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/card-stays-off-the-selected-text
+```
+
 ### Reader copies a passage, and the reading screen says that it is copied
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/copy-a-passage.spec.ts](../../apps/web/e2e/specs/reading/copy-a-passage.spec.ts).
