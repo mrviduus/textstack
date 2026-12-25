@@ -623,6 +623,25 @@ pnpm e2e:android:debug specs/highlights/open-from-the-highlights-page
 pnpm e2e:web:debug specs/highlights/open-from-the-highlights-page
 ```
 
+### Reader taps a highlight near the edge of the page and between two lines, and its editor opens
+
+Area: highlights. Runs on: Android and web. Code: [specs/highlights/tap-a-highlight.spec.ts](../../apps/web/e2e/specs/highlights/tap-a-highlight.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. And a saved word whose translation shows over it, so the lines are further apart
+3. And the reader marks some lines green
+4. When the reader taps the highlight near the edge of the page
+5. Then the editor of the highlight opens, and the page stays
+6. When the reader closes the editor and taps between two lines of the highlight
+7. Then the editor opens again, and the page stays
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/tap-a-highlight
+pnpm e2e:web:debug specs/highlights/tap-a-highlight
+```
+
 ### Reader copies a passage, and the reading screen says that it is copied
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/copy-a-passage.spec.ts](../../apps/web/e2e/specs/reading/copy-a-passage.spec.ts).

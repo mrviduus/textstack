@@ -209,6 +209,53 @@ export async function selectedText(page: Page): Promise<{ text: string; handle: 
   return null
 }
 
+/** The lines of the selected text on the page, top to bottom, in CSS px of the screen. */
+async function selectedLines(page: Page): Promise<{ left: number; right: number; top: number; bottom: number }[]> {
+  for (const frame of sectionFrames(page)) {
+    const box = await frame.frameElement().then((e) => e.boundingBox()).catch(() => null)
+    const lines = box && await frame.evaluate(() => {
+      const selection = document.getSelection()
+      if (!selection?.rangeCount || selection.isCollapsed) return null
+      return Array.from(selection.getRangeAt(0).getClientRects()).filter((r) => r.width > 1)
+        .map((r) => ({ left: r.left, right: r.right, top: r.top, bottom: r.bottom }))
+    }).catch(() => null)
+    if (lines) return lines.map((r) => ({ left: r.left + box.x, right: r.right + box.x, top: r.top + box.y, bottom: r.bottom + box.y }))
+  }
+  return []
+}
+
+/**
+ * The reader selects some lines of the book by hand: on the phone, a long press and a drag of the end handle; on the
+ * web, a drag of the mouse. Where to tap them later: near the edge of the page, and in the gap between two lines.
+ */
+export async function selectSomeLines(page: Page) {
+  const width = await page.evaluate(() => innerWidth)
+  if (target(page) === 'android') {
+    const word = await longPressWord(page)
+    await expect(page.getByRole('button', { name: 'Highlight green' })).toBeVisible()
+    const { handle } = (await selectedText(page))!
+    await moveFinger(page, handle, { x: width - 40 - handle.x, y: 90 })
+    expect((await selectedText(page))!.text.length, 'the selection is longer').toBeGreaterThan(word.word.length)
+  } else {
+    const word = await wordOnScreen(page)
+    await page.mouse.move(word.x, word.y)
+    await page.mouse.down()
+    await page.mouse.move(word.x + 40, word.y + 90, { steps: 8 })
+    await page.mouse.up()
+    await expect(page.getByRole('button', { name: 'Highlight green' })).toBeVisible()
+  }
+  const lines = await selectedLines(page)
+  expect(lines.length, 'the selected lines').toBeGreaterThan(1)
+  const [first, second] = lines
+  return {
+    nearTheEdge: { x: first.right - 12, y: (first.top + first.bottom) / 2 },
+    betweenTwoLines: { x: (second.left + Math.min(second.right, first.right)) / 2, y: (first.bottom + second.top) / 2 },
+  }
+}
+
+/** The editor of a highlight, by its note field. */
+export const highlightEditor = (page: Page) => page.getByPlaceholder('Add a note...')
+
 /** The reading screen's top bar, by its ⋯ menu. Hidden bars move out of the screen. */
 export const topBar = (page: Page) => page.getByRole('button', { name: 'More options' })
 

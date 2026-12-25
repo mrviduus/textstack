@@ -43,7 +43,7 @@ export function readLang(m) {
  * - `selection-cleared` closes the toolbar, never a word popup; a move closes a word popup (its word left the
  *   place it points at), never the toolbar (the page sends the selection again where it moved, or clears it), never
  *   the highlight editor (a note being typed is not lost to a scroll).
- * - A highlight tapped is a word for the edge rule; elsewhere it opens its editor, replacing what was open.
+ * - A highlight tapped opens its editor, replacing what was open: anywhere on the page, an edge too (#2125).
  */
 export function popupStep(popup, e, zone) {
   switch (e.type) {
@@ -52,11 +52,8 @@ export function popupStep(popup, e, zone) {
       const turn = tapAction({ ...zone, x: x + w / 2 })
       return turn === 'toggle' ? { popup: { kind: 'word', ...e.word }, turn: null } : { popup: null, turn }
     }
-    case 'highlight': {
-      // As a word: a highlight on an edge in paginated flow turns the page (the list still reaches it).
-      const turn = tapAction({ ...zone, x: e.highlight.x })
-      return turn === 'toggle' ? { popup: { kind: 'highlight', ...e.highlight }, turn: null } : { popup: null, turn }
-    }
+    case 'highlight':
+      return { popup: { kind: 'highlight', ...e.highlight }, turn: null }
     case 'tap': {
       const turn = tapAction({ ...zone, x: e.x })
       return { popup: null, turn: popup && turn === 'toggle' ? null : turn }
