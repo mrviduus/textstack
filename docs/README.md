@@ -23,7 +23,7 @@ All help pages: [Help](help/index.md).
   <a class="card" href="help/words.md">
     <img src="assets/help/word.png" alt="" style="object-position: 50% 75%">
     <strong>Save words</strong>
-    <span>Tap a word, see what it means, practise it later.</span>
+    <span>Select a word, see what it means, practise it later.</span>
   </a>
   <a class="card" href="help/highlights.md">
     <img src="assets/help/highlight.png" alt="" style="object-position: 50% 72%">

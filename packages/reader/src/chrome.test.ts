@@ -94,6 +94,8 @@ describe('v2 reader key actions (both hosts)', () => {
 describe('v2 reader chrome readers (hostile payloads)', () => {
   it('readTap_Tap_PointKept', () => {
     expect(readTap({ type: 'tap', x: 12.5, y: 0, extra: 1 })).toEqual({ x: 12.5, y: 0 })
+    expect(readTap({ type: 'tap', x: 1, y: 2, text: true })).toEqual({ x: 1, y: 2, text: true })
+    expect(readTap({ type: 'tap', x: 1, y: 2, text: 'yes' })).toEqual({ x: 1, y: 2 })
     expect(readTap({ type: 'tap', x: -MAX_SELECTION_PX, y: MAX_SELECTION_PX })).not.toBeNull()
   })
 

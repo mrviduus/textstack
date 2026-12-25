@@ -33,8 +33,13 @@ vi.mock('../../lib/offlineDb', async (original) => ({
   ...(await original<typeof import('../../lib/offlineDb')>()),
   getCachedExplain: async () => null, cacheExplain: async () => {},
 }))
+let translates = true
+vi.mock('../../context/NativeLanguageContext', async (original) => {
+  const real = await original<typeof import('../../context/NativeLanguageContext')>()
+  return { ...real, useNativeLanguage: () => ({ ...real.useNativeLanguage(), translates }) }
+})
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); card = null })
+afterEach(() => { cleanup(); vi.clearAllMocks(); card = null; translates = true })
 
 const word = (w: string): Popup => ({ kind: 'word', index: 0, word: w, sentence: `The ${w}.`, cfi: null, rect: { x: 400, y: 100, w: 30, h: 10 } })
 
@@ -103,5 +108,23 @@ describe('ReaderPopups card', () => {
     view.rerender(<ReaderPopups {...props} popup={passage()} />)
     await act(async () => {})
     expect(card!.explain!.text).toBeNull()
+  })
+
+  // #2128: a long press is the way to a new word, so it gives what a tap gave.
+  it('aWordSelected_TranslationOff_ExplainedAtOnce_APassageAndAPdfsWordAreNot', async () => {
+    translates = false
+    const view = render(<ReaderPopups {...props} popup={passage({ text: 'Wald' })} />)
+    await waitFor(() => expect(card!.explain!.text).toBe('about Wald'))
+    view.rerender(<ReaderPopups {...props} popup={passage()} />)
+    view.rerender(<ReaderPopups {...props} popup={passage({ text: 'Wald', cfi: null })} />)
+    await act(async () => {})
+    expect(explained).toHaveBeenCalledTimes(1)
+  })
+
+  it('aLongSavedPhraseTapped_NotExplainedByItsFirstWord', async () => {
+    translates = false
+    render(<ReaderPopups {...props} popup={word('Wald '.repeat(25).trim())} />)
+    await act(async () => {})
+    expect(explained).not.toHaveBeenCalled()
   })
 })

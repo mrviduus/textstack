@@ -1118,12 +1118,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           const p = readTap(m)
           if (!p) return
           sessions.activity(Date.now())
-          onPopupEvent({ type: 'tap', x: p.x })
+          onPopupEvent({ type: 'tap', x: p.x, text: p.text })
           return
         }
         case 'word': {
-          // #1269: an edge word in paginated flow turns the page, any other opens its popup (popupStep). Untrusted:
-          // only what readWord takes.
+          // A saved word opens its card (popupStep). Untrusted: only what readWord takes.
           const w = readWord(m)
           if (!w) return
           sessions.activity(Date.now())

@@ -4,10 +4,10 @@
 import { MAX_SELECTION_CFI, MAX_SELECTION_INDEX, MAX_SELECTION_SENTENCE, readRect } from './selection.mjs'
 import { tapAction } from './tapZone.mjs'
 
-/** One token of the page's tokenizer; anything this long did not come from it. */
-export const MAX_WORD = 100
+/** A saved word or phrase at its longest (wordMarks.mjs `MAX_WORD`, the server's cap). */
+export const MAX_WORD = 200
 
-/** A host's read of `word`: `{ index, word, sentence, cfi, rect }` fresh, or null (dropped). Never throws. */
+/** A host's read of `word`: `{ index, word, sentence, cfi, rect }` fresh, `saved` for a saved one, or null (dropped). Never throws. */
 export function readWord(m) {
   if (!m || typeof m !== 'object' || m.type !== 'word') return null
   const { index, word, sentence, cfi } = m
@@ -16,7 +16,7 @@ export function readWord(m) {
   if (typeof sentence !== 'string' || sentence.length > MAX_SELECTION_SENTENCE) return null
   if (cfi !== null && !(typeof cfi === 'string' && cfi.length <= MAX_SELECTION_CFI && cfi.startsWith('epubcfi('))) return null
   const rect = readRect(m.rect)
-  return rect && { index, word, sentence, cfi, rect }
+  return rect && { index, word, sentence, cfi, rect, ...(m.saved === true && { saved: true }) }
 }
 
 /**
@@ -33,13 +33,14 @@ export function readLang(m) {
 /**
  * What a page event does to what is open (`popup`: null, `{ kind: 'word', …readWord }` or `{ kind: 'selection',
  * …readSelection }`) and to the chrome (`turn`: tapZone's 'prev' / 'next' / 'toggle', or null). `zone`: tapAction's
- * `{ width, flow, dir }`. Events: `{ type: 'word', word }`, `{ type: 'tap', x }`, `{ type: 'selection', selection }`,
+ * `{ width, flow, dir }`. Events: `{ type: 'word', word }`, `{ type: 'tap', x, text? }`, `{ type: 'selection', selection }`,
  * `{ type: 'selection-changing' }`, `{ type: 'selection-cleared' }`, `{ type: 'moved' }` (a relocate with `moved`), `{ type: 'highlight', highlight }`
  * (#1312: a tap on a drawn highlight, `readHighlightTap`'s; its popup is the highlight editor).
- * - A word on an edge in paginated flow turns the page, as a tap there would: page turning stays reliable on text.
- *   Anywhere else (the centre, scrolled flow) it opens its popup, replacing what was open.
- * - A tap closes what is open; an edge still turns, a centre tap does nothing more (it was the dismissal).
- * - A selection replaces what is open (a double-click is `word`, then `selection`).
+ * - A saved word opens its popup anywhere on the page, replacing what was open (#2128, the gesture contract).
+ * - A word that is not saved comes from a fixed layout only: on an edge in paginated flow it turns the page, else it opens its popup.
+ * - A tap closes what is open; an edge still turns, a centre tap does nothing more (it was the dismissal). A tap on text
+ *   (`text`) is a centre tap wherever it lands: it never turns the page.
+ * - A selection replaces what is open (a double-click on a saved word is `word`, then `selection`).
  * - `selection-changing` marks the open selection `changing` until the next `selection` (#2127: the card is hidden).
  * - `selection-cleared` closes the toolbar, never a word popup; a move closes a word popup (its word left the
  *   place it points at) and, in paginated flow, the highlight editor (#2126: its highlight left the screen; the host
@@ -51,13 +52,13 @@ export function popupStep(popup, e, zone) {
   switch (e.type) {
     case 'word': {
       const { x, w } = e.word.rect
-      const turn = tapAction({ ...zone, x: x + w / 2 })
+      const turn = e.word.saved ? 'toggle' : tapAction({ ...zone, x: x + w / 2 })
       return turn === 'toggle' ? { popup: { kind: 'word', ...e.word }, turn: null } : { popup: null, turn }
     }
     case 'highlight':
       return { popup: { kind: 'highlight', ...e.highlight }, turn: null }
     case 'tap': {
-      const turn = tapAction({ ...zone, x: e.x })
+      const turn = e.text ? 'toggle' : tapAction({ ...zone, x: e.x })
       return { popup: null, turn: popup && turn === 'toggle' ? null : turn }
     }
     case 'selection':

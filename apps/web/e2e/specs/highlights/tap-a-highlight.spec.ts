@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeTranslation } from '../../support/fakes'
 import { openNewBook } from '../../support/library'
-import { closeWordPopup, expectBookOpen, highlightEditor, highlightSelection, pageText, saveFromCard, selectSomeLines, tapWord } from '../../support/readingScreen'
+import { closeWordPopup, expectBookOpen, highlightEditor, highlightSelection, openWordCard, pageText, saveFromCard, selectSomeLines } from '../../support/readingScreen'
 
 // #2125: near the edge of the page a tap on a highlight turned the page, and between two lines it opened a word.
 test.describe('Open a highlight in the book', () => {
@@ -16,7 +16,7 @@ test.describe('Open a highlight in the book', () => {
       firstPage = await pageText(page)
     })
     await step('And a saved word whose translation shows over it, so the lines are further apart', async () => {
-      await tapWord(page)
+      await openWordCard(page)
       await saveFromCard(page)
       await closeWordPopup(page)
     })

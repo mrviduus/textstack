@@ -81,7 +81,17 @@ describe('ReaderHost word popup and selection toolbar', () => {
     expect(calls('next')).toHaveLength(1)
   })
 
-  it('edgeWord_TurnsThePage_NoPopupNoFetch', async () => {
+  it('savedWordOnAnEdge_OpensItsCard_NoTurn_ATapOnTextClosesItAndTurnsNothing', async () => {
+    opened()
+    fromPage({ ...word('by the pond', WIDTH - 40), saved: true })
+    await settle()
+    expect(document.querySelector('.reader-card__text')).toHaveTextContent('by the pond')
+    fromPage({ type: 'tap', x: WIDTH - 5, y: 10, text: true })
+    expect(document.querySelector('.reader-card')).toBeNull()
+    expect(calls('next').length + calls('prev').length).toBe(0)
+  })
+
+  it('aPdfsEdgeWord_TurnsThePage_NoPopupNoFetch', async () => {
     opened()
     fromPage(word('pond', WIDTH - 40))
     await settle()

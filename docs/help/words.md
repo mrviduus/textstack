@@ -2,15 +2,20 @@
 
 TextStack helps you to finish a book in a language that is not your own.
 
-## Tap a word
+## Select a word
 
-1. On the reading screen, tap a word that you do not know.
-2. TextStack shows a short translation into your language. The translation fits this book.
-3. TextStack saves the word in your **Vocabulary**, with the sentence and the book it came from.
+1. On a phone, hold your finger on a word that you do not know. On a computer, double-click the word.
+2. A card opens with a short explanation of the word in this book. If **Translation** is on in the settings
+   of the reading screen, the card shows a translation into your language.
+3. To keep the word, select **Save to vocabulary**. TextStack saves it in your **Vocabulary**, with the
+   sentence and the book it came from.
 
-<img src="../assets/help/word.png" width="240" alt="The word forebodings tapped in Frankenstein: its translation, the speaker button and the note Saved to vocabulary">
+To select more words, move the ends of the selection, or drag the mouse over the text.
 
-If you do not want to keep the word, select **Ignore**.
+<img src="../assets/help/word.png" width="240" alt="The word forebodings selected in Frankenstein: its translation, the speaker button and the note Saved to vocabulary">
+
+A word that you saved has a line under it. Tap it to open its card again. If you saved a phrase, a tap
+on one of its words opens the whole phrase.
 
 The next time the word comes up, in any book, the page can show a small translation next to it, so
 you do not have to stop. Turn this on or off with **Inline translations** in the settings of the

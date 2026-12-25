@@ -122,8 +122,19 @@ describe('ReaderHost bars and tap zones', () => {
     expect(turns()).toEqual(['next'])
   })
 
-  it('wordTap_AnEdgeWordTurns_ACentreWordNeitherTurnsNorToggles_AMalformedRectDropped', () => {
-    // #1269 (wordPopup.mjs popupStep): an edge word in paginated flow turns the page; a centre one opens its popup.
+  it('tapOnText_OnAnEdgeToo_TogglesTheBars_TurnsNothing', () => {
+    opened()
+    fromPage(tap(WIDTH / 2))
+    expect(bars()).toBe('hidden')
+    fromPage({ ...tap(WIDTH - 5), text: true })
+    expect(bars()).toBe('shown')
+    fromPage({ ...tap(5), text: true })
+    expect(bars()).toBe('hidden')
+    expect(turns()).toEqual([])
+  })
+
+  it('pdfWordTap_AnEdgeWordTurns_ACentreWordNeitherTurnsNorToggles_AMalformedRectDropped', () => {
+    // #1269 (wordPopup.mjs popupStep), a word that is not saved comes from a PDF: an edge word in paginated flow turns the page; a centre one opens its popup.
     opened()
     const word = (x: number, w = 30) => ({ type: 'word', word: 'pond', sentence: 'The pond.', cfi: 'epubcfi(/6/2)', index: 0, rect: { x, y: 10, w, h: 10 } })
     fromPage(word(WIDTH - 40))

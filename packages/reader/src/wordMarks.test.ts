@@ -41,6 +41,13 @@ describe('wordMarksIn', () => {
     expect(marks('<p>kee­per here</p>', [{ word: 'keeper' }])).toEqual([['kee­per', 'keeper', 0]])
   })
 
+  // #2128: the text of a selection has one space where the book's source has a line break, and no soft hyphens.
+  it('a phrase is matched over a line break of the source, more blanks and soft hyphens', () => {
+    expect(marks('<p>down by\n   the pond</p><p>By the  po\u00adnd, by the ponds</p>', [{ word: 'by the pond' }])).toEqual([
+      ['by\n   the pond', 'by the pond', 0], ['By the  po\u00adnd', 'by the pond', 0],
+    ])
+  })
+
   it('no words, or no root: nothing', () => {
     document.body.innerHTML = '<p>keeper</p>'
     expect(wordMarksIn(document.body, [])).toEqual([])

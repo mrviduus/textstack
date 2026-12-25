@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeTranslation } from '../../support/fakes'
 import { BOOK_WITH_AFTERWORD, addBook, backToLibrary, bookInLibrary, openBook, openBookPage, openNewBook } from '../../support/library'
-import { closeWordPopup, expectBookOpen, saveFromCard, tapWord } from '../../support/readingScreen'
+import { closeWordPopup, expectBookOpen, openWordCard, saveFromCard, wordOnScreen } from '../../support/readingScreen'
 
 // #2113: the Review tab of the book page reviews the words of this book only.
 test.describe('Review', () => {
@@ -12,7 +12,7 @@ test.describe('Review', () => {
       await signedInReader(page)
       await openNewBook(page)
       await expectBookOpen(page)
-      const word = await tapWord(page)
+      const word = await openWordCard(page)
       await saveFromCard(page)
       await closeWordPopup(page)
       return word
@@ -22,7 +22,7 @@ test.describe('Review', () => {
       await expect(bookInLibrary(page)).toBeVisible() // the library has loaded
       await addBook(page, BOOK_WITH_AFTERWORD.file)
       await openBook(page, BOOK_WITH_AFTERWORD.title)
-      expect(await tapWord(page, 1)).not.toBe(word)
+      expect(await openWordCard(page, await wordOnScreen(page, 1))).not.toBe(word)
       await saveFromCard(page)
       await closeWordPopup(page)
       await backToLibrary(page)

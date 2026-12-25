@@ -76,11 +76,11 @@ and the desk writes your reading position in the catalogue.
 On Android, the book's file stays on the phone, so the reading room opens it without asking the
 desk at all. Your place is sent when there is a network. That is why reading works offline.
 
-## Scene 3. You tap a hard word
+## Scene 3. You select a hard word
 
 ```mermaid
 flowchart LR
-    you(["You"]) -->|"1. tap a word"| room["Reading room"]
+    you(["You"]) -->|"1. select a word"| room["Reading room"]
     room -->|"2. what does it mean here?"| desk["Librarian's desk"]
     desk -->|"3. ask once"| ref["Reference desk"]
     desk -->|"4. keep the answer"| stacks[("Stacks")]

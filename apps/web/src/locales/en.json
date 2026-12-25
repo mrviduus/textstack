@@ -36,7 +36,7 @@
       "pauseMotion": "Pause motion",
       "resumeMotion": "Resume motion",
       "seoTitle": "TextStack: read your books with Claude or ChatGPT",
-      "seoDescription": "Add your e-books, tap a word to understand it, and talk chapters through with Claude or ChatGPT. Web and Android. EPUB, MOBI, AZW3, FB2, CBZ, PDF.",
+      "seoDescription": "Add your e-books, select a word to understand it, and talk chapters through with Claude or ChatGPT. Web and Android. EPUB, MOBI, AZW3, FB2, CBZ, PDF.",
       "addBook": "Add a book",
       "connect": "Connect an assistant",
       "openLibrary": "Open my library",
@@ -100,7 +100,7 @@
     "tools": {
       "heading": "Never lose the thread.",
       "intro": "The tools stay close to the book, and the book stays at the center.",
-      "tap": "Tap a word",
+      "tap": "Select a word",
       "tapText": "A short explanation of the word in this book, and a translation.",
       "yourLanguage": "Your language:",
       "review": "Review",
@@ -218,7 +218,7 @@
       "loading": "Loading your words…",
       "failed": "Your words show when you are online again.",
       "chapterEmpty": "No saved words from this chapter yet. A word whose chapter is not known shows under Whole book.",
-      "bookEmpty": "No saved words from this book yet. Tap a word in the book to save it."
+      "bookEmpty": "No saved words from this book yet. Hold a word in the book, or double-click it, to save it."
     }
   },
   "auth": {
@@ -512,7 +512,7 @@
     "alignCenter": "Center",
     "alignJustify": "Justify",
     "translate": "Translation",
-    "translateDesc": "Show a translation when you tap a word. Off: an explanation in the language of the book.",
+    "translateDesc": "Show a translation when you select a word. Off: an explanation in the language of the book.",
     "inlineTranslations": "Inline translations",
     "inlineTranslationsDesc": "Show translations for saved words",
     "pageSize": "Page size",
@@ -577,7 +577,7 @@
       "words": "words",
       "start": "Review words",
       "allKnown": "You know all these words.",
-      "empty": "No saved words from this book yet. Tap a word in the book to save it.",
+      "empty": "No saved words from this book yet. Hold a word in the book, or double-click it, to save it.",
       "offline": "The review needs the network. Your words show when you are online again."
     },
     "cards": {
@@ -722,7 +722,7 @@
   "vocabulary": {
     "emptyPage": {
       "title": "Your vocabulary starts here",
-      "subtitle": "Open any book, tap a word — it will appear here ready for review.",
+      "subtitle": "Open any book, then hold a word or double-click it. Save it, and it appears here, ready for review.",
       "cta": "Browse library"
     },
     "startPractice": "Practice",

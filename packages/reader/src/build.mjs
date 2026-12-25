@@ -219,7 +219,8 @@ const FOLIATE_SHA = 'dfdb52c61eb811fc4a8f8486cc80f93a2e4adf90'
 // +142 (#2126): a scroll with a finger keeps the selection.
 // +257 (#2126): a page that the reader turns ends the selection on it.
 // +444 (#2127): `selection-changing`, sent when a selection handle moves.
-const BUDGET = 377358
+// +2212 (#2128): the gesture contract: a tap on a saved word sends the whole saved text, a tap says if it is on text.
+const BUDGET = 379570
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).

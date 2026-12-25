@@ -136,7 +136,7 @@ export function matchWords<T extends { word: string }>(root: Node, items: T[], n
       for (let at = hay.indexOf(k); at !== -1; at = hay.indexOf(k, at + 1)) {
         const start = from[at]
         const end = to[at + k.length - 1]
-        if (WORD_CHAR.test(text.charAt(start - 1)) || WORD_CHAR.test(text.charAt(end)) || taken.subarray(start, end).includes(1)) continue
+        if (WORD_CHAR.test(hay.charAt(at - 1)) || WORD_CHAR.test(hay.charAt(at + k.length)) || taken.subarray(start, end).includes(1)) continue
         taken.fill(1, start, end)
         out.push({ item: byKey.get(k)!, start: base + start, end: base + end })
       }
@@ -151,10 +151,11 @@ export function matchWords<T extends { word: string }>(root: Node, items: T[], n
   return out.sort((a, b) => a.start - b.start)
 }
 
-// The fold behind saved words (`matchWords`): case-insensitive, NBSP == space, composed == decomposed (NFC), dotted
+// The fold behind saved words (`matchWords`): case-insensitive, any run of blanks (NBSP, a line break of the source) ==
+// one space, no soft hyphens (#2128: a selection has neither), composed == decomposed (NFC), dotted
 // capital İ == i (E17, E49, E51). Folding can change a length (İ lowercases to i + U+0307, e + U+0301 composes to
 // one), so the text is folded one letter-with-its-marks at a time and each hit is mapped back to `text` itself (E50).
-const fold = (s: string) => s.normalize('NFC').toLowerCase().replace(/i\u0307/g, 'i').replace(/\u00a0/g, ' ')
+const fold = (s: string) => s.normalize('NFC').toLowerCase().replace(/i\u0307/g, 'i').replace(/\s+/g, ' ').replace(/\u00ad/g, '')
 const LETTER = /\P{M}\p{M}*|\p{M}+/gu
 const ASCII = /^[\x00-\x7f]*$/
 
@@ -163,13 +164,14 @@ function folded(text: string): { hay: string; from: number[]; to: number[] } {
   let hay = ''
   const from: number[] = []
   const to: number[] = []
-  if (ASCII.test(text)) {   // folds letter for letter: 10x faster on an English section
+  if (ASCII.test(text) && !/\s\s|[^\S ]/.test(text)) {   // folds letter for letter: 10x faster on an English section
     for (let i = 0; i < text.length; i++) { from.push(i); to.push(i + 1) }
     return { hay: text.toLowerCase(), from, to }
   }
   LETTER.lastIndex = 0
   for (let m = LETTER.exec(text); m; m = LETTER.exec(text)) {   // not matchAll: Android 7–9 WebViews lack it
     const f = fold(m[0])
+    if (f === ' ' && hay.endsWith(' ')) continue
     hay += f
     for (let k = 0; k < f.length; k++) { from.push(m.index); to.push(m.index + m[0].length) }
   }
