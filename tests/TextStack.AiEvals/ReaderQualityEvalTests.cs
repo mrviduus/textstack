@@ -59,7 +59,7 @@ public class ReaderQualityEvalTests
 
     /// <summary>
     /// Live, about 300 short calls: <c>OPENAI_API_KEY=… EVAL_REPORT_PATH=report.txt dotnet test tests/TextStack.AiEvals
-    /// --filter "Name~ReaderQuality_Live"</c>. Reports, asserts only that the calls worked.
+    /// --filter "FullyQualifiedName~ReaderQuality_Live"</c>. Reports, asserts only that the calls worked.
     /// </summary>
     [Fact]
     public async Task ReaderQuality_Live_TranslateAndExplain_ReportsEachCategory()

@@ -18,7 +18,6 @@ public record ReaderQualityCase(ReaderQualityGolden Golden, string TargetLang, s
 public static class ReaderQualityEvalRunner
 {
     public const string Passage = "passage";
-    private const int MaxExplainedLength = 100;
 
     private const string TranslateJudge =
         "You grade translations for readers of books. Given a text, the sentence it appears in, the meaning it has there, and a " +
@@ -43,13 +42,11 @@ public static class ReaderQualityEvalRunner
             [new LlmMessage("user", g.Text)], MaxOutputTokens: 1000, FeatureTag: "translate");
     }
 
-    /// <summary>The request behind an explanation. Today the client sends only the first word of a text over 100 characters.</summary>
+    /// <summary>The request behind an explanation: the whole text, a passage too.</summary>
     public static LlmRequest Explain(ReaderQualityGolden g, string targetLang, bool withGenre)
     {
-        var text = g.Text.Length <= MaxExplainedLength ? g.Text : g.Text.Split(' ')[0];
-        return new LlmRequest(
-            ExplainPrompt.BuildSystemPrompt(withGenre ? g.Genre : null, targetLang),
-            [new LlmMessage("user", ExplainPrompt.BuildUserPrompt(text, g.Sentence))], MaxOutputTokens: 500, FeatureTag: "explain");
+        var (system, user) = ExplainPrompt.For(g.Text, g.Sentence, withGenre ? g.Genre : null, targetLang);
+        return new LlmRequest(system, [new LlmMessage("user", user)], MaxOutputTokens: 500, FeatureTag: "explain");
     }
 
     /// <summary>Runs <paramref name="request"/> (<see cref="Translate"/> or <see cref="Explain"/>) for each golden and language.</summary>
