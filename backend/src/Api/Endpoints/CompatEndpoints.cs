@@ -83,12 +83,26 @@ public static class CompatEndpoints
                 statusCode: refused.Status == StatusCodes.Status413PayloadTooLarge ? 413 : 400);
     }
 
+    private const int MaxGenre = 100;
+    private const int MaxLanguageTag = 35; // the longest usual BCP 47 tag
+
+    /// <summary>The genre and the languages go into the prompt, so their length has a limit; null when they are valid.</summary>
+    internal static IResult? InvalidPromptContext(string? genre, params string?[] languages)
+    {
+        if (genre?.Length > MaxGenre)
+            return Results.BadRequest($"Genre exceeds {MaxGenre} chars");
+        return languages.Any(l => l?.Length > MaxLanguageTag)
+            ? Results.BadRequest($"Language exceeds {MaxLanguageTag} chars")
+            : null;
+    }
+
     /// <summary>The legacy explain on V2: the genre from the caller's V2 book.</summary>
     private static Task<IResult> Explain(
         [FromBody] ExplainRequest request, HttpContext http, IConfiguration config, IOptions<OpenAiOptions> openAi,
         TextStack.Ai.Core.ILlmService llm, IAuthService auth, ILibraryRepository library,
         ILogger<Program> logger, CancellationToken ct)
     {
+        if (InvalidPromptContext(request.Genre, request.TargetLang) is { } invalid) return Task.FromResult(invalid);
         var userId = http.GetUserId(auth);
         return ExplainEndpoints.ExplainAsync(request, http, config, openAi, llm,
             token => GenreAsync(request.Genre, request.BookId, userId, library, logger, token), logger, ct);
@@ -100,6 +114,7 @@ public static class CompatEndpoints
         TextStack.Ai.Core.ILlmService llm, IAuthService auth, ILibraryRepository library, IFrequencyFilter freqFilter,
         ILogger<Program> logger, CancellationToken ct)
     {
+        if (InvalidPromptContext(request.Genre, request.SourceLang, request.TargetLang) is { } invalid) return Task.FromResult(invalid);
         var userId = http.GetUserId(auth);
         return TranslationEndpoints.TranslateAsync(request,
             token => GenreAsync(request.Genre, request.BookId, userId, library, logger, token),
