@@ -22,13 +22,15 @@ const SHOTS = process.env.E2E_SHOTS
 
 /**
  * The first-visit questions are answered, so they do not cover the scenario: the cookie banner, the reading
- * screen's first-use tips, and the reader's native language (Ukrainian).
+ * screen's first-use tips, and the reader's native language (Ukrainian), with translations on. Not left to the app: on
+ * Android it starts before these answers, and keeps translations off for a guest (#2107).
  */
 const ANSWERS: Record<string, string> = {
   cookieConsent: 'rejected',
   'reader.onboarding.seen': '1',
   textstack_native_language: 'uk',
   textstack_native_language_confirmed: '1',
+  textstack_translates: 'on',
 }
 
 let current: Page | undefined
