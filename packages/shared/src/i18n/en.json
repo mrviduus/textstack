@@ -130,7 +130,7 @@
     "seoDesc": "Open-source reader for developers who want to finish dense English technical books in their native language. AGPL-3.0, self-hostable on a $20 VPS.",
     "title": "About",
     "intro": "TextStack is an open-source reader for developers who want to finish dense English technical books in their native language.",
-    "body1": "Tap any term — get a context-aware translation that knows the book's domain. Tap «attention» in an ML chapter and you get «увага (механізм у нейромережах)» in Ukrainian, not the everyday meaning. Words you save feed a capped weekly SRS queue.",
+    "body1": "Select any term — get a context-aware translation that knows the book's domain. Select «attention» in an ML chapter and you get «увага (механізм у нейромережах)» in Ukrainian, not the everyday meaning. Words you save feed a capped weekly SRS queue.",
     "missionHeading": "The Mission",
     "mission1": "Real understanding of a technical book comes from finishing it — not from skipping unfamiliar terms or summarizing it away. TextStack is built around that: keep the book in front of you, let the friction (vocabulary, terminology, domain) get out of the way.",
     "mission2": "Every feature — domain-aware translation, vocabulary builder, spaced repetition, reading stats — exists for one job: get you to the last page of the kind of book you usually quit halfway through.",
@@ -144,7 +144,7 @@
     "techStackValue": "ASP.NET Core 11 · PostgreSQL 16 · React 19 · Capacitor · OpenAI gpt-4.1-mini · Docker · Cloudflare Tunnel",
     "creator": {
       "heading": "The Creator",
-      "bio1": "I built TextStack because I quit Designing Data-Intensive Applications three times before this. Not because the book was hard — I understood most of what was on the page — but because forty unfamiliar terms broke my flow. Summarizing it away defeated the point. So I built the thing I wanted: tap a term, get the context, keep reading.",
+      "bio1": "I built TextStack because I quit Designing Data-Intensive Applications three times before this. Not because the book was hard — I understood most of what was on the page — but because forty unfamiliar terms broke my flow. Summarizing it away defeated the point. So I built the thing I wanted: select a term, get the context, keep reading.",
       "bio2": "It's an open project I run because I needed it. AGPL-3.0, full codebase on GitHub. If you share the use case or want to contribute, I'd love to hear from you.",
       "email": "Email",
       "linkedin": "LinkedIn",
