@@ -4,6 +4,8 @@ import { columnsOf, fitLabel, longestLine } from './labelPlace.mjs'
 // A phone page: 400 px, the text 28 px from each side, the next page's column 400 px on.
 const phone = columnsOf({ columnWidth: '343px', columnGap: '56px', paddingLeft: '28px', paddingRight: '28px' }, { left: 0, width: 400 })
 const line = (left: number, width: number, top = 100) => ({ left, width, top, height: 20 })
+// The "…" ends the label in the direction of its own text (Hebrew in an English book).
+const isolated = (text: string) => `\u2068${text}\u2069`
 const measure = (text: string) => [...text].length * 10
 
 describe('a label is over its text, inside the page of that text', () => {
@@ -35,18 +37,18 @@ describe('a label is over its text, inside the page of that text', () => {
   })
 
   it('fitLabel_WiderThanTheRoom_ShortenedWhileHalfOfItShows', () => {
-    expect(fitLabel('abcdefghij', 50, { left: 0, right: 60 }, measure)).toEqual({ text: 'abcde…', x: 30 })
+    expect(fitLabel('abcdefghij', 50, { left: 0, right: 60 }, measure)).toEqual({ text: isolated('abcde…'), x: 30 })
     expect(fitLabel('abcdefghij', 50, { left: 0, right: 59 }, measure)).toBeNull()
   })
 
   it('fitLabel_FewerThanFourLettersWouldShow_NoLabel', () => {
-    expect(fitLabel('abcdef', 20, { left: 0, right: 50 }, measure)).toEqual({ text: 'abcd…', x: 25 })
+    expect(fitLabel('abcdef', 20, { left: 0, right: 50 }, measure)).toEqual({ text: isolated('abcd…'), x: 25 })
     expect(fitLabel('abcdef', 20, { left: 0, right: 45 }, measure)).toBeNull()
   })
 
   it('fitLabel_ALetterWithAMark_NotCutInTwo', () => {
     const label = fitLabel('e\u0301'.repeat(8), 50, { left: 0, right: 90 }, measure)!
-    expect(label.text).toBe('e\u0301'.repeat(4) + '…')
+    expect(label.text).toBe(isolated('e\u0301'.repeat(4) + '…'))
   })
 
   it('longestLine_APhraseOnTwoLines_TheLongerPart', () => {

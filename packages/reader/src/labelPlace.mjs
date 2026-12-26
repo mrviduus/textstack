@@ -59,7 +59,8 @@ export function fitLabel(text, x, { left, right }, measure) {
   for (let n = letters.length - 1; n >= least; n--) {
     const short = letters.slice(0, n).join('').trimEnd() + '…'
     const w = measure(short)
-    if (w <= right - left) return put(short, w)
+    // Isolated in its own direction, so the "…" ends a Hebrew or an Arabic translation too.
+    if (w <= right - left) return put(`\u2068${short}\u2069`, w)
   }
   return null
 }
