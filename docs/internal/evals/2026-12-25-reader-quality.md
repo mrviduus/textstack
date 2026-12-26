@@ -5,7 +5,9 @@ How well do Translate and Explain read a book? This evaluation records the resul
 ## Method
 
 - 28 texts in `reader_quality.json`: ambiguous words, technical terms, philosophical concepts, idioms (6 of each) and 4 passages.
-- The production prompts and models, with the text and the context that the reading screen sends.
+- The production prompts and models, with the text and the context that the reading screen sends. For passages, "Before" is
+  what the screen sent then, the first word. "After" is the whole passage, which the screen sends from the second pull
+  request of #2129.
 - Translate goes from English to Ukrainian and to Spanish. Explain answers in English. Passages are for Explain only.
 - A stronger model answers one question for each result: does it carry the meaning that the text has in this place?
 - Translate and Explain: `gpt-4.1-mini`. Judge: `gpt-4.1`.
