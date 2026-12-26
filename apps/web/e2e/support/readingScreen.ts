@@ -350,13 +350,40 @@ export async function wordAtTheEdge(page: Page): Promise<WordOnScreen> {
   return word!
 }
 
+/** Two words that stand side by side on one line, near the middle of the page. */
+export async function twoWordsSideBySide(page: Page): Promise<[WordOnScreen, WordOnScreen]> {
+  const { left, right } = await pageEdges(page)
+  for (const frame of sectionFrames(page)) {
+    const box = await frame.frameElement().then((e) => e.boundingBox()).catch(() => null)
+    const pair = box && await frame.evaluate(({ dx, dy, from, to, low }) => {
+      const walk = document.createTreeWalker(document.body, NodeFilter.SHOW_TEXT)
+      const at = (node: Text, start: number, word: string) => {
+        const range = document.createRange()
+        range.setStart(node, start)
+        range.setEnd(node, start + word.length)
+        const b = range.getBoundingClientRect()
+        return { word, start, end: start + word.length, x: dx + b.left + b.width / 2, y: dy + b.top + b.height / 2 }
+      }
+      for (let node = walk.nextNode() as Text | null; node; node = walk.nextNode() as Text | null) {
+        for (const m of node.data.matchAll(/(?<!\p{L})(\p{L}{4,6}) (\p{L}{4,6})(?!\p{L})/gu)) {
+          const [a, b] = [at(node, m.index!, m[1]), at(node, m.index! + m[1].length + 1, m[2])]
+          if (a.word !== b.word && Math.abs(a.y - b.y) < 2 && a.x > from && b.x < to && a.y > 120 && a.y < low) return [a, b]
+        }
+      }
+      return null
+    }, { dx: box.x, dy: box.y, from: left + (right - left) * 0.2, to: right - (right - left) * 0.2, low: await page.evaluate(() => innerHeight * 0.7) }).catch(() => null)
+    if (pair) return pair as [WordOnScreen, WordOnScreen]
+  }
+  throw new Error('No two short words side by side on the page')
+}
+
 /** The translations drawn over saved words on the page that the reader sees, and the left and right edge of that page. */
-export async function translationsOnThePage(page: Page): Promise<{ text: string; left: number; right: number; page: { left: number; right: number } }[]> {
+export async function translationsOnThePage(page: Page): Promise<{ text: string; left: number; right: number; top: number; page: { left: number; right: number } }[]> {
   const edges = await pageEdges(page)
   const all = await Promise.all(sectionFrames(page).map((frame) => frame.frameElement().then((e) => e.evaluate((section) =>
     Array.from(section.parentElement!.querySelectorAll('svg text'), (t) => {
-      const { left, right } = t.getBoundingClientRect()
-      return { text: t.textContent!, left, right }
+      const { left, right, top } = t.getBoundingClientRect()
+      return { text: t.textContent!, left, right, top }
     }))).catch(() => [])))
   return all.flat().filter((t) => t.right > edges.left && t.left < edges.right).map((t) => ({ ...t, page: edges }))
 }

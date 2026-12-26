@@ -1,5 +1,5 @@
 // Where the translation label of a saved word goes (#2130): over the longest line of its text, inside the page column of
-// that line. Pure; page.mjs measures and draws. Horizontal text only.
+// that line, and beside the labels of the words next to it (#2131). Pure; page.mjs measures and draws. Horizontal text only.
 
 /** A shortened label is useful with at least half of the translation and at least this many letters; else no label is drawn. */
 const MIN_LETTERS = 4
@@ -63,4 +63,37 @@ export function fitLabel(text, x, { left, right }, measure) {
     if (w <= right - left) return put(`\u2068${short}\u2069`, w)
   }
   return null
+}
+
+/**
+ * Places the labels of one section, so that none is over another: `labels` as `{ text, line, size }` (`line` from
+ * `longestLine`, `size` the label's font size), `measure(text, size)`. The answer is each one's `fitLabel`, in the same
+ * order. Two labels that would touch share the space between their words: each moves away from the other, then is
+ * shortened, then is not drawn.
+ */
+export function placeLabels(labels, measure) {
+  const all = labels.map(({ text, line, size }) => {
+    const width = (s) => measure(s, size)
+    const x = (line.left + line.right) / 2
+    const put = fitLabel(text, x, line.room, width)
+    const half = put && width(put.text) / 2
+    return { text, line, size, width, x, put, left: put?.x - half, right: put?.x + half, room: { ...line.room } }
+  })
+  const drawn = all.filter((l) => l.put).sort((a, b) => a.line.room.left - b.line.room.left || a.line.top - b.line.top)
+  for (let i = 0, end; i < drawn.length; i = end) {
+    const { line, size } = drawn[i]
+    for (end = i + 1; end < drawn.length && drawn[end].line.room.left === line.room.left && drawn[end].line.top - line.top < size;) end++
+    const row = drawn.slice(i, end).sort((a, b) => a.x - b.x)
+    for (let n = 1; n < row.length; n++) {
+      const [a, b] = [row[n - 1], row[n]]
+      const gap = Math.max(a.size, b.size) / 2
+      const between = (a.right + b.left) / 2
+      // They touch: the border is between the two words, so each label has at least the width of its own word.
+      const border = a.right + gap <= b.left ? between : Math.max(a.line.right, Math.min(between, b.line.left))
+      a.room.right = border - gap / 2
+      b.room.left = border + gap / 2
+    }
+    if (row.length > 1) for (const l of row) l.put = fitLabel(l.text, l.x, l.room, l.width)
+  }
+  return all.map((l) => l.put)
 }

@@ -11,7 +11,7 @@ import { BlobReader, BlobWriter, TextWriter, ZipReader, configure } from './.ven
 import { tokenizeVocabWords } from '../../shared/src/text/vocabKey'
 import { SELECTION_SETTLE_MS, rangeToLocator, textNodes } from './text'
 import { mergeOverlay } from './overlays.mjs'
-import { columnsOf, fitLabel, longestLine } from './labelPlace.mjs'
+import { columnsOf, longestLine, placeLabels } from './labelPlace.mjs'
 import { STAGE_COLORS, readMarkWords, sameMark, wordMarksIn } from './wordMarks.mjs'
 import { createSaveScheduler } from './saveScheduler.mjs'
 import { isFractionOnly } from '../../shared/src/reader/fractionPosition'
@@ -263,35 +263,65 @@ const GLOSS_COLOR = 'rgba(59, 130, 246, 0.8)'
  * The product's inline translation — saved-word underline + italic label centred
  * above the word (the retired engine's LABEL_LOOK, E44). foliate calls it again with fresh rects on every
  * expand (font size, viewport), so the label follows the word without our own layout code.
- * #2130: it stays inside the page column of its word (labelPlace.mjs); with no room for a useful one, none is drawn.
+ * Horizontal labels are placed together, once all of them are drawn (`settleLabels`).
  */
-let labelPen = null
 function glossOf(rects, text, el, writingMode) {
   const g = document.createElementNS(SVG, 'g')
-  const win = el?.ownerDocument?.defaultView
-  if (!rects[0] || !win) return g
+  const doc = el?.ownerDocument
+  if (!rects[0] || !doc?.defaultView) return g
   // The book's size at draw time (options are reused on redraw, so read it here, not when added).
-  const size = ((parseFloat(win.getComputedStyle(el).fontSize) || 16) * 0.42).toFixed(1)
-  let at = { text, x: rects[0].left + rects[0].width / 2, top: rects[0].top }
-  if (!writingMode?.startsWith('vertical')) {
-    const root = el.ownerDocument.documentElement
-    const line = longestLine(rects, columnsOf(win.getComputedStyle(root), root.getBoundingClientRect()))
-    // A canvas measures without a layout of this document; the label's font is this document's.
-    labelPen ??= document.createElement('canvas').getContext('2d')
-    labelPen.font = `italic ${size}px ${getComputedStyle(document.body).fontFamily}`
-    const label = line && fitLabel(text, (line.left + line.right) / 2, line.room, (s) => labelPen.measureText(s).width)
-    if (!label) return g
-    at = { ...label, top: line.top }
-  }
+  const size = +((parseFloat(doc.defaultView.getComputedStyle(el).fontSize) || 16) * 0.42).toFixed(1)
   const t = document.createElementNS(SVG, 'text')
-  t.setAttribute('x', at.x)
-  t.setAttribute('y', at.top - 2)
   t.setAttribute('text-anchor', 'middle')
   t.setAttribute('fill', 'currentColor')
   t.setAttribute('style', `font-style: italic; font-size: ${size}px; opacity: .75`)
-  t.textContent = at.text
   g.append(t)
+  if (writingMode?.startsWith('vertical')) drawLabel(t, { text, x: rects[0].left + rects[0].width / 2 }, rects[0].top)
+  else {
+    if (!labels.has(doc)) labels.set(doc, new Set())
+    labels.get(doc).add({ g, t, text, rects, size })
+    settleLabels(doc)
+  }
   return g
+}
+
+function drawLabel(t, at, top) {
+  t.textContent = at?.text ?? ''
+  if (!at) return
+  t.setAttribute('x', at.x)
+  t.setAttribute('y', top - 2)
+}
+
+/** The labels drawn in each section document: `{ g, t, text, rects, size }`. foliate drops the `g` of one that is gone. */
+const labels = new WeakMap()
+const settling = new WeakSet()
+let labelPen = null
+/**
+ * Places a section's labels (#2130, #2131, labelPlace.mjs): inside the page of their word, none over another; with no
+ * room for a useful one, none is drawn. Once for all that a redraw drew, before the browser paints.
+ */
+function settleLabels(doc) {
+  if (!labels.has(doc) || settling.has(doc)) return
+  settling.add(doc)
+  queueMicrotask(() => {
+    settling.delete(doc)
+    const win = doc.defaultView
+    if (!win) return
+    const all = labels.get(doc)
+    for (const l of all) if (!l.g.parentNode?.parentNode) all.delete(l)
+    const root = doc.documentElement
+    const columns = columnsOf(win.getComputedStyle(root), root.getBoundingClientRect())
+    const lined = [...all].map((l) => ({ ...l, line: longestLine(l.rects, columns) })).filter((l) => l.line)
+    // A canvas measures without a layout of this document; the label's font is this document's.
+    labelPen ??= document.createElement('canvas').getContext('2d')
+    const family = getComputedStyle(document.body).fontFamily
+    let set = 0
+    const measure = (text, size) => {
+      if (set !== size) labelPen.font = `italic ${set = size}px ${family}`
+      return labelPen.measureText(text).width
+    }
+    placeLabels(lined, measure).forEach((at, i) => drawLabel(lined[i].t, at, lined[i].line.top))
+  })
 }
 
 /**
@@ -1169,6 +1199,8 @@ function markSection({ index, doc, overlayer } = {}, glosses = false) {
     if (a.hl) drewHighlight(cfi, range)
     overlayer.add(cfi, range, decorate, { hl: a.hl, gloss: a.gloss, mark, spoken: a.spoken, el: elementOf(range) })
   }
+  // A label that went leaves its room to the ones beside it.
+  settleLabels(doc)
 }
 
 /**

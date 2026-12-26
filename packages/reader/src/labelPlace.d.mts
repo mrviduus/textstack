@@ -5,3 +5,5 @@ export interface Columns { at(x: number): Room }
 export function columnsOf(style: { columnWidth: string; columnGap: string; paddingLeft: string; paddingRight: string }, root: { left: number; width: number }): Columns
 export function longestLine(rects: Iterable<Box>, columns: Columns): { left: number; right: number; top: number; bottom: number; room: Room } | null
 export function fitLabel(text: string, x: number, room: Room, measure: (text: string) => number): { text: string; x: number } | null
+export interface LabelLine { left: number; right: number; top: number; room: Room }
+export function placeLabels(labels: { text: string; line: LabelLine; size: number }[], measure: (text: string, size: number) => number): ({ text: string; x: number } | null)[]
