@@ -579,6 +579,21 @@ pnpm e2e:android:debug specs/vocabulary/translation-stays-on-its-page
 pnpm e2e:web:debug specs/vocabulary/translation-stays-on-its-page
 ```
 
+### Reader saves two words side by side, and reads the translation of each
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/translations-side-by-side.spec.ts](../../apps/web/e2e/specs/vocabulary/translations-side-by-side.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader saves two words that stand side by side
+3. Then each word has its translation, and the two do not touch
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/translations-side-by-side
+pnpm e2e:web:debug specs/vocabulary/translations-side-by-side
+```
+
 ### Reader saves a word and finds it under the chapter in the Words tab of the Contents panel
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/words-in-the-reader.spec.ts](../../apps/web/e2e/specs/vocabulary/words-in-the-reader.spec.ts).

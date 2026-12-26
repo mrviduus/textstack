@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { columnsOf, fitLabel, longestLine } from './labelPlace.mjs'
+import { columnsOf, fitLabel, longestLine, placeLabels } from './labelPlace.mjs'
 
 // A phone page: 400 px, the text 28 px from each side, the next page's column 400 px on.
 const phone = columnsOf({ columnWidth: '343px', columnGap: '56px', paddingLeft: '28px', paddingRight: '28px' }, { left: 0, width: 400 })
@@ -66,5 +66,66 @@ describe('a label is over its text, inside the page of that text', () => {
 
   it('longestLine_NoBox_NoLabel', () => {
     expect(longestLine([], phone)).toBeNull()
+  })
+})
+
+describe('the labels of words side by side do not touch', () => {
+  const size = 8
+  const wide = (text: string) => text.replace(/[\u2068\u2069]/g, '').length * 5
+  const saved = (text: string, left: number, width: number, top = 100) => ({ text, size, line: longestLine([line(left, width, top)], phone)! })
+  const place = (...labels: ReturnType<typeof saved>[]) =>
+    placeLabels(labels, wide).map((l) => l && { text: l.text.replace(/[\u2068\u2069]/g, ''), left: l.x - wide(l.text) / 2, right: l.x + wide(l.text) / 2 })
+
+  it('placeLabels_RoomForBoth_EachOverItsWord', () => {
+    expect(place(saved('Wald', 100, 40), saved('Garten', 200, 40))).toEqual([
+      { text: 'Wald', left: 110, right: 130 }, { text: 'Garten', left: 205, right: 235 },
+    ])
+  })
+
+  it('placeLabels_TwoThatTouch_MoveApart', () => {
+    const [a, b] = place(saved('innerhalb', 100, 20), saved('irgendein', 124, 20))
+    expect([a!.text, b!.text]).toEqual(['innerhalb', 'irgendein'])
+    expect(b!.left - a!.right).toBeCloseTo(4)
+  })
+
+  it('placeLabels_OneMovedAside_DoesNotTouchTheNext', () => {
+    const row = place(saved('innerhalb', 100, 20), saved('irgendein', 124, 20), saved('Garten', 170, 30))
+    for (let n = 1; n < row.length; n++) expect(row[n]!.left).toBeGreaterThan(row[n - 1]!.right)
+  })
+
+  it('placeLabels_ThreeInARowWithRoom_AllMoveAndNoneIsShortened', () => {
+    const texts = ['innerhalb', 'irgendein', 'Verantwortung']
+    const words = [[100, 20], [124, 20], [160, 30]]
+    const row = place(...texts.map((text, n) => saved(text, words[n][0], words[n][1])))
+    expect(row.map((l) => l?.text)).toEqual(texts)
+    row.forEach((l, n) => {
+      const middle = words[n][0] + words[n][1] / 2
+      expect(l!.left).toBeLessThanOrEqual(middle)
+      expect(l!.right).toBeGreaterThanOrEqual(middle)
+      if (n) expect(l!.left - row[n - 1]!.right).toBeGreaterThanOrEqual(3.9)
+    })
+  })
+
+  it('placeLabels_NoRoomToMove_ShortenedOrNotDrawn', () => {
+    // The word in the middle is short, and both of its neighbours are close.
+    const row = place(saved('Eichenwald', 100, 50), saved('Unabhängigkeit', 154, 10), saved('Buchenwald', 168, 50))
+    expect(row[0]).toMatchObject({ text: 'Eichenwald' })
+    expect(row[1]).toBeNull()
+    expect(row[2]).toMatchObject({ text: 'Buchenwald' })
+  })
+
+  it('placeLabels_OneNotDrawn_ItsRoomGoesToTheOnesBesideIt', () => {
+    const [short, next] = [saved('Unabhängigkeit', 28, 10), saved('Verantwortung', 42, 20)]
+    expect(place(short, next)).toEqual([null, ...place(next)])
+  })
+
+  it('placeLabels_OneOverTheOther_OnAnotherLineOrPage_LeftAlone', () => {
+    const [a, b, c] = [saved('innerhalb', 100, 20), saved('irgendein', 104, 20, 130), saved('Garten', 504, 20)]
+    expect(place(a, b, c)).toEqual([...place(a), ...place(b), ...place(c)])
+  })
+
+  it('placeLabels_GivenOutOfOrder_TheAnswerIsInTheSameOrder', () => {
+    const [a, b] = [saved('innerhalb', 100, 20), saved('irgendein', 124, 20)]
+    expect(place(b, a)).toEqual(place(a, b).reverse())
   })
 })

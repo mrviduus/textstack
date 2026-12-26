@@ -10,16 +10,19 @@ TextStack helps you to finish a book in a language that is not your own.
 3. To keep the word, select **Save to vocabulary**. TextStack saves it in your **Vocabulary**, with the
    sentence and the book it came from.
 
-To select more words, move the ends of the selection, or drag the mouse over the text.
+To select more words, move the ends of the selection, or drag the mouse over the text. The explanation is
+about all of the text that you select, up to 500 characters. To see it, select the light bulb.
 
 <img src="../assets/help/word.png" width="240" alt="The word forebodings selected in Frankenstein: its translation, the speaker button and the note Saved to vocabulary">
 
 A word that you saved has a line under it. Tap it to open its card again. If you saved a phrase, a tap
 on one of its words opens the whole phrase.
 
-The next time the word comes up, in any book, the page can show a small translation next to it, so
-you do not have to stop. Turn this on or off with **Inline translations** in the settings of the
-reading screen.
+The next time the word comes up, in any book, the page can show a small translation above it, so
+you do not have to stop. A long translation is shortened when there is little room. If there is no room,
+only the line under the word shows: tap the word to see its translation.
+
+Turn the small translations on or off with **Inline translations** in the settings of the reading screen.
 
 To change the language of the translations, select **Change** under the translation, or set
 **My language** in your profile.

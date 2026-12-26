@@ -1,5 +1,5 @@
 // Where the translation label of a saved word goes (#2130): over the longest line of its text, inside the page column of
-// that line. Pure; page.mjs measures and draws. Horizontal text only.
+// that line, and beside the labels of the words next to it (#2131). Pure; page.mjs measures and draws. Horizontal text only.
 
 /** A shortened label is useful with at least half of the translation and at least this many letters; else no label is drawn. */
 const MIN_LETTERS = 4
@@ -63,4 +63,62 @@ export function fitLabel(text, x, { left, right }, measure) {
     if (w <= right - left) return put(`\u2068${short}\u2069`, w)
   }
   return null
+}
+
+/**
+ * Moves the labels of a line apart, none shortened: each stays in its page and over the middle of its word. False when
+ * they do not all fit. A push from the left and one from the right both fit; half way between, each side moves as much.
+ */
+function pushApart(row) {
+  const gap = Math.max(...row.map((l) => l.size)) / 2
+  const last = row.length - 1
+  const [least, most, fromLeft, fromRight] = [[], [], [], []]
+  row.forEach((l, i) => { least[i] = Math.max(l.line.room.left, l.x - l.wide, i ? least[i - 1] + row[i - 1].wide + gap : -Infinity) })
+  for (let i = last; i >= 0; i--) most[i] = Math.min(row[i].line.room.right - row[i].wide, row[i].x, i < last ? most[i + 1] - gap - row[i].wide : Infinity)
+  if (row.some((_, i) => least[i] > most[i])) return false
+  row.forEach((l, i) => { fromLeft[i] = Math.min(most[i], Math.max(l.left, i ? fromLeft[i - 1] + row[i - 1].wide + gap : -Infinity)) })
+  for (let i = last; i >= 0; i--) fromRight[i] = Math.max(least[i], Math.min(row[i].left, i < last ? fromRight[i + 1] - gap - row[i].wide : Infinity))
+  row.forEach((l, i) => { l.put = { text: l.alone.text, x: (fromLeft[i] + fromRight[i] + l.wide) / 2 } })
+  return true
+}
+
+/** Shares one line between its labels, left to right. One with no room goes, and the rest share the line again without it. */
+function shareRow(row) {
+  if (pushApart(row)) return
+  for (const l of row) l.room = { ...l.line.room }
+  for (let n = 1; n < row.length; n++) {
+    const [a, b] = [row[n - 1], row[n]]
+    const gap = Math.max(a.size, b.size) / 2
+    const between = (a.right + b.left) / 2
+    // They touch: the border is between the two words, so each label has at least the width of its own word.
+    const border = a.right + gap <= b.left ? between : Math.max(a.line.right, Math.min(between, b.line.left))
+    a.room.right = border - gap / 2
+    b.room.left = border + gap / 2
+  }
+  for (const l of row) l.put = fitLabel(l.text, l.x, l.room, l.width)
+  const room = (l) => l.room.right - l.room.left
+  const [lost] = row.filter((l) => !l.put).sort((a, b) => room(a) - room(b))
+  if (lost) shareRow(row.filter((l) => l !== lost))
+}
+
+/**
+ * Places the labels of one section, so that none is over another: `labels` as `{ text, line, size }` (`line` from
+ * `longestLine`, `size` the label's font size), `measure(text, size)`. The answer is each one's `fitLabel`, in the same
+ * order. Labels that would touch move apart; when a line has no room for all of them, some are shortened, then not drawn.
+ */
+export function placeLabels(labels, measure) {
+  const all = labels.map(({ text, line, size }) => {
+    const width = (s) => measure(s, size)
+    const x = (line.left + line.right) / 2
+    const alone = fitLabel(text, x, line.room, width)
+    const wide = alone ? width(alone.text) : 0
+    return { text, line, size, width, x, alone, wide, put: alone, left: alone?.x - wide / 2, right: alone?.x + wide / 2 }
+  })
+  const drawn = all.filter((l) => l.put).sort((a, b) => a.line.room.left - b.line.room.left || a.line.top - b.line.top)
+  for (let i = 0, end; i < drawn.length; i = end) {
+    const { line, size } = drawn[i]
+    for (end = i + 1; end < drawn.length && drawn[end].line.room.left === line.room.left && drawn[end].line.top - line.top < size;) end++
+    shareRow(drawn.slice(i, end).sort((a, b) => a.x - b.x))
+  }
+  return all.map((l) => l.put)
 }
