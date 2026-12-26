@@ -132,7 +132,8 @@ public static class CompatEndpoints
         if (userId is null || !Guid.TryParse(bookIdText, out var bookId)) return null;
         try
         {
-            return (await library.GetAsync(userId.Value, bookId, ct))?.Genre;
+            // A stored genre has no limit of its own: a longer one is no genre.
+            return (await library.GetAsync(userId.Value, bookId, ct))?.Genre is { Length: <= MaxGenre } stored ? stored : null;
         }
         catch (Exception ex) when (ex is not OperationCanceledException)
         {
