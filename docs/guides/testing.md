@@ -81,3 +81,5 @@ tests/
   TextStack.AiEvals/             # eval runners on fake LLMs; live evals skip with no OPENAI_API_KEY
   TextStack.Ai.Mcp.Tests/        # MCP over the wire (loopback)
 ```
+
+The results of the live evaluations are in [`docs/internal/evals/`](../internal/evals/2026-12-25-reader-quality.md).

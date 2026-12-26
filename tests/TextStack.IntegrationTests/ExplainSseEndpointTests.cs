@@ -52,6 +52,21 @@ public class ExplainSseEndpointTests : IClassFixture<LiveApiFixture>
         Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
     }
 
+    // #2129: a passage is explained whole, so the endpoint takes one of up to 500 characters.
+    [Theory]
+    [InlineData(500, false)]
+    [InlineData(501, true)]
+    public async Task Explain_APassage_RefusedOnlyOver500Characters(int length, bool refused)
+    {
+        var request = Request(sse: false);
+        request.Content = JsonContent.Create(new { word = new string('a', length), sentence = "A long passage.", targetLang = "en" });
+
+        var response = await _fixture.Client.SendAsync(request, TestContext.Current.CancellationToken);
+
+        Assert.SkipWhen(IntegrationSkip.Unavailable(response) || response.StatusCode == HttpStatusCode.TooManyRequests, "explain not deployed or throttled");
+        Assert.Equal(refused, response.StatusCode == HttpStatusCode.BadRequest);
+    }
+
     [Fact]
     public async Task Explain_WithoutSseAccept_KeepsJsonContract()
     {

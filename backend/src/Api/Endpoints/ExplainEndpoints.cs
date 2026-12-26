@@ -36,7 +36,7 @@ public static class ExplainEndpoints
         ILogger logger,
         CancellationToken ct)
     {
-        var maxWordLength = config.GetValue("Explain:MaxWordLength", 100);
+        var maxWordLength = config.GetValue("Explain:MaxWordLength", 500);
         var maxSentenceLength = config.GetValue("Explain:MaxSentenceLength", 800);
 
         if (string.IsNullOrWhiteSpace(request.Word))
@@ -57,8 +57,7 @@ public static class ExplainEndpoints
         var cacheKey = ComputeCacheKey(
             request.Word, request.Sentence, genre, targetLang, openAi.Value.Explain.Model, ExplainPrompt.Version);
 
-        var systemPrompt = ExplainPrompt.BuildSystemPrompt(genre, targetLang);
-        var userPrompt = ExplainPrompt.BuildUserPrompt(request.Word, request.Sentence);
+        var (systemPrompt, userPrompt) = ExplainPrompt.For(request.Word, request.Sentence, genre, targetLang);
 
         var wantsSse = httpContext.Request.Headers.Accept.Any(v =>
             v is not null && v.Contains("text/event-stream", StringComparison.OrdinalIgnoreCase));
