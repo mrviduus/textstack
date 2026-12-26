@@ -101,6 +101,11 @@ describe('the labels of words side by side do not touch', () => {
     expect(row[2]).toMatchObject({ text: 'Buchenwald' })
   })
 
+  it('placeLabels_OneNotDrawn_ItsRoomGoesToTheOnesBesideIt', () => {
+    const [short, next] = [saved('Unabhängigkeit', 28, 10), saved('Verantwortung', 42, 20)]
+    expect(place(short, next)).toEqual([null, ...place(next)])
+  })
+
   it('placeLabels_OneOverTheOther_OnAnotherLineOrPage_LeftAlone', () => {
     const [a, b, c] = [saved('innerhalb', 100, 20), saved('irgendein', 104, 20, 130), saved('Garten', 504, 20)]
     expect(place(a, b, c)).toEqual([...place(a), ...place(b), ...place(c)])

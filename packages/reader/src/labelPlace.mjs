@@ -65,6 +65,24 @@ export function fitLabel(text, x, { left, right }, measure) {
   return null
 }
 
+/** Shares one line between its labels, left to right. One with no room goes, and the rest share the line again without it. */
+function shareRow(row) {
+  for (const l of row) l.room = { ...l.line.room }
+  for (let n = 1; n < row.length; n++) {
+    const [a, b] = [row[n - 1], row[n]]
+    const gap = Math.max(a.size, b.size) / 2
+    const between = (a.right + b.left) / 2
+    // They touch: the border is between the two words, so each label has at least the width of its own word.
+    const border = a.right + gap <= b.left ? between : Math.max(a.line.right, Math.min(between, b.line.left))
+    a.room.right = border - gap / 2
+    b.room.left = border + gap / 2
+  }
+  for (const l of row) l.put = fitLabel(l.text, l.x, l.room, l.width)
+  const room = (l) => l.room.right - l.room.left
+  const [lost] = row.filter((l) => !l.put).sort((a, b) => room(a) - room(b))
+  if (lost) shareRow(row.filter((l) => l !== lost))
+}
+
 /**
  * Places the labels of one section, so that none is over another: `labels` as `{ text, line, size }` (`line` from
  * `longestLine`, `size` the label's font size), `measure(text, size)`. The answer is each one's `fitLabel`, in the same
@@ -77,23 +95,13 @@ export function placeLabels(labels, measure) {
     const x = (line.left + line.right) / 2
     const put = fitLabel(text, x, line.room, width)
     const half = put && width(put.text) / 2
-    return { text, line, size, width, x, put, left: put?.x - half, right: put?.x + half, room: { ...line.room } }
+    return { text, line, size, width, x, put, left: put?.x - half, right: put?.x + half }
   })
   const drawn = all.filter((l) => l.put).sort((a, b) => a.line.room.left - b.line.room.left || a.line.top - b.line.top)
   for (let i = 0, end; i < drawn.length; i = end) {
     const { line, size } = drawn[i]
     for (end = i + 1; end < drawn.length && drawn[end].line.room.left === line.room.left && drawn[end].line.top - line.top < size;) end++
-    const row = drawn.slice(i, end).sort((a, b) => a.x - b.x)
-    for (let n = 1; n < row.length; n++) {
-      const [a, b] = [row[n - 1], row[n]]
-      const gap = Math.max(a.size, b.size) / 2
-      const between = (a.right + b.left) / 2
-      // They touch: the border is between the two words, so each label has at least the width of its own word.
-      const border = a.right + gap <= b.left ? between : Math.max(a.line.right, Math.min(between, b.line.left))
-      a.room.right = border - gap / 2
-      b.room.left = border + gap / 2
-    }
-    if (row.length > 1) for (const l of row) l.put = fitLabel(l.text, l.x, l.room, l.width)
+    shareRow(drawn.slice(i, end).sort((a, b) => a.x - b.x))
   }
   return all.map((l) => l.put)
 }

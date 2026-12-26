@@ -221,8 +221,8 @@ const FOLIATE_SHA = 'dfdb52c61eb811fc4a8f8486cc80f93a2e4adf90'
 // +444 (#2127): `selection-changing`, sent when a selection handle moves.
 // +2212 (#2128): the gesture contract: a tap on a saved word sends the whole saved text, a tap says if it is on text.
 // +2802 (#2130): a translation label stays inside the page of its word (labelPlace.mjs).
-// +2436 (#2131): the labels of words side by side do not touch (`settleLabels`, `placeLabels`).
-const BUDGET = 384808
+// +2658 (#2131): the labels of words side by side do not touch (`settleLabels`, `placeLabels`).
+const BUDGET = 385030
 // The same tripwire per format reader (#1128): unminified characters of each one's own IIFE, carried
 // as a string in the page and run only when a book of that format opens. EPUB is the page itself.
 // mobi = mobi.js + vendor/fflate.js; fb2 = fb2.js; cbz = comic-book.js (zip.js is the page's own).
