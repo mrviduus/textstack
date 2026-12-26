@@ -329,6 +329,38 @@ export async function selectSomeLines(page: Page, down = 90) {
   }
 }
 
+/** The left and right edge of the book page on the screen: past them is the next page, which the reader does not see. */
+async function pageEdges(page: Page): Promise<{ left: number; right: number }> {
+  for (const frame of sectionFrames(page)) {
+    const edges = await frame.frameElement().then((e) => e.evaluate((section) => {
+      const { left, right } = (section.getRootNode() as ShadowRoot).getElementById('container')!.getBoundingClientRect()
+      return { left, right }
+    })).catch(() => null)
+    if (edges) return edges
+  }
+  throw new Error('No page of the book on the screen')
+}
+
+/** The word (4 letters or more) nearest to the right edge of the page. */
+export async function wordAtTheEdge(page: Page): Promise<WordOnScreen> {
+  const right = (await pageEdges(page)).right / await page.evaluate(() => innerWidth)
+  let word: WordOnScreen | null = null
+  for (let left = right - 0.02; !word && left > right - 0.3; left -= 0.02) word = await wordIn(page, { left, right, bottom: 0.8 })
+  expect(word, 'a word at the right edge of the page').not.toBeNull()
+  return word!
+}
+
+/** The translations drawn over saved words on the page that the reader sees, and the left and right edge of that page. */
+export async function translationsOnThePage(page: Page): Promise<{ text: string; left: number; right: number; page: { left: number; right: number } }[]> {
+  const edges = await pageEdges(page)
+  const all = await Promise.all(sectionFrames(page).map((frame) => frame.frameElement().then((e) => e.evaluate((section) =>
+    Array.from(section.parentElement!.querySelectorAll('svg text'), (t) => {
+      const { left, right } = t.getBoundingClientRect()
+      return { text: t.textContent!, left, right }
+    }))).catch(() => [])))
+  return all.flat().filter((t) => t.right > edges.left && t.left < edges.right).map((t) => ({ ...t, page: edges }))
+}
+
 /** The editor of a highlight, by its note field. */
 export const highlightEditor = (page: Page) => page.getByPlaceholder('Add a note...')
 

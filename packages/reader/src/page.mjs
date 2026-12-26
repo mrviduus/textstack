@@ -11,6 +11,7 @@ import { BlobReader, BlobWriter, TextWriter, ZipReader, configure } from './.ven
 import { tokenizeVocabWords } from '../../shared/src/text/vocabKey'
 import { SELECTION_SETTLE_MS, rangeToLocator, textNodes } from './text'
 import { mergeOverlay } from './overlays.mjs'
+import { columnsOf, fitLabel, longestLine } from './labelPlace.mjs'
 import { STAGE_COLORS, readMarkWords, sameMark, wordMarksIn } from './wordMarks.mjs'
 import { createSaveScheduler } from './saveScheduler.mjs'
 import { isFractionOnly } from '../../shared/src/reader/fractionPosition'
@@ -262,20 +263,33 @@ const GLOSS_COLOR = 'rgba(59, 130, 246, 0.8)'
  * The product's inline translation — saved-word underline + italic label centred
  * above the word (the retired engine's LABEL_LOOK, E44). foliate calls it again with fresh rects on every
  * expand (font size, viewport), so the label follows the word without our own layout code.
+ * #2130: it stays inside the page column of its word (labelPlace.mjs); with no room for a useful one, none is drawn.
  */
-function glossOf(rects, text, el) {
+let labelPen = null
+function glossOf(rects, text, el, writingMode) {
   const g = document.createElementNS(SVG, 'g')
-  const first = rects[0]
-  if (!first) return g
+  const win = el?.ownerDocument?.defaultView
+  if (!rects[0] || !win) return g
   // The book's size at draw time (options are reused on redraw, so read it here, not when added).
-  const fs = parseFloat(el?.ownerDocument?.defaultView?.getComputedStyle(el).fontSize) || 16
+  const size = ((parseFloat(win.getComputedStyle(el).fontSize) || 16) * 0.42).toFixed(1)
+  let at = { text, x: rects[0].left + rects[0].width / 2, top: rects[0].top }
+  if (!writingMode?.startsWith('vertical')) {
+    const root = el.ownerDocument.documentElement
+    const line = longestLine(rects, columnsOf(win.getComputedStyle(root), root.getBoundingClientRect()))
+    // A canvas measures without a layout of this document; the label's font is this document's.
+    labelPen ??= document.createElement('canvas').getContext('2d')
+    labelPen.font = `italic ${size}px ${getComputedStyle(document.body).fontFamily}`
+    const label = line && fitLabel(text, (line.left + line.right) / 2, line.room, (s) => labelPen.measureText(s).width)
+    if (!label) return g
+    at = { ...label, top: line.top }
+  }
   const t = document.createElementNS(SVG, 'text')
-  t.setAttribute('x', first.left + first.width / 2)
-  t.setAttribute('y', first.top - 2)
+  t.setAttribute('x', at.x)
+  t.setAttribute('y', at.top - 2)
   t.setAttribute('text-anchor', 'middle')
   t.setAttribute('fill', 'currentColor')
-  t.setAttribute('style', `font-style: italic; font-size: ${(fs * 0.42).toFixed(1)}px; opacity: .75`)
-  t.textContent = text
+  t.setAttribute('style', `font-style: italic; font-size: ${size}px; opacity: .75`)
+  t.textContent = at.text
   g.append(t)
   return g
 }
@@ -307,7 +321,7 @@ function decorate(rects, { hl, gloss, mark, spoken, el }) {
   if (spoken) g.append(Overlayer.underline(rects, { color: SPOKEN_FILL, width: 3, writingMode }))
   // The tap's translation, else the saved word's own behind the reader's setting (read at draw time).
   const label = gloss || (showGlosses && mark?.gloss)
-  if (label) g.append(glossOf(rects, label, el))
+  if (label) g.append(glossOf(rects, label, el, writingMode))
   return g
 }
 

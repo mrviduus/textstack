@@ -564,6 +564,21 @@ pnpm e2e:android:debug specs/vocabulary/tap-a-saved-phrase
 pnpm e2e:web:debug specs/vocabulary/tap-a-saved-phrase
 ```
 
+### Reader saves a word at the edge of the page, and its long translation stays on that page
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/translation-stays-on-its-page.spec.ts](../../apps/web/e2e/specs/vocabulary/translation-stays-on-its-page.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader saves a word at the right edge of the page
+3. Then all of its translation is on the page
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/translation-stays-on-its-page
+pnpm e2e:web:debug specs/vocabulary/translation-stays-on-its-page
+```
+
 ### Reader saves a word and finds it under the chapter in the Words tab of the Contents panel
 
 Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/words-in-the-reader.spec.ts](../../apps/web/e2e/specs/vocabulary/words-in-the-reader.spec.ts).
