@@ -17,8 +17,8 @@ const answer = (route: Route, json: unknown) => route.fulfill({
 export const TRANSLATION = 'переклад'
 
 /** The translation service (an LLM) answers every word with one translation. */
-export async function fakeTranslation(page: Page) {
-  await page.context().route('**/translate', (route) => answer(route, { translatedText: TRANSLATION, sourceLang: 'en', targetLang: 'uk' }))
+export async function fakeTranslation(page: Page, translation = TRANSLATION) {
+  await page.context().route('**/translate', (route) => answer(route, { translatedText: translation, sourceLang: 'en', targetLang: 'uk' }))
 }
 
 export const EXPLANATION = 'What the word means here.'
