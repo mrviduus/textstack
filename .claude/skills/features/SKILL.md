@@ -28,7 +28,7 @@ The bytes land under `data/library` (`LibraryFileStore.cs`). The browser extensi
 
 **Translation**: `POST /translate` (and `/api/translate`) through OpenAI. Config: `OpenAI:ApiKey`, `OpenAI:Model`, `OpenAI:Translate:MaxTextLength`.
 
-**Explain (contextual)**: `POST /explain` gives an LLM explanation of 2–3 sentences for a word in its sentence (`OpenAI:Explain:Model`).
+**Explain (contextual)**: `POST /explain` gives an LLM explanation of 2–3 sentences for a word or a phrase in its sentence, or for a passage of 101–500 characters (`ExplainPrompt.For`, `OpenAI:Explain:Model`).
 - The cache is a SHA256-keyed file cache at `data/explain-cache`.
 - The route is rate limited per IP.
 - Impl: `backend/src/Api/Endpoints/ExplainEndpoints.cs`, mapped by `CompatEndpoints.cs`.

@@ -21,10 +21,14 @@ vi.mock('../../api/translation', () => ({
   translate: (text: string) => { translated(text); return new Promise((r) => { answers[text] = r }) },
 }))
 const explained = vi.fn()
+let contexts: string[] = []
+let fails = false
 vi.mock('../../lib/sse', async (original) => ({
   ...(await original<typeof import('../../lib/sse')>()),
-  postSse: async (_: string, body: { word: string }, on: (e: { event: string; data: string }) => void) => {
+  postSse: async (_: string, body: { word: string; sentence: string }, on: (e: { event: string; data: string }) => void) => {
     explained(body.word)
+    contexts.push(body.sentence)
+    if (fails) throw new Error('503')
     on({ event: 'delta', data: `about ${body.word}` })
     on({ event: 'done', data: '{}' })
   },
@@ -39,7 +43,7 @@ vi.mock('../../context/NativeLanguageContext', async (original) => {
   return { ...real, useNativeLanguage: () => ({ ...real.useNativeLanguage(), translates }) }
 })
 
-afterEach(() => { cleanup(); vi.clearAllMocks(); card = null; translates = true })
+afterEach(() => { cleanup(); vi.clearAllMocks(); card = null; translates = true; contexts = []; fails = false })
 
 const word = (w: string): Popup => ({ kind: 'word', index: 0, word: w, sentence: `The ${w}.`, cfi: null, rect: { x: 400, y: 100, w: 30, h: 10 } })
 
@@ -121,10 +125,33 @@ describe('ReaderPopups card', () => {
     expect(explained).toHaveBeenCalledTimes(1)
   })
 
-  it('aLongSavedPhraseTapped_NotExplainedByItsFirstWord', async () => {
+  // #2129: a passage over 100 characters was explained by its first word only.
+  it.each([100, 101, 500])('aPassageOf%iCharacters_ExplainedWhole', async (length) => {
+    const text = 'Wald '.repeat(100).slice(0, length - 1) + 'x'
+    render(<ReaderPopups {...props} popup={passage({ text })} />)
+    await explain()
+    expect(explained).toHaveBeenCalledTimes(1)
+    expect(explained).toHaveBeenCalledWith(text)
+    expect(contexts).toEqual([length > 100 ? text : 'Er war im Wald.'])
+  })
+
+  it('aPassageThatFails_SaidSo_NothingElseAsked_TheReaderCanAskAgain', async () => {
+    fails = true
+    const text = 'Wald '.repeat(40).trim()
+    render(<ReaderPopups {...props} popup={passage({ text })} />)
+    await explain()
+    await waitFor(() => expect(card!.explain!.error).toBeTruthy())
+    expect(card!.explain!.text).toBeNull()
+    fails = false
+    await explain()
+    await waitFor(() => expect(card!.explain!.text).toBe(`about ${text}`))
+    expect(explained.mock.calls).toEqual([[text], [text]])
+  })
+
+  it('aLongSavedPhraseTapped_ExplainedWhole', async () => {
     translates = false
-    render(<ReaderPopups {...props} popup={word('Wald '.repeat(25).trim())} />)
-    await act(async () => {})
-    expect(explained).not.toHaveBeenCalled()
+    const phrase = 'Wald '.repeat(25).trim()
+    render(<ReaderPopups {...props} popup={word(phrase)} />)
+    await waitFor(() => expect(explained).toHaveBeenCalledWith(phrase))
   })
 })

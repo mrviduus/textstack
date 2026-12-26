@@ -303,19 +303,19 @@ export async function selectedLines(page: Page): Promise<{ left: number; right: 
  * The reader selects some lines of the book by hand: on the phone, a long press and a drag of the end handle; on the
  * web, a drag of the mouse. Where to tap them later: near the edge of the page, and in the gap between two lines.
  */
-export async function selectSomeLines(page: Page) {
+export async function selectSomeLines(page: Page, down = 90) {
   const width = await page.evaluate(() => innerWidth)
   if (target(page) === 'android') {
     const word = await longPressWord(page)
     await expect(page.getByRole('button', { name: 'Highlight green' })).toBeVisible()
     const { handle } = (await selectedText(page))!
-    await moveFinger(page, handle, { x: width - 40 - handle.x, y: 90 })
+    await moveFinger(page, handle, { x: width - 40 - handle.x, y: down })
     expect((await selectedText(page))!.text.length, 'the selection is longer').toBeGreaterThan(word.word.length)
   } else {
     const word = await wordOnScreen(page)
     await page.mouse.move(word.x, word.y)
     await page.mouse.down()
-    await page.mouse.move(word.x + 40, word.y + 90, { steps: 8 })
+    await page.mouse.move(word.x + 40, word.y + down, { steps: 8 })
     await page.mouse.up()
     await expect(page.getByRole('button', { name: 'Highlight green' })).toBeVisible()
   }

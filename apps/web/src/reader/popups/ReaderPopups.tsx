@@ -141,12 +141,13 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   const explaining = useExplain()
   /** The reader pressed Explain: only then a failure is said (the automatic one fails silently, as before). */
   const [explainAsked, setExplainAsked] = useState(false)
-  // A phrase is explained whole; a longer text, by its first word.
+  // What the reader selected is explained whole, never by its first word (#2129). Over 100 characters it is a passage (the
+  // API's rule, ExplainPrompt): its own context.
   const trimmed = text.trim()
-  const whole = trimmed.length <= 100
-  const target = /\s/.test(trimmed) && whole ? trimmed : tokenizeVocabWords(trimmed)[0]?.word ?? trimmed.split(/\s+/)[0]
-  const atOnce = (popup?.kind === 'word' && whole) || (popup?.kind === 'selection' && !!popup.cfi && !/\s/.test(trimmed) && tokenizeVocabWords(trimmed).length === 1)
-  const question = { word: target, sentence: sentence || trimmed.slice(0, 200), targetLang: translates ? nativeLanguage : bookLanguage }
+  const oneWord = !/\s/.test(trimmed) && tokenizeVocabWords(trimmed).length === 1
+  const target = oneWord ? tokenizeVocabWords(trimmed)[0].word : trimmed
+  const atOnce = popup?.kind === 'word' || (popup?.kind === 'selection' && !!popup.cfi && oneWord)
+  const question = { word: target, sentence: trimmed.length <= 100 && sentence ? sentence : trimmed, targetLang: translates ? nativeLanguage : bookLanguage }
   // The answer is the card's that asked: another one has none, from its first frame.
   const [explainedFor, setExplainedFor] = useState<object | null>(null)
   const explain = about && explainedFor === about ? explaining : { explanation: null, isLoading: false, error: null }
@@ -183,7 +184,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     // #2107: a text with no translation keeps its explanation, or its flashcard has no back side. Not on the card yet
     // (a phrase, a quick Save): asked for here, so a closed card does not stop it. No answer: saved without it.
     const translation = shown && !shown.failed ? shown.text : null
-    const definition = (translates && targetLang) || translation || !whole ? null
+    const definition = (translates && targetLang) || translation ? null
       : explain.explanation && !explain.isLoading && !explain.error ? explain.explanation
         : await explainApi.explain(question, AbortSignal.timeout(10_000)).then((r) => r.explanation, () => null)
     addWord({
