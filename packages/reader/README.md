@@ -678,8 +678,9 @@ selectedText, prefix: '', suffix: '', color: 'bookmark', at }`, where `selectedT
   editor stays open while the book scrolls, and the page sends no new rect for it. It shows
   the translation at once, Explain streamed inside it (`useExplain`), the four highlight colours (#1312, a selection
   only), Listen, Copy and Save, and the native-language picker. A failed translation says so in the card. In the
-  reader's own language (definition mode) a word, tapped or selected, is explained at once (not a PDF's selection); that explain fails silently. Highlight
-  is offered where the top bar's is (`annotatable`, and on the production route once the server's highlights are in).
+  reader's own language (definition mode) a word, tapped or selected, is explained at once (not a PDF's selection); that explain fails silently.
+  Explain is about all of the selected text, never its first word only (#2129): over 100 characters the text is a passage
+  and its own context. A failure is said in the card, and the reader can ask again. Highlight is offered where the top bar's is (`annotatable`, and on the production route once the server's highlights are in).
 - *Listen* (#1272): the card's Listen; see "Listen" below.
 - *Over 500 characters* (`readSelection`'s `tooLong`): no translation, Explain is disabled, a notice says why.
 - *Closing*: Copy, the card's ×, Escape with a selection's card open, and the Android shell's Back

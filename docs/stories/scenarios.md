@@ -440,6 +440,22 @@ pnpm e2e:web:debug specs/reading/second-device
 
 [A reader meets a hard word](index.md#story-3-a-reader-meets-a-hard-word)
 
+### Reader selects a long passage, and the explanation is about all of it
+
+Area: reading. Runs on: Android and web. Code: [specs/reading/explain-a-passage.spec.ts](../../apps/web/e2e/specs/reading/explain-a-passage.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader selects a passage of more than 100 characters
+3. And the reader asks for an explanation
+4. Then the explanation is about the whole passage
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/explain-a-passage
+pnpm e2e:web:debug specs/reading/explain-a-passage
+```
+
 ### Reader scrolls a little while they read an explanation, and the explanation stays
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/explanation-stays-while-scrolling.spec.ts](../../apps/web/e2e/specs/reading/explanation-stays-while-scrolling.spec.ts).
