@@ -65,8 +65,26 @@ export function fitLabel(text, x, { left, right }, measure) {
   return null
 }
 
+/**
+ * Moves the labels of a line apart, none shortened: each stays in its page and over the middle of its word. False when
+ * they do not all fit. A push from the left and one from the right both fit; half way between, each side moves as much.
+ */
+function pushApart(row) {
+  const gap = Math.max(...row.map((l) => l.size)) / 2
+  const last = row.length - 1
+  const [least, most, fromLeft, fromRight] = [[], [], [], []]
+  row.forEach((l, i) => { least[i] = Math.max(l.line.room.left, l.x - l.wide, i ? least[i - 1] + row[i - 1].wide + gap : -Infinity) })
+  for (let i = last; i >= 0; i--) most[i] = Math.min(row[i].line.room.right - row[i].wide, row[i].x, i < last ? most[i + 1] - gap - row[i].wide : Infinity)
+  if (row.some((_, i) => least[i] > most[i])) return false
+  row.forEach((l, i) => { fromLeft[i] = Math.min(most[i], Math.max(l.left, i ? fromLeft[i - 1] + row[i - 1].wide + gap : -Infinity)) })
+  for (let i = last; i >= 0; i--) fromRight[i] = Math.max(least[i], Math.min(row[i].left, i < last ? fromRight[i + 1] - gap - row[i].wide : Infinity))
+  row.forEach((l, i) => { l.put = { text: l.alone.text, x: (fromLeft[i] + fromRight[i] + l.wide) / 2 } })
+  return true
+}
+
 /** Shares one line between its labels, left to right. One with no room goes, and the rest share the line again without it. */
 function shareRow(row) {
+  if (pushApart(row)) return
   for (const l of row) l.room = { ...l.line.room }
   for (let n = 1; n < row.length; n++) {
     const [a, b] = [row[n - 1], row[n]]
@@ -86,16 +104,15 @@ function shareRow(row) {
 /**
  * Places the labels of one section, so that none is over another: `labels` as `{ text, line, size }` (`line` from
  * `longestLine`, `size` the label's font size), `measure(text, size)`. The answer is each one's `fitLabel`, in the same
- * order. Two labels that would touch share the space between their words: each moves away from the other, then is
- * shortened, then is not drawn.
+ * order. Labels that would touch move apart; when a line has no room for all of them, some are shortened, then not drawn.
  */
 export function placeLabels(labels, measure) {
   const all = labels.map(({ text, line, size }) => {
     const width = (s) => measure(s, size)
     const x = (line.left + line.right) / 2
-    const put = fitLabel(text, x, line.room, width)
-    const half = put && width(put.text) / 2
-    return { text, line, size, width, x, put, left: put?.x - half, right: put?.x + half }
+    const alone = fitLabel(text, x, line.room, width)
+    const wide = alone ? width(alone.text) : 0
+    return { text, line, size, width, x, alone, wide, put: alone, left: alone?.x - wide / 2, right: alone?.x + wide / 2 }
   })
   const drawn = all.filter((l) => l.put).sort((a, b) => a.line.room.left - b.line.room.left || a.line.top - b.line.top)
   for (let i = 0, end; i < drawn.length; i = end) {

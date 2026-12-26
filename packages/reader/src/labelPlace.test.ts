@@ -93,9 +93,22 @@ describe('the labels of words side by side do not touch', () => {
     for (let n = 1; n < row.length; n++) expect(row[n]!.left).toBeGreaterThan(row[n - 1]!.right)
   })
 
+  it('placeLabels_ThreeInARowWithRoom_AllMoveAndNoneIsShortened', () => {
+    const texts = ['innerhalb', 'irgendein', 'Verantwortung']
+    const words = [[100, 20], [124, 20], [160, 30]]
+    const row = place(...texts.map((text, n) => saved(text, words[n][0], words[n][1])))
+    expect(row.map((l) => l?.text)).toEqual(texts)
+    row.forEach((l, n) => {
+      const middle = words[n][0] + words[n][1] / 2
+      expect(l!.left).toBeLessThanOrEqual(middle)
+      expect(l!.right).toBeGreaterThanOrEqual(middle)
+      if (n) expect(l!.left - row[n - 1]!.right).toBeGreaterThanOrEqual(3.9)
+    })
+  })
+
   it('placeLabels_NoRoomToMove_ShortenedOrNotDrawn', () => {
     // The word in the middle is short, and both of its neighbours are close.
-    const row = place(saved('Eichenwald', 100, 50), saved('Unabhängigkeit', 154, 20), saved('Buchenwald', 178, 50))
+    const row = place(saved('Eichenwald', 100, 50), saved('Unabhängigkeit', 154, 10), saved('Buchenwald', 168, 50))
     expect(row[0]).toMatchObject({ text: 'Eichenwald' })
     expect(row[1]).toBeNull()
     expect(row[2]).toMatchObject({ text: 'Buchenwald' })
