@@ -60,9 +60,14 @@ describe('The constellation of the landing page', () => {
   it('gives a keyboard visitor each description', () => {
     show()
     const reflect = screen.getByRole('button', { name: /^reflect/ })
+    fireEvent.keyDown(document.body, { key: 'Tab' })
     act(() => reflect.focus())
+    fireEvent.keyUp(reflect, { key: 'Tab' })
     expect(lit()).toEqual(['reflect'])
     expect(document.getElementById(reflect.getAttribute('aria-describedby')!)?.textContent).toBe('reflectText')
+    // The mouse in the middle, away from all the stars, does not take the description away.
+    fireEvent.pointerMove(stage(), { clientX: 0, clientY: 0, pointerType: 'mouse' })
+    expect(lit()).toEqual(['reflect'])
     act(() => reflect.blur())
     expect(lit()).toEqual([])
   })

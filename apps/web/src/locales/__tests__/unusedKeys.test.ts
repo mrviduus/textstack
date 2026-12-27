@@ -11,7 +11,7 @@ import web from '../en.json'
  * `` t(`…${…}`) `` shapes in web, grepped, not guessed.
  */
 const DYNAMIC = [
-  /^home\.map\.(read|discuss|remember|reflect|learn|discover)(Sub)?$/,
+  /^home\.map\.(read|discuss|remember|reflect|learn|discover)(Sub|Text)?$/,
   /^home\.steps\.s\d(Title|Text)$/,
   /^home\.tools\.(tap|review|listen|highlight|stats)(Text)?$/,
   /^home\.page\.(start|explained|highlighted|discussed|saved)(Next)?$/,

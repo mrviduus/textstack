@@ -82,6 +82,8 @@ function useConstellation(ref: RefObject<HTMLDivElement | null>) {
       nodes.forEach((node, i) => node.toggleAttribute('data-on', i === active))
       stars.forEach((star, i) => star.toggleAttribute('data-on', i === active))
     }
+    /** The node that has the keyboard focus. A click also gives focus, but it does not count here. */
+    const focused = () => buttons.findIndex(b => b.matches(':focus-visible'))
     const buttonOf = (target: EventTarget | null) => buttons.findIndex(b => b.contains(target as Node | null))
     /** The pointer in the units of the SVG. */
     const pointer = (e: MouseEvent) => {
@@ -101,7 +103,8 @@ function useConstellation(ref: RefObject<HTMLDivElement | null>) {
     const onMove = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return
       const at = pointer(e)
-      light(pick(e, at))
+      const node = pick(e, at)
+      light(node < 0 ? focused() : node)
       if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) return
       moveTo(REST.map(p => {
         const dx = at.x - p.x
@@ -112,13 +115,12 @@ function useConstellation(ref: RefObject<HTMLDivElement | null>) {
     }
     const onLeave = (e: PointerEvent) => {
       if (e.pointerType === 'touch') return
-      // A keyboard visitor keeps the description of the node in focus.
-      light(buttons.findIndex(b => b.matches(':focus-visible')))
+      light(focused())
       moveTo(REST)
     }
     // A tap. Safari on iOS gives a tapped button no focus, so the click does the work.
     const onClick = (e: MouseEvent) => light(pick(e, pointer(e)))
-    const onFocus = (e: FocusEvent) => light(buttonOf(e.target))
+    const onFocus = () => light(focused())
     const onBlur = (e: FocusEvent) => { if (buttonOf(e.relatedTarget) < 0) light(-1) }
 
     const listeners = new AbortController()
