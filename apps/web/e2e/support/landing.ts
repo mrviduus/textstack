@@ -65,12 +65,12 @@ export const demo = (page: Page) => page.getByRole('region', { name: 'Never lose
 export const press = (page: Page, name: string) => demo(page).getByRole('button', { name }).last().click()
 export const expectStage = (page: Page, name: string) => expect(demo(page).locator('[aria-current=step]')).toContainText(name)
 
-/** The requests that the page sends to the API after `start`. */
+/** The requests that the page sends after `start`. The visit counter of the whole site (Google Analytics) does not count. */
 export function watchRequests(page: Page) {
   const seen: string[] = []
   return {
     seen,
-    start: () => page.on('request', (r) => { if (['fetch', 'xhr'].includes(r.resourceType())) seen.push(r.url()) }),
+    start: () => page.on('request', (r) => { if (['fetch', 'xhr', 'ping'].includes(r.resourceType()) && !new URL(r.url()).hostname.endsWith('google-analytics.com')) seen.push(r.url()) }),
   }
 }
 
