@@ -271,6 +271,26 @@ Step by step:
 pnpm e2e:web:debug specs/reading/jump-and-go-back
 ```
 
+### Guest points at a star of the constellation, and it says what it is
+
+Area: reading. Runs on: web. Code: [specs/reading/light-a-star-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/light-a-star-of-the-landing-page.spec.ts).
+
+1. Given a guest at the constellation of the landing page
+2. When the guest moves the pointer to Discuss
+3. Then the star moves to the pointer, and its description shows
+4. When the pointer leaves the constellation
+5. Then the constellation is at rest
+6. When the guest goes to Learn with the keyboard
+7. Then the description of Learn shows
+8. When the device asks for reduced motion, and the guest points at Remember
+9. Then its description shows, and no star moves
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/light-a-star-of-the-landing-page
+```
+
 ### Guest moves the pointer over the sky, and the stars near it get brighter
 
 Area: reading. Runs on: web. Code: [specs/reading/light-the-sky-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/light-the-sky-of-the-landing-page.spec.ts).
