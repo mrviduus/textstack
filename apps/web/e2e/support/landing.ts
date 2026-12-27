@@ -40,3 +40,21 @@ export async function addBookAtTheEnd(page: Page) {
   await end.getByRole('button', { name: 'Add a book' }).click()
   await (await picker).setFiles(FILE)
 }
+
+const map = (page: Page) => page.getByRole('region', { name: 'Every book opens a new direction.' })
+/** A star of the constellation, by the name of its label. */
+export const star = (page: Page, name: string) => map(page).getByRole('button', { name: new RegExp(`^${name} `) })
+
+/** How far each star is from its place at rest, in the units of the drawing. The order is clockwise from Read. */
+const moved = (page: Page) => map(page).locator('.home-map__dot').evaluateAll((dots) => dots.map((dot, i) => {
+  const angle = (i * 60 - 90) * Math.PI / 180
+  return Math.hypot(Number(dot.getAttribute('cx')) - 100 * Math.cos(angle), Number(dot.getAttribute('cy')) - 100 * Math.sin(angle))
+}))
+export const expectStarsMove = (page: Page) => expect.poll(async () => Math.max(...await moved(page))).toBeGreaterThan(1)
+export const expectStarsAtRest = (page: Page) => expect.poll(async () => Math.max(...await moved(page))).toBeLessThan(0.1)
+
+/** The visitor sees this description in the middle of the constellation, and no other. */
+export async function expectDescription(page: Page, text: string | null) {
+  await expect.poll(() => map(page).locator('.home-map__text').evaluateAll((all) =>
+    all.filter((p) => getComputedStyle(p).opacity === '1').map((p) => p.textContent))).toEqual(text ? [text] : [])
+}

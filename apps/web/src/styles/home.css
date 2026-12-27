@@ -429,8 +429,8 @@ html.dark .home-page {
   color: var(--color-text-secondary);
 }
 
-/* The map: six points around TextStack, as a constellation. An SVG on desktop, the list on a phone
-   (the list is also the screen-reader version). */
+/* The map: six stars around TextStack, one layout for all screens. `--r` is the ring's radius on the screen.
+   The SVG draws the stars, and the list holds the labels: a label does not move. AssistantMap.tsx sets `data-on`. */
 .home-map,
 .home-tools {
   display: grid;
@@ -450,10 +450,21 @@ html.dark .home-page {
   font-size: 13px;
 }
 
+.home-map__stage {
+  --r: clamp(98px, 31vw, 136px);
+  position: relative;
+  height: calc(2 * var(--r) + 136px);
+  -webkit-tap-highlight-color: transparent;
+}
+
 .home-map__svg {
-  display: block;
-  width: 100%;
-  overflow: visible;
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  width: calc(3 * var(--r));
+  height: calc(3 * var(--r));
+  transform: translate(-50%, -50%);
+  pointer-events: none;
 }
 
 .home-map__ring,
@@ -461,6 +472,7 @@ html.dark .home-page {
   fill: none;
   stroke: var(--color-brand);
   opacity: 0.3;
+  vector-effect: non-scaling-stroke;
 }
 
 .home-map__line {
@@ -468,32 +480,145 @@ html.dark .home-page {
   stroke-dasharray: 3 6;
 }
 
-.home-map__dot {
-  fill: var(--color-brand);
+.home-map__star line {
+  stroke: var(--color-brand);
+  stroke-width: 1.5;
+  vector-effect: non-scaling-stroke;
+  opacity: 0;
 }
+
+.home-map__dot,
+.home-map__halo {
+  fill: var(--color-brand);
+  transform-box: fill-box;
+  transform-origin: center;
+}
+
+.home-map__halo {
+  opacity: 0;
+  transform: scale(0.4);
+}
+
+.home-map__star[data-on] line { opacity: 0.9; }
+.home-map__star[data-on] .home-map__halo { opacity: 0.22; transform: none; }
+.home-map__star[data-on] .home-map__dot { transform: scale(1.5); }
 
 .home-map__center {
-  font: 400 27px var(--font-serif);
-  fill: var(--color-text);
-}
-
-.home-map__title {
-  font: 400 20px var(--font-serif);
-  fill: var(--color-text);
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  margin: 0;
+  transform: translate(-50%, -26px);
+  font: 400 27px/1.1 var(--font-serif);
+  text-align: center;
+  white-space: nowrap;
+  color: var(--color-text);
+  pointer-events: none;
 }
 
 .home-map__sub {
-  font: 400 13px var(--font-sans);
-  fill: var(--color-text-secondary);
+  display: block;
+  font: 400 13px/1.4 var(--font-sans);
+  color: var(--color-text-secondary);
 }
 
+.home-map__stage[data-on] .home-map__center .home-map__sub { opacity: 0; }
+
 .home-map__list {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+}
+
+/* A node has no size: it is the point of its star at rest. */
+.home-map__node {
   position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
+  top: calc(50% + var(--y) * var(--r));
+  left: calc(50% + var(--x) * var(--r));
+}
+
+/* The button covers the star and the label. */
+.home-map__label {
+  position: absolute;
+  left: 0;
+  transform: translateX(-50%);
+  padding: 4px 8px;
+  border: 0;
+  border-radius: 12px;
+  background: none;
+  text-align: center;
   white-space: nowrap;
+  cursor: default;
+}
+
+.home-map__node--up .home-map__label { bottom: -20px; padding-bottom: 35px; }
+.home-map__node--down .home-map__label { top: -20px; padding-top: 35px; }
+
+/* On a phone the labels stand on the ring: the background keeps the lines out of the words. */
+.home-map__label > * {
+  width: fit-content;
+  margin-inline: auto;
+  background: var(--color-bg-warm);
+}
+
+.home-map__label strong {
+  display: block;
+  font: 400 20px/1.2 var(--font-serif);
+  color: var(--color-text);
+}
+
+.home-map__node[data-on] .home-map__label strong { color: var(--color-brand); }
+
+/* The description is in the middle, under the name TextStack, whichever node it belongs to. */
+.home-map__text {
+  position: absolute;
+  top: calc(var(--y) * var(--r) * -1 + 6px);
+  left: calc(var(--x) * var(--r) * -1);
+  width: calc(1.24 * var(--r));
+  margin: 0;
+  transform: translateX(-50%);
+  font: 400 13px/1.35 var(--font-sans);
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-text-secondary);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.home-map__node[data-on] .home-map__text { opacity: 1; }
+
+@media (min-width: 720px) {
+  .home-map__stage { --r: clamp(136px, 13.3vw, 149px); }
+
+  .home-map__node--left .home-map__label,
+  .home-map__node--right .home-map__label {
+    top: 0;
+    bottom: auto;
+    left: -20px;
+    padding: 8px 8px 8px 43px;
+    transform: translateY(-50%);
+    text-align: left;
+  }
+
+  .home-map__node--left .home-map__label {
+    left: auto;
+    right: -20px;
+    padding: 8px 43px 8px 8px;
+    text-align: right;
+  }
+
+  .home-map__label > * { background: none; }
+  .home-map__node--right .home-map__label > * { margin-left: 0; }
+  .home-map__node--left .home-map__label > * { margin-right: 0; }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .home-map__star *,
+  .home-map__text,
+  .home-map__label strong,
+  .home-map__center .home-map__sub {
+    transition: opacity 0.35s ease-out, transform 0.35s ease-out, color 0.35s ease-out;
+  }
 }
 
 /* Steps, reader tools, short answers. */
@@ -680,11 +805,6 @@ html.dark .home-page {
     gap: 28px;
   }
 
-  .home-map__svg {
-    max-width: 600px;
-    margin: 0 auto;
-  }
-
   .home-tools {
     grid-template-columns: 1fr;
     gap: 40px;
@@ -743,52 +863,6 @@ html.dark .home-page {
 
   .sky-toggle {
     right: 16px;
-  }
-
-  .home-map__svg {
-    display: none;
-  }
-
-  .home-map__list {
-    position: static;
-    width: auto;
-    height: auto;
-    overflow: visible;
-    clip: auto;
-    white-space: normal;
-    list-style: none;
-    margin: 0;
-    padding: 0;
-    display: grid;
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    gap: 0 20px;
-  }
-
-  .home-map__item {
-    display: flex;
-    flex-direction: column;
-    padding: 12px 0;
-    border-top: 1px solid var(--color-border);
-  }
-
-  .home-map__item strong {
-    font: 400 21px/1.3 var(--font-serif);
-    color: var(--color-text);
-  }
-
-  .home-map__item strong::before {
-    content: '';
-    display: inline-block;
-    width: 7px;
-    height: 7px;
-    margin: 0 8px 3px 0;
-    border-radius: 50%;
-    background: var(--color-brand);
-  }
-
-  .home-map__item span {
-    font-size: 14px;
-    color: var(--color-text-secondary);
   }
 
   .home-defs__row,
