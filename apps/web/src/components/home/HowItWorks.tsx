@@ -1,7 +1,7 @@
 import { useTranslation } from '../../hooks/useTranslation'
 import { LocalizedLink } from '../LocalizedLink'
 import { NativeLanguageChip } from './NativeLanguageChip'
-import { PageSpecimen } from './PageSpecimen'
+import { ReaderJourney } from './ReaderJourney'
 
 /** Each step with the path of its line icon. */
 const STEPS = [
@@ -37,23 +37,22 @@ export function ReaderTools() {
   const { t } = useTranslation()
   return (
     <section className="home-band home-band--plain" aria-labelledby="home-tools-heading">
-      <div className="home-section home-tools">
-        <PageSpecimen />
-        <div>
+      <div className="home-section">
+        <ReaderJourney>
           <h2 className="home-heading" id="home-tools-heading">{t('home.tools.heading')}</h2>
           <p className="home-tools__intro">{t('home.tools.intro')}</p>
-          <dl className="home-defs">
-            {TOOLS.map(k => (
-              <div key={k} className="home-defs__row">
-                <dt>{t(`home.tools.${k}`)}</dt>
-                <dd>
-                  {t(`home.tools.${k}Text`)}
-                  {k === 'tap' && <> {t('home.tools.yourLanguage')} <NativeLanguageChip /></>}
-                </dd>
-              </div>
-            ))}
-          </dl>
-        </div>
+        </ReaderJourney>
+        <dl className="home-defs home-tools">
+          {TOOLS.map(k => (
+            <div key={k} className="home-defs__row">
+              <dt>{t(`home.tools.${k}`)}</dt>
+              <dd>
+                {t(`home.tools.${k}Text`)}
+                {k === 'tap' && <> {t('home.tools.yourLanguage')} <NativeLanguageChip /></>}
+              </dd>
+            </div>
+          ))}
+        </dl>
       </div>
     </section>
   )

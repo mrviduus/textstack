@@ -255,6 +255,30 @@ pnpm e2e:android:debug specs/reading/finished-at-the-end-of-the-main-text
 pnpm e2e:web:debug specs/reading/finished-at-the-end-of-the-main-text
 ```
 
+### Guest reads, understands, discusses, keeps and reviews in the phone
+
+Area: reading. Runs on: web. Code: [specs/reading/follow-the-journey-on-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/follow-the-journey-on-the-landing-page.spec.ts).
+
+1. Given a guest at the phone of the landing page, on a device that asks for reduced motion
+2. When the guest opens the book and selects a passage
+3. Then the card of the passage shows, and it explains the passage
+4. When the guest highlights the passage in green
+5. Then the passage is marked
+6. When the guest discusses the passage with the assistant
+7. Then the assistant answers
+8. When the guest saves the insight
+9. Then the insight and the highlight are with the book
+10. When the guest reviews the flashcard with the keyboard only
+11. Then the journey is complete, and the demonstration sent no request
+12. When the guest replays the demonstration
+13. Then the book is in the library again
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/follow-the-journey-on-the-landing-page
+```
+
 ### Reader goes to a page typed in the bottom bar, then back to where they were
 
 Area: reading. Runs on: web. Code: [specs/reading/jump-and-go-back.spec.ts](../../apps/web/e2e/specs/reading/jump-and-go-back.spec.ts).
@@ -360,24 +384,20 @@ pnpm e2e:android:debug specs/reading/search-the-book
 pnpm e2e:web:debug specs/reading/search-the-book
 ```
 
-### Guest explains a word, highlights the sentence, discusses it and saves the thought
+### Guest sees the whole phone on each screen, in the light and the dark theme
 
-Area: reading. Runs on: web. Code: [specs/reading/try-a-page-on-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/try-a-page-on-the-landing-page.spec.ts).
+Area: reading. Runs on: web. Code: [specs/reading/see-the-journey-on-each-screen.spec.ts](../../apps/web/e2e/specs/reading/see-the-journey-on-each-screen.spec.ts).
 
-1. Given a guest who sees the example page of a book
-2. When the guest taps the underlined word
-3. Then its explanation shows over the page
-4. When the guest highlights the sentence
-5. Then the sentence is marked
-6. When the guest discusses it with the assistant and agrees to save the thought
-7. Then the thought is with the book, and the guest can add a book
-8. When the guest starts again
-9. Then the page is as before
+1. Given a guest on a device that asks for reduced motion
+2. When the guest follows the journey in the light theme, on five screen widths
+3. Then each text was readable, and nothing moved the page
+4. When the guest does the same in the dark theme
+5. Then each text was readable there too
 
 Step by step:
 
 ```bash
-pnpm e2e:web:debug specs/reading/try-a-page-on-the-landing-page
+pnpm e2e:web:debug specs/reading/see-the-journey-on-each-screen
 ```
 
 ### Reader turns the pages with the arrows at the edges of the screen
@@ -397,6 +417,22 @@ Step by step:
 
 ```bash
 pnpm e2e:web:debug specs/reading/turn-pages-with-the-side-arrows
+```
+
+### Guest watches the journey, and it does not start again by itself
+
+Area: reading. Runs on: web. Code: [specs/reading/watch-the-journey-on-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/watch-the-journey-on-the-landing-page.spec.ts).
+
+1. Given a guest who scrolls to the phone
+2. When the guest scrolls away
+3. Then the demonstration waits
+4. When the guest comes back and watches
+5. Then each stage shows in its turn, and the last one stays
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/watch-the-journey-on-the-landing-page
 ```
 
 ## Story 2
