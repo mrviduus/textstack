@@ -82,7 +82,7 @@ public sealed class McpServerHarness : IAsyncDisposable
     /// header the bridge's <c>HttpContextTokenProvider</c> reads to authorize the
     /// user-scoped tools. CreateAsync runs the initialize handshake.
     /// </summary>
-    public async Task<McpClient> ConnectAsync(string? bearer, CancellationToken ct)
+    public async Task<McpClient> ConnectAsync(string? bearer, CancellationToken ct, string? protocolVersion = null)
     {
         var transportOptions = new HttpClientTransportOptions
         {
@@ -93,7 +93,7 @@ public sealed class McpServerHarness : IAsyncDisposable
             transportOptions.AdditionalHeaders = new Dictionary<string, string> { ["Authorization"] = $"Bearer {bearer}" };
 
         var transport = new HttpClientTransport(transportOptions);
-        return await McpClient.CreateAsync(transport, cancellationToken: ct);
+        return await McpClient.CreateAsync(transport, new McpClientOptions { ProtocolVersion = protocolVersion }, cancellationToken: ct);
     }
 
     /// <summary>

@@ -56,12 +56,39 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
     // ── connecting: who the server is, what it offers, who may open a session ──────
 
+    // #2149: Claude and ChatGPT ask for the new protocol first; older clients still use the initialize handshake.
+    [Theory]
+    [InlineData("2026-07-28")]
+    [InlineData("2025-11-25")]
+    public async Task Connect_WithEachProtocolVersion_KeepsThatVersionAndCallsATool(string version)
+    {
+        await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct, version);
+
+        Assert.Equal(version, client.NegotiatedProtocolVersion);
+        AssertOk(await CallAsync(client, "list_my_vocabulary", Args()));
+    }
+
+    [Fact]
+    public async Task Post_WithAnEmptyBody_Is400()
+    {
+        using var http = new HttpClient();
+        using var request = new HttpRequestMessage(HttpMethod.Post, _harness.McpEndpoint);
+        request.Headers.Add("Authorization", $"Bearer {McpServerHarness.TestJwt}");
+        request.Headers.Add("Accept", "application/json, text/event-stream");
+        request.Content = new ByteArrayContent([]);
+        request.Content.Headers.ContentType = new("application/json");
+
+        using var response = await http.SendAsync(request, Ct);
+
+        Assert.Equal(System.Net.HttpStatusCode.BadRequest, response.StatusCode);
+    }
+
     [Fact]
     public async Task Connect_WithAToken_IntroducesTextstackAndListsExactlyTheTwentyNineToolsWithHonestHints()
     {
         await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
 
-        Assert.Equal("textstack", client.ServerInfo.Name);
+        Assert.Equal("textstack", client.ServerInfo?.Name);
         var instructions = client.ServerInstructions;
         Assert.False(string.IsNullOrWhiteSpace(instructions));
         foreach (var name in new[] { "search_my_library", "get_my_insights", "save_insight", "get_shared_chapter", "save_checkpoint", "add_vocabulary_words", "add_flashcards", "update_my_highlight" })
