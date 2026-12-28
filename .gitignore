@@ -31,6 +31,7 @@ apps/web/.web-release
 .env.*.local
 .env.production
 .env.backup
+.env.bak*
 appsettings.Development.json
 appsettings.Local.json
 
