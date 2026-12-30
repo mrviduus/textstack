@@ -24,8 +24,8 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
 
     private Task<SyncResponse> GetAsync(Reader who, string path) => v2.SendAsync(who.Session, HttpMethod.Get, path);
 
-    private async Task ShowOnCardsAsync(Reader who) => Assert.Equal(HttpStatusCode.NoContent,
-        (await v2.SendAsync(who.Session, HttpMethod.Put, "/me/v2/friends/discoverable", new { discoverable = true })).Status);
+    private async Task ShowOnCardsAsync(Reader who, bool on = true) => Assert.Equal(HttpStatusCode.NoContent,
+        (await v2.SendAsync(who.Session, HttpMethod.Put, "/me/v2/friends/discoverable", new { discoverable = on })).Status);
 
     private Task<SyncResponse> AskAsync(Reader from, Reader to, Guid id, string? bookTitle = null) =>
         v2.SendAsync(from.Session, HttpMethod.Put, $"/me/v2/friend-requests/{id}", new { toUserId = to.Id, bookTitle });
@@ -192,6 +192,33 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         Assert.Equal("shared", (await DecideAsync(vasyl, id, "friends")).Body.GetProperty("share").GetString());
 
         Assert.Equal(title, Assert.Single(await LibraryAsync(anya)).GetProperty("title").GetString());
+    }
+
+    // Owner decision 2026-12-30: a friend follows the switch "Show me on book cards" as any other reader.
+    [Fact]
+    public async Task FriendWhoTurnsOffBookCards_NoRouteTellsTheirTitles_AndASharedBookStaysShared()
+    {
+        v2.Require();
+        var (anya, vasyl) = (await NewReaderAsync(), await NewReaderAsync());
+        var (_, _, title) = await StoredBookAsync(vasyl);
+        var (shared, _, _) = await StoredBookAsync(vasyl);
+        await BefriendAsync(anya, vasyl);
+        Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(shared, anya))).Status);
+
+        async Task<(int Search, int Card, int Count)> SeenAsync() => (
+            Items(await GetAsync(anya, $"/me/v2/catalog/suggest/readers?q={title}")).Count,
+            Items(await GetAsync(anya, $"/me/v2/catalog/readers?title={title}")).Count,
+            Items(await v2.SendAsync(anya.Session, HttpMethod.Post, "/me/v2/catalog/readers/counts",
+                new { works = new[] { new { workKey = "OL893415W", title } } })).Single().GetProperty("readers").GetInt32());
+        Assert.Equal((1, 1, 1), await SeenAsync());
+
+        await ShowOnCardsAsync(vasyl, on: false);
+
+        Assert.Equal((0, 0, 0), await SeenAsync());
+        var ask = await v2.SendAsync(anya.Session, HttpMethod.Put, $"/me/v2/friend-requests/{Guid.NewGuid()}", new { toUserId = vasyl.Id, bookTitle = title, ask = true });
+        Assert.Equal((HttpStatusCode.Conflict, "already_friends"), (ask.Status, ask.Code));
+        var copy = Assert.Single(await LibraryAsync(anya)).GetProperty("id").GetGuid();
+        Assert.Equal(vasyl.Id, Assert.Single(Items(await GetAsync(anya, $"/me/v2/books/{copy}/companions"))).GetProperty("userId").GetGuid());
     }
 
     [Fact]

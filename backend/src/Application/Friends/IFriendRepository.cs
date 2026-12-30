@@ -66,8 +66,8 @@ public interface IFriendRepository
     Task SetDiscoverableAsync(Guid userId, bool discoverable, CancellationToken ct);
 
     /// <summary>
-    /// The accounts, not the caller, with a live book of this title (trimmed, any case): the discoverable ones and the
-    /// caller's friends (friends see each other). Friends first, each with the fraction of their book. No author match.
+    /// The accounts, not the caller, with a live book of this title (trimmed, any case): only discoverable
+    /// ones, a friend too. Friends first, each with the fraction of a book the two share. No author match.
     /// </summary>
     Task<IReadOnlyList<FriendAccount>> ReadersAsync(Guid userId, string title, CancellationToken ct);
 

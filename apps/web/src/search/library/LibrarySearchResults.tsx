@@ -17,7 +17,7 @@ export function LibrarySearchResults({ words, books, wanted, readers, catalog, l
   words: string
   books: UserBook[]
   wanted: WishlistItem[]
-  /** The books of friends and discoverable readers (#1876); null: not asked yet, or none for a guest. */
+  /** The books of discoverable readers, friends or not (#1876); null: not asked yet, or none for a guest. */
   readers?: ReaderBook[] | null
   /** The first Open Library books (#1876); null: not asked yet, or Open Library failed. */
   catalog?: CatalogBook[] | null

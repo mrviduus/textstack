@@ -63,9 +63,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
 
     // The title match is the soft key (#1875, TitleKey, reading.books.title_key): case, dashes, quotes, spaces and the
     // subtitle after ":" do not count. Title only: Open Library and the book files write authors in different ways.
-    // ponytail: two volumes of one title match as one book; the card says "similar" when the full titles differ. A friend shows also when not discoverable (friends
-    // see each other). The place in the book shows only for a book the two share, a live grant either way (as companions;
-    // the latest of several copies). A stranger's fraction is never read. Friends first, then the readers who touched their copy most lately: with more
+    // ponytail: two volumes of one title match as one book; the card says "similar" when the full titles differ. A friend
+    // follows the switch "Show me on book cards" as any other reader (owner, 2026-12-30). The place in the book shows
+    // only for a book the two share, a live grant either way (as companions; the latest of several copies). A stranger's fraction is never read. Friends first, then the readers who touched their copy most lately: with more
     // than 50, the active ones show.
     private static readonly string Readers = $"""
         WITH candidates AS (
@@ -76,9 +76,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             WHERE b.removed_at IS NULL AND b.user_id <> @userId AND b.title_key = @titleKey
             GROUP BY b.user_id),
         readers AS (
-            SELECT u.id, u.name, u.picture, u.discoverable, c.touched, c.title,
+            SELECT u.id, u.name, u.picture, c.touched, c.title,
                 {AreFriendsSql("u.id", "@userId")} AS is_friend
-            FROM candidates c JOIN identity.users u ON u.id = c.user_id AND NOT u.is_guest)
+            FROM candidates c JOIN identity.users u ON u.id = c.user_id AND NOT u.is_guest AND u.discoverable)
         SELECT r.id AS user_id, r.name, r.picture AS avatar_url, r.is_friend, r.title AS book_title,
             EXISTS (SELECT FROM social.friend_requests q WHERE q.from_user_id = @userId AND q.to_user_id = r.id AND q.status = 'pending') AS requested,
             p.fraction,
@@ -100,7 +100,6 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
                 OR EXISTS (SELECT FROM reading.books g WHERE g.user_id = @userId AND g.removed_at IS NULL AND g.origin->>'kind' = 'grant'
                     AND g.origin->>'ownerUserId' = r.id::text AND g.origin->>'ownerBookId' = b.id::text))
             ORDER BY rs.updated_at DESC LIMIT 1) p ON true
-        WHERE r.discoverable OR r.is_friend
         ORDER BY r.is_friend DESC, r.touched DESC, r.id
         LIMIT 50
         """;
@@ -120,10 +119,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             SELECT DISTINCT w.ord, b.user_id FROM works w
             JOIN reading.books b ON b.removed_at IS NULL AND b.user_id <> @userId AND b.title_key = w.key),
         readers AS (
-            SELECT m.ord, u.discoverable,
-                {AreFriendsSql("u.id", "@userId")} AS is_friend
-            FROM matches m JOIN identity.users u ON u.id = m.user_id AND NOT u.is_guest)
-        SELECT count(r.ord) FILTER (WHERE r.discoverable OR r.is_friend)::int AS readers,
+            SELECT m.ord, {AreFriendsSql("u.id", "@userId")} AS is_friend
+            FROM matches m JOIN identity.users u ON u.id = m.user_id AND NOT u.is_guest AND u.discoverable)
+        SELECT count(r.ord)::int AS readers,
             count(r.ord) FILTER (WHERE r.is_friend)::int AS friends
         FROM works w LEFT JOIN readers r ON r.ord = w.ord
         GROUP BY w.ord
@@ -139,9 +137,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // Only to a discoverable account, from an account. The client's book title is not stored as sent (it goes into
     // the receiver's Telegram): only the receiver's own live book of that title, cut to 200 characters. ON CONFLICT
     // DO NOTHING: the id is taken, or the pair has a pending request (ix_friend_requests_pair_pending). Between
-    // friends (#1801) only an explicit "Ask to read" for a book the receiver has (not a granted one), discoverable or
-    // not; its accept shares the book and is stored as cancelled (one accepted row per pair). One ask at a time per
-    // pair (the pending index). RequestAsync then reads which one it was.
+    // friends (#1801) only an explicit "Ask to read" for a book the receiver has (not a granted one); a
+    // hidden friend gets none, so an ask never tells what they have. Its accept shares the book and is stored as cancelled
+    // (one accepted row per pair). One ask at a time per pair (the pending index). RequestAsync then reads which one it was.
     private static readonly string Insert = $"""
         INSERT INTO social.friend_requests (id, from_user_id, to_user_id, ol_work_key, book_title)
         SELECT @Id, @FromUserId, t.id, @WorkKey,
@@ -150,11 +148,10 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
              -- An own copy first (the accept shares only that), then the exact title asked for (one of two volumes).
              ORDER BY ({LibraryRepository.NotGranted}) DESC, lower(btrim(b.title)) = lower(btrim(@BookTitle::text)) DESC, b.updated_at DESC LIMIT 1)
         FROM identity.users t JOIN identity.users f ON f.id = @FromUserId AND NOT f.is_guest
-        WHERE t.id = @ToUserId AND NOT t.is_guest AND t.id <> @FromUserId
-          AND CASE WHEN {AreFriends}
-                   THEN @Ask AND EXISTS (SELECT FROM reading.books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
-                                AND b.title_key = @BookTitleKey)
-                   ELSE t.discoverable END
+        WHERE t.id = @ToUserId AND NOT t.is_guest AND t.discoverable AND t.id <> @FromUserId
+          AND (NOT {AreFriends}
+               OR @Ask AND EXISTS (SELECT FROM reading.books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
+                            AND b.title_key = @BookTitleKey))
         ON CONFLICT DO NOTHING
         RETURNING {RequestColumns}
         """;

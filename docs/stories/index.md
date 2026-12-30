@@ -262,7 +262,8 @@ The tests of this story: [the scenarios](scenarios.md#story-11).
 1. The **Reader** with an account turns on "Show me on book cards" on the Profile tab. It is off
    until the Reader turns it on. (owner, 2026-12-02)
 2. Another Reader finds the same book in Open Library. The *book card* shows, under "Who reads
-   this book", the readers of that book who turned it on. Friends come first. When nobody shows
+   this book", the readers of that book who turned it on. A friend shows there, and in the search, only with the
+   switch on too (owner, 2026-12-30). Friends come first. When nobody shows
    the book yet, the card says so and shows the switch "Show me on book cards". (owner, 2026-12-03)
 3. The other Reader taps "Add friend" next to the name. The button then says "Request sent".
    TextStack sends the request to the Reader's Telegram and shows it in the app. A count on the

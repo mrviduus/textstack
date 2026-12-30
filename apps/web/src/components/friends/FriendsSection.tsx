@@ -68,7 +68,6 @@ export function FriendsSection() {
         {state.incoming.length > 0 && (
           <section aria-label={t('profile.friends.requests')}>
             <h3 className="profile-page__group">{t('profile.friends.requests')}</h3>
-            <p className="who-can-read__note">{t('profile.friends.acceptWhy')}</p>
             {state.incoming.map((r) => (
               <div key={r.id} className="profile-page__row">
                 <ReaderAvatar name={r.fromName} avatarUrl={r.fromAvatarUrl} />

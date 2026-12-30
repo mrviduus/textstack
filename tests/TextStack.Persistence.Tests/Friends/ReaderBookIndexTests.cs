@@ -3,8 +3,8 @@ using Infrastructure.Persistence.Repositories;
 namespace TextStack.Persistence.Tests.Friends;
 
 /// <summary>
-/// Anya types in the search field and sees the books of other readers (#1876): her friends' books and the books of
-/// readers who show themselves on cards. Never her own, never a guest's, never a hidden stranger's.
+/// Anya types in the search field and sees the books of other readers (#1876): the books of readers who show
+/// themselves on cards, friends or not. Never her own, never a guest's, never a hidden reader's.
 /// </summary>
 public class ReaderBookIndexTests(PostgresFixture db)
 {
@@ -26,13 +26,16 @@ public class ReaderBookIndexTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task FindAsync_FriendHiddenStrangerShownAndOthers_OnlyFriendAndShownStrangerOnePerTitle()
+    public async Task FindAsync_ShownAndHiddenReadersAndGuest_OnlyTheShownOnePerTitle()
     {
         var id = Guid.NewGuid().ToString("N")[..8];
-        var (anya, friend, shown) = (await ReaderAsync(), await ReaderAsync(discoverable: false), await ReaderAsync());
-        var (hidden, guest) = (await ReaderAsync(discoverable: false), await ReaderAsync(isGuest: true));
-        // The hidden friend asks: a request goes only to a discoverable account.
+        var (anya, friend, shown) = (await ReaderAsync(), await ReaderAsync(), await ReaderAsync());
+        var (hiddenFriend, hidden, guest) = (await ReaderAsync(discoverable: false), await ReaderAsync(discoverable: false), await ReaderAsync(isGuest: true));
         await MakeFriendsAsync(friend, anya);
+        // The hidden friend asks: a request goes only to a discoverable account.
+        await MakeFriendsAsync(hiddenFriend, anya);
+        await db.NewBookAsync(hiddenFriend, $"Saga {id} - The Guide");
+        await db.NewBookAsync(hiddenFriend, $"Saga {id} - only the hidden friend has it");
         await db.NewBookAsync(friend, $"Saga {id} – The Guide: Volume 2");
         await db.NewBookAsync(shown, $"saga {id} - the guide");
         await db.NewBookAsync(hidden, $"Saga {id} - The Guide");

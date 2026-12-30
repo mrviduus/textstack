@@ -5,12 +5,12 @@ using TextStack.Search.Ports;
 namespace Infrastructure.Persistence.Repositories;
 
 /// <summary>
-/// The database adapter of the search module's <see cref="IReaderBookIndex"/> (#1876): the live books of friends and
-/// of discoverable accounts, never the caller's, never a guest's. The same readers as the book card's.
+/// The database adapter of the search module's <see cref="IReaderBookIndex"/> (#1876): the live books of
+/// discoverable accounts, friends or not, never the caller's, never a guest's. The same readers as the book card's.
 /// </summary>
 public sealed class ReaderBookIndex(AppDataSource dataSource) : IReaderBookIndex
 {
-    // Who is visible is the card's rule (FriendRepository.Readers): friends, and discoverable accounts, never a guest,
+    // Who is visible is the card's rule (FriendRepository.Readers): discoverable accounts, friends or not, never a guest,
     // never the caller (nor the caller's own book granted to a friend). Which titles match (#1925, word by word): each
     // word of the query starts a word of the full title, in any order ("sport betting" finds "Sports Betting"). A
     // stranger's title also starts with the query's first word, of 3 letters or more (#1876, privacy: a short word never
@@ -28,11 +28,10 @@ public sealed class ReaderBookIndex(AppDataSource dataSource) : IReaderBookIndex
                    array_remove(regexp_split_to_array(lower(b.title), '{WordSeparators}'), '') AS title_words,
                    b.origin->>'kind' IS DISTINCT FROM 'grant' AS own, f.is_friend
             FROM reading.books b
-            JOIN identity.users u ON u.id = b.user_id AND NOT u.is_guest
+            JOIN identity.users u ON u.id = b.user_id AND NOT u.is_guest AND u.discoverable
             CROSS JOIN LATERAL (SELECT {FriendRepository.AreFriendsSql("u.id", "@userId")} AS is_friend) f
             WHERE b.removed_at IS NULL AND b.user_id <> @userId
-              AND b.origin->>'ownerUserId' IS DISTINCT FROM @userId::text
-              AND (f.is_friend OR u.discoverable)),
+              AND b.origin->>'ownerUserId' IS DISTINCT FROM @userId::text),
         keys AS (
             SELECT title_key, bool_or(starts_with(v.title_words[1], q.words[1])) AS starts
             FROM visible v

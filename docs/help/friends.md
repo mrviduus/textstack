@@ -8,23 +8,23 @@ See [Your account](account.md).
 
 ## Show me on book cards
 
-Readers who are not your friends see you only when you turn this on. It is off until you turn it on.
+Other readers, your friends too, find your books only when you turn this on. It is off until you turn it on.
 
 1. Open **Profile**.
 2. Turn on **Show me on book cards**.
 
-Then a reader who opens the card of a book you have sees your name and photo. Turn the switch off at
+Then a reader can find a book you have by its title, and sees your name and photo on its card. Turn the switch off at
 any time.
 
-Your friends always see you on the card of a book you have, also with the switch off. They see how far
-you are, in percent, only in a book that you share with them.
+With the switch off, your friends do not find your books in search or on book cards, and cannot ask to read
+them. A book that you share with a friend stays shared: you two still see how far the other is.
 
 ## Who reads this book
 
 <img src="../assets/help/who-reads.png" width="240" alt="The book card with Who reads this book: Vasyl and the button Add friend">
 
 Find a book and open its book card: see [Find a book](find-a-book.md). Under **Who reads this book**,
-the card shows your friends and the readers that show themselves, if they have the book. Friends come first. For a book
+the card shows the readers who have the book and turned on **Show me on book cards**. Friends come first. For a book
 that you share, the card also shows how far the friend is, for example **Vasyl · friend · 40%**.
 
 Select **Add friend** next to a name. The button then says **Request sent**. If this reader
@@ -100,7 +100,7 @@ line shows nothing, and you read as usual.
 
 ## Your privacy
 
-Readers who are not your friends see your name and photo only if you turn on **Show me on book
-cards**. A friend sees how far you are only in a book that you share with them. A friend gets your book in two ways:
+Other readers, your friends too, find your books and see your name and photo on their cards only if you
+turn on **Show me on book cards**. A friend sees how far you are only in a book that you share with them. A friend gets your book in two ways:
 you check them in **Who can read**, or you accept their request for that book. You can take it back at any time. You answer for the books you let friends read. More: the
 [privacy policy](https://textstack.app/en/privacy) and the [terms](https://textstack.app/en/terms).

@@ -105,7 +105,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     [Fact]
     public async Task RequestAsync_MaryAsksHerFriendVasylToReadABook_HeAcceptsAndSheReadsIt()
     {
-        var (vasyl, mary, dune) = await VasylAndAnyaAsync(); // Vasyl is not discoverable: friends see each other.
+        var (vasyl, mary, dune) = await VasylAndAnyaAsync();
         var emma = await db.NewBookAsync(vasyl, "Emma");
         await db.ExecAsync("UPDATE book_files SET server_storage_key = 'k-' || id WHERE id = @id", new { id = emma.CurrentFile!.Id });
         var requests = new FriendRepository(db.DataSource);
@@ -114,6 +114,11 @@ public class BookGrantRepositoryTests(PostgresFixture db)
             new FriendRequest { Id = Guid.NewGuid(), FromUserId = mary, ToUserId = vasyl, BookTitle = title, Ask = ask }, Ct);
         async Task<FriendAccount> VasylOnTheCardAsync(string title) => (await requests.ReadersAsync(mary, title, Ct)).Single(r => r.UserId == vasyl);
 
+        // Vasyl does not show on book cards: Mary does not see him, and an ask does not tell that he has the book.
+        Assert.DoesNotContain(await requests.ReadersAsync(mary, "Dune", Ct), r => r.UserId == vasyl);
+        Assert.Equal(RequestOutcome.AlreadyFriends, (await AskAsync("Dune")).Outcome);
+
+        await requests.SetDiscoverableAsync(vasyl, true, Ct);
         Assert.True((await VasylOnTheCardAsync("Dune")).CanAsk);
         // No ask: a friend request, a stale "Add friend" with a title, or a book Vasyl does not have.
         Assert.Equal(RequestOutcome.AlreadyFriends, (await AskAsync(null)).Outcome);
