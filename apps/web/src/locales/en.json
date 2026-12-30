@@ -31,16 +31,194 @@
   "home": {
     "hero": {
       "title": "Beyond the last page.",
-      "subline": "Read deeply. Think freely. Keep what you discover.",
-      "description": "A personal space for your books, ideas and conversations. Read without losing the thread, explore with your AI assistant, and keep the knowledge you build.",
+      "description": "An ebook reader for curious minds. Read deeply, discuss with AI, and keep what you discover.",
+      "startReading": "Start reading",
       "pauseMotion": "Pause motion",
       "resumeMotion": "Resume motion",
       "seoTitle": "TextStack: read your books with Claude or ChatGPT",
       "seoDescription": "Add your e-books, select a word to understand it, and talk chapters through with Claude or ChatGPT. Web and Android. EPUB, MOBI, AZW3, FB2, CBZ, PDF.",
       "addBook": "Add a book",
-      "connect": "Connect an assistant",
       "openLibrary": "Open my library",
       "yourLanguage": "your language"
+    },
+    "galaxy": {
+      "label": "Explore the TextStack universe",
+      "trail": "Reading journey",
+      "library": "Library",
+      "shelf": "Shelf",
+      "book": "Book",
+      "libraryHint": "Choose a star to explore",
+      "shelfHint": "Choose a book to explore",
+      "bookHint": "Choose an idea to explore",
+      "bookText": "Read, highlight, discuss with AI, and keep your insights.",
+      "premise": "Highlight",
+      "premiseTitle": "A passage worth exploring",
+      "premiseKind": "Paraphrased example",
+      "question": "Discuss",
+      "questionTitle": "A question to explore",
+      "questionKind": "Example question",
+      "insight": "Insight",
+      "insightTitle": "Keep what you discover",
+      "insightKind": "Example insight",
+      "topics": {
+        "philosophy": {
+          "name": "Philosophy",
+          "description": "Explore questions of meaning, ethics and how to live."
+        },
+        "science": {
+          "name": "Science",
+          "description": "Explore the physical world, evolution and our place in the universe."
+        },
+        "technology": {
+          "name": "Technology",
+          "description": "Explore software engineering, architecture and practical craft."
+        },
+        "fiction": {
+          "name": "Fiction",
+          "description": "Discover human experiences, relationships and moral choices through literature."
+        },
+        "sciFi": {
+          "name": "Sci-Fi",
+          "description": "Journey through distant worlds, imagined futures and the boundaries of human understanding."
+        }
+      },
+      "books": {
+        "meditations": {
+          "title": "Meditations",
+          "short": "Meditations",
+          "author": "Marcus Aurelius",
+          "theme": "Stoicism and the practice of reflection.",
+          "premise": "We cannot always control events, but we can examine how we respond.",
+          "question": "What part of this situation is actually within my control?",
+          "insight": "Distinguishing events from our judgments can make reflection more useful."
+        },
+        "mythOfSisyphus": {
+          "title": "The Myth of Sisyphus",
+          "short": "Myth of Sisyphus",
+          "author": "Albert Camus",
+          "theme": "The absurd and the question of meaning.",
+          "premise": "Camus explores the tension between our search for meaning and an indifferent world.",
+          "question": "Can a life be meaningful without a final explanation?",
+          "insight": "Living with uncertainty does not require giving up curiosity or commitment."
+        },
+        "theRepublic": {
+          "title": "The Republic",
+          "short": "The Republic",
+          "author": "Plato",
+          "theme": "Justice, knowledge and the good life.",
+          "premise": "The allegory of the cave distinguishes appearances from deeper understanding.",
+          "question": "How can we recognize the limits of our own understanding?",
+          "insight": "Learning may require questioning familiar assumptions."
+        },
+        "historyOfTime": {
+          "title": "A Brief History of Time",
+          "short": "History of Time",
+          "author": "Stephen Hawking",
+          "theme": "Space, time and the nature of the universe.",
+          "premise": "Our everyday intuition about time is not enough to describe the universe.",
+          "question": "Why does time not behave like a universal clock?",
+          "insight": "Physical models can challenge familiar intuitions while improving our explanations."
+        },
+        "cosmos": {
+          "title": "Cosmos",
+          "short": "Cosmos",
+          "author": "Carl Sagan",
+          "theme": "The universe and humanity’s place within it.",
+          "premise": "Human knowledge grows through observation, curiosity and critical inquiry.",
+          "question": "How do observations change what we think we know?",
+          "insight": "Scientific curiosity connects evidence with a willingness to revise beliefs."
+        },
+        "theSelfishGene": {
+          "title": "The Selfish Gene",
+          "short": "The Selfish Gene",
+          "author": "Richard Dawkins",
+          "theme": "Evolution through the perspective of genes.",
+          "premise": "A gene-centered view of selection can help explain apparently cooperative behavior.",
+          "question": "How can cooperation arise from natural selection?",
+          "insight": "The level at which we explain a process affects the questions we ask."
+        },
+        "pragmaticProgrammer": {
+          "title": "The Pragmatic Programmer",
+          "short": "Pragmatic Programmer",
+          "author": "David Thomas & Andrew Hunt",
+          "theme": "Software craft and thoughtful engineering.",
+          "premise": "Small, intentional choices can make software easier to change over time.",
+          "question": "How can I make a design easier to modify?",
+          "insight": "Favor deliberate choices that keep future changes manageable."
+        },
+        "dataIntensiveApps": {
+          "title": "Designing Data-Intensive Applications",
+          "short": "Data-Intensive Apps",
+          "author": "Martin Kleppmann",
+          "theme": "Reliable, scalable and maintainable data systems.",
+          "premise": "Different storage and processing approaches involve tradeoffs in reliability and performance.",
+          "question": "What tradeoff matters most for this system?",
+          "insight": "A system’s requirements should guide the choice of data model and architecture."
+        },
+        "cleanCode": {
+          "title": "Clean Code",
+          "short": "Clean Code",
+          "author": "Robert C. Martin",
+          "theme": "Writing understandable, maintainable code.",
+          "premise": "Clear names and narrowly focused responsibilities make code easier to read.",
+          "question": "What makes a function easier for another engineer to understand?",
+          "insight": "Readability matters because software is maintained by people over time."
+        },
+        "thePlague": {
+          "title": "The Plague",
+          "short": "The Plague",
+          "author": "Albert Camus",
+          "theme": "Solidarity and moral responsibility in a time of crisis.",
+          "premise": "Rieux continues to care for others even when he cannot guarantee success.",
+          "question": "Can doing the right thing matter without the promise of a final victory?",
+          "insight": "Solidarity can be understood as a commitment to action rather than a guarantee of results."
+        },
+        "remainsOfTheDay": {
+          "title": "The Remains of the Day",
+          "short": "Remains of the Day",
+          "author": "Kazuo Ishiguro",
+          "theme": "Duty, memory and the choices that shape a life.",
+          "premise": "A butler looks back on a life devoted to professional service.",
+          "question": "When does loyalty to a role prevent us from exercising our own judgment?",
+          "insight": "Reflection can reveal the difference between professional duty and personal responsibility."
+        },
+        "theGreatGatsby": {
+          "title": "The Great Gatsby",
+          "short": "The Great Gatsby",
+          "author": "F. Scott Fitzgerald",
+          "theme": "Aspiration, identity and the limits of reinvention.",
+          "premise": "Gatsby pursues an idealized vision of the past through wealth and status.",
+          "question": "What happens when a dream becomes more important than the reality it promises?",
+          "insight": "Aspiration can create meaning while also distorting our understanding of ourselves and others."
+        },
+        "dune": {
+          "title": "Dune",
+          "short": "Dune",
+          "author": "Frank Herbert",
+          "theme": "Power, ecology and the dangers of charismatic leadership.",
+          "premise": "Political power on Arrakis is inseparable from its scarce resources and fragile ecosystem.",
+          "question": "How does control over a scarce resource shape political power?",
+          "insight": "Ecology, belief and institutions can reinforce one another in unexpected ways."
+        },
+        "foundation": {
+          "title": "Foundation",
+          "short": "Foundation",
+          "author": "Isaac Asimov",
+          "theme": "Civilization, prediction and the limits of knowledge.",
+          "premise": "A scientific effort to anticipate the future is used to guide society through profound change.",
+          "question": "Can patterns in human behavior make the future predictable without eliminating individual agency?",
+          "insight": "Predictive models can reveal collective patterns without accounting for every individual choice."
+        },
+        "solaris": {
+          "title": "Solaris",
+          "short": "Solaris",
+          "author": "Stanisław Lem",
+          "theme": "Alien intelligence and the limits of human understanding.",
+          "premise": "Contact with an unfamiliar intelligence exposes the limits of human interpretation.",
+          "question": "Would we recognize an intelligence that did not think or communicate like us?",
+          "insight": "Understanding something radically unfamiliar requires questioning our own assumptions."
+        }
+      }
     },
     "demo": {
       "label": "The journey of a reader",

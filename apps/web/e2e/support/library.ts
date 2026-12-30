@@ -21,7 +21,7 @@ export const BOOK_WITH_AFTERWORD = { title: 'E2E Afterword', file: epub('afterwo
 export async function expectFirstRun(page: Page) {
   const invitation = target(page) === 'android'
     ? page.getByRole('heading', { name: 'Your reader is ready' })
-    : page.getByRole('button', { name: 'Add a book' }).first() // the hero and the end of the page have one each
+    : page.getByRole('link', { name: 'Start reading' }).first()
   await expect(invitation).toBeVisible()
 }
 
