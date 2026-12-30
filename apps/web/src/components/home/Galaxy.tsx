@@ -179,7 +179,8 @@ export function Galaxy({ still, onToggleMotion }: { still: boolean; onToggleMoti
                   data-on={i === point || undefined}
                   aria-pressed={level === BOOK ? i === point : undefined}
                   style={{ '--x': `${x}%`, '--y': `${y}%` } as CSSProperties}
-                  onPointerEnter={() => light(i)}
+                  // Not `enter`: a level that opens under a mouse at rest would light the point that comes there.
+                  onPointerMove={() => light(i)}
                   onFocus={() => light(i)}
                   // The second click of a double click does not open one more level.
                   onClick={(e) => { if (e.detail < 2) open(Math.min(level + 1, BOOK), i) }}

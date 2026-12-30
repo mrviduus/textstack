@@ -18,7 +18,8 @@ describe('The galaxy of the landing page', () => {
   afterEach(() => { cleanup(); vi.restoreAllMocks() })
 
   it('changes the level on a click only, and gives the focus to the trail', () => {
-    fireEvent.pointerEnter(button('topics.science.name'))
+    fireEvent.pointerMove(button('topics.science.name'))
+    expect(button('topics.science.name').hasAttribute('data-on')).toBe(true)
     fireEvent.focus(button('topics.fiction.name'))
     fireEvent.wheel(button('topics.fiction.name'))
     expect(title()).toBe('hero.title')
@@ -26,6 +27,11 @@ describe('The galaxy of the landing page', () => {
     fireEvent.click(button('topics.science.name'), { detail: 1 })
     expect(title()).toBe('topics.science.name')
     expect(document.activeElement).toBe(button('shelf'))
+  })
+
+  it('lights nothing when a point comes under a mouse that does not move', () => {
+    fireEvent.pointerEnter(button('topics.science.name'))
+    expect(button('topics.science.name').hasAttribute('data-on')).toBe(false)
   })
 
   it('opens one level on a double click', () => {
