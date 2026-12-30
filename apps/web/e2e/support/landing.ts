@@ -1,5 +1,4 @@
 import type { Page } from '@playwright/test'
-import { FILE } from './library'
 import { expect } from './test'
 
 /** The galaxy at the top of the landing page, its stars and its three levels. */
@@ -21,34 +20,19 @@ export async function expectLevel(page: Page, level: 'Library' | 'Shelf' | 'Book
   await expect(galaxy(page).locator('[aria-current=step]')).toHaveText(level)
 }
 
-/** The button at the end of the page opens the file picker, and the guest picks the book file. */
-export async function addBookAtTheEnd(page: Page) {
-  const end = page.getByRole('region', { name: 'Books are the starting point.' })
-  const picker = page.waitForEvent('filechooser')
-  await end.getByRole('button', { name: 'Add a book' }).click()
-  await (await picker).setFiles(FILE)
-}
-
-const map = (page: Page) => page.getByRole('region', { name: 'Every book opens a new direction.' })
-/** A star of the constellation, by the name of its label. */
-export const star = (page: Page, name: string) => map(page).getByRole('button', { name: new RegExp(`^${name} `) })
-
-/** How far each star is from its place at rest, in the units of the drawing. The order is clockwise from Read. */
-const moved = (page: Page) => map(page).locator('.home-map__dot').evaluateAll((dots) => dots.map((dot, i) => {
-  const angle = (i * 60 - 90) * Math.PI / 180
-  return Math.hypot(Number(dot.getAttribute('cx')) - 100 * Math.cos(angle), Number(dot.getAttribute('cy')) - 100 * Math.sin(angle))
-}))
-export const expectStarsMove = (page: Page) => expect.poll(async () => Math.max(...await moved(page))).toBeGreaterThan(1)
-export const expectStarsAtRest = (page: Page) => expect.poll(async () => Math.max(...await moved(page))).toBeLessThan(0.1)
-
-/** The visitor sees this description in the middle of the constellation, and no other. */
-export async function expectDescription(page: Page, text: string | null) {
-  await expect.poll(() => map(page).locator('.home-map__text').evaluateAll((all) =>
-    all.filter((p) => getComputedStyle(p).opacity === '1').map((p) => p.textContent))).toEqual(text ? [text] : [])
-}
+/** The stars behind the page as a picture. */
+const stars = (page: Page) => page.locator('.home-stars canvas')
+export const starsPicture = (page: Page) => stars(page).evaluate((canvas: HTMLCanvasElement) => canvas.toDataURL())
+/** How bright the brightest pixel near this point of the screen is, 0 to 255. */
+export const starLight = (page: Page, at: { x: number; y: number }) => stars(page).evaluate((canvas: HTMLCanvasElement, at) => {
+  const box = canvas.getBoundingClientRect()
+  const scale = canvas.width / box.width
+  const { data } = canvas.getContext('2d')!.getImageData((at.x - box.x - 60) * scale, (at.y - box.y - 60) * scale, 120 * scale, 120 * scale)
+  return data.reduce((most, value, i) => (i % 4 === 3 ? Math.max(most, value) : most), 0)
+}, at)
 
 /** The phone with the journey of a reader, its stages and its buttons. */
-export const demo = (page: Page) => page.getByRole('region', { name: 'Never lose the thread.' }).getByRole('group', { name: 'The journey of a reader' })
+export const demo = (page: Page) => page.getByRole('region', { name: 'Never lose your thread.' }).getByRole('group', { name: 'The journey of a reader' })
 /** After a highlight, the bar and the card both have "Discuss": the card's button is the last. */
 export const press = (page: Page, name: string) => demo(page).getByRole('button', { name }).last().click()
 export const expectStage = (page: Page, name: string) => expect(demo(page).locator('[aria-current=step]')).toContainText(name)
@@ -105,7 +89,7 @@ async function expectJourneyFits(page: Page) {
     const top = (e: string) => document.querySelector(e)!.getBoundingClientRect().top
     return [
       Math.max(0, document.documentElement.scrollWidth - innerWidth),
-      ...['.home-demo__phone', '.home-demo__controls', '#home-answers-heading'].map((e) => Math.round(top(e) - top('.home-demo'))),
+      ...['.home-demo__phone', '.home-demo__controls', '#home-steps-heading'].map((e) => Math.round(top(e) - top('.home-demo'))),
     ]
   })
   const start = await layout()

@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
+import { Fragment, useEffect, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { useTranslation } from '../../hooks/useTranslation'
 import { LocalizedLink } from '../LocalizedLink'
 import { LEVELS, POINTS, drawGalaxy, type Place } from './galaxyScene'
@@ -125,6 +125,7 @@ function Copy({ view: { level, shelf, book }, leaving = false }: { view: View; l
       <div className="home-cta">
         <LocalizedLink to="/library" className="home-cta__primary">{t('home.hero.startReading')}</LocalizedLink>
       </div>
+      {level === 0 && <p className="home-free">{t('home.hero.free')}</p>}
     </div>
   )
 }
@@ -158,6 +159,12 @@ export function Galaxy({ still, onToggleMotion }: { still: boolean; onToggleMoti
     SHELVES[shelf].books.map(b => t(`home.galaxy.books.${b}.short`)),
     IDEAS.map(i => t(`home.galaxy.${i}`)),
   ][level]
+  const pointKey = [`home.galaxy.topics.${SHELVES[level === 0 ? point : shelf].id}`, `home.galaxy.books.${SHELVES[shelf].books[point]}`, ''][level]
+  const detail = [
+    { title: t(`${pointKey}.name`), kind: '', text: t(`${pointKey}.description`) },
+    { title: t(`${pointKey}.title`), kind: t(`${pointKey}.author`), text: t(`${pointKey}.theme`) },
+    { title: t(`home.galaxy.${IDEAS[point]}Title`), kind: t(`home.galaxy.${IDEAS[point]}Kind`), text: t(`${bookKey}.${IDEAS[point]}`) },
+  ][level]
   const place = `${level}-${shelf}-${book}`
 
   return (
@@ -190,15 +197,13 @@ export function Galaxy({ still, onToggleMotion }: { still: boolean; onToggleMoti
               ))}
             </div>
           </div>
-          {/* It keeps its place at each level, so nothing moves when a book opens. */}
-          <div className="galaxy__detail" aria-live="polite">
-            {level === BOOK && (
-              <>
-                <h2>{t(`home.galaxy.${IDEAS[point]}Title`)}</h2>
-                <small>{t(`home.galaxy.${IDEAS[point]}Kind`)}</small>
-                <p>{t(`${bookKey}.${IDEAS[point]}`)}</p>
-              </>
-            )}
+          {/* The lit point: a shelf, a book or an idea. Only an idea is new to a screen reader: the button says the rest. */}
+          <div className="galaxy__detail" aria-live={level === BOOK ? 'polite' : undefined}>
+            <Fragment key={level}>
+              <h2>{detail.title}</h2>
+              {detail.kind && <small>{detail.kind}</small>}
+              <p>{detail.text}</p>
+            </Fragment>
           </div>
         </div>
       </div>

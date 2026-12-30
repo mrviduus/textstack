@@ -1,12 +1,30 @@
 /* The landing page at /:lang (web only; the Android app opens the library).
-   Each part is a .home-section of 1120px. A .home-band is as wide as the window.
-   The colors are the brand green of the theme, and the highlight colors of the reading screen. */
+   The page is dark in both themes (.theme-dark), and the phone in it is light (.theme-light): styles/theme.css.
+   Each part is a .home-section of 1120px. */
 .home-page {
   --sky-mint: #A5DFBC;
+  position: relative;
+  isolation: isolate;
+  background: #101412;
+  color: var(--color-text);
 }
 
-.galaxy a:focus-visible,
-.galaxy button:focus-visible,
+/* The stars (StarField.tsx) stay on the screen while the page scrolls, and they end with the page: not over the footer. */
+.home-stars {
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  pointer-events: none;
+}
+
+.home-stars canvas {
+  position: sticky;
+  top: 0;
+  display: block;
+  width: 100%;
+  height: 100vh;
+}
+
 .home-page a:focus-visible,
 .home-page button:focus-visible {
   outline: 2px solid var(--color-text);
@@ -19,36 +37,13 @@
   padding: 96px 24px;
 }
 
-.home-band {
-  background: var(--color-bg-warm);
-  border-block: 1px solid var(--color-border);
-}
-
-.home-band--plain {
-  background: none;
-  border-bottom: 0;
-}
-
-/* The galaxy (Galaxy.tsx) and the last part of the page are dark in both themes, so they have their own values of the
-   theme tokens. */
-.galaxy,
-.home-closing {
-  --color-text: #F0F2EF;
-  --color-text-secondary: #A5AEA8;
-  --color-error: #F0A8A0;
-  --color-border: rgba(165, 223, 188, 0.15);
-  --sky-mint: #A5DFBC;
-  background: #101412;
-  color: var(--color-text);
-}
-
 /* As tall as the screen under the site header. The height is fixed, so a new level moves nothing on the page. */
 .galaxy {
   display: flex;
   flex-direction: column;
   height: max(620px, calc(100svh - 80px));
   overflow: hidden;
-  background: radial-gradient(ellipse at 73% 43%, #15221A 0%, #101412 45%, #0C100E 100%);
+  background: radial-gradient(ellipse at 73% 43%, rgba(28, 48, 36, 0.5) 0%, rgba(16, 20, 18, 0.3) 45%, rgba(12, 16, 14, 0.4) 100%);
 }
 
 .galaxy__main {
@@ -121,6 +116,8 @@
   inset: 0;
   width: 100%;
   height: 100%;
+  /* An orbit larger than the sky ends softly. */
+  mask-image: linear-gradient(90deg, transparent, #000 5%, #000 95%, transparent);
 }
 
 /* The middle of the 44px pin is the point that the canvas draws. */
@@ -298,7 +295,7 @@
   cursor: pointer;
 }
 
-/* The link of a signed-in reader, also inside a .home-section. */
+/* Also inside a .home-section. */
 .home-cta a.home-cta__primary {
   color: #14251B;
 }
@@ -307,20 +304,9 @@
   background: #BDE9CE;
 }
 
-.home-cta__primary:disabled {
-  opacity: 0.7;
-  cursor: progress;
-}
-
 .home-section a {
   color: var(--color-text);
   text-underline-offset: 4px;
-}
-
-.home-cta__error {
-  color: var(--color-error);
-  font-size: 14px;
-  margin: 12px 0 0;
 }
 
 .home-heading {
@@ -331,15 +317,25 @@
   margin: 0;
 }
 
-/* The journey of a reader (ReaderJourney.tsx): the stages as a constellation, and a phone that follows the theme.
+/* The journey of a reader (ReaderJourney.tsx): the stages as a constellation, and a light phone.
    The phone and each text that changes have a fixed place, so the page never moves. */
 .home-demo {
   display: grid;
   grid-template: "copy phone" auto "stages phone" 1fr "stages controls" auto / minmax(0, 1fr) 340px;
   column-gap: clamp(28px, 7vw, 96px);
+  padding: clamp(24px, 4.5vw, 52px);
+  border: 1px solid var(--color-border);
+  border-radius: 20px;
+  background: radial-gradient(ellipse at 72% 55%, rgba(38, 60, 46, 0.4), transparent 70%), #141C17;
 }
 
 .home-demo__copy { grid-area: copy; }
+
+.home-demo__intro {
+  margin: 16px 0 24px;
+  line-height: 1.6;
+  color: var(--color-text-secondary);
+}
 
 .home-demo__stages {
   grid-area: stages;
@@ -393,15 +389,34 @@
 
 .home-demo__stages li[data-reached]::before { background: var(--color-brand); }
 
-.home-demo__stages li[aria-current]::before {
+.home-demo__stages li[data-current]::before {
   box-shadow: 0 0 0 7px color-mix(in srgb, var(--color-brand) 22%, transparent);
   transform: scale(1.2);
 }
 
+/* The button is as large as the stage: its ::after covers the star, the name and the text. */
+.home-demo__stages button {
+  padding: 0;
+  border: 0;
+  background: none;
+  color: inherit;
+  text-align: inherit;
+  cursor: pointer;
+}
+
+.home-demo__stages button::after {
+  content: "";
+  position: absolute;
+  z-index: 2;
+  inset: 0;
+}
+
+.home-demo__stages button:hover strong { color: var(--color-text); }
+
 .home-demo__stages strong { font: 400 22px/1.3 var(--font-serif); }
 .home-demo__stages span { font-size: 15px; line-height: 1.45; }
-.home-demo__stages li[aria-current] strong { color: var(--color-brand); }
-.home-demo__stages li[aria-current] span { color: var(--color-text); }
+.home-demo__stages li[data-current] strong { color: var(--color-brand); }
+.home-demo__stages li[data-current] span { color: var(--color-text); }
 
 .home-demo__phone {
   grid-area: phone;
@@ -566,18 +581,16 @@
 
 .home-demo__selection { background: var(--color-accent-bg-hover); }
 
-/* The highlight colors of the reading screen, softer in the dark theme: the text stays light there. */
+/* The highlight colors of the reading screen. */
 .home-demo [data-color="yellow"] { --hl: #fef08a; }
 .home-demo [data-color="green"] { --hl: #bbf7d0; }
 .home-demo [data-color="pink"] { --hl: #fbcfe8; }
 .home-demo [data-color="blue"] { --hl: #bfdbfe; }
 
 .home-demo__mark {
-  background-color: color-mix(in srgb, var(--hl) var(--hl-part, 80%), transparent);
+  background-color: color-mix(in srgb, var(--hl) 80%, transparent);
   color: inherit;
 }
-
-html.dark .home-demo { --hl-part: 26%; }
 
 .home-demo__hint,
 .home-demo__card {
@@ -756,205 +769,14 @@ html.dark .home-demo { --hl-part: 26%; }
   50% { box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-brand) 30%, transparent); }
 }
 
-/* The map: six stars around TextStack, one layout for all screens. `--r` is the ring's radius on the screen.
-   The SVG draws the stars, and the list holds the labels: a label does not move. AssistantMap.tsx sets `data-on`. */
-.home-map {
-  display: grid;
-  grid-template-columns: minmax(0, 0.8fr) minmax(0, 1.2fr);
-  align-items: center;
-  gap: 60px;
-}
-
-.home-map__copy p {
-  max-width: 400px;
-  margin: 20px 0 0;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-}
-
-.home-map__copy .home-map__works {
-  font-size: 13px;
-}
-
-.home-map__stage {
-  --r: clamp(98px, 31vw, 136px);
-  position: relative;
-  height: calc(2 * var(--r) + 136px);
-  -webkit-tap-highlight-color: transparent;
-}
-
-.home-map__svg {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  width: calc(3 * var(--r));
-  height: calc(3 * var(--r));
-  transform: translate(-50%, -50%);
-  pointer-events: none;
-}
-
-.home-map__ring,
-.home-map__line {
-  fill: none;
-  stroke: var(--color-brand);
-  opacity: 0.3;
-  vector-effect: non-scaling-stroke;
-}
-
-.home-map__line {
-  opacity: 0.55;
-  stroke-dasharray: 3 6;
-}
-
-.home-map__star line {
-  stroke: var(--color-brand);
-  stroke-width: 1.5;
-  vector-effect: non-scaling-stroke;
-  opacity: 0;
-}
-
-.home-map__dot,
-.home-map__halo {
-  fill: var(--color-brand);
-  transform-box: fill-box;
-  transform-origin: center;
-}
-
-.home-map__halo {
-  opacity: 0;
-  transform: scale(0.4);
-}
-
-.home-map__star[data-on] line { opacity: 0.9; }
-.home-map__star[data-on] .home-map__halo { opacity: 0.22; transform: none; }
-.home-map__star[data-on] .home-map__dot { transform: scale(1.5); }
-
-.home-map__center {
-  position: absolute;
-  top: 50%;
-  left: 50%;
-  margin: 0;
-  transform: translate(-50%, -26px);
-  font: 400 27px/1.1 var(--font-serif);
-  text-align: center;
-  white-space: nowrap;
-  color: var(--color-text);
-  pointer-events: none;
-}
-
-.home-map__sub {
-  display: block;
-  font: 400 13px/1.4 var(--font-sans);
-  color: var(--color-text-secondary);
-}
-
-.home-map__stage[data-on] .home-map__center .home-map__sub { opacity: 0; }
-
-.home-map__list {
-  list-style: none;
-  margin: 0;
-  padding: 0;
-}
-
-/* A node has no size: it is the point of its star at rest. */
-.home-map__node {
-  position: absolute;
-  top: calc(50% + var(--y) * var(--r));
-  left: calc(50% + var(--x) * var(--r));
-}
-
-/* The button covers the star and the label. */
-.home-map__label {
-  position: absolute;
-  left: 0;
-  transform: translateX(-50%);
-  padding: 4px 8px;
-  border: 0;
-  border-radius: 12px;
-  background: none;
-  text-align: center;
-  white-space: nowrap;
-  cursor: default;
-}
-
-.home-map__node--up .home-map__label { bottom: -20px; padding-bottom: 35px; }
-.home-map__node--down .home-map__label { top: -20px; padding-top: 35px; }
-
-/* On a phone the labels stand on the ring: the background keeps the lines out of the words. */
-.home-map__label > * {
-  width: fit-content;
-  margin-inline: auto;
-  background: var(--color-bg-warm);
-}
-
-.home-map__label strong {
-  display: block;
-  font: 400 20px/1.2 var(--font-serif);
-  color: var(--color-text);
-}
-
-.home-map__node[data-on] .home-map__label strong { color: var(--color-brand); }
-
-/* The description is in the middle, under the name TextStack, whichever node it belongs to. */
-.home-map__text {
-  position: absolute;
-  top: calc(var(--y) * var(--r) * -1 + 6px);
-  left: calc(var(--x) * var(--r) * -1);
-  width: calc(1.24 * var(--r));
-  margin: 0;
-  transform: translateX(-50%);
-  font: 400 13px/1.35 var(--font-sans);
-  text-align: center;
-  text-wrap: balance;
-  color: var(--color-text-secondary);
-  opacity: 0;
-  pointer-events: none;
-}
-
-.home-map__node[data-on] .home-map__text { opacity: 1; }
-
-@media (min-width: 720px) {
-  .home-map__stage { --r: clamp(136px, 13.3vw, 149px); }
-
-  .home-map__node--left .home-map__label,
-  .home-map__node--right .home-map__label {
-    top: 0;
-    bottom: auto;
-    left: -20px;
-    padding: 8px 8px 8px 43px;
-    transform: translateY(-50%);
-    text-align: left;
-  }
-
-  .home-map__node--left .home-map__label {
-    left: auto;
-    right: -20px;
-    padding: 8px 43px 8px 8px;
-    text-align: right;
-  }
-
-  .home-map__label > * { background: none; }
-  .home-map__node--right .home-map__label > * { margin-left: 0; }
-  .home-map__node--left .home-map__label > * { margin-right: 0; }
-}
-
-@media (prefers-reduced-motion: no-preference) {
-  .home-map__star *,
-  .home-map__text,
-  .home-map__label strong,
-  .home-map__center .home-map__sub {
-    transition: opacity 0.35s ease-out, transform 0.35s ease-out, color 0.35s ease-out;
-  }
-}
-
-/* Steps, reader tools, short answers. */
+/* How it works. */
 .home-steps {
   list-style: none;
   margin: 44px 0 0;
   padding: 0;
   display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 36px;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 28px;
 }
 
 .home-steps__item {
@@ -977,8 +799,7 @@ html.dark .home-demo { --hl-part: 26%; }
   color: var(--color-text);
 }
 
-.home-steps__text,
-.home-defs dd {
+.home-steps__text {
   font-size: 16px;
   line-height: 1.55;
   color: var(--color-text-secondary);
@@ -986,158 +807,37 @@ html.dark .home-demo { --hl-part: 26%; }
   max-width: 60ch;
 }
 
-.home-defs.home-tools {
-  display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
-  column-gap: 60px;
-  margin-top: 64px;
-}
-
-.home-tools__intro {
-  margin: 16px 0 24px;
-  line-height: 1.6;
-  color: var(--color-text-secondary);
-}
-
-.home-answers {
-  max-width: 768px;
-}
-
-.home-answers .home-heading {
-  margin-bottom: 30px;
-}
-
-.home-defs {
-  margin: 0;
-}
-
-.home-defs__row {
-  display: grid;
-  grid-template-columns: 130px 1fr;
-  gap: 16px;
-  padding: 16px 0;
-  border-top: 1px solid var(--color-border);
-}
-
-.home-defs dt {
-  font-weight: 600;
-  font-size: 16px;
-  line-height: 1.55;
-  color: var(--color-text);
-}
-
-.home-defs dd {
-  margin: 0;
-}
-
-.home-answers .home-defs__row {
-  grid-template-columns: 220px 1fr;
-}
-
-.home-answers__more {
-  margin: 16px 0 0;
-  font-size: 15px;
-}
-
-.home-closing {
-  padding: 76px 24px;
-  text-align: center;
-}
-
-.home-closing__text {
-  max-width: 480px;
-  margin: 18px auto 0;
-  text-wrap: balance;
-  color: var(--sky-mint);
-}
-
-.home-closing .home-cta {
-  justify-content: center;
-}
-
-/* The native-language chip in "Tap a word". */
-.home-lang {
-  position: relative;
-  display: inline-block;
-}
-
-.home-lang__trigger {
+.home-steps__action {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
-  padding: 2px 10px;
-  border: 1px solid var(--color-border);
-  border-radius: 999px;
-  background: var(--color-bg-card);
-  color: var(--color-text);
-  font: 500 14px/1.6 var(--font-sans);
-  cursor: pointer;
-}
-
-.home-lang__flag {
-  border-radius: 2px;
-}
-
-.home-lang__list {
-  position: absolute;
-  top: calc(100% + 6px);
-  left: 0;
-  z-index: 200;
-  list-style: none;
-  margin: 0;
-  padding: 6px;
-  min-width: 220px;
-  max-width: calc(100vw - 32px);
-  max-height: 320px;
-  overflow-y: auto;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border);
-  border-radius: 10px;
-  box-shadow: 0 4px 16px rgba(0, 0, 0, 0.1);
-}
-
-.home-lang__option {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  width: 100%;
-  padding: 8px 12px;
-  border: none;
-  border-radius: 6px;
+  min-height: 44px;
+  padding: 0;
+  border: 0;
   background: none;
-  font: 400 14px var(--font-sans);
-  text-align: left;
   color: var(--color-text);
+  font: 400 16px/1.3 var(--font-sans);
+  text-decoration: underline;
+  text-underline-offset: 4px;
   cursor: pointer;
 }
 
-.home-lang__option:hover,
-.home-lang__option.selected {
-  background: var(--color-bg-secondary);
-}
+.home-steps__action:hover { color: var(--sky-mint); }
 
-.home-lang__option img {
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
-.home-lang__english {
-  margin-left: auto;
-  font-size: 12px;
+.home-free {
+  margin: 12px 0 0;
+  font-size: 14px;
+  line-height: 1.4;
   color: var(--color-text-secondary);
 }
 
-@media (max-width: 959px) {
-  /* Side by side, the labels of the map get too small to read. */
-  .home-map {
-    grid-template-columns: 1fr;
-    gap: 28px;
-  }
+.home-steps__note {
+  margin: 24px 0 0;
+  font-size: 13px;
+  color: var(--color-text-secondary);
+}
 
-  .home-defs.home-tools {
-    grid-template-columns: 1fr;
-    margin-top: 48px;
-  }
+@media (max-width: 1024px) {
+  .home-steps { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 }
 
 /* Phone. */
@@ -1146,14 +846,13 @@ html.dark .home-demo { --hl-part: 26%; }
     padding: 64px 16px;
   }
 
-  html.has-tab-bar .home-closing {
-    padding-bottom: 120px;
-  }
-
   /* The stages are one row over the phone, and the text of the current one stands under them. */
   .home-demo {
     grid-template: "copy" "stages" "phone" "controls" / minmax(0, 340px);
     justify-content: center;
+    padding: 0;
+    border: 0;
+    background: none;
   }
 
   .home-demo__stages {
@@ -1171,7 +870,13 @@ html.dark .home-demo { --hl-part: 26%; }
     --dy: 14px;
     position: static;
     display: block;
-    padding: 34px 0 0;
+    padding: 0;
+  }
+
+  .home-demo__stages button {
+    position: relative;
+    width: 100%;
+    padding: 34px 0 6px;
   }
 
   .home-demo__stages li:nth-child(even) { --y: 26px; --dy: -14px; }
@@ -1198,7 +903,7 @@ html.dark .home-demo { --hl-part: 26%; }
     opacity: 0;
   }
 
-  .home-demo__stages li[aria-current] span { opacity: 1; }
+  .home-demo__stages li[data-current] span { opacity: 1; }
 
   .home-steps {
     grid-template-columns: 1fr;
@@ -1210,7 +915,7 @@ html.dark .home-demo { --hl-part: 26%; }
   .galaxy { height: max(680px, calc(100svh - 80px)); }
 
   .galaxy__main {
-    grid-template: clamp(236px, 36svh, 280px) minmax(0, 1fr) / minmax(0, 1fr);
+    grid-template: clamp(264px, 36svh, 300px) minmax(0, 1fr) / minmax(0, 1fr);
     gap: 4px;
     padding: 12px 16px 0;
   }
@@ -1236,28 +941,6 @@ html.dark .home-demo { --hl-part: 26%; }
   .home-cta {
     flex-direction: column;
     align-items: stretch;
-  }
-
-  .home-defs__row,
-  .home-answers .home-defs__row {
-    grid-template-columns: 1fr;
-    gap: 4px;
-  }
-
-  /* On a phone the list spans the whole row, so it stays on the screen wherever the chip wraps. */
-  .home-defs__row {
-    position: relative;
-  }
-
-  .home-lang {
-    position: static;
-  }
-
-  .home-lang__list {
-    top: 100%;
-    right: 0;
-    min-width: 0;
-    max-width: none;
   }
 }
 

@@ -5,17 +5,18 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 const state = vi.hoisted(() => ({ appShell: false, isAuthenticated: false }))
 vi.mock('../platform', () => ({ platform: { get appShell() { return state.appShell } } }))
 vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ isAuthenticated: state.isAuthenticated }) }))
-vi.mock('./Header', () => ({ Header: () => <header>header</header> }))
+vi.mock('./Header', () => ({ Header: ({ dark }: { dark: boolean }) => <header>{dark ? 'dark header' : 'header'}</header> }))
 vi.mock('./Footer', () => ({ Footer: () => <footer>footer</footer> }))
 vi.mock('./TabBar', () => ({ TabBar: () => <nav>tabs</nav> }))
 vi.mock('./library/GlobalDropZone', () => ({ GlobalDropZone: () => null }))
 
 import { Layout } from './Layout'
 
-const page = () => render(
-  <MemoryRouter initialEntries={['/library']}>
+const page = (path = '/en/library') => render(
+  <MemoryRouter initialEntries={[path]}>
     <Routes>
-      <Route element={<Layout />}>
+      <Route path="/:lang" element={<Layout />}>
+        <Route index element={<p>the landing page</p>} />
         <Route path="library" element={<p>the library</p>} />
       </Route>
     </Routes>
@@ -31,6 +32,11 @@ describe('the frame around a page', () => {
     expect(screen.getByText('header')).toBeInTheDocument()
     expect(screen.getAllByText('footer')).toHaveLength(1)
     expect(screen.queryByText('tabs')).toBeNull()
+  })
+
+  it('has a dark header on the landing page only', () => {
+    page('/en/')
+    expect(screen.getByText('dark header')).toBeInTheDocument()
   })
 
   it('gives a reader with a session the tab bar', () => {

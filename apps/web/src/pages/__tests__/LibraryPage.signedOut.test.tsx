@@ -25,6 +25,7 @@ vi.mock('../../components/library/UploadBookListItem', () => ({
   UploadBookListItem: ({ book }: { book: { title: string } }) => <p>{book.title}</p>,
 }))
 
+import { OPEN_UPLOAD_EVENT } from '../../lib/openUpload'
 import { LibraryPage } from '../LibraryPage'
 
 const book = { id: 'b1', title: 'A Book On The Device', author: null, tags: [], status: 'Ready', createdAt: '2026-11-01T00:00:00Z' }
@@ -40,9 +41,15 @@ describe('the library with no session', () => {
     state.firstBookMounts = 0
   })
 
-  it('asks a website visitor to sign in, and reads no books', () => {
+  it('offers a website visitor to upload a book or to sign in, and reads no books', () => {
+    const uploads = vi.fn()
+    window.addEventListener(OPEN_UPLOAD_EVENT, uploads)
     open()
-    expect(screen.getByText('Sign in to save books to your library and track your reading progress.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Upload a book' }))
+    window.removeEventListener(OPEN_UPLOAD_EVENT, uploads)
+    expect(uploads).toHaveBeenCalledTimes(1)
+    fireEvent.click(screen.getByRole('button', { name: 'Sign in' }))
+    expect(state.auth.openAuthModal).toHaveBeenCalledTimes(1)
     expect(state.getUserBooks).not.toHaveBeenCalled()
   })
 

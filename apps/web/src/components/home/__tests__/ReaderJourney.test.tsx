@@ -58,6 +58,20 @@ describe('The journey of a reader on the landing page', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('opens a stage by its name, pauses, and keeps the focus on the name', () => {
+    render(<ReaderJourney />)
+    look(600)
+    const discuss = screen.getByRole('button', { name: 'discuss' })
+    act(() => discuss.focus())
+    fireEvent.click(discuss)
+    expect(stage()).toBe('discuss')
+    expect(document.activeElement).toBe(discuss)
+    wait(60_000)
+    expect(stage()).toBe('discuss')
+    press('read')
+    expect(screen.getByRole('button', { name: /continue/ })).toBeTruthy()
+  })
+
   it('shows no highlight that the visitor did not make', () => {
     const { container } = render(<ReaderJourney />)
     press(/continue/)
@@ -133,6 +147,26 @@ describe('The journey of a reader on the landing page', () => {
     expect(screen.getByRole('button', { name: /continue/ })).toBeTruthy()
     press(/continue/)
     expect(container.querySelector('mark')).toBeNull()
+  })
+
+  it('starts nothing by itself while the motion of the page is paused', () => {
+    render(<ReaderJourney still />)
+    look(600)
+    wait(60_000)
+    expect(stage()).toBe('read')
+    press('play')
+    wait(60_000)
+    expect(stage()).toBe('review')
+  })
+
+  it('stops when the visitor pauses the motion of the page', () => {
+    const { rerender } = render(<ReaderJourney />)
+    look(600)
+    wait(3_000)
+    rerender(<ReaderJourney still />)
+    wait(60_000)
+    expect(stage()).toBe('read')
+    expect(screen.getByRole('button', { name: 'play' })).toBeTruthy()
   })
 
   it('starts nothing by itself with reduced motion, and Play still works', () => {

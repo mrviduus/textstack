@@ -35,7 +35,7 @@ interface State {
   used: boolean
 }
 type Action =
-  | { do: 'appear' | 'tick' | 'pause' | 'toggle' }
+  | { do: 'appear' | 'tick' | 'pause' | 'still' | 'toggle' }
   | { do: 'replay'; play: boolean }
   | { do: 'go'; to: Screen; color?: Color }
 
@@ -49,6 +49,8 @@ function reduce(state: State, action: Action): State {
       return { ...state, at, playing: at < LAST, color: SCREENS[at].id === 'highlighted' ? state.color ?? 'yellow' : state.color }
     }
     case 'pause': return state.used && !state.playing ? state : { ...state, playing: false, used: true }
+    // Not `pause`: a demonstration that did not start yet can still start by itself later.
+    case 'still': return state.playing ? { ...state, playing: false } : state
     case 'toggle': return state.at === LAST ? { ...START, playing: true, used: true } : { ...state, playing: !state.playing, used: true }
     case 'replay': return { ...START, playing: action.play, used: true }
     case 'go': return { at: indexOf(action.to), color: action.color ?? state.color, playing: false, used: true }
@@ -78,9 +80,10 @@ function useOnScreen(ref: RefObject<HTMLElement | null>) {
  * The journey of a reader, in a phone that the visitor can use: read, understand, discuss, keep, review. It plays once
  * when it comes on the screen, and the first action of the visitor in the phone pauses it. All texts are written in
  * advance: no request, nothing saved. It looks like the phone design of the app, but it shares no logic with it.
- * `children`: the heading, over the list of the stages.
+ * `children`: the heading, over the list of the stages. `still`: the visitor paused the motion of the page, so it does
+ * not start by itself.
  */
-export function ReaderJourney({ children }: { children?: ReactNode }) {
+export function ReaderJourney({ still = false, children }: { still?: boolean; children?: ReactNode }) {
   const { t } = useTranslation()
   const [state, dispatch] = useReducer(reduce, START)
   const { at, color, playing } = state
@@ -94,8 +97,12 @@ export function ReaderJourney({ children }: { children?: ReactNode }) {
   const running = playing && onScreen && !held
 
   useEffect(() => {
-    if (onScreen && !reducedMotion()) dispatch({ do: 'appear' })
-  }, [onScreen])
+    if (onScreen && !still && !reducedMotion()) dispatch({ do: 'appear' })
+  }, [onScreen, still])
+
+  useEffect(() => {
+    if (still) dispatch({ do: 'still' })
+  }, [still])
 
   useEffect(() => {
     if (!running) return
@@ -122,8 +129,11 @@ export function ReaderJourney({ children }: { children?: ReactNode }) {
       <div className="home-demo__copy">{children}</div>
       <ol className="home-demo__stages">
         {STAGES.map((s, i) => (
-          <li key={s} aria-current={s === stage ? 'step' : undefined} data-reached={i <= STAGES.indexOf(stage) || undefined} style={{ '--i': i } as CSSProperties}>
-            <strong>{t(`home.demo.${s}`)}</strong>
+          <li key={s} data-current={s === stage || undefined} data-reached={i <= STAGES.indexOf(stage) || undefined} style={{ '--i': i } as CSSProperties}>
+            {/* The focus stays here, so the visitor can go on to the next stage. */}
+            <button type="button" aria-current={s === stage ? 'step' : undefined} onClick={() => dispatch({ do: 'go', to: SCREENS.find(({ stage }) => stage === s)!.id })}>
+              <strong>{t(`home.demo.${s}`)}</strong>
+            </button>
             <span>{t(`home.demo.${s}Text`)}</span>
           </li>
         ))}
@@ -132,7 +142,7 @@ export function ReaderJourney({ children }: { children?: ReactNode }) {
       {/* A focus or a click in the phone pauses it, so no control goes away under the visitor. A scroll does not. */}
       <div
         ref={phone}
-        className="home-demo__phone"
+        className="home-demo__phone theme-light"
         data-running={running || undefined}
         style={{ '--ms': `${ms}ms` } as CSSProperties}
         onFocus={() => dispatch({ do: 'pause' })}

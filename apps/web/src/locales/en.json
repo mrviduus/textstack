@@ -31,15 +31,13 @@
   "home": {
     "hero": {
       "title": "Beyond the last page.",
-      "description": "An ebook reader for curious minds. Read deeply, discuss with AI, and keep what you discover.",
+      "description": "An ebook reader for your own books. Read deeply, discuss with AI, and keep what you discover.",
       "startReading": "Start reading",
       "pauseMotion": "Pause motion",
       "resumeMotion": "Resume motion",
       "seoTitle": "TextStack: read your books with Claude or ChatGPT",
       "seoDescription": "Add your e-books, select a word to understand it, and talk chapters through with Claude or ChatGPT. Web and Android. EPUB, MOBI, AZW3, FB2, CBZ, PDF.",
-      "addBook": "Add a book",
-      "openLibrary": "Open my library",
-      "yourLanguage": "your language"
+      "free": "Free. No card. Your first book needs no account."
     },
     "galaxy": {
       "label": "Explore the TextStack universe",
@@ -50,7 +48,7 @@
       "libraryHint": "Choose a star to explore",
       "shelfHint": "Choose a book to explore",
       "bookHint": "Choose an idea to explore",
-      "bookText": "Read, highlight, discuss with AI, and keep your insights.",
+      "bookText": "Add your own copy to read, highlight and discuss it with AI.",
       "premise": "Highlight",
       "premiseTitle": "A passage worth exploring",
       "premiseKind": "Paraphrased example",
@@ -221,6 +219,8 @@
       }
     },
     "demo": {
+      "heading": "Never lose your thread.",
+      "intro": "One passage can become a question, a conversation, and an insight worth keeping.",
       "label": "The journey of a reader",
       "read": "Read",
       "readText": "Open a book from your library, and continue where you stopped.",
@@ -262,72 +262,19 @@
       "doneTitle": "The thought stays with you.",
       "doneText": "The insight is in the book, and the flashcard comes back when it is time to review."
     },
-    "map": {
-      "heading": "Every book opens a new direction.",
-      "text": "Read, ask, question and return. Your thoughts can grow beyond a single chapter, and you never leave the book.",
-      "center": "TextStack",
-      "centerSub": "+ your assistant",
-      "read": "Read",
-      "readSub": "Reading progress",
-      "readText": "Your place in the book, on every device.",
-      "discover": "Discover",
-      "discoverSub": "Want to read",
-      "discoverText": "Find your next book, and keep it for later.",
-      "learn": "Learn",
-      "learnSub": "Saved words",
-      "learnText": "Save a new word with its sentence, then review it.",
-      "reflect": "Reflect",
-      "reflectSub": "Highlights",
-      "reflectText": "Mark a passage, and add your own thought.",
-      "discuss": "Discuss",
-      "discussSub": "AI conversation",
-      "discussText": "Talk a chapter through with Claude or ChatGPT.",
-      "remember": "Remember",
-      "rememberSub": "Saved discussions",
-      "rememberText": "Your conclusions stay with the book.",
-      "caption": "Your assistant reads only the chapters you share. It saves highlights, words and checkpoints for you, and picks up where you stopped.",
-      "worksWith": "Works with Claude and ChatGPT. TextStack is not affiliated with Anthropic or OpenAI."
-    },
     "steps": {
       "heading": "How it works.",
-      "s1Title": "Add a book",
+      "s1Title": "Add a book.",
       "s1Text": "Bring your own EPUB, MOBI, AZW3, FB2, CBZ or PDF. The file stays yours.",
-      "s2Title": "Read anywhere",
+      "s2Title": "Read anywhere.",
       "s2Text": "Read on the web or in the Android app. The app reads with no network.",
-      "s3Title": "Explore with AI",
+      "s3Title": "Explore with AI.",
       "s3Text": "Connect Claude or ChatGPT, and discuss the chapters you share.",
-      "link": "How to connect"
-    },
-    "tools": {
-      "heading": "Never lose the thread.",
-      "intro": "The tools stay close to the book, and the book stays at the center.",
-      "tap": "Select a word",
-      "tapText": "A short explanation of the word in this book, and a translation.",
-      "yourLanguage": "Your language:",
-      "review": "Review",
-      "reviewText": "Saved words come back in a short weekly review.",
-      "listen": "Listen",
-      "listenText": "Hear a word or a passage read aloud.",
-      "highlight": "Highlight",
-      "highlightText": "Mark a passage and add a note.",
-      "stats": "Reading stats",
-      "statsText": "Your streak and the time you read."
-    },
-    "answers": {
-      "heading": "Short answers.",
-      "freeQ": "Is it free?",
-      "freeA": "Yes. No card needed.",
-      "appQ": "Is there an app?",
-      "appA": "Yes, for Android, on Google Play. On an iPhone, use the browser.",
-      "assistantQ": "Do I need an assistant?",
-      "assistantA": "No. Reading, explanations and review work without one.",
-      "deleteQ": "Can I delete my account?",
-      "deleteA": "Yes, in your profile. Deletion is immediate.",
-      "more": "More answers in the help docs"
-    },
-    "closing": {
-      "heading": "Books are the starting point.",
-      "text": "Understanding is the goal. Knowledge belongs to the reader."
+      "s4Title": "Read together.",
+      "s4Text": "Read the same book with friends, at your own pace. See each other’s reading progress.",
+      "link": "How to connect",
+      "worksWith": "Works with Claude and ChatGPT. TextStack is not affiliated with Anthropic or OpenAI.",
+      "android": "Get the Android app"
     }
   },
   "cookieBanner": {
@@ -844,6 +791,11 @@
       "selectAll": "Select all",
       "markFinished": "Mark finished",
       "delete": "Delete"
+    },
+    "firstVisit": {
+      "title": "Add your first book",
+      "text": "EPUB, MOBI, AZW3, FB2, CBZ or PDF. Your first book needs no account.",
+      "account": "Already have an account?"
     }
   },
   "upload": {
@@ -986,9 +938,6 @@
       "wordsReviewed": "words",
       "startAgain": "Start Again"
     }
-  },
-  "guest": {
-    "uploading": "Uploading..."
   },
   "palette": {
     "title": "Command palette",

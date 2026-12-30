@@ -31,5 +31,13 @@ test.describe('The journey of a reader on the landing page', () => {
       await expect(demo(page).getByText('The thought stays with you.')).toBeVisible()
       await expect(demo(page).getByRole('button', { name: 'Play', exact: true })).toBeVisible()
     })
+    await step('When the guest selects the stage Discuss', async () => {
+      await demo(page).getByRole('button', { name: 'Discuss', exact: true }).click()
+    })
+    await step('Then the phone shows the conversation, and it waits', async () => {
+      await page.clock.runFor(60_000)
+      await expectStage(page, 'Discuss')
+      await expect(demo(page).getByText('Simulated conversation')).toBeVisible()
+    })
   })
 })

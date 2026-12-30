@@ -45,3 +45,48 @@
   background: var(--color-brand);
   color: var(--color-on-accent);
 }
+
+.empty-state__btn--primary {
+  min-height: 48px;
+  padding: 0 1.75rem;
+  background: var(--color-brand);
+  color: var(--color-on-accent);
+  font-size: 1rem;
+  font-weight: 600;
+}
+
+.empty-state__btn--primary:hover {
+  background: var(--color-brand-hover);
+}
+
+.empty-state__link {
+  min-height: 44px;
+  padding: 0 0.25rem;
+  border: 0;
+  background: none;
+  color: var(--color-brand);
+  font: inherit;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+/* The library with no session: the first screen after "Start reading". */
+.empty-state--first-book {
+  min-height: 60vh;
+}
+
+.empty-state--first-book .empty-state__title {
+  font: 400 2rem/1.2 var(--font-serif);
+}
+
+.empty-state--first-book .empty-state__subtitle {
+  max-width: 440px;
+  margin-top: 0.75rem;
+  font-size: 1rem;
+  line-height: 1.5;
+}
+
+@media (max-width: 719px) {
+  .empty-state--first-book .empty-state__btn { width: 100%; }
+}
