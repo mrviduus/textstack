@@ -216,6 +216,7 @@ public class OAuthFlowTests : IClassFixture<LiveApiFixture>, IDisposable
             (HttpMethod.Get, "/me/oauth/grants"),
             (HttpMethod.Get, "/me/profile"),
             (HttpMethod.Get, "/auth/me"),
+            (HttpMethod.Get, "/me/v2/friends"),
         })
         {
             var resp = await Send(method, path, access);

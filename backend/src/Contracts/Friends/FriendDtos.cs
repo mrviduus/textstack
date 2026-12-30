@@ -18,7 +18,7 @@ public sealed record DiscoverableRequest(bool? Discoverable);
 
 /// <summary>
 /// A reader with the book in the library: a discoverable account, or a friend. <c>Requested</c>: the caller's request
-/// to them is pending. <c>Fraction</c> (0 to 1): a friend's place in their copy; always null for a stranger.
+/// to them is pending. <c>Fraction</c> (0 to 1): a friend's place in a book the two share (a live grant either way); null for any other book, and for a stranger.
 /// <c>BookTitle</c> (#1875): the title of their matching book. The match is soft, so it can differ from the card's.
 /// </summary>
 public sealed record BookReaderDto(Guid UserId, string? Name, string? AvatarUrl, bool IsFriend, bool Requested, decimal? Fraction, bool CanAsk = false, string? BookTitle = null);
@@ -57,7 +57,7 @@ public sealed record BookGrantDto(Guid UserId, string? Name, string? AvatarUrl, 
 public sealed record BookGrantsDto(IReadOnlyList<BookGrantDto> Items);
 
 /// <summary>Another reader of a shared book. <c>Fraction</c> (0 to 1): where they are in their copy; null before they open it.</summary>
-public sealed record CompanionDto(Guid UserId, string? Name, string? AvatarUrl, decimal? Fraction, DateTimeOffset? UpdatedAt);
+public sealed record CompanionDto(Guid UserId, string? Name, string? AvatarUrl, decimal? Fraction);
 
 public sealed record CompanionsDto(IReadOnlyList<CompanionDto> Items);
 

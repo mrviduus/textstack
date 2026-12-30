@@ -177,6 +177,7 @@ public class McpKeyEndpointTests : IClassFixture<LiveApiFixture>
             (HttpMethod.Get, "/me/oauth/grants"),
             (HttpMethod.Get, "/me/profile"),
             (HttpMethod.Get, "/auth/me"),
+            (HttpMethod.Get, "/me/v2/friends"),
         })
         {
             Assert.Equal(HttpStatusCode.Forbidden, await StatusAsync(method, path, key, ct));

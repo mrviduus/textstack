@@ -20,7 +20,6 @@ export interface Companion {
   name: string
   avatarUrl: string | null
   fraction: number | null
-  updatedAt: string | null
 }
 
 /** The most friends that can read one book. */

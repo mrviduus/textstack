@@ -61,11 +61,14 @@ public sealed class TelegramBot(HttpClient http, TelegramSettings settings, ITel
             logger.LogError("Telegram sendMessage failed ({Error}) for {What}", e.GetType().Name, what);
     }
 
+    // As the profile says it (`profile.friends.acceptWhy`): an accept is a choice with an effect.
+    private const string FriendsSee = "Friends always see you on the card of a book you have.";
+
     private async Task SendAsync(long chatId, string fromName, string? bookTitle, Guid requestId)
     {
         var text = bookTitle is null
-            ? $"{fromName} wants to be friends on TextStack."
-            : $"{fromName} wants to read \"{bookTitle}\" together on TextStack.";
+            ? $"{fromName} wants to be friends on TextStack.\n\nIf you accept, you are friends. {FriendsSee}"
+            : $"{fromName} wants to read \"{bookTitle}\" together on TextStack.\n\nIf you accept, you are friends, and {fromName} can read your copy of \"{bookTitle}\". You see each other's progress in it. {FriendsSee}";
         var body = new
         {
             chat_id = chatId,

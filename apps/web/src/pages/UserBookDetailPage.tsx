@@ -194,8 +194,8 @@ export function UserBookDetailPage() {
                     <Link to={`${readerBase}/read?contents=1`} className="book-card-menu__item" role="menuitem" onClick={close}>
                       {t('library.bookTabs.contents')}
                     </Link>
-                    {/* The file you uploaded: the server's, not offered with no session (Android, a book on the device). */}
-                    {isAuthenticated && (
+                    {/* The file you uploaded: the server's, not offered with no session (Android, a book on the device), nor for a friend's book. */}
+                    {isAuthenticated && !book.sharedBy && (
                       <a className="book-card-menu__item" role="menuitem" href={platform.library.getUserBookFileUrl(book.id)} download onClick={close}>
                         {t('library.bookTabs.download')}
                       </a>

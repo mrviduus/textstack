@@ -5,7 +5,8 @@ namespace Api.Extensions;
 /// (<c>tsk_</c>) are both granted one permission — read and write the library (ADR-017) — so account
 /// management is off limits to them: deleting the account,
 /// identity/profile, sign-in/sessions, connect keys, OAuth grants, and approving further device or
-/// OAuth requests (which would let a credential mint a broader one).
+/// OAuth requests (which would let a credential mint a broader one). So are friends and book grants: only the
+/// reader decides who sees and reads their books.
 ///
 /// <para>Applied to whole route GROUPS, so a new endpoint added to one of them is covered without
 /// anyone remembering. Web/mobile JWTs are unaffected. Both assistant credentials are marked by

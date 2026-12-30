@@ -91,6 +91,9 @@
       "title": "Friends",
       "failed": "That did not work. Try again.",
       "wantsToRead": "{{name}} wants to read {{title}} together",
+      "acceptWhy": "Friends always see you on the card of a book you have.",
+      "acceptShares": "If you accept, you are friends, and {{name}} can read your copy of {{title}}. You see each other's progress in it.",
+      "acceptFriends": "If you accept, you are friends. None of your books is shared.",
       "wantsFriends": "{{name}} wants to be friends",
       "acceptName": "Accept {{name}}",
       "declineName": "Decline {{name}}",
@@ -258,6 +261,7 @@
     },
     "grants": {
       "whoCanRead": "Who can read",
+      "why": "A friend you check can read this book, and you see each other's progress in it. Uncheck to take it back.",
       "noFriends": "Add friends from a book card first.",
       "limit": "A book can have 5 readers at most.",
       "failed": "That did not work. Try again.",
@@ -289,7 +293,7 @@
     "seoDesc": "What TextStack collects, who receives it, and how long we keep it — including the AI features.",
     "title": "Privacy Policy",
     "intro": "This policy explains what TextStack collects, why, who we send it to, and how long we keep it. It covers the textstack.app website and the TextStack Android app.",
-    "updated": "Last updated: 13 December 2026",
+    "updated": "Last updated: 30 December 2026",
     "scopeHeading": "Who we are and what this covers",
     "scopeBody1": "TextStack is a reading platform. This policy covers the textstack.app website and the TextStack app for Android.",
     "scopeBody2": "On the website, reading without an account keeps your progress on your device until you upload a book or save a few words. In the mobile app, opening a book or the upload screen creates a guest account on our servers straight away, so your progress, highlights and vocabulary are stored there from the start, without a name or email.",
@@ -314,7 +318,7 @@
     "thirdPartiesCloudflare": "Cloudflare. Carries all traffic to the service as our DNS and network provider, and stores our encrypted off-site backups.",
     "thirdPartiesOpenLibrary": "Open Library (Internet Archive). When you search for a book, our server sends your search words to Open Library; your account is not sent. When a book you upload has no description, our server sends its title and author to Open Library once, to find one; your account is not sent. The book covers in the results load straight from Open Library, so it sees your device's IP address.",
     "thirdPartiesTelegram": "Telegram. Only if you connect it on the Profile tab: we keep your Telegram chat id and send TextStack messages, such as friend requests, to that chat. Telegram sees those messages. Disconnect it on the Profile tab, and we delete the chat id.",
-    "friendsDiscoverable": "If you turn on \"Show me on book cards\", readers with an account who open the card of a book you have see your name and photo. It is off by default; turn it off on your profile at any time.",
+    "friendsDiscoverable": "If you turn on \"Show me on book cards\", readers with an account who open the card of a book you have see your name and photo. It is off by default; turn it off on your profile at any time. Friends always see you on the card of a book you have, also with the switch off. When you accept a friend request that names a book, that reader can read your copy of it.",
     "thirdPartiesConnectors": "Assistants you connect yourself. If you connect TextStack to Claude, ChatGPT, Cursor or another assistant, that assistant can read the books, highlights, notes, flashcards and vocabulary you give it access to, and write notes, flashcards and words back. You start this connection and can revoke it; what the assistant does with the data is covered by its own privacy policy.",
     "thirdPartiesGithub": "GitHub. When you send feedback, from the app or through a connected assistant, the text and the app version go to a private GitHub repository. Only the TextStack team can read it. Your name and email are not sent. We keep feedback until the issue is closed and no longer needed.",
     "aiHeading": "The AI features",
@@ -344,7 +348,7 @@
     "changesBody": "If this policy changes materially we will update the date at the top, and for significant changes we will say so in the app or on the site. The October 2026 revision adds what earlier versions left out: the guest account the mobile app creates, what an upload sends to OpenAI and Open Library, mobile crash reporting, app updates, backups and log retention. The November 2026 revision adds that a guest account holding saved data is deleted after 90 days without use.",
     "contactHeading": "Contact",
     "contactBody": "Questions about this policy, or a request about your data? Reach out at",
-    "friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. Take the access back in the book's menu, under \"Who can read\"."
+    "friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. No friend sees your progress in a book you do not share with them. Take the access back in the book's menu, under \"Who can read\"."
   },
   "terms": {
     "seoTitle": "Terms of Service - TextStack Reader",
@@ -522,6 +526,7 @@
       "askToReadName": "Ask {{name}} to read the book",
       "askRefused": "Not now: a request between you two waits, or the book is not there any more.",
       "friendProgress": "{{name}} · friend · {{percent}}%",
+      "addFriendWhy": "Friends always see each other on the cards of books they have. If this reader asked you first, Add friend accepts that request, and shares the book it names.",
       "similar": "Similar book: {{title}}",
       "count": "{{count}} readers",
       "countOne": "1 reader",

@@ -39,7 +39,7 @@ public sealed class BookGrantService(IBookGrantRepository grants)
 
     public async Task<SyncResult> CompanionsAsync(Guid userId, Guid bookId, CancellationToken ct) =>
         await grants.CompanionsAsync(userId, bookId, ct) is { } companions
-            ? SyncResult.Ok(new CompanionsDto(companions.Select(c => new CompanionDto(c.UserId, c.Name, c.AvatarUrl, c.Fraction, c.UpdatedAt)).ToList()))
+            ? SyncResult.Ok(new CompanionsDto(companions.Select(c => new CompanionDto(c.UserId, c.Name, c.AvatarUrl, c.Fraction)).ToList()))
             : SyncResult.NotFound;
 
     private static BookGrantDto ToDto(GrantFriend f) => new(f.UserId, f.Name, f.AvatarUrl, f.CanRead);

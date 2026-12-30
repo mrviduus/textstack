@@ -42,6 +42,7 @@ describe('"Who can read": the owner lets a friend read the book', () => {
     const dialog = await openDialog()
     const anya = await within(dialog).findByRole('checkbox', { name: 'Anya' })
     expect(anya).not.toBeChecked()
+    expect(within(dialog).getByText(/you see each other's progress in it/)).toBeInTheDocument()
 
     fireEvent.click(anya)
     await vi.waitFor(() => expect(anya).toBeChecked())
