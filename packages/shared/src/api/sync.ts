@@ -97,6 +97,8 @@ export interface Book {
   currentFile: BookFile | null
   /** #1763: the owner of a book a friend lets this reader read; null (or absent) for the reader's own book. */
   sharedBy?: SharedBy | null
+  /** ADR-041: the book is on the reader's public profile since then; null (or absent): private. */
+  publishedAt?: string | null
 }
 
 /** Who lets this reader read the book (#1763). */

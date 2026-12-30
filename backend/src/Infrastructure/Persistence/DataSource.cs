@@ -82,6 +82,7 @@ public static class DataSource
             .AddSingleton<TextStack.Search.Ports.IReaderBookIndex, ReaderBookIndex>()
             .AddSingleton<TextStack.Search.Ports.IBookDescriptionStore, BookDescriptionStore>()
             .AddSingleton<Application.Friends.IBookGrantRepository, BookGrantRepository>()
+            .AddSingleton<Application.Profiles.IPublicationRepository, PublicationRepository>()
             .AddSingleton<UserRepository>()
             .AddSingleton<IUserRepository>(sp => sp.GetRequiredService<UserRepository>())
             .AddSingleton<IAccountLookup, AccountLookup>()

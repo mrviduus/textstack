@@ -149,7 +149,7 @@ assistant connections a `revoked_at`. The daily cleanup deletes old rows (part 1
 
 ### reading.books
 
-One book in one library. **Written by** `LibraryRepository`, `BookGrantRepository`, `AccountMergeRepository`.
+One book in one library. **Written by** `LibraryRepository`, `BookGrantRepository`, `PublicationRepository`, `AccountMergeRepository`.
 
 | Column | Meaning |
 |---|---|
@@ -160,6 +160,7 @@ One book in one library. **Written by** `LibraryRepository`, `BookGrantRepositor
 | `cover_key`, `cover_updated_at` | where the cover is in `data/library`, next to the book's files |
 | `origin` | JSON: `{"kind":"upload"}`, `{"kind":"clip", …}`, or `{"kind":"grant","ownerUserId":…,"ownerBookId":…}` |
 | `checkpoint_saving_enabled` | a setting of the book that the apps sync; nothing on the server reads it now |
+| `published_at` | since when the book is on the reader's public profile ([ADR-041](adr/ADR-041-public-profiles.md)); NULL private. Never set on a grant (`ck_books_published_at`); a removal clears it |
 | `removed_at` | set when the reader removes the book; the row stays and can come back |
 | `revision`, `updated_at` | the sync: a write that names an old revision loses (409) |
 

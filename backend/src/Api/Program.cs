@@ -393,6 +393,7 @@ app.MapCatalogEndpoints();
 app.MapSearchEndpoints();
 app.MapTelegramEndpoints();
 app.MapFriendsEndpoints();
+app.MapPublicProfileEndpoints();
 app.MapFeedbackEndpoints();
 app.MapKindleEndpoints();
 app.MapCompatEndpoints();

@@ -4,6 +4,7 @@ using Api.Services;
 using Api.Sync;
 using Application.Friends;
 using Application.Identity;
+using Application.Profiles;
 using Application.Sync;
 using Contracts.Friends;
 using Domain.Identity;
@@ -11,9 +12,9 @@ using Domain.Identity;
 namespace Api.Endpoints;
 
 /// <summary>
-/// Readers on the book card, friend requests and friends (#1758), and "Who can read" a book (#1763), under <c>/me/v2</c> behind <see cref="SyncGate"/>.
+/// Readers on the book card, friend requests and friends (#1758), "Who can read" a book (#1763), and a book on the public profile (ADR-041), under <c>/me/v2</c> behind <see cref="SyncGate"/>.
 /// Only an account: a guest gets 403 <c>account_required</c>, and an assistant's credential 403 <c>insufficient_scope</c>:
-/// only the reader makes friends and shares books.
+/// only the reader makes friends, shares books and publishes them.
 /// </summary>
 public static class FriendsEndpoints
 {
@@ -49,6 +50,12 @@ public static class FriendsEndpoints
         v2.MapPost("/friend-requests/{id:guid}/decide", async (HttpContext h, IAuthService a, FriendService s, Guid id, FriendDecisionRequest body, CancellationToken ct) =>
             Write(await s.DecideAsync(User(h, a), id, body, ct)))
             .RequireRateLimiting("book-grants"); // an accept can share a book (#1798)
+
+        // The public profile (ADR-041): the reader shows an own book on it, or takes it back.
+        v2.MapPut("/books/{bookId:guid}/publication", async (HttpContext h, IAuthService a, ProfileService s, Guid bookId, CancellationToken ct) =>
+            Write(await s.PublishAsync(User(h, a), bookId, ct)));
+        v2.MapDelete("/books/{bookId:guid}/publication", async (HttpContext h, IAuthService a, ProfileService s, Guid bookId, CancellationToken ct) =>
+            Write(await s.UnpublishAsync(User(h, a), bookId, ct)));
 
         // "Who can read" (#1763): the owner lets friends read a book; the readers of a shared book see each other.
         v2.MapGet("/books/{bookId:guid}/grants", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, CancellationToken ct) =>

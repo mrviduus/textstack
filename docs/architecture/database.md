@@ -498,6 +498,13 @@ flowchart LR
 - When Boris takes the book back, Anna's row gets `removed_at`, and the next sync removes it from her phone.
 - The file counts only against Boris's space.
 
+### Showing a book on a public profile
+
+A reader can show a book to anyone who has the link of their *public profile*. This is one column,
+`books.published_at`: empty means private. The public sees the name and the photo of the reader, and the title, the
+author and the cover of each published book. Nobody can open the file. A book from a friend cannot be public, and a
+book that the reader removes is private again.
+
 ## 11. The assistant
 
 A reader can connect their own *assistant* (Claude, ChatGPT) to TextStack through MCP, with a key or with OAuth.
@@ -609,4 +616,4 @@ flowchart LR
 - [Sign-in and OAuth](auth.md): the tokens in more detail.
 - The decisions: [ADR-031](adr/ADR-031-v2-schema.md) (the schema), [ADR-038](adr/ADR-038-one-sessions-table.md)
   (one sessions table), [ADR-039](adr/ADR-039-domain-schemas.md) (the schemas),
-  [ADR-036](adr/ADR-036-friends-and-book-grants.md) (friends and grants).
+  [ADR-036](adr/ADR-036-friends-and-book-grants.md) (friends and grants), [ADR-041](adr/ADR-041-public-profiles.md) (public profiles).

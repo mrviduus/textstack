@@ -207,6 +207,11 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
+            // Public profiles (ADR-041): no sign-in, so per IP. One page is one call and one per cover: 300/min is many
+            // profiles for a reader, and a stop for a script that copies covers.
+            options.AddPolicy("public-profile", httpContext =>
+                RateLimitPartition.GetFixedWindowLimiter(IpPartitionKey(httpContext.Connection.RemoteIpAddress) ?? "unknown",
+                    _ => new FixedWindowRateLimiterOptions { Window = TimeSpan.FromMinutes(1), PermitLimit = 300, QueueLimit = 0 }));
             // Reader counts (POST /me/v2/catalog/readers/counts, #1771): one call per page of search results, no Open
             // Library call. 60/min per user is twice the catalog's searches; a loop over the database stops here.
             options.AddPolicy("reader-counts", httpContext =>

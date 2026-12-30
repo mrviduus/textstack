@@ -93,6 +93,11 @@ The catalog and friends plan (#1752) added these features in four waves. Reader 
 - Screens: "Who can read" in the book menu (`components/library/WhoCanRead.tsx`, opened from `BookActionMenu.tsx`). The feed's book carries `sharedBy`; the library rows and the book page show "From {name}". The top line of the reading screen is `reader/Companions.tsx`: "{name} · {N}%", percent only, nothing offline or on an error. Client: `packages/shared/src/api/grants.ts`.
 - Tests: `specs/library/share-with-friend.spec.ts` (Android and web), `specs/library/friend-reads-granted-book.spec.ts` (Android, also offline), `BookGrantServiceTests`, `BookGrantRepositoryTests`, `WhoCanRead.test.tsx`.
 
+**Public profile** ([ADR-041](../../../docs/architecture/adr/ADR-041-public-profiles.md)). API only; no screen uses it yet.
+- `PUT/DELETE /me/v2/books/{id}/publication` (account only, no assistant) sets `books.published_at`. A granted or removed book: 404. A removal clears it. The feed's book carries `publishedAt`.
+- No sign-in: `GET /profiles/{userId}`, `GET /profiles/{userId}/books/{bookId}/cover` (rate limit `public-profile`, 300/min per IP; `noindex`). Unknown reader and nothing published are the same 404. A new public field needs a change of the ADR.
+- Code: `PublicProfileEndpoints.cs`, `ProfileService.cs`, `PublicationRepository.cs`. Tests: `PublicProfileEndpointTests` (HTTP), `PublicationRepositoryTests`.
+
 **Android live updates** (story 13, [ADR-037](../../../docs/architecture/adr/ADR-037-android-live-updates.md)). A change to these screens reaches the Android app as a signed bundle at the next start of the app, with no Play release. Only a change to native code needs a raise of `nativeLevel` and a Play release. Code: `apps/web/src/platform/android/liveUpdate.ts`; tests `specs/reading/live-update.spec.ts`, `live-update-rollback.spec.ts`.
 
 **Removed, for the record**:

@@ -83,6 +83,7 @@ server stores them as UTC.
 | `currentFile` | File \| null | server on read | null = "not imported here" (catalog book, D5) |
 | `origin` | — | never | hidden provenance; server sets `{"kind":"upload"}` on client imports; never sent to clients |
 | `sharedBy` | `{userId, name}` \| null | server | on every book of the feed (#1763): the owner of a book that a friend lets the reader read (a grant); null for the reader's own book. A granted book has no "Who can read" |
+| `publishedAt` | time \| null | server | since when the book is on the reader's public profile ([ADR-041](../architecture/adr/ADR-041-public-profiles.md)); null = private. Set only through its own endpoint; it changes `updatedAt`, not `revision` |
 
 **File version** (`book_files`)
 
@@ -567,7 +568,7 @@ annotations, the M2.2 endpoint (M1.3 delta 1); a word id held by another user, t
 | `no_content` | 404 | content GET | — | the server holds no bytes: show "import the file" |
 | `invalid_payload` | 400 | any | `field` | client bug: log, drop |
 | `v2_unavailable` | 503 | any `/me/v2/*` | `Retry-After` | pause sync; reading is unaffected |
-| `account_required` | 403 | every friends route (#1758) and every grants route (#1763) | — | a guest: offer to create an account |
+| `account_required` | 403 | every friends route (#1758) and every grants route (#1763), and the publication routes (ADR-041) | — | a guest: offer to create an account |
 | `already_friends` | 409 | friend request PUT | — | show the reader as a friend; drop the request |
 | `grant_limit` | 409 | grant PUT | — | show "A book can have 5 readers at most." |
 
@@ -923,6 +924,8 @@ All under `/me/v2`, `Features:V2Api`, V2 readiness filter (#1053), user or guest
 | #1763 | `PUT /books/{bookId}/grants/{friendUserId}` (rate limit `book-grants`, 30 per day per user, shared with DELETE) | — | 201 `{userId, name, avatarUrl, canRead}`: the friend gets a `books` row and a `book_files` row that name the owner's stored file (no copy of the bytes); after a revoke, the friend's old book with the same file comes back (`removedAt` null, the same ids), and the feeds carry its reading state and annotations again, with the same revisions · 200 the same, a live grant already there · 404 `not_found` (not a friend, not the caller's own live book, or a granted book) · 404 `no_content` (the server holds no bytes of the current file) · 409 `grant_limit` (5 live grants) |
 | #1763 | `DELETE /books/{bookId}/grants/{friendUserId}` (rate limit `book-grants`) | — | 204, also when no live grant exists: the grant gets `revoked_at`, the friend's book gets `removedAt`, and the friend's next pull drops it |
 | #1763 | `GET /books/{bookId}/companions` | — | 200 `{items: [{userId, name, avatarUrl, fraction}]}`: the other readers of a shared book, not the caller. For the owner: the live grantees. For a grantee: only the owner, never the other grantees. `fraction` (0–1) comes from each one's reading state of their own book, null when none. Empty for a book that is not shared · 404 `not_found` (not the caller's book) |
+| ADR-041 | `PUT /books/{bookId}/publication` (`FriendsEndpoints.cs`; account only, as the friends routes) | — | 200 `{publishedAt}`: the book is on the caller's public profile; a repeat keeps the first time · 404 `not_found` (not the caller's own live book, or a granted book) |
+| ADR-041 | `DELETE /books/{bookId}/publication` | — | 204, also when the book is not published |
 
 **`operation_id` names a logical operation** (owner decision 13): a retry of the same save reuses the
 id; a new, deliberate save mints a new one. Never one per network attempt, never a hash of the payload

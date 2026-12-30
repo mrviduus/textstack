@@ -146,11 +146,11 @@ public static class SyncEndpoints
 
     private static async Task<IResult> Send(Task<SyncResult> pending) => Write(await pending);
 
-    private static IResult Write(SyncResult result) =>
+    internal static IResult Write(SyncResult result) =>
         result.Status == StatusCodes.Status204NoContent ? Results.NoContent() : Results.Json(result.Body, statusCode: result.Status);
 
     /// <summary>Stored bytes with range support; a failure as JSON.</summary>
-    private static async Task<IResult> SendBytes(HttpContext http, Task<SyncResult> pending)
+    internal static async Task<IResult> SendBytes(HttpContext http, Task<SyncResult> pending)
     {
         var result = await pending;
         if (result.Body is not StoredBytes bytes) return Write(result);

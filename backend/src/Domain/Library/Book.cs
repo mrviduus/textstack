@@ -35,6 +35,9 @@ public class Book
     public DateTimeOffset UpdatedAt { get; set; }
     public DateTimeOffset? RemovedAt { get; set; }
 
+    /// <summary>When the reader put the book on their public profile (ADR-041); null: private. Never set on a grant.</summary>
+    public DateTimeOffset? PublishedAt { get; set; }
+
     /// <summary>The owner of a granted book (origin kind <c>grant</c>, #1763); null for the reader's own book. Read from <see cref="Origin"/>.</summary>
     public Guid? SharedByUserId { get; set; }
 
