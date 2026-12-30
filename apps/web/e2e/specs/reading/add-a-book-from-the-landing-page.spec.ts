@@ -13,7 +13,9 @@ test.describe('Landing page', () => {
     })
     await step('Then the library offers to upload a book, with no account', async () => {
       await expect(page).toHaveURL(/\/en\/library\/?$/)
-      await expect(page.getByText('Your first book needs no account.')).toBeVisible()
+      // The words of the library only: the landing page says "Your first book needs no account." too, and it can still be
+      // on the screen for a moment after the address changed.
+      await expect(page.getByText('CBZ or PDF. Your first book needs no account.')).toBeVisible()
     })
     await step('When the guest adds a book file', async () => {
       await page.getByRole('button', { name: 'Upload a book' }).click()
