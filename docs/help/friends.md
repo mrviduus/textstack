@@ -69,7 +69,8 @@ app, and the message says what **Accept** shares. To stop the messages, select *
 3. Check a friend.
 
 The friend can read the book at once. To take the book back, uncheck the friend. The book goes from the
-friend's library after the next sync.
+friend's library after the next sync. If you check the friend again later, the book comes back with their place,
+highlights and notes.
 
 - A book can have 5 friends who read it, at most.
 - Only your own books have **Who can read**. A friend cannot give your book to somebody else.

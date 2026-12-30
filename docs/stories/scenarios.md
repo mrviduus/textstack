@@ -1346,7 +1346,7 @@ Step by step:
 pnpm e2e:android:debug specs/library/friend-reads-granted-book
 ```
 
-### Reader lets a friend read a book, and takes it back
+### Reader lets a friend read a book, takes it back, and shares it again
 
 Area: library. Runs on: Android and web. Code: [specs/library/share-with-friend.spec.ts](../../apps/web/e2e/specs/library/share-with-friend.spec.ts).
 
@@ -1357,9 +1357,12 @@ Area: library. Runs on: Android and web. Code: [specs/library/share-with-friend.
 5. Then the library of Anya shows the book, from Vasyl
 6. When Anya opens the book
 7. Then the reading screen shows where Vasyl is in the book
-8. When Vasyl unchecks Anya
-9. Then the book goes from the library of Anya after the next sync
-10. And Vasyl still has the book
+8. When Anya marks a passage green
+9. And Vasyl unchecks Anya
+10. Then the book goes from the library of Anya after the next sync
+11. When Vasyl checks Anya again
+12. Then the book of Anya comes back, with her highlight
+13. And Vasyl still has the book
 
 Step by step:
 

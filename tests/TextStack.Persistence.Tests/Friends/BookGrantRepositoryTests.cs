@@ -263,6 +263,60 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         Assert.Contains(await _library.ListChangedAsync(anya, DateTimeOffset.MinValue, Guid.Empty, 10, Ct), b => b.Id == copy.Id && b.RemovedAt is not null);
     }
 
+    // Vasyl takes the book back, or Anya removes it herself (her phone then drops all of it); then he shares it again.
+    [Theory]
+    [InlineData(false)]
+    [InlineData(true)]
+    public async Task GrantAsync_AgainAfterTheGrantEnded_AnyasBookComesBackWithHerPlaceAndHighlights(bool anyaRemovedIt)
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        var states = new ReadingStateRepository(db.DataSource);
+        var annotations = new AnnotationRepository(db.DataSource);
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+        await states.AdvanceAsync(anya, copy.Id,
+            new() { FileId = copy.CurrentFile!.Id, CurrentLocator = TestJson.Cfi(1), BookFraction = 0.4m, ClientRecordedAt = DateTimeOffset.UtcNow }, null, default, Ct);
+        async Task<Guid> HighlightAsync(string text)
+        {
+            var id = Guid.NewGuid();
+            await annotations.SaveAsync(anya, new() { Id = id, UserId = anya, BookId = copy.Id, FileId = copy.CurrentFile!.Id, SelectedText = text, NoteText = "mine", Locator = TestJson.Cfi(1), Color = "yellow" }, null, Ct);
+            return id;
+        }
+        var (kept, deleted) = (await HighlightAsync("kept"), await HighlightAsync("deleted"));
+        await db.ExecAsync("UPDATE annotations SET deleted_at = now() WHERE id = @deleted", new { deleted });
+        if (anyaRemovedIt) await _library.RemoveAsync(anya, copy.Id, Ct);
+        else await _grants.RevokeAsync(vasyl, book.Id, anya, Ct);
+        // Her device has read every feed to its end.
+        var (synced, last) = (await db.ScalarAsync<DateTime>("SELECT clock_timestamp()", new { }), new Guid("ffffffff-ffff-ffff-ffff-ffffffffffff"));
+
+        Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct)).Outcome);
+
+        var back = Assert.Single(await _library.ListAsync(anya, Ct));
+        Assert.Equal((copy.Id, copy.CurrentFile!.Id, KeyOf(book), book.CoverKey), (back.Id, back.CurrentFile!.Id, back.CurrentFile.ServerStorageKey, back.CoverKey));
+        Assert.Equal(copy.Id, Assert.Single(await _library.ListChangedAsync(anya, synced, last, 10, Ct)).Id);
+        var state = Assert.Single(await states.ListChangedAsync(anya, synced, last, 10, Ct));
+        Assert.Equal((copy.Id, 0.4m, 1L), (state.BookId, state.BookFraction, state.Revision));
+        var highlight = Assert.Single(await annotations.ListChangedAsync(anya, synced, last, 10, Ct));
+        Assert.Equal((kept, "mine", 1L), (highlight.Id, highlight.NoteText, highlight.Revision));
+        Assert.Equal(1L, await db.ScalarAsync<long>("SELECT count(*) FROM books WHERE user_id = @anya", new { anya }));
+    }
+
+    [Fact]
+    public async Task GrantAsync_AgainWithAnotherFileOrAtTheLimit_ANewBookOrNothingComesBack()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+        await _grants.RevokeAsync(vasyl, book.Id, anya, Ct);
+
+        Assert.Equal(GrantOutcome.Limit, (await _grants.GrantAsync(vasyl, book.Id, anya, 0, Ct)).Outcome);
+        Assert.Empty(await _library.ListAsync(anya, Ct));
+
+        await db.ExecAsync("UPDATE book_files SET sha256 = repeat('a', 64) WHERE id = @id", new { id = book.CurrentFile!.Id });
+        Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct)).Outcome);
+        Assert.NotEqual(copy.Id, Assert.Single(await _library.ListAsync(anya, Ct)).Id);
+    }
+
     [Fact]
     public async Task RemoveAsync_VasylRemovesTheBook_AnyasBookGoesInTheSameTransaction()
     {
