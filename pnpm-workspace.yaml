@@ -10,7 +10,7 @@ nodeLinker: hoisted
 overrides:
   # @capacitor/cli asks for tar ^7, and tar 7 has open HIGH advisories. The CLI calls only `tar.extract({ file, cwd })`
   # (cap add, iOS templates), which tar 8 keeps. Remove this when @capacitor/cli asks for tar 8.
-  tar: 8.0.4
+  tar: 8.2.1
 
 packages:
   - apps/web

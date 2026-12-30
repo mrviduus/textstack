@@ -86,7 +86,7 @@ catalogs:
       version: 4.1.12
 
 overrides:
-  tar: 8.0.4
+  tar: 8.2.1
 
 importers:
 
@@ -2494,8 +2494,8 @@ packages:
   symbol-tree@3.2.4:
     resolution: {integrity: sha512-9QNk5KwDF+Bvz+PyObkmSYjI5ksVUYtjW7AU22r2NKcfLJcXp96hkDWU3+XndOsUb+AQ9QhfzfCT2O+CNWT5Tw==}
 
-  tar@8.0.4:
-    resolution: {integrity: sha512-efl2GHJOnqAV5jVrxbM8T3KrLyCAdcwtqF7tJOEJAe1S8rUJSkGrPu6nSZLJP6/KE7U2hDpMcktnKLx3iPwcZQ==}
+  tar@8.2.1:
+    resolution: {integrity: sha512-UEFA/1FvBZJDftJjqng+aNGmjCOno9kKg2dpKeXDFwn08CwPCfkPOsVj1ChABiMDs/BMPvRMo11KAsKAxh+C5A==}
     engines: {node: '>=22'}
 
   terser@5.51.4:
@@ -2982,7 +2982,7 @@ snapshots:
       prompts: 2.4.2
       rimraf: 6.1.4
       semver: 7.8.6
-      tar: 8.0.4
+      tar: 8.2.1
       tslib: 2.8.1
       xcode: 4.0.0
       xml2js: 0.6.2
@@ -5092,7 +5092,7 @@ snapshots:
 
   symbol-tree@3.2.4: {}
 
-  tar@8.0.4: {}
+  tar@8.2.1: {}
 
   terser@5.51.4:
     dependencies:
