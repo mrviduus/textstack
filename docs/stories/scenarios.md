@@ -201,19 +201,15 @@ Step by step:
 pnpm e2e:web:debug specs/reading/add-a-book-from-the-end-of-the-landing-page
 ```
 
-### Guest stops the sky, reads how to connect an assistant and adds a book
+### Guest starts to read from the landing page
 
 Area: reading. Runs on: web. Code: [specs/reading/add-a-book-from-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/add-a-book-from-the-landing-page.spec.ts).
 
-1. Given a guest on the landing page, under a sky that moves
-2. When the guest pauses the motion
-3. Then the sky stands still
-4. When the guest resumes the motion and scrolls to the end of the page
-5. Then the sky stands still while the guest does not see it
-6. When the guest asks how to connect an assistant
-7. Then TextStack shows the page about assistants
-8. When the guest goes back and adds a book file
-9. Then the guest can read the book
+1. Given a guest on the landing page
+2. When the guest selects Start reading
+3. Then TextStack shows the library
+4. When the guest adds a book file
+5. Then the book opens by itself, and the guest can read it
 
 Step by step:
 
@@ -237,6 +233,29 @@ Step by step:
 ```bash
 pnpm e2e:android:debug specs/reading/add-a-book
 pnpm e2e:web:debug specs/reading/add-a-book
+```
+
+### Guest goes from the library to a shelf and a book, and back
+
+Area: reading. Runs on: web. Code: [specs/reading/explore-the-galaxy-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/explore-the-galaxy-of-the-landing-page.spec.ts).
+
+1. Given a guest at the galaxy of the landing page
+2. When the guest selects each shelf
+3. And a book of the last shelf
+4. Then the book opens, with a question to explore
+5. When the guest selects the insight
+6. Then the insight shows, and the book stays open
+7. When the guest goes back to the shelf, and to the library
+8. Then the galaxy shows the library again
+9. When the guest opens a shelf with the keyboard
+10. Then the shelf opens, and the focus is on its step of the trail
+11. When the guest turns the mouse wheel over the galaxy
+12. Then the page scrolls, and the level stays
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/explore-the-galaxy-of-the-landing-page
 ```
 
 ### Reader reads to the end of the last chapter, and the book is finished without its afterword and index
@@ -315,26 +334,6 @@ Step by step:
 pnpm e2e:web:debug specs/reading/light-a-star-of-the-landing-page
 ```
 
-### Guest moves the pointer over the sky, and the stars near it get brighter
-
-Area: reading. Runs on: web. Code: [specs/reading/light-the-sky-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/light-the-sky-of-the-landing-page.spec.ts).
-
-1. Given a guest on the landing page, away from the sky
-2. When the guest moves the pointer to a constellation
-3. Then its stars and lines get brighter
-4. When the pointer leaves the sky
-5. Then the sky is as before
-6. When the guest pauses the motion and points at the constellation again
-7. Then the sky does not answer
-8. When the guest resumes the motion, but the device asks for reduced motion
-9. Then the sky does not answer
-
-Step by step:
-
-```bash
-pnpm e2e:web:debug specs/reading/light-the-sky-of-the-landing-page
-```
-
 ### Reader turns pages, closes TextStack and continues from the same reading position
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/reading-position.spec.ts](../../apps/web/e2e/specs/reading/reading-position.spec.ts).
@@ -398,6 +397,24 @@ Step by step:
 
 ```bash
 pnpm e2e:web:debug specs/reading/see-the-journey-on-each-screen
+```
+
+### Guest stops the galaxy, and explores it with no motion
+
+Area: reading. Runs on: web. Code: [specs/reading/stop-the-galaxy-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/stop-the-galaxy-of-the-landing-page.spec.ts).
+
+1. Given a guest at a galaxy that moves
+2. When the guest pauses the motion
+3. Then the galaxy stands still, and a shelf opens
+4. When the guest resumes the motion and scrolls to the end of the page
+5. Then the galaxy stands still while the guest does not see it
+6. When the guest comes back, on a device that asks for reduced motion
+7. Then the galaxy stands still
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/stop-the-galaxy-of-the-landing-page
 ```
 
 ### Reader turns the pages with the arrows at the edges of the screen

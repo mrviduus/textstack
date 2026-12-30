@@ -1,4 +1,4 @@
-import { useState, useRef, type ReactNode } from 'react'
+import { useState, useRef } from 'react'
 import { useNavigate } from 'react-router-dom'
 import { useTranslation } from '../../hooks/useTranslation'
 import { useLanguage } from '../../context/LanguageContext'
@@ -11,9 +11,8 @@ import { LocalizedLink } from '../LocalizedLink'
 
 /**
  * "Add a book": a guest picks a file, and the upload starts. A signed-in reader gets a link to the library.
- * `children` stand beside the button of a guest.
  */
-export function AddBook({ children }: { children?: ReactNode }) {
+export function AddBook() {
   const { t } = useTranslation()
   const { language } = useLanguage()
   const { isAuthenticated, ensureSession } = useAuth()
@@ -79,7 +78,6 @@ export function AddBook({ children }: { children?: ReactNode }) {
               hidden
               onChange={handleFileChange}
             />
-            {children}
           </>
         )}
       </div>
