@@ -194,7 +194,7 @@ Area: reading. Runs on: web. Code: [specs/reading/add-a-book-from-the-landing-pa
 2. When the guest selects Start reading
 3. Then TextStack shows the library
 4. When the guest adds a book file
-5. Then the guest can read the book
+5. Then the book opens by itself, and the guest can read it
 
 Step by step:
 

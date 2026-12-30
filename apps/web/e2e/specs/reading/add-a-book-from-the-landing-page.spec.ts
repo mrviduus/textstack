@@ -1,5 +1,5 @@
 import { test, expect } from '../../support/test'
-import { addBook, expectFirstRun, openBook } from '../../support/library'
+import { addBook, expectFirstRun } from '../../support/library'
 import { expectBookOpen } from '../../support/readingScreen'
 
 // Web only: the Android app has no landing page.
@@ -17,8 +17,7 @@ test.describe('Landing page', () => {
     await step('When the guest adds a book file', async () => {
       await addBook(page)
     })
-    await step('Then the guest can read the book', async () => {
-      await openBook(page)
+    await step('Then the book opens by itself, and the guest can read it', async () => {
       await expectBookOpen(page)
     })
   })
