@@ -96,7 +96,8 @@ file: TextStack makes no copy, and the book does not count in your storage. Your
 words in the book are your own.
 
 On your Android phone, the book stays on the phone after you open it once. Then you can read it with no
-network.
+network. When your friend takes the book back, the next sync deletes the file from the phone. Your place,
+highlights and notes stay.
 
 A book from a friend has no **Download the file** in its menu.
 

@@ -89,7 +89,9 @@ request fails or the phone is offline, the top line shows nothing. The request n
 | The owner removes the book or the account: the grants go too | an explicit revoke in the same transaction: `LibraryRepository.RemoveAsync`, `UserRepository.DeleteAsync`. No database FK ties a grant to the owner's book (#1777). The friend's book is held by the FK of its own `books` row to the friend |
 | Terms and DMCA | Terms: the reader answers for the books they share. A DMCA removal of a book also removes its grants. |
 
-When a grantee's book gets `removed_at`, the next Android sync drops it from the phone.
+When a grantee's book gets `removed_at`, the next full Android sync hides the book and deletes its file from the phone. If the
+book is open, the file goes with the first full sync after the close. The place, the highlights and the notes stay. A phone
+with no network keeps the file until it syncs.
 
 ## Simplifications and their ceilings
 

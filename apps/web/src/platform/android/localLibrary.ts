@@ -888,6 +888,12 @@ export function createLocalLibrary(db: Db) {
       return true
     }),
 
+    /** A friend's books that ended (the friend took them back, or the reader removed them) with their file still here. */
+    revokedFiles: () => job(async () => (await all<BookRow>('SELECT * FROM books WHERE removed_at IS NOT NULL AND imported_at IS NOT NULL'))
+      .flatMap((b) => (b.sha256 && parse<Book>(b.card)?.sharedBy ? [{ id: b.id, sha256: b.sha256 }] : []))),
+    /** The book's file is not here any more. As in `markDownloaded`, its place, highlights and queued writes stay, with its `file_id`. */
+    releaseFile: (id: string) => job(() => run('UPDATE books SET sha256 = NULL, imported_at = NULL WHERE id = ?', [id])),
+
     // ---- The sync client (sync.ts) ---------------------------------------------------------------
 
     /** The queue in push order; one kind's entries in queue order. */
@@ -1082,7 +1088,8 @@ export function createLocalLibrary(db: Db) {
           await setServer(b)
           continue
         }
-        const twin = f && (await one<BookRow>('SELECT * FROM books WHERE sha256 = ? AND server_file_id IS NULL', [f.sha256]))
+        // Never into a friend's book: the reader's own file would go with it when the friend takes the book back.
+        const twin = f && !b.sharedBy && (await one<BookRow>('SELECT * FROM books WHERE sha256 = ? AND server_file_id IS NULL', [f.sha256]))
         if (twin) await adoptIn(twin, b)
         else if (!b.removedAt) {
           await run('INSERT INTO books (id, title, author, original_name) VALUES (?, ?, ?, ?)', [b.id, b.title, b.author ?? '', f?.originalName ?? b.title])

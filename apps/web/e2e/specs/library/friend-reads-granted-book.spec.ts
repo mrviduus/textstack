@@ -1,6 +1,6 @@
 import { test, expect } from '../../support/test'
 import { expectBookInAccount, expectReadingPositionInAccount, makeFriends, signedInReader } from '../../support/account'
-import { networkOff, networkOn } from '../../support/device'
+import { bookFilesOnDevice, networkOff, networkOn } from '../../support/device'
 import { backToLibrary, BOOK, bookOption, expectBookAfterSync, openBook, openNewBook } from '../../support/library'
 import { expectBookOpen, turnPageAndKeepThePosition } from '../../support/readingScreen'
 
@@ -57,6 +57,7 @@ test.describe('Library', () => {
     })
     await step('Then the reading screen shows the book from the device', async () => {
       await expectBookOpen(page)
+      expect(bookFilesOnDevice()).toHaveLength(1)
     })
     await step('When Anya goes back to the library, the network comes back, and Vasyl takes the access back', async () => {
       await backToLibrary(page)
@@ -67,6 +68,9 @@ test.describe('Library', () => {
     })
     await step('Then the book goes from the library of Anya after the next sync', async () => {
       await expectBookAfterSync(page, false)
+    })
+    await step('And the file of the book is not on this device any more', async () => {
+      await expect.poll(bookFilesOnDevice).toEqual([])
     })
   })
 })
