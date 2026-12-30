@@ -246,6 +246,19 @@ export function UserBookDetailPage() {
             )}
 
           </div>
+
+          <BookDescription
+            key={book.id}
+            text={book.description}
+            canEdit={isAuthenticated && online}
+            onSave={async (text) => {
+              const description = await platform.library.setUserBookDescription(book.id, text)
+              setBook((b) => (b && b.id === book.id ? { ...b, description } : b))
+              // A read on its way has the old text: it is dropped.
+              reload()
+              return description
+            }}
+          />
         </div>
       </div>
 
@@ -316,28 +329,14 @@ export function UserBookDetailPage() {
           )
           : <p className="book-tabs__empty">{t('library.review.empty')}</p>)}
         {tab === 'about' && (
-          <>
-      <BookDescription
-        text={book.description}
-        canEdit={isAuthenticated && online}
-        onSave={async (text) => {
-          const description = await platform.library.setUserBookDescription(book.id, text)
-          setBook((b) => (b && b.id === book.id ? { ...b, description } : b))
-          // A read on its way has the old text: it is dropped.
-          reload()
-          return description
-        }}
-      />
-
-      <div className="user-book-detail__meta">
-        <span>Language: {book.language}</span>
-        {book.genre && <span>{book.genre}</span>}
-        {book.publishedYear && <span>{book.publishedYear}</span>}
-        {pages && (
-          <span>{plural(pages.pages, 'page', 'pages', `${pages.exact ? '' : '~'}${pages.pages.toLocaleString()} {noun}`)}</span>
-        )}
-      </div>
-          </>
+          <div className="user-book-detail__meta">
+            <span>Language: {book.language}</span>
+            {book.genre && <span>{book.genre}</span>}
+            {book.publishedYear && <span>{book.publishedYear}</span>}
+            {pages && (
+              <span>{plural(pages.pages, 'page', 'pages', `${pages.exact ? '' : '~'}${pages.pages.toLocaleString()} {noun}`)}</span>
+            )}
+          </div>
         )}
       </div>
 

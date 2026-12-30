@@ -84,9 +84,9 @@ pnpm e2e:web:debug specs/library/choose-a-shelf
 Area: library. Runs on: Android and web. Code: [specs/library/describe-a-book.spec.ts](../../apps/web/e2e/specs/library/describe-a-book.spec.ts).
 
 1. Given a reader with an account and a book in the library
-2. When the reader opens the About tab of the book page and writes its description
+2. When the reader writes the description of the book on its page
 3. Then the page of the book shows the description
-4. When the reader opens TextStack again and opens the About tab of the book page
+4. When the reader opens TextStack again and opens the page of the book
 5. Then the page of the book still shows the description
 
 Step by step:
