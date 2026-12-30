@@ -35,7 +35,9 @@
   font-display: swap;
 }
 
-:root {
+/* `.theme-light` and `.theme-dark`: a part of a page that has one theme, whatever the reader chose (the landing page). */
+:root,
+.theme-light {
   --font-serif: 'TextStack', Georgia, 'Times New Roman', serif;
   --font-sans: 'Source Sans 3', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
 
@@ -91,7 +93,8 @@
   --danger: var(--color-error);
 }
 
-html.dark {
+html.dark,
+.theme-dark {
   --color-brand: #A5DFBC;
   --color-brand-hover: #BDE9CE;
   --color-on-accent: #101211;

@@ -135,6 +135,16 @@ describe('The journey of a reader on the landing page', () => {
     expect(container.querySelector('mark')).toBeNull()
   })
 
+  it('starts nothing by itself while the motion of the page is paused', () => {
+    render(<ReaderJourney still />)
+    look(600)
+    wait(60_000)
+    expect(stage()).toBe('read')
+    press('play')
+    wait(60_000)
+    expect(stage()).toBe('review')
+  })
+
   it('starts nothing by itself with reduced motion, and Play still works', () => {
     reduced = true
     render(<ReaderJourney />)

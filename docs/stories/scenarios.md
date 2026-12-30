@@ -186,21 +186,6 @@ pnpm e2e:android:debug specs/library/send-to-kindle
 pnpm e2e:web:debug specs/library/send-to-kindle
 ```
 
-### Guest reads the landing page to its end and adds a book there
-
-Area: reading. Runs on: web. Code: [specs/reading/add-a-book-from-the-end-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/add-a-book-from-the-end-of-the-landing-page.spec.ts).
-
-1. Given a guest who reads the landing page
-2. When the guest comes to the end and adds a book file
-3. Then the guest can read the book
-4. And the library has the book
-
-Step by step:
-
-```bash
-pnpm e2e:web:debug specs/reading/add-a-book-from-the-end-of-the-landing-page
-```
-
 ### Guest starts to read from the landing page
 
 Area: reading. Runs on: web. Code: [specs/reading/add-a-book-from-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/add-a-book-from-the-landing-page.spec.ts).
@@ -314,24 +299,22 @@ Step by step:
 pnpm e2e:web:debug specs/reading/jump-and-go-back
 ```
 
-### Guest points at a star of the constellation, and it says what it is
+### Guest moves the mouse over the page, and the stars near it get brighter
 
-Area: reading. Runs on: web. Code: [specs/reading/light-a-star-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/light-a-star-of-the-landing-page.spec.ts).
+Area: reading. Runs on: web. Code: [specs/reading/light-the-stars-of-the-landing-page.spec.ts](../../apps/web/e2e/specs/reading/light-the-stars-of-the-landing-page.spec.ts).
 
-1. Given a guest at the constellation of the landing page
-2. When the guest moves the pointer to Discuss
-3. Then the star moves to the pointer, and its description shows
-4. When the pointer leaves the constellation
-5. Then the constellation is at rest
-6. When the guest goes to Learn with the keyboard
-7. Then the description of Learn shows
-8. When the device asks for reduced motion, and the guest points at Remember
-9. Then its description shows, and no star moves
+1. Given a guest at the steps of the landing page
+2. When the guest moves the mouse
+3. Then the stars near the mouse get brighter
+4. When the guest pauses the motion and moves the mouse again
+5. Then the stars are at rest
+6. When the guest selects Start reading, over the stars
+7. Then TextStack shows the library
 
 Step by step:
 
 ```bash
-pnpm e2e:web:debug specs/reading/light-a-star-of-the-landing-page
+pnpm e2e:web:debug specs/reading/light-the-stars-of-the-landing-page
 ```
 
 ### Reader turns pages, closes TextStack and continues from the same reading position
