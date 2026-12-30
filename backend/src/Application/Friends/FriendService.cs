@@ -35,6 +35,13 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
         return SyncResult.NoContent;
     }
 
+    /// <summary>Removes a friend. Idempotent: 204 also when the two are not friends.</summary>
+    public async Task<SyncResult> RemoveAsync(Guid userId, Guid friendUserId, CancellationToken ct)
+    {
+        await friends.RemoveAsync(userId, friendUserId, ct);
+        return SyncResult.NoContent;
+    }
+
     /// <summary>The readers of a title. <paramref name="workKey"/> is checked, not matched; null for a card by title (#1876).</summary>
     public async Task<SyncResult> ReadersAsync(Guid userId, string? workKey, string? title, CancellationToken ct)
     {

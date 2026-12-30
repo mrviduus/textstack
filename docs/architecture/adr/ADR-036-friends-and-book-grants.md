@@ -126,4 +126,7 @@ When a grantee's book gets `removed_at`, the next Android sync drops it from the
   rows before it deletes a stored file.
 - The owner's removal path must remove the grantees' books in the same transaction. A new removal
   path (for example, an admin DMCA tool) must do the same.
-- A future "unfriend" sets the accepted request's status to `ended` (a new CHECK value). It is not built.
+- To remove a friend (owner, 2026-12-30) deletes the requests of the pair and ends the grants between the two, in one
+  transaction (`FriendRepository.RemoveAsync`). There is no `ended` status: no code reads the history of a friendship,
+  and a deleted row needs no migration and cannot come back as a friendship in a rollback. A grant locks the accepted
+  request, so a grant in progress never stays after the removal.

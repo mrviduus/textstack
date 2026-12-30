@@ -422,6 +422,35 @@ public class FriendRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task RemoveAsync_FriendsWithAnAskThatWaits_NoRequestStaysAndEachMayAskAgain()
+    {
+        var (anya, vasyl, title) = (await ReaderAsync(), await ReaderAsync(), NewTitle());
+        await db.NewBookAsync(vasyl, title);
+        await BefriendAsync(anya, vasyl);
+        await _repo.RequestAsync(new() { Id = Guid.NewGuid(), FromUserId = anya, ToUserId = vasyl, BookTitle = title, Ask = true }, Ct);
+        Assert.Single((await _repo.ListAsync(vasyl, Ct)).Incoming);
+
+        await _repo.RemoveAsync(vasyl, anya, Ct);
+
+        var view = await _repo.ListAsync(vasyl, Ct);
+        Assert.Equal((0, 0), (view.Friends.Count, view.Incoming.Count));
+        Assert.Empty((await _repo.ListAsync(anya, Ct)).Friends);
+        Assert.Equal(RequestOutcome.Created, (await AskAsync(anya, vasyl)).Outcome);
+    }
+
+    [Fact]
+    public async Task RemoveAsync_NotFriends_TheDeclinedRequestStays()
+    {
+        var (anya, vasyl) = (await ReaderAsync(), await ReaderAsync());
+        var (_, request) = await AskAsync(anya, vasyl);
+        await _repo.DecideAsync(vasyl, request!.Id, friends: false, Ct);
+
+        await _repo.RemoveAsync(anya, vasyl, Ct); // no way around the 30-day pause
+
+        Assert.Equal((RequestOutcome.Existing, request.Id), await AskAsync(anya, vasyl) is var (o, r) ? (o, r!.Id) : default);
+    }
+
+    [Fact]
     public async Task SetDiscoverableAsync_AccountOnAndOff_GuestNever()
     {
         var (anya, guest) = (await ReaderAsync(discoverable: false), await ReaderAsync(discoverable: false, isGuest: true));

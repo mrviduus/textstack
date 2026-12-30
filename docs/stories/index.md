@@ -277,7 +277,9 @@ The tests of this story: [the scenarios](scenarios.md#story-11).
 5. The book card shows a friend as "Friend". Friends see each other's progress only in a book that one of
    them lets the other read. (owner, 2026-12-30) The request says what "Accept" does, before the Reader taps
    it: the two become friends, and a request that names a book also shares that book. (owner, 2026-12-30)
-6. A guest cannot do this: friends need an account. The book card tells a guest to create an
+6. The Reader taps "Remove" next to a friend on the Profile tab, and confirms. The two are friends no more, and the
+   books that they let each other read go from both libraries. (owner, 2026-12-30)
+7. A guest cannot do this: friends need an account. The book card tells a guest to create an
    account to see who reads the book. (owner, 2026-12-03)
 
 Sources: the catalog and friends plan (#1758).

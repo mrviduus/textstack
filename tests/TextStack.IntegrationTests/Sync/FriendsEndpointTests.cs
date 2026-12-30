@@ -82,6 +82,7 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
     [
         (HttpMethod.Get, "/me/v2/friends", null),
         (HttpMethod.Put, "/me/v2/friends/discoverable", new { discoverable = true }),
+        (HttpMethod.Delete, $"/me/v2/friends/{Guid.NewGuid()}", null),
         (HttpMethod.Get, "/me/v2/catalog/works/OL893415W/readers?title=Dune", null),
         (HttpMethod.Get, "/me/v2/catalog/readers?title=Dune", null),
         (HttpMethod.Post, "/me/v2/catalog/readers/counts", new { works = Array.Empty<object>() }),
@@ -219,6 +220,38 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         Assert.Equal((HttpStatusCode.Conflict, "already_friends"), (ask.Status, ask.Code));
         var copy = Assert.Single(await LibraryAsync(anya)).GetProperty("id").GetGuid();
         Assert.Equal(vasyl.Id, Assert.Single(Items(await GetAsync(anya, $"/me/v2/books/{copy}/companions"))).GetProperty("userId").GetGuid());
+    }
+
+    [Fact]
+    public async Task RemoveFriend_ByTheOneWhoReads_BooksGoOnBothSidesAndOtherFriendsStay()
+    {
+        v2.Require();
+        var (anya, vasyl, olga) = (await NewReaderAsync(), await NewReaderAsync(), await NewReaderAsync());
+        var (book, file, _) = await StoredBookAsync(vasyl);
+        var (anyas, _, _) = await StoredBookAsync(anya);
+        await BefriendAsync(anya, vasyl);
+        await BefriendAsync(olga, vasyl);
+        foreach (var friend in new[] { anya, olga })
+            Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, friend))).Status);
+        Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(anya.Session, HttpMethod.Put, Grant(anyas, vasyl))).Status);
+        var copy = (await LibraryAsync(anya)).Single(b => b.GetProperty("id").GetGuid() != anyas);
+        var (copyId, copyFile) = (copy.GetProperty("id").GetGuid(), copy.GetProperty("currentFile").GetProperty("id").GetGuid());
+        Assert.Equal(HttpStatusCode.OK, await ContentAsync(anya, copyId, copyFile));
+
+        foreach (var _ in new[] { 1, 2 }) // idempotent
+            Assert.Equal(HttpStatusCode.NoContent, (await v2.SendAsync(anya.Session, HttpMethod.Delete, $"/me/v2/friends/{vasyl.Id}")).Status);
+
+        Assert.Empty((await GetAsync(anya, "/me/v2/friends")).Body.GetProperty("friends").EnumerateArray());
+        Assert.Equal(olga.Id, Assert.Single((await GetAsync(vasyl, "/me/v2/friends")).Body.GetProperty("friends").EnumerateArray()).GetProperty("userId").GetGuid());
+        // Each keeps the own book only; the granted file is closed.
+        Assert.Equal(anyas, Assert.Single(await LibraryAsync(anya)).GetProperty("id").GetGuid());
+        Assert.Equal(book, Assert.Single(await LibraryAsync(vasyl)).GetProperty("id").GetGuid());
+        Assert.NotEqual(HttpStatusCode.OK, await ContentAsync(anya, copyId, copyFile));
+        Assert.Equal(HttpStatusCode.OK, await ContentAsync(vasyl, book, file));
+        Assert.Single(await LibraryAsync(olga));
+        // No new grant without a new friendship; and a new request is possible at once.
+        Assert.Equal(HttpStatusCode.NotFound, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya))).Status);
+        Assert.Equal(HttpStatusCode.Created, (await AskAsync(anya, vasyl, Guid.NewGuid())).Status);
     }
 
     [Fact]

@@ -29,6 +29,9 @@ public static class FriendsEndpoints
             Write(await s.ListAsync(User(h, a), ct)));
         v2.MapPut("/friends/discoverable", async (HttpContext h, IAuthService a, FriendService s, DiscoverableRequest body, CancellationToken ct) =>
             Write(await s.SetDiscoverableAsync(User(h, a), body, ct)));
+        // No rate limit: a reader can always end a friendship.
+        v2.MapDelete("/friends/{friendUserId:guid}", async (HttpContext h, IAuthService a, FriendService s, Guid friendUserId, CancellationToken ct) =>
+            Write(await s.RemoveAsync(User(h, a), friendUserId, ct)));
         // An "author" query parameter is ignored: the match is on the title only.
         v2.MapGet("/catalog/works/{workKey}/readers", async (HttpContext h, IAuthService a, FriendService s, string workKey, string? title, CancellationToken ct) =>
             Write(await s.ReadersAsync(User(h, a), workKey, title, ct)))

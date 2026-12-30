@@ -6,8 +6,8 @@ namespace Infrastructure.Persistence.Repositories;
 
 /// <summary>
 /// Dapper implementation of <see cref="IFriendRepository"/>: <c>friend_requests</c> and <c>users.discoverable</c>.
-/// Two accounts are friends while the pair has an accepted request (#1777: no friendships table). A future "unfriend"
-/// sets that request's status to <c>ended</c>; it is not built.
+/// Two accounts are friends while the pair has an accepted request (#1777: no friendships table). To remove
+/// a friend is to delete the requests of the pair (<see cref="RemoveAsync"/>).
 /// </summary>
 public sealed class FriendRepository(AppDataSource dataSource) : IFriendRepository
 {
@@ -208,6 +208,27 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
                 return (RequestOutcome.Existing, await DecideAsync(conn, request.FromUserId, row.Id, friends: true, ct) ?? row);
             return (RequestOutcome.Existing, row);
         }
+    }
+
+    // Every request of the pair, not only the accepted one: an ask that waits must not make them friends again, and an
+    // accepted ask (stored as cancelled) must not start the 30-day pause. Only between friends: a reader cannot delete
+    // a decline this way.
+    private static readonly string EndFriendship = $"DELETE FROM social.friend_requests WHERE {SamePair} AND {AreFriends}";
+
+    private static readonly string RevokeBetween = BookGrantRepository.Revoke("""
+        (b.user_id = @ToUserId AND b.origin->>'ownerUserId' = @FromUserId::text)
+        OR (b.user_id = @FromUserId AND b.origin->>'ownerUserId' = @ToUserId::text)
+        """);
+
+    // The order matters: the delete waits for a grant in progress (GrantAsync locks the accepted request), so the
+    // revoke after it sees that grant.
+    public async Task RemoveAsync(Guid userId, Guid friendUserId, CancellationToken ct)
+    {
+        var pair = new { FromUserId = userId, ToUserId = friendUserId };
+        await using var tx = await dataSource.BeginAsync(ct);
+        await tx.Connection.ExecuteAsync(new CommandDefinition(EndFriendship, pair, tx.Transaction, cancellationToken: ct));
+        await tx.Connection.ExecuteAsync(new CommandDefinition(RevokeBetween, pair, tx.Transaction, cancellationToken: ct));
+        await tx.CommitAsync(ct);
     }
 
     /// <summary>The stored title is cut to 200 characters (Insert): a key compared with it is cut the same way.</summary>

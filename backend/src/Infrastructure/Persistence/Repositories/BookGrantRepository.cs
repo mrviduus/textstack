@@ -67,6 +67,15 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         FOR UPDATE
         """;
 
+    // The friendship stays until this commit: FriendRepository.RemoveAsync deletes this row first, then ends the grants
+    // it sees. A removal that commits first leaves no row here, and SelectFriend then finds no friend.
+    private const string LockFriendship = """
+        SELECT 1 FROM social.friend_requests
+        WHERE status = 'accepted' AND least(from_user_id, to_user_id) = least(@userId, @friendUserId)
+          AND greatest(from_user_id, to_user_id) = greatest(@userId, @friendUserId)
+        FOR KEY SHARE
+        """;
+
     private static readonly string SelectFriend = $"""
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, {CanRead} AS can_read
         FROM identity.users u WHERE u.id = @friendUserId AND {IsFriend};
@@ -134,6 +143,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         var conn = tx.Connection;
         if (await conn.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition(LockOwnBook, args, tx.Transaction, cancellationToken: ct)) is null)
             return (GrantOutcome.NotFound, null);
+        await conn.ExecuteAsync(new CommandDefinition(LockFriendship, args, tx.Transaction, cancellationToken: ct));
         GrantFriend? friend;
         bool stored;
         await using (var grid = await conn.QueryMultipleAsync(new CommandDefinition(SelectFriend, args, tx.Transaction, cancellationToken: ct)))

@@ -64,6 +64,11 @@ export async function setDiscoverable(discoverable: boolean): Promise<void> {
   await authFetchResponse('/me/v2/friends/discoverable', jsonBody('PUT', { discoverable }))
 }
 
+/** Removes a friend, for both readers, and ends the books each lets the other read. Idempotent. */
+export async function removeFriend(userId: string): Promise<void> {
+  await authFetchResponse(`/me/v2/friends/${encodeURIComponent(userId)}`, { method: 'DELETE' })
+}
+
 /** The discoverable readers who have a book with this title (and this author, when both have one). */
 /** The readers of a title. `workKey` null: a readers' book that Open Library does not have (#1876). */
 export async function listReaders(workKey: string | null, title: string, author: string | null): Promise<BookReader[]> {

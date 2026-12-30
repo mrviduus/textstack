@@ -77,6 +77,15 @@ friend's library after the next sync.
   the server first**.
 - If you remove the book or close your account, your friends lose the book too.
 
+## Remove a friend
+
+1. Open **Profile**.
+2. Under **Friends**, select **Remove** next to the friend.
+3. Select **Remove** again.
+
+You two stop being friends, and TextStack does not tell the friend. The books that you let each other read go
+from both libraries after the next sync. To be friends again, one of you sends a new request.
+
 ## A book from a friend
 
 <img src="../assets/help/from-friend.png" width="240" alt="The library of Anya with the book and the line From Vasyl">

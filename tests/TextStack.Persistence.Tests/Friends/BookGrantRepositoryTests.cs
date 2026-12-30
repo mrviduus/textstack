@@ -101,6 +101,28 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         Assert.Equal(2L, await LiveGrantsAsync("b.origin->>'ownerBookId' = @id", new { id = book.Id.ToString() })); // Ivan and Lev; Mary took back, Olga and Petr none
     }
 
+    // The removal deletes the friendship and has not committed yet: a grant at that moment waits, and then finds no friend.
+    [Fact]
+    public async Task GrantAsync_WhileTheFriendIsBeingRemoved_WaitsAndGrantsNothing()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await using var removal = await db.DataSource.OpenConnectionAsync(Ct);
+        await using var tx = await removal.BeginTransactionAsync(Ct);
+        await using (var delete = new Npgsql.NpgsqlCommand("DELETE FROM social.friend_requests WHERE @a IN (from_user_id, to_user_id)", removal, tx))
+        {
+            delete.Parameters.AddWithValue("a", anya);
+            Assert.Equal(1, await delete.ExecuteNonQueryAsync(Ct));
+        }
+
+        var grant = _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await Task.WhenAny(grant, Task.Delay(300, Ct));
+        Assert.False(grant.IsCompleted);
+        await tx.CommitAsync(Ct);
+
+        Assert.Equal(GrantOutcome.NotFound, (await grant).Outcome);
+        Assert.Equal(0L, await LiveGrantsAsync("b.user_id = @anya", new { anya }));
+    }
+
     // #1801: friends cannot send a friend request, but a friend can ask for a book ("Ask to read" on the card).
     [Fact]
     public async Task RequestAsync_MaryAsksHerFriendVasylToReadABook_HeAcceptsAndSheReadsIt()

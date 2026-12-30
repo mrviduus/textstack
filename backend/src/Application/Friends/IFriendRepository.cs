@@ -96,4 +96,10 @@ public interface IFriendRepository
     /// as it is. Null: no such request to this user. The result carries the sender's name.
     /// </summary>
     Task<FriendRequest?> DecideAsync(Guid userId, Guid id, bool friends, CancellationToken ct);
+
+    /// <summary>
+    /// The two are friends no more, for both of them: the requests of the pair go, and so do the books each lets the
+    /// other read (as "Who can read" takes one back). Nothing happens to the requests of two who are not friends.
+    /// </summary>
+    Task RemoveAsync(Guid userId, Guid friendUserId, CancellationToken ct);
 }
