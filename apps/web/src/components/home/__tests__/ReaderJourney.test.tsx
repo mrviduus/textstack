@@ -145,6 +145,16 @@ describe('The journey of a reader on the landing page', () => {
     expect(stage()).toBe('review')
   })
 
+  it('stops when the visitor pauses the motion of the page', () => {
+    const { rerender } = render(<ReaderJourney />)
+    look(600)
+    wait(3_000)
+    rerender(<ReaderJourney still />)
+    wait(60_000)
+    expect(stage()).toBe('read')
+    expect(screen.getByRole('button', { name: 'play' })).toBeTruthy()
+  })
+
   it('starts nothing by itself with reduced motion, and Play still works', () => {
     reduced = true
     render(<ReaderJourney />)

@@ -35,7 +35,7 @@ interface State {
   used: boolean
 }
 type Action =
-  | { do: 'appear' | 'tick' | 'pause' | 'toggle' }
+  | { do: 'appear' | 'tick' | 'pause' | 'still' | 'toggle' }
   | { do: 'replay'; play: boolean }
   | { do: 'go'; to: Screen; color?: Color }
 
@@ -49,6 +49,8 @@ function reduce(state: State, action: Action): State {
       return { ...state, at, playing: at < LAST, color: SCREENS[at].id === 'highlighted' ? state.color ?? 'yellow' : state.color }
     }
     case 'pause': return state.used && !state.playing ? state : { ...state, playing: false, used: true }
+    // Not `pause`: a demonstration that did not start yet can still start by itself later.
+    case 'still': return state.playing ? { ...state, playing: false } : state
     case 'toggle': return state.at === LAST ? { ...START, playing: true, used: true } : { ...state, playing: !state.playing, used: true }
     case 'replay': return { ...START, playing: action.play, used: true }
     case 'go': return { at: indexOf(action.to), color: action.color ?? state.color, playing: false, used: true }
@@ -97,6 +99,10 @@ export function ReaderJourney({ still = false, children }: { still?: boolean; ch
   useEffect(() => {
     if (onScreen && !still && !reducedMotion()) dispatch({ do: 'appear' })
   }, [onScreen, still])
+
+  useEffect(() => {
+    if (still) dispatch({ do: 'still' })
+  }, [still])
 
   useEffect(() => {
     if (!running) return
