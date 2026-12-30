@@ -90,15 +90,19 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
     // owner's book. The file row is locked FOR SHARE with its key present: a write that clears the key either waits
     // for this commit (then the friend's row keeps the bytes) or commits first (then src is empty, and the caller
     // reads why). clock_timestamp(): see Revoke.
-    private const string Insert = $"""
-        WITH src AS (
+    private const string Source = $"""
+        src AS (
             SELECT b.title, b.author, b.language, b.cover_key, b.cover_updated_at,
                    f.sha256, f.byte_size, f.original_name, f.format, f.page_count, f.toc, f.server_storage_key
             FROM reading.books b JOIN reading.book_files f ON f.user_id = b.user_id AND f.book_id = b.id AND f.is_current
             WHERE b.user_id = @userId AND b.id = @bookId AND f.server_storage_key IS NOT NULL
               AND (SELECT count(*) FROM reading.books b WHERE {GrantOfBook} AND b.removed_at IS NULL) < @limit
             FOR SHARE OF f
-        ), nb AS (
+        )
+        """;
+
+    private const string Insert = $"""
+        WITH {Source}, nb AS (
             INSERT INTO reading.books (id, user_id, title, author, language, cover_key, cover_updated_at, origin, created_at, updated_at)
             SELECT @granteeBookId, @friendUserId, title, author, language, cover_key, cover_updated_at,
                    jsonb_build_object('kind', 'grant', 'ownerUserId', @userId::text, 'ownerBookId', @bookId::text), clock_timestamp(), clock_timestamp()
@@ -109,6 +113,30 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         SELECT @granteeFileId, @friendUserId, nb.id, src.sha256, src.byte_size, src.original_name, src.format, src.page_count, src.toc,
                src.server_storage_key, true, now()
         FROM src, nb
+        """;
+
+    // A second grant brings the friend's old copy back (owner decision 2026-12-30): their place, highlights and notes
+    // hang on that row. Only with the same file: the places in a text fit no other. The friend's own title and other
+    // metadata stay. The place and the highlights get a new updated_at, and no new revision: a device that has them
+    // changes nothing, and one that dropped them, or that skipped them while the book was removed, reads them again.
+    private const string Restore = $"""
+        WITH {Source}, old AS (
+            SELECT b.id AS book_id, k.id AS file_id
+            FROM src JOIN reading.books b ON b.user_id = @friendUserId AND {GrantOfBook} AND b.removed_at IS NOT NULL
+            JOIN reading.book_files k ON k.user_id = b.user_id AND k.book_id = b.id AND k.is_current AND k.sha256 = src.sha256
+            ORDER BY b.updated_at DESC, b.id LIMIT 1
+        ), book AS (
+            UPDATE reading.books b SET removed_at = NULL, cover_key = src.cover_key, cover_updated_at = src.cover_updated_at, updated_at = clock_timestamp()
+            FROM src, old WHERE b.user_id = @friendUserId AND b.id = old.book_id
+        ), place AS (
+            UPDATE reading.reading_state s SET updated_at = clock_timestamp()
+            FROM old WHERE s.user_id = @friendUserId AND s.book_id = old.book_id
+        ), marks AS (
+            UPDATE reading.annotations a SET updated_at = clock_timestamp()
+            FROM old WHERE a.user_id = @friendUserId AND a.book_id = old.book_id AND a.deleted_at IS NULL
+        )
+        UPDATE reading.book_files f SET server_storage_key = src.server_storage_key, toc = COALESCE(f.toc, src.toc)
+        FROM src, old WHERE f.user_id = @friendUserId AND f.book_id = old.book_id AND f.id = old.file_id
         """;
 
     // The book a friend request names (#1798): the request stores the receiver's own title, cut to 200 characters,
@@ -155,7 +183,8 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         if (friend.CanRead) return (GrantOutcome.Existing, friend);
         // ponytail: a book whose bytes are not on the server cannot be shared; the friend reads the server's copy only.
         if (!stored) return (GrantOutcome.NoContent, null);
-        if (await conn.ExecuteAsync(new CommandDefinition(Insert, args, tx.Transaction, cancellationToken: ct)) == 0)
+        if (await conn.ExecuteAsync(new CommandDefinition(Restore, args, tx.Transaction, cancellationToken: ct)) == 0
+            && await conn.ExecuteAsync(new CommandDefinition(Insert, args, tx.Transaction, cancellationToken: ct)) == 0)
             // The book lock holds the count, so an empty src is the limit or a cleared key that just committed.
             return (await conn.ExecuteScalarAsync<bool>(new CommandDefinition(Stored, args, tx.Transaction, cancellationToken: ct))
                 ? GrantOutcome.Limit : GrantOutcome.NoContent, null);

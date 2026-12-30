@@ -64,6 +64,10 @@ transaction (migration `0017_book_grants`):
 - a `book_files` row of the grantee that copies the owner's current file row, with the same
   `server_storage_key`.
 
+A second grant of the same book to the same friend brings the friend's removed row back, with its place, highlights
+and notes, when the file is the same (owner, 2026-12-30). The flashcards come back too, unless the friend removed
+the book: that removal deletes them.
+
 The server makes no copy of the bytes. Both rows point at one stored file. Because the grantee has a
 normal `books` row, the library feed, the download check, reading state, highlights and Android offline
 reading work with no change.

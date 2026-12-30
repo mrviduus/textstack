@@ -314,5 +314,10 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         Assert.Equal(JsonValueKind.Null, (await OnCardAsync(anya, title, vasyl)).GetProperty("fraction").ValueKind);
         Assert.Empty(Items(await GetAsync(anya, $"/me/v2/books/{copyId}/companions")));
         Assert.Single(await LibraryAsync(olga));
+
+        // Shared again: the same book comes back, and its file opens.
+        Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya))).Status);
+        Assert.Equal(copyId, Assert.Single(await LibraryAsync(anya)).GetProperty("id").GetGuid());
+        Assert.Equal(HttpStatusCode.OK, await ContentAsync(anya, copyId, copyFile));
     }
 }

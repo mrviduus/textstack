@@ -302,6 +302,8 @@ The tests of this story: [the scenarios](scenarios.md#story-12).
    (owner, 2026-12-03)
 5. The Reader unchecks the friend. After the next sync, the book goes from the friend's library.
    It goes too when the Reader removes the book or closes the account. (owner, 2026-12-03)
+   When the Reader checks the friend again, the book comes back with the friend's own place, highlights and notes.
+   (owner, 2026-12-30)
 6. The Reader answers for the books they let friends read. A DMCA notice takes the access away.
    (owner, 2026-12-03)
 
