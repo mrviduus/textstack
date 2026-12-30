@@ -137,7 +137,7 @@ public class FriendRepositoryTests(PostgresFixture db)
         """, new { user = book.UserId, book = book.Id, file = book.CurrentFile!.Id, loc = TestJson.Cfi(3), fraction });
 
     [Fact]
-    public async Task ReadersAsync_HiddenFriendAndStrangerWhoRead_FriendFirstWithFractionStrangerWithout()
+    public async Task ReadersAsync_HiddenFriendAndStrangerWhoRead_FriendFirstAndNoFractionOfABookNotShared()
     {
         var (anya, title) = (await ReaderAsync(), NewTitle());
         var hiddenFriend = await ReaderAsync(discoverable: false);
@@ -148,8 +148,37 @@ public class FriendRepositoryTests(PostgresFixture db)
 
         var readers = await _repo.ReadersAsync(anya, title, Ct);
 
-        Assert.Equal([(hiddenFriend, true, (decimal?)0.42m), (stranger, false, null)],
+        Assert.Equal([(hiddenFriend, true, (decimal?)null), (stranger, false, null)],
             readers.Select(r => (r.UserId, r.IsFriend, r.Fraction)));
+    }
+
+    // Owner decision 2026-12-30: a friend's place shows only in a book the two share, to both of them, while they share it.
+    [Fact]
+    public async Task ReadersAsync_VasylLetsAnyaReadTheBook_EachSeesTheOthersPlaceUntilHeTakesItBack()
+    {
+        var (anya, vasyl, title) = (await ReaderAsync(), await ReaderAsync(), NewTitle());
+        await BefriendAsync(anya, vasyl);
+        var book = await db.NewBookAsync(vasyl, title);
+        await db.ExecAsync("UPDATE book_files SET server_storage_key = 'library/x.epub' WHERE id = @id", new { id = book.CurrentFile!.Id });
+        await ReadToAsync(book, 0.42m);
+        var grants = new BookGrantRepository(db.DataSource);
+        async Task<decimal?> PlaceAsync(Guid caller) => Assert.Single(await _repo.ReadersAsync(caller, title, Ct)).Fraction;
+
+        Assert.Null(await PlaceAsync(anya));
+
+        await grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await ReadToAsync(Assert.Single(await new LibraryRepository(db.DataSource).ListAsync(anya, Ct)), 0.1m);
+        Assert.Equal((0.42m, 0.1m), (await PlaceAsync(anya), await PlaceAsync(vasyl)));
+
+        // Another friend of Vasyl with their own copy of the title shares nothing with him.
+        var olga = await ReaderAsync();
+        await BefriendAsync(olga, vasyl);
+        await ReadToAsync(await db.NewBookAsync(olga, title), 0.9m);
+        Assert.Null((await _repo.ReadersAsync(olga, title, Ct)).Single(r => r.UserId == vasyl).Fraction);
+        Assert.Null((await _repo.ReadersAsync(vasyl, title, Ct)).Single(r => r.UserId == olga).Fraction);
+
+        await grants.RevokeAsync(vasyl, book.Id, anya, Ct);
+        Assert.Null((await _repo.ReadersAsync(anya, title, Ct)).Single(r => r.UserId == vasyl).Fraction);
     }
 
     [Fact]

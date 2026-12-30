@@ -8,8 +8,8 @@ Which paths need what: [ADR-024](adr/ADR-024-auth-fails-closed-by-path.md).
 - **Readers**: Google, email/password (reset via Resend); anonymous guest sessions ([ADR-014](adr/ADR-014-guest-sessions.md)).
   JWT access token 60 min + refresh token 365 days (guest: 30), `Jwt:*` in `appsettings.json`.
 - **Assistants (MCP)**: OAuth access tokens (`tso_…`, 1 h, refresh 90 d, [ADR-017](adr/ADR-017-mcp-oauth-authorization-server.md)),
-  connect keys (`tsk_…`), device-flow JWT. OAuth tokens and connect keys are refused on account management
-  (403 `insufficient_scope`, `RejectOAuthTokens`).
+  connect keys (`tsk_…`), device-flow JWT. OAuth tokens and connect keys are refused on account management, and on
+  the friends and grants routes (403 `insufficient_scope`, `RejectOAuthTokens`).
 - **Admins**: separate email/password login; an admin is an account with `role = 'admin'` (one role, ADR-031).
   BCrypt, `admin_access_token` cookie, `AdminAuthMiddleware`. An admin account also signs in to the app as a reader
   with Google or a password (#1789, owner decision 2026-12-04): a reader token carries no admin claim, and the

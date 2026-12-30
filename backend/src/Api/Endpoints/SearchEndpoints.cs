@@ -46,7 +46,7 @@ public static class SearchEndpoints
             var account = h.Items[AccountGuard.AccountItemKey] as UserAccount;
             var books = await s.ReaderBooksAsync(h.GetUserId(a)!.Value, account is not { IsGuest: false }, query, ct);
             return Results.Ok(new ReaderBooksDto([.. books.Select(b => new ReaderBookDto(b.Title, b.Author, b.Readers, b.Friends))]));
-        }).RequireRateLimiting("suggest");
+        }).RejectOAuthTokens().RequireRateLimiting("suggest"); // other readers' books: as the friends routes
 
         v2.MapGet("/catalog/suggest/catalog", (SuggestService s, string? q, CancellationToken ct) =>
             SearchQuery.From(q) is { } query

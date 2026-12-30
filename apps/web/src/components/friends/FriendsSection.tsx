@@ -68,6 +68,7 @@ export function FriendsSection() {
         {state.incoming.length > 0 && (
           <section aria-label={t('profile.friends.requests')}>
             <h3 className="profile-page__group">{t('profile.friends.requests')}</h3>
+            <p className="who-can-read__note">{t('profile.friends.acceptWhy')}</p>
             {state.incoming.map((r) => (
               <div key={r.id} className="profile-page__row">
                 <ReaderAvatar name={r.fromName} avatarUrl={r.fromAvatarUrl} />
@@ -75,8 +76,13 @@ export function FriendsSection() {
                   {r.bookTitle
                     ? t('profile.friends.wantsToRead', { name: r.fromName, title: r.bookTitle })
                     : t('profile.friends.wantsFriends', { name: r.fromName })}
+                  <span id={`${titleId}-${r.id}`} className="profile-page__row-sub">
+                    {r.bookTitle
+                      ? t('profile.friends.acceptShares', { name: r.fromName, title: r.bookTitle })
+                      : t('profile.friends.acceptFriends')}
+                  </span>
                 </span>
-                <button type="button" className="profile-page__chip active" disabled={busy} aria-label={t('profile.friends.acceptName', { name: r.fromName })} onClick={() => void decide(r.id, 'friends')}>
+                <button type="button" className="profile-page__chip active" disabled={busy} aria-label={t('profile.friends.acceptName', { name: r.fromName })} aria-describedby={`${titleId}-${r.id}`} onClick={() => void decide(r.id, 'friends')}>
                   {t('profile.friends.accept')}
                 </button>
                 <button type="button" className="profile-page__chip" disabled={busy} aria-label={t('profile.friends.declineName', { name: r.fromName })} onClick={() => void decide(r.id, 'cancel')}>

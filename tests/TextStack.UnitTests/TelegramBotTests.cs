@@ -51,6 +51,8 @@ public class TelegramBotTests
         Assert.Equal((HttpMethod.Post, new Uri($"https://api.telegram.org/bot{Token}/sendMessage")), (method, uri));
         var json = JsonDocument.Parse(body).RootElement;
         Assert.Equal(42L, json.GetProperty("chat_id").GetInt64());
+        // An accept shares the book: the message says so before the tap.
+        Assert.Contains("Alice can read your copy of \"Dune\"", json.GetProperty("text").GetString());
         var buttons = json.GetProperty("reply_markup").GetProperty("inline_keyboard").EnumerateArray()
             .Select(row => row[0].GetProperty("callback_data").GetString());
         Assert.Equal([TelegramLinks.FriendCallback(request, true), TelegramLinks.FriendCallback(request, false)], buttons);

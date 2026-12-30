@@ -172,7 +172,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
             SELECT b.user_id, b.id FROM reading.books b
             WHERE {GrantOfBook} AND b.removed_at IS NULL AND b.origin->>'ownerUserId' = @userId::text
         )
-        SELECT u.id AS user_id, u.name, u.picture AS avatar_url, rs.book_fraction AS fraction, rs.updated_at
+        SELECT u.id AS user_id, u.name, u.picture AS avatar_url, rs.book_fraction AS fraction
         FROM members m JOIN identity.users u ON u.id = m.user_id
         LEFT JOIN reading.reading_state rs ON rs.user_id = m.user_id AND rs.book_id = m.book_id
         ORDER BY u.name NULLS LAST, u.id;

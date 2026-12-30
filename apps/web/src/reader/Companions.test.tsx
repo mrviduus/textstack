@@ -12,8 +12,8 @@ describe('the top line of a shared book', () => {
 
   it('shows where the owner is', async () => {
     api.listCompanions.mockResolvedValue([
-      { userId: 'vasyl', name: 'Vasyl', avatarUrl: null, fraction: 0.4, updatedAt: '2026-12-03T00:00:00Z' },
-      { userId: 'olha', name: 'Olha', avatarUrl: null, fraction: null, updatedAt: null },
+      { userId: 'vasyl', name: 'Vasyl', avatarUrl: null, fraction: 0.4 },
+      { userId: 'olha', name: 'Olha', avatarUrl: null, fraction: null },
     ])
     render(<Companions bookId="b1" />)
     expect(await screen.findByTestId('v2-companions')).toHaveTextContent(/^Vasyl reads · 40%$/)

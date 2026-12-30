@@ -12,13 +12,14 @@ namespace Api.Endpoints;
 
 /// <summary>
 /// Readers on the book card, friend requests and friends (#1758), and "Who can read" a book (#1763), under <c>/me/v2</c> behind <see cref="SyncGate"/>.
-/// Only an account: a guest gets 403 <c>account_required</c>.
+/// Only an account: a guest gets 403 <c>account_required</c>, and an assistant's credential 403 <c>insufficient_scope</c>:
+/// only the reader makes friends and shares books.
 /// </summary>
 public static class FriendsEndpoints
 {
     public static void MapFriendsEndpoints(this WebApplication app)
     {
-        var v2 = app.MapGroup("/me/v2").WithTags("Friends").AddEndpointFilter<SyncGate>()
+        var v2 = app.MapGroup("/me/v2").WithTags("Friends").RejectOAuthTokens().AddEndpointFilter<SyncGate>()
             .AddEndpointFilter((context, next) =>
                 context.HttpContext.Items[AccountGuard.AccountItemKey] is UserAccount { IsGuest: false }
                     ? next(context)

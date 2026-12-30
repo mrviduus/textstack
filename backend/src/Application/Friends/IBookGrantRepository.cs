@@ -16,7 +16,6 @@ public sealed class Companion
     public string? Name { get; init; }
     public string? AvatarUrl { get; init; }
     public decimal? Fraction { get; init; }
-    public DateTimeOffset? UpdatedAt { get; init; }
 }
 
 public enum GrantOutcome { Created, Existing, NotFound, NoContent, Limit }

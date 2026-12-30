@@ -273,8 +273,9 @@ The tests of this story: [the scenarios](scenarios.md#story-11).
    the first friend action, or when a Reader shown on book cards opens the profile; never again after a no. (owner, 2026-12-04, #1796)
 4. The Reader taps "Accept" under "Friends" on the Profile tab, and the two become *friends*. Or
    the Reader taps "Decline". (owner, 2026-12-03)
-5. The book card shows a friend as "Friend". Friends see each other's progress. They do not get
-   each other's file.
+5. The book card shows a friend as "Friend". Friends see each other's progress only in a book that one of
+   them lets the other read. (owner, 2026-12-30) The request says what "Accept" does, before the Reader taps
+   it: the two become friends, and a request that names a book also shares that book. (owner, 2026-12-30)
 6. A guest cannot do this: friends need an account. The book card tells a guest to create an
    account to see who reads the book. (owner, 2026-12-03)
 
@@ -291,7 +292,7 @@ The tests of this story: [the scenarios](scenarios.md#story-12).
    friend. (owner, 2026-12-03)
 2. The friend's library shows the book, "From" and the Reader's name. The friend reads the
    Reader's *book file*: TextStack makes no copy, and the file counts only for the Reader.
-   (owner, 2026-12-03)
+   (owner, 2026-12-03) The book page of the friend offers no "Download the file". (owner, 2026-12-30)
 3. The friend opens the book. The top line of the *reading screen* shows where the Reader is:
    the name and the *progress* in percent. (owner, 2026-12-03)
 4. A book has 5 friends who read it, at most. The friend cannot give the book to somebody else.

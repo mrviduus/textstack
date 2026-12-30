@@ -1,0 +1,258 @@
+using System.Net;
+using System.Net.Http.Headers;
+using System.Net.Http.Json;
+using System.Security.Cryptography;
+using System.Text.Json;
+
+namespace TextStack.IntegrationTests.Sync;
+
+/// <summary>
+/// Who may use the friends and grants routes, and who may read whose book, over HTTP (#1758, #1763). Each test makes
+/// its own accounts: the daily limits (10 requests, 30 grants) are per user, so the tests need no raised limit.
+/// </summary>
+public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixture>
+{
+    private static CancellationToken Ct => TestContext.Current.CancellationToken;
+
+    private sealed record Reader(SyncSession Session, Guid Id);
+
+    private async Task<Reader> NewReaderAsync()
+    {
+        var (session, response) = await v2.SignInAsync("/auth/test-login", new { email = $"friends-{Guid.NewGuid():N}@textstack.test" });
+        return new Reader(session, response.Body.GetProperty("user").GetProperty("id").GetGuid());
+    }
+
+    private Task<SyncResponse> GetAsync(Reader who, string path) => v2.SendAsync(who.Session, HttpMethod.Get, path);
+
+    private async Task ShowOnCardsAsync(Reader who) => Assert.Equal(HttpStatusCode.NoContent,
+        (await v2.SendAsync(who.Session, HttpMethod.Put, "/me/v2/friends/discoverable", new { discoverable = true })).Status);
+
+    private Task<SyncResponse> AskAsync(Reader from, Reader to, Guid id, string? bookTitle = null) =>
+        v2.SendAsync(from.Session, HttpMethod.Put, $"/me/v2/friend-requests/{id}", new { toUserId = to.Id, bookTitle });
+
+    private Task<SyncResponse> DecideAsync(Reader who, Guid id, string decision) =>
+        v2.SendAsync(who.Session, HttpMethod.Post, $"/me/v2/friend-requests/{id}/decide", new { decision });
+
+    private async Task BefriendAsync(Reader from, Reader to)
+    {
+        await ShowOnCardsAsync(to);
+        var id = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.Created, (await AskAsync(from, to, id)).Status);
+        Assert.Equal("accepted", (await DecideAsync(to, id, "friends")).Body.GetProperty("status").GetString());
+    }
+
+    /// <summary>A book of the reader with its bytes on the server.</summary>
+    private async Task<(Guid Book, Guid File, string Title)> StoredBookAsync(Reader owner)
+    {
+        var (book, file, title) = (Guid.NewGuid(), Guid.NewGuid(), $"Dune {Guid.NewGuid():N}");
+        var bytes = SyncApiFixture.Epub("One", "Two");
+        var created = await v2.SendAsync(owner.Session, HttpMethod.Put, $"/me/v2/books/{book}", new
+        {
+            title,
+            file = new { id = file, sha256 = Convert.ToHexStringLower(SHA256.HashData(bytes)), byteSize = bytes.Length, originalName = "book.epub", format = "epub" },
+        });
+        Assert.Equal(HttpStatusCode.Created, created.Status);
+        Assert.Equal(HttpStatusCode.OK, (await v2.UploadAsync(owner.Session, book, file, bytes)).Status);
+        return (book, file, title);
+    }
+
+    private static string Grant(Guid book, Reader friend) => $"/me/v2/books/{book}/grants/{friend.Id}";
+
+    private static List<JsonElement> Items(SyncResponse response)
+    {
+        Assert.Equal(HttpStatusCode.OK, response.Status);
+        return [.. response.Body.GetProperty("items").EnumerateArray()];
+    }
+
+    /// <summary>The live books in the reader's library.</summary>
+    private async Task<List<JsonElement>> LibraryAsync(Reader who) =>
+        [.. Items(await GetAsync(who, "/me/v2/library/changes")).Where(b => b.GetProperty("removedAt").ValueKind == JsonValueKind.Null)];
+
+    private async Task<HttpStatusCode> ContentAsync(Reader who, Guid book, Guid file)
+    {
+        using var response = await v2.SendRawAsync(who.Session, HttpMethod.Get, $"/me/v2/books/{book}/files/{file}/content");
+        return response.StatusCode;
+    }
+
+    private async Task<JsonElement> OnCardAsync(Reader caller, string title, Reader reader) =>
+        Items(await GetAsync(caller, $"/me/v2/catalog/readers?title={title}")).Single(r => r.GetProperty("userId").GetGuid() == reader.Id);
+
+    // Every route of FriendsEndpoints, and the suggestions of other readers' books. A new route comes here too.
+    private static readonly (HttpMethod Method, string Path, object? Body)[] Routes =
+    [
+        (HttpMethod.Get, "/me/v2/friends", null),
+        (HttpMethod.Put, "/me/v2/friends/discoverable", new { discoverable = true }),
+        (HttpMethod.Get, "/me/v2/catalog/works/OL893415W/readers?title=Dune", null),
+        (HttpMethod.Get, "/me/v2/catalog/readers?title=Dune", null),
+        (HttpMethod.Post, "/me/v2/catalog/readers/counts", new { works = Array.Empty<object>() }),
+        (HttpMethod.Put, $"/me/v2/friend-requests/{Guid.NewGuid()}", new { toUserId = Guid.NewGuid() }),
+        (HttpMethod.Post, $"/me/v2/friend-requests/{Guid.NewGuid()}/decide", new { decision = "friends" }),
+        (HttpMethod.Put, "/me/v2/push-token", new { token = "t", refreshToken = "r" }),
+        (HttpMethod.Get, $"/me/v2/books/{Guid.NewGuid()}/grants", null),
+        (HttpMethod.Put, $"/me/v2/books/{Guid.NewGuid()}/grants/{Guid.NewGuid()}", null),
+        (HttpMethod.Delete, $"/me/v2/books/{Guid.NewGuid()}/grants/{Guid.NewGuid()}", null),
+        (HttpMethod.Get, $"/me/v2/books/{Guid.NewGuid()}/companions", null),
+    ];
+
+    [Fact]
+    public async Task EveryRoute_AssistantKey_403InsufficientScopeAndNothingChanges()
+    {
+        v2.Require();
+        var reader = await NewReaderAsync();
+        var created = await v2.SendAsync(reader.Session, HttpMethod.Post, "/me/mcp/keys", new { name = "Friends probe" });
+        Assert.SkipWhen(created.Status == HttpStatusCode.TooManyRequests, "mcp-keys rate limit hit (MCP_KEYS_PERMIT_LIMIT)");
+        var key = created.Body.GetProperty("key").GetString();
+
+        async Task<(HttpStatusCode Status, string Text)> WithKeyAsync(HttpMethod method, string path, object? body)
+        {
+            using var response = await v2.SendRawAsync(reader.Session, method, path, body is null ? null : JsonContent.Create(body), r =>
+            {
+                r.Headers.Remove("Cookie");
+                r.Headers.Authorization = new AuthenticationHeaderValue("Bearer", key);
+            });
+            return (response.StatusCode, await response.Content.ReadAsStringAsync(Ct));
+        }
+
+        foreach (var (method, path, body) in Routes.Append((HttpMethod.Get, "/me/v2/catalog/suggest/readers?q=dune", null)))
+        {
+            var (status, text) = await WithKeyAsync(method, path, body);
+            Assert.True(status == HttpStatusCode.Forbidden && text.Contains("insufficient_scope"), $"{method} {path} → {(int)status} {text}");
+        }
+
+        Assert.False((await GetAsync(reader, "/me/v2/friends")).Body.GetProperty("discoverable").GetBoolean());
+        // The library is what the key is for.
+        Assert.Equal(HttpStatusCode.OK, (await WithKeyAsync(HttpMethod.Get, "/me/v2/library/changes", null)).Status);
+    }
+
+    [Fact]
+    public async Task EveryRoute_GuestAndNoSession_403AccountRequiredAnd401()
+    {
+        v2.Require();
+        var guest = await v2.NewGuestAsync();
+        foreach (var (method, path, body) in Routes)
+        {
+            var asGuest = await v2.SendAsync(guest, method, path, body);
+            Assert.True(asGuest is { Status: HttpStatusCode.Forbidden, Code: "account_required" }, $"guest {method} {path} → {(int)asGuest.Status} {asGuest.Code}");
+
+            using var anonymous = await v2.SendRawAsync(guest, method, path, body is null ? null : JsonContent.Create(body), r => r.Headers.Remove("Cookie"));
+            Assert.True(anonymous.StatusCode == HttpStatusCode.Unauthorized, $"no session {method} {path} → {(int)anonymous.StatusCode}");
+        }
+    }
+
+    [Fact]
+    public async Task FriendRequest_OnlyTheReceiverDecides_AndAnAcceptMakesBothFriendsButSharesNoBook()
+    {
+        v2.Require();
+        var (anya, vasyl, mallory) = (await NewReaderAsync(), await NewReaderAsync(), await NewReaderAsync());
+        await StoredBookAsync(vasyl);
+        var id = Guid.NewGuid();
+
+        // A reader who does not show on book cards gets no request from a stranger.
+        Assert.Equal(HttpStatusCode.NotFound, (await AskAsync(anya, vasyl, id)).Status);
+        await ShowOnCardsAsync(vasyl);
+        Assert.Equal(HttpStatusCode.Created, (await AskAsync(anya, vasyl, id)).Status);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await DecideAsync(mallory, id, "friends")).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await DecideAsync(anya, id, "friends")).Status);
+        Assert.Empty((await GetAsync(anya, "/me/v2/friends")).Body.GetProperty("friends").EnumerateArray());
+
+        var accepted = await DecideAsync(vasyl, id, "friends");
+
+        Assert.Equal(("accepted", JsonValueKind.Null), (accepted.Body.GetProperty("status").GetString(), accepted.Body.GetProperty("share").ValueKind));
+        foreach (var (who, friend) in new[] { (anya, vasyl), (vasyl, anya) })
+            Assert.Equal(friend.Id, Assert.Single((await GetAsync(who, "/me/v2/friends")).Body.GetProperty("friends").EnumerateArray()).GetProperty("userId").GetGuid());
+        Assert.Empty(await LibraryAsync(anya));
+    }
+
+    [Fact]
+    public async Task FriendRequest_Declined_NoFriendsAndNoBook()
+    {
+        v2.Require();
+        var (anya, vasyl, id) = (await NewReaderAsync(), await NewReaderAsync(), Guid.NewGuid());
+        var (_, _, title) = await StoredBookAsync(vasyl);
+        await ShowOnCardsAsync(vasyl);
+        await AskAsync(anya, vasyl, id, title);
+
+        Assert.Equal("cancelled", (await DecideAsync(vasyl, id, "cancel")).Body.GetProperty("status").GetString());
+
+        Assert.Empty((await GetAsync(anya, "/me/v2/friends")).Body.GetProperty("friends").EnumerateArray());
+        Assert.Empty(await LibraryAsync(anya));
+    }
+
+    [Fact]
+    public async Task FriendRequest_ThatNamesABook_AcceptSharesThatBookOnly()
+    {
+        v2.Require();
+        var (anya, vasyl, id) = (await NewReaderAsync(), await NewReaderAsync(), Guid.NewGuid());
+        var (_, _, title) = await StoredBookAsync(vasyl);
+        await StoredBookAsync(vasyl);
+        await ShowOnCardsAsync(vasyl);
+        await AskAsync(anya, vasyl, id, title);
+
+        Assert.Equal("shared", (await DecideAsync(vasyl, id, "friends")).Body.GetProperty("share").GetString());
+
+        Assert.Equal(title, Assert.Single(await LibraryAsync(anya)).GetProperty("title").GetString());
+    }
+
+    [Fact]
+    public async Task Grant_OnlyTheOwnerToAFriend_AndTheFriendCannotGiveTheBookOn()
+    {
+        v2.Require();
+        var (anya, vasyl, mallory) = (await NewReaderAsync(), await NewReaderAsync(), await NewReaderAsync());
+        var (book, file, _) = await StoredBookAsync(vasyl);
+        await BefriendAsync(anya, vasyl);
+        await BefriendAsync(mallory, anya);
+
+        // Not a friend of the owner; and not the owner.
+        Assert.Equal(HttpStatusCode.NotFound, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, mallory))).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await v2.SendAsync(anya.Session, HttpMethod.Put, Grant(book, mallory))).Status);
+        foreach (var path in new[] { "grants", "companions" })
+            Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(anya, $"/me/v2/books/{book}/{path}")).Status);
+        // Friendship alone opens no file.
+        Assert.Equal(HttpStatusCode.NotFound, await ContentAsync(anya, book, file));
+
+        Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya))).Status);
+
+        var copy = Assert.Single(await LibraryAsync(anya)).GetProperty("id").GetGuid();
+        Assert.Equal(HttpStatusCode.NotFound, (await v2.SendAsync(anya.Session, HttpMethod.Put, Grant(copy, mallory))).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(anya, $"/me/v2/books/{copy}/grants")).Status);
+        Assert.Empty(await LibraryAsync(mallory));
+    }
+
+    [Fact]
+    public async Task Grant_ThenRevoke_TheFriendReadsTheFileAndBothSeeProgress_UntilTheRevoke()
+    {
+        v2.Require();
+        var (anya, vasyl, olga) = (await NewReaderAsync(), await NewReaderAsync(), await NewReaderAsync());
+        var (book, file, title) = await StoredBookAsync(vasyl);
+        await BefriendAsync(anya, vasyl);
+        await BefriendAsync(olga, vasyl);
+        await v2.WriteStateAsync(vasyl.Session, book, SyncApiFixture.State(file, null, step: 4));
+
+        // Friends, and the book is not shared: the card shows Vasyl, not his progress.
+        Assert.Equal(JsonValueKind.Null, (await OnCardAsync(anya, title, vasyl)).GetProperty("fraction").ValueKind);
+
+        foreach (var friend in new[] { anya, olga })
+            Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, friend))).Status);
+
+        var copy = Assert.Single(await LibraryAsync(anya));
+        var (copyId, copyFile) = (copy.GetProperty("id").GetGuid(), copy.GetProperty("currentFile").GetProperty("id").GetGuid());
+        Assert.Equal(HttpStatusCode.OK, await ContentAsync(anya, copyId, copyFile));
+        Assert.Equal(0.4m, (await OnCardAsync(anya, title, vasyl)).GetProperty("fraction").GetDecimal());
+        // Anya sees the owner, never his other friend; and the place only, not when he read.
+        var companion = Assert.Single(Items(await GetAsync(anya, $"/me/v2/books/{copyId}/companions")));
+        Assert.Equal((vasyl.Id, 0.4m), (companion.GetProperty("userId").GetGuid(), companion.GetProperty("fraction").GetDecimal()));
+        Assert.False(companion.TryGetProperty("updatedAt", out _));
+
+        // Only the owner revokes; the friend's call changes nothing.
+        await v2.SendAsync(anya.Session, HttpMethod.Delete, Grant(book, olga));
+        Assert.Single(await LibraryAsync(olga));
+        Assert.Equal(HttpStatusCode.NoContent, (await v2.SendAsync(vasyl.Session, HttpMethod.Delete, Grant(book, anya))).Status);
+
+        Assert.Empty(await LibraryAsync(anya));
+        Assert.NotEqual(HttpStatusCode.OK, await ContentAsync(anya, copyId, copyFile));
+        Assert.Equal(JsonValueKind.Null, (await OnCardAsync(anya, title, vasyl)).GetProperty("fraction").ValueKind);
+        Assert.Empty(Items(await GetAsync(anya, $"/me/v2/books/{copyId}/companions")));
+        Assert.Single(await LibraryAsync(olga));
+    }
+}

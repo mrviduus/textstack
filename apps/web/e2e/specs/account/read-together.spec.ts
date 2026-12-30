@@ -65,6 +65,8 @@ test.describe('Account', () => {
     })
     await step('Then the profile shows the request of Anya for the book', async () => {
       await expect(page.getByText(`${anya.name} wants to read ${BOOK.title} together`)).toBeVisible()
+      // The effect of Accept, before the tap.
+      await expect(page.getByText(`${anya.name} can read your copy of ${BOOK.title}`)).toBeVisible()
     })
     await step('When Vasyl taps Accept next to Anya', async () => {
       await expect(page.getByRole('button', { name: `Accept ${anya.name}` })).toHaveText('Accept')

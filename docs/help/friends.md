@@ -16,18 +16,19 @@ Readers who are not your friends see you only when you turn this on. It is off u
 Then a reader who opens the card of a book you have sees your name and photo. Turn the switch off at
 any time.
 
-Your friends always see you on the card of a book you have, also with the switch off. They also see
-how far you are in the book, in percent.
+Your friends always see you on the card of a book you have, also with the switch off. They see how far
+you are, in percent, only in a book that you share with them.
 
 ## Who reads this book
 
 <img src="../assets/help/who-reads.png" width="240" alt="The book card with Who reads this book: Vasyl and the button Add friend">
 
 Find a book and open its book card: see [Find a book](find-a-book.md). Under **Who reads this book**,
-the card shows your friends and the readers that show themselves, if they have the book. Friends come first, for example
-**Vasyl · friend · 40%**.
+the card shows your friends and the readers that show themselves, if they have the book. Friends come first. For a book
+that you share, the card also shows how far the friend is, for example **Vasyl · friend · 40%**.
 
-Select **Add friend** next to a name. The button then says **Request sent**.
+Select **Add friend** next to a name. The button then says **Request sent**. If this reader
+asked you first, **Add friend** accepts that request, and shares the book that it names.
 
 If nobody shows the book yet, the card says so. The switch **Show me on book cards** is there too.
 
@@ -42,7 +43,12 @@ the count of requests that wait.
 2. Under **Friend requests**, find the request, for example "Anya wants to read Dune together".
 3. Select **Accept**, or **Decline**.
 
-After **Accept**, the reader is under **Friends** on your profile.
+After **Accept**, the reader is under **Friends** on your profile. The text under the request says what
+**Accept** does:
+
+- A request that names a book also shares that book: the reader can read your copy. You can take it back in
+  **Who can read**.
+- A request with no book shares none of your books.
 
 ### In Telegram
 
@@ -51,8 +57,8 @@ You can get the requests in Telegram too.
 1. Open **Profile** and select **Connect Telegram**.
 2. Select **Open Telegram**, and press **Start** in the TextStack bot.
 
-A request then comes to that chat with two buttons. **Friends** accepts the request. **Cancel**
-declines it. To stop the messages, select **Disconnect** on the Profile tab.
+A request then comes to that chat with two buttons, **Accept** and **Decline**. They do the same as in the
+app, and the message says what **Accept** shares. To stop the messages, select **Disconnect** on the Profile tab.
 
 ## Let a friend read a book
 
@@ -82,6 +88,8 @@ words in the book are your own.
 On your Android phone, the book stays on the phone after you open it once. Then you can read it with no
 network.
 
+A book from a friend has no **Download the file** in its menu.
+
 ## Where you both are
 
 <img src="../assets/help/companion.png" width="320" alt="The top line of the reading screen: the book, the chapter, and Vasyl · 11%">
@@ -93,6 +101,6 @@ line shows nothing, and you read as usual.
 ## Your privacy
 
 Readers who are not your friends see your name and photo only if you turn on **Show me on book
-cards**. Only friends see how far you are in a book. A friend gets your book only when you check them in **Who can read**, and
-you can take it back at any time. You answer for the books you let friends read. More: the
+cards**. A friend sees how far you are only in a book that you share with them. A friend gets your book in two ways:
+you check them in **Who can read**, or you accept their request for that book. You can take it back at any time. You answer for the books you let friends read. More: the
 [privacy policy](https://textstack.app/en/privacy) and the [terms](https://textstack.app/en/terms).

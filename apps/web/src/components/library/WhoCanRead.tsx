@@ -56,6 +56,7 @@ export function WhoCanRead({ bookId, open, onClose }: { bookId: string; open: bo
           <button type="button" className="who-can-read__find" onClick={findFriends}>{t('library.grants.noFriends')}</button>
         </p>
       )}
+      {friends && friends.length > 0 && <p className="who-can-read__note">{t('library.grants.why')}</p>}
       {friends && friends.length > 0 && (
         <ul className="who-can-read__list">
           {friends.map((f) => (

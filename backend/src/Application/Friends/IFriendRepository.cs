@@ -39,7 +39,7 @@ public sealed class FriendAccount
     /// <summary>"Ask to read" (#1801): a friend who owns the book, whose copy the caller does not read yet.</summary>
     public bool CanAsk { get; init; }
 
-    /// <summary>A friend's place in their matching book (0 to 1); null for a stranger, or before they open it.</summary>
+    /// <summary>A friend's place (0 to 1) in a book the two share; null for a book they do not share, a stranger, or before they open it.</summary>
     public decimal? Fraction { get; init; }
 
     /// <summary>The title of the reader's matching book (#1875): it can differ from the card's, as "…: Volume 2".</summary>

@@ -96,6 +96,19 @@ describe('UserBookDetailPage on Android (#2088)', () => {
   })
 })
 
+describe('UserBookDetailPage menu', () => {
+  it.each([
+    ['their own book', null, 1],
+    ["a friend's book", { userId: 'u2', name: 'Vasyl' }, 0],
+  ])('Download in the menu of %s: %o', async (_, sharedBy, count) => {
+    getUserBook.mockReset().mockResolvedValue({ ...baseBook, status: 'Ready', hasFile: true, sharedBy })
+    renderPage()
+    fireEvent.click(await screen.findByRole('button', { name: 'Options' }))
+    expect(screen.getByRole('menuitem', { name: 'Contents' })).toBeInTheDocument()
+    expect(screen.queryAllByRole('menuitem', { name: 'Download the file' })).toHaveLength(count)
+  })
+})
+
 describe('UserBookDetailPage', () => {
   it('another account never sees the page of the one before, also when its own read fails', async () => {
     getUserBook.mockReset().mockResolvedValue({ ...baseBook, title: 'Secret' })

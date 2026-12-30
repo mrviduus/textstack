@@ -29,7 +29,7 @@ export interface FriendsState {
 
 /**
  * A reader who has the book: `isFriend` already, or `requested` (this reader sent a request that waits). `fraction`
- * is the friend's progress in the book (0 to 1); it is always null for a reader who is not a friend. `canAsk`: a
+ * is the friend's progress (0 to 1) in a book the two share; null for any other book, and for a reader who is not a friend. `canAsk`: a
  * friend who owns the book and whose copy the caller does not read yet, so the card offers "Ask to read" (#1801).
  */
 export interface BookReader extends Friend {

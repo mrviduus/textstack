@@ -43,6 +43,8 @@ describe('the friends part of the profile', () => {
     expect(screen.getByText('Friend requests')).toBeInTheDocument()
     expect(screen.getByRole('button', { name: 'Decline Anya' })).toHaveTextContent('Decline')
     expect(screen.getByRole('button', { name: 'Accept Anya' })).toHaveTextContent('Accept')
+    // What an accept does, before the tap: it also shares the book of the request.
+    expect(screen.getByRole('button', { name: 'Accept Anya' })).toHaveAccessibleDescription(/you are friends, and Anya can read your copy of E2E V2 sync/)
     // The badge of the Profile tab counts the requests again after a decision.
     const counted = vi.fn()
     window.addEventListener('textstack:data:friends', counted)
@@ -52,6 +54,12 @@ describe('the friends part of the profile', () => {
     expect(counted).toHaveBeenCalledOnce()
     window.removeEventListener('textstack:data:friends', counted)
     expect(screen.queryByRole('button', { name: 'Accept Anya' })).toBeNull()
+  })
+
+  it('says that a request with no book shares no book', async () => {
+    api.getFriends.mockResolvedValue({ ...empty, incoming: [{ ...request, bookTitle: null }] })
+    render(<FriendsSection />)
+    expect(await screen.findByRole('button', { name: 'Accept Anya' })).toHaveAccessibleDescription(/None of your books is shared/)
   })
 
   it('says that the friend can read the book now, when the accept shared it (#1798)', async () => {

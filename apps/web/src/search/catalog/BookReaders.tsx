@@ -133,6 +133,7 @@ export function BookReaders({ work }: {
           ))}
         </ul>
       )}
+      {readers.some((r) => !r.isFriend && !r.requested) && <p className="who-can-read__note">{t('catalog.readers.addFriendWhy')}</p>}
       {failed && <p className="catalog-page__status" role="alert">{t('catalog.readers.failed')}</p>}
       {refused && <p className="catalog-page__status" role="alert">{t('catalog.readers.askRefused')}</p>}
     </section>

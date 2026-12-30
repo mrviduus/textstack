@@ -64,8 +64,8 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     // The title match is the soft key (#1875, TitleKey, reading.books.title_key): case, dashes, quotes, spaces and the
     // subtitle after ":" do not count. Title only: Open Library and the book files write authors in different ways.
     // ponytail: two volumes of one title match as one book; the card says "similar" when the full titles differ. A friend shows also when not discoverable (friends
-    // see each other), with the place in their matching book (as companions; the latest of several copies). A
-    // stranger's fraction is never read. Friends first, then the readers who touched their copy most lately: with more
+    // see each other). The place in the book shows only for a book the two share, a live grant either way (as companions;
+    // the latest of several copies). A stranger's fraction is never read. Friends first, then the readers who touched their copy most lately: with more
     // than 50, the active ones show.
     private static readonly string Readers = $"""
         WITH candidates AS (
@@ -96,6 +96,9 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         LEFT JOIN LATERAL (
             SELECT rs.book_fraction AS fraction FROM reading.books b JOIN reading.reading_state rs ON rs.user_id = b.user_id AND rs.book_id = b.id
             WHERE r.is_friend AND b.user_id = r.id AND b.removed_at IS NULL AND b.title_key = @titleKey
+              AND ((b.origin->>'kind' = 'grant' AND b.origin->>'ownerUserId' = @userId::text)
+                OR EXISTS (SELECT FROM reading.books g WHERE g.user_id = @userId AND g.removed_at IS NULL AND g.origin->>'kind' = 'grant'
+                    AND g.origin->>'ownerUserId' = r.id::text AND g.origin->>'ownerBookId' = b.id::text))
             ORDER BY rs.updated_at DESC LIMIT 1) p ON true
         WHERE r.discoverable OR r.is_friend
         ORDER BY r.is_friend DESC, r.touched DESC, r.id

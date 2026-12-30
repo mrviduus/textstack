@@ -21,6 +21,12 @@ the receiver's own book of that title: the same grant as "Who can read" (at most
 with no book still makes only friends. Before this, nothing told the owner about the second step, and no grant was
 ever made on production.
 
+**Note (owner decisions 2026-12-30):** friends see each other's progress only in a book that they share, on the book
+card too. Assistant credentials (connect keys and OAuth tokens) cannot use the friends and grants routes: only the
+reader makes friends and shares books. The screens and the Telegram message say what an accept shares before the
+reader accepts. The book page offers no "Download the file" for a granted book; the grantee still reads the file, so this is a
+choice of the screen and not a protection of the file.
+
 ## Context
 
 Readers want to read a book together: find another reader of the same book, become friends, let the
