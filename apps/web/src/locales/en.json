@@ -689,6 +689,8 @@
   },
   "library": {
     "bookDescription": {
+      "more": "Show more",
+      "less": "Show less",
       "add": "Add a description",
       "edit": "Edit the description",
       "label": "Description",

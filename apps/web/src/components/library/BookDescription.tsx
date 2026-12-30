@@ -1,4 +1,4 @@
-import { useState, type FormEvent } from 'react'
+import { useLayoutEffect, useRef, useState, type FormEvent } from 'react'
 import { useTranslation } from '../../hooks/useTranslation'
 
 /** The longest description kept: as the server's Open Library fill and the reading screen's file read (#1877). */
@@ -18,6 +18,17 @@ export function BookDescription({ text, canEdit, onSave }: Props) {
   const [draft, setDraft] = useState<string | null>(null)
   const [saving, setSaving] = useState(false)
   const [failed, setFailed] = useState(false)
+  const words = useRef<HTMLParagraphElement>(null)
+  const [open, setOpen] = useState(false)
+  const [long, setLong] = useState(false)
+
+  // Long: the closed text (books.css cuts it to some lines) has more than it shows. The width of the window changes that.
+  useLayoutEffect(() => {
+    const measure = () => { if (words.current && !open) setLong(words.current.scrollHeight > words.current.clientHeight + 1) }
+    measure()
+    window.addEventListener('resize', measure)
+    return () => window.removeEventListener('resize', measure)
+  }, [text, open, draft])
 
   const save = async (e: FormEvent) => {
     e.preventDefault()
@@ -59,7 +70,12 @@ export function BookDescription({ text, canEdit, onSave }: Props) {
       ) : (
         <>
           {/* The file's words, Open Library's or the reader's: React text only. */}
-          {text && <p className="book-description__text">{text}</p>}
+          {text && <p ref={words} className={`book-description__text${open ? '' : ' book-description__text--closed'}`}>{text}</p>}
+          {text && long && (
+            <button type="button" className="book-description__edit" aria-expanded={open} onClick={() => setOpen(!open)}>
+              {t(open ? 'library.bookDescription.less' : 'library.bookDescription.more')}
+            </button>
+          )}
           {canEdit && (
             <button type="button" className="book-description__edit" onClick={() => setDraft(text ?? '')}>
               {t(text ? 'library.bookDescription.edit' : 'library.bookDescription.add')}
