@@ -100,6 +100,10 @@
       "shareLimit": "{{title}} already has all the readers it can have. Open the book and choose in Who can read",
       "shareNoContent": "Open {{title}} once, then share it in Who can read",
       "someone": "This reader",
+      "remove": "Remove",
+      "removeName": "Remove {{name}}",
+      "removeAsk": "Remove {{name}} from your friends?",
+      "removeWhy": "You two stop being friends. The books you let each other read go from both libraries.",
       "notShared": "{{title}} was not shared. Open the book and use Who can read"
     }
   },

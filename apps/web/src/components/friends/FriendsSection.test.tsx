@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ getFriends: vi.fn(), setDiscoverable: vi.fn(), decide: vi.fn() }))
+const api = vi.hoisted(() => ({ getFriends: vi.fn(), setDiscoverable: vi.fn(), decide: vi.fn(), removeFriend: vi.fn() }))
 vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), friendsApi: api }))
 
 import { FriendsSection } from './FriendsSection'
@@ -77,6 +77,24 @@ describe('the friends part of the profile', () => {
     fireEvent.click(await screen.findByRole('button', { name: 'Accept Anya' }))
     expect(screen.queryByRole('button', { name: 'Accept Anya' })).toBeNull()
     expect(api.decide).toHaveBeenCalledOnce()
+  })
+
+  it('removes a friend after one question, and says what goes', async () => {
+    api.getFriends.mockResolvedValueOnce({ ...empty, friends: [{ userId: 'u2', name: 'Anya', avatarUrl: null }] }).mockResolvedValue(empty)
+    api.removeFriend.mockReset().mockRejectedValueOnce(new Error('offline')).mockResolvedValue(undefined)
+    render(<FriendsSection />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove Anya' }))
+    expect(api.removeFriend).not.toHaveBeenCalled()
+    fireEvent.click(screen.getByRole('button', { name: 'Cancel' }))
+    fireEvent.click(screen.getByRole('button', { name: 'Remove Anya' }))
+    const confirm = screen.getByRole('button', { name: 'Remove' })
+    expect(confirm).toHaveAccessibleDescription(/Remove Anya from your friends\?.*go from both libraries/)
+    // A failure keeps the friend and the question.
+    fireEvent.click(confirm)
+    expect(await screen.findByRole('alert')).toHaveTextContent('That did not work')
+    fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
+    await vi.waitFor(() => expect(screen.queryByText(/Anya/)).toBeNull())
+    expect(api.removeFriend).toHaveBeenLastCalledWith('u2')
   })
 
   it('says so when a decision fails, and keeps the request', async () => {

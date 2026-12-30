@@ -1,14 +1,14 @@
 import { useEffect, useId, useState } from 'react'
 import { friendsApi, type FriendsState } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
-import { emitDataChange, useDataChange } from '../../lib/dataEvents'
+import { emitDataChange, emitDataChanges, useDataChange } from '../../lib/dataEvents'
 import { platform } from '../../platform'
 import { DiscoverableSwitch } from './DiscoverableSwitch'
 import { ReaderAvatar } from './ReaderAvatar'
 
 /**
  * The profile's "Friends" part (#1758, #1771), for an account: the switch "Show me on book cards", the friend
- * requests that wait, with [Accept] [Decline], and the friends list. Hidden when the API does not answer.
+ * requests that wait, with [Accept] [Decline], and the friends list, each with [Remove] and one question before it. Hidden when the API does not answer.
  */
 export function FriendsSection() {
   const { t } = useTranslation()
@@ -17,6 +17,8 @@ export function FriendsSection() {
   const [failed, setFailed] = useState(false)
   // What the last accept did with the book (#1798): one line under the list.
   const [shared, setShared] = useState<string | null>(null)
+  /** The friend whose Remove was tapped: the row asks first. */
+  const [removing, setRemoving] = useState<string | null>(null)
   const titleId = useId()
 
   const reload = () => {
@@ -59,6 +61,23 @@ export function FriendsSection() {
     }
   }
 
+  const remove = async (userId: string) => {
+    setBusy(true)
+    setFailed(false)
+    setShared(null)
+    try {
+      await friendsApi.removeFriend(userId)
+      setRemoving(null)
+      setState((s) => s && { ...s, friends: s.friends.filter((f) => f.userId !== userId) })
+      // The books of that friend go from the library too.
+      emitDataChanges(['friends', 'user-books', 'shelves'])
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (
     <section className="profile-friends" aria-labelledby={titleId}>
       <h2 id={titleId} className="profile-modal__title">{t('profile.friends.title')}</h2>
@@ -96,7 +115,27 @@ export function FriendsSection() {
         {state.friends.map((f) => (
           <div key={f.userId} className="profile-page__row">
             <ReaderAvatar name={f.name} avatarUrl={f.avatarUrl} />
-            <span className="profile-page__row-label">{f.name}</span>
+            {removing === f.userId ? (
+              <>
+                <span id={`${titleId}-${f.userId}`} className="profile-page__row-label">
+                  {t('profile.friends.removeAsk', { name: f.name })}
+                  <span className="profile-page__row-sub">{t('profile.friends.removeWhy')}</span>
+                </span>
+                <button type="button" className="profile-page__chip active" autoFocus disabled={busy} aria-describedby={`${titleId}-${f.userId}`} onClick={() => void remove(f.userId)}>
+                  {t('profile.friends.remove')}
+                </button>
+                <button type="button" className="profile-page__chip" disabled={busy} onClick={() => setRemoving(null)}>
+                  {t('common.cancel')}
+                </button>
+              </>
+            ) : (
+              <>
+                <span className="profile-page__row-label">{f.name}</span>
+                <button type="button" className="profile-page__chip" disabled={busy} aria-label={t('profile.friends.removeName', { name: f.name })} onClick={() => { setFailed(false); setRemoving(f.userId) }}>
+                  {t('profile.friends.remove')}
+                </button>
+              </>
+            )}
           </div>
         ))}
         {/* Always there, so a screen reader announces the text when it comes. */}

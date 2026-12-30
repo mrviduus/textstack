@@ -1301,6 +1301,26 @@ pnpm e2e:android:debug specs/account/read-together
 pnpm e2e:web:debug specs/account/read-together
 ```
 
+### Reader removes a friend, and the shared book goes from the library of the friend
+
+Area: account. Runs on: Android and web. Code: [specs/account/remove-a-friend.spec.ts](../../apps/web/e2e/specs/account/remove-a-friend.spec.ts).
+
+1. Given Vasyl with an account has the book in the library
+2. And Anya with an account on another device is his friend, and reads that book
+3. When Vasyl opens the profile and taps Remove next to Anya
+4. Then the profile says what goes, and Anya is still a friend
+5. When Vasyl confirms
+6. Then Anya is not under Friends any more
+7. And the book goes from the library of Anya after the next sync
+8. And Vasyl still has the book
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/remove-a-friend
+pnpm e2e:web:debug specs/account/remove-a-friend
+```
+
 ## Story 12
 
 [A reader lets a friend read a book](index.md#story-12-a-reader-lets-a-friend-read-a-book)
