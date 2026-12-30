@@ -47,6 +47,9 @@ export function showAppAgain() {
   launch()
 }
 
+/** The book files that the app keeps on the device. */
+export const bookFilesOnDevice = () => adb('shell', 'run-as', PKG, 'ls', 'files/v2/books').split(/\s+/).filter(Boolean)
+
 /** The Back button of the device. */
 export const pressBack = () => adb('shell', 'input', 'keyevent', 'BACK')
 

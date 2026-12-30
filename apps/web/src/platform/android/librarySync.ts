@@ -44,6 +44,8 @@ export interface SyncHost {
   retryFailed?: boolean
   /** Whether the session's user is a guest (`capabilitiesFor(user).isGuest`): a guest's library carries over (#1070). */
   guest: boolean
+  /** Deletes the files of a friend's books that ended, but not of an `open` one (`HostStorage.dropRevoked`). */
+  dropRevoked?(open: (sha256: string) => boolean): Promise<void>
   /** The outbox only, no pulls: the app goes to the background, and the pushes must go first (#1861). */
   pushOnly?: boolean
   /** Each pass that ran for this host, with its own kind: one ask can join a pass that another ask started. */
@@ -189,6 +191,8 @@ async function pass(lib: LocalLibrary, host: SyncHost, reset: Reset, pushOnly = 
       await checked(reset, () => lib.retryAll())
     }
     if (!pushOnly) for (const feed of FEEDS) if (feed !== 'vocabulary') await pull(lib, host, reset, feed)
+    // After the pulls: they say which books a friend took back. An open one goes with a later pass.
+    if (!pushOnly && !reset()) await host.dropRevoked?.((sha256) => host.reader(sha256) !== null)
     let failed = false
     // Kind by kind, the outbox read again each time: a book push can re-key the ids its children name.
     // Each entry on its own: one that keeps failing is counted and, at the limit, no longer read (`due`),

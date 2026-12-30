@@ -1290,6 +1290,84 @@ describe('V2 local library sync (R6)', () => {
       expect((await lib.state(old))?.book_id).toBe(old)
     })
 
+    describe('a book from a friend, taken back', () => {
+      const [id, fileId] = [1, 2].map((i) => `aaaaaaaa-0000-4000-8000-00000000000${i}`)
+      const shared = (extra: object = {}) => serverBook(id, fileId, { sharedBy: { userId: 'u2', name: 'Vasyl' }, ...extra }, { hasContent: true })
+      const takenBack = { removedAt: '2026-12-30T00:00:00Z' }
+      const io = { fetch: async () => 'staging/dl.epub', retain: async () => {} }
+      /** The book on this device, with a place and a highlight the server has. */
+      async function onDevice(book = shared()) {
+        const lib = createLocalLibrary(memoryDb())
+        const remove = vi.fn()
+        const storage = createHostStorage({ read: async () => null, move: async () => {}, exists: () => true, remove, copyIn: async () => {} }, newId, lib)
+        fakeApi({
+          'GET /library/changes': feed(book), 'GET /reading/changes': feed(serverState(id, fileId, 1)),
+          'GET /annotations/changes': feed(serverAnnotation(id, fileId, 1)),
+        })
+        await syncLibrary(lib, host())
+        expect(await downloadBook(lib, id, io)).toBe(true)
+        return { lib, remove, dropRevoked: storage.dropRevoked }
+      }
+      const pull = (...books: object[]) => fakeApi({ 'GET /library/changes': feed(...books) })
+
+      it('sync_TakenBack_TheFileGoes_ThePlaceAndTheHighlightStay_SharedAgain_ItDownloadsWithThem', async () => {
+        const { lib, remove, dropRevoked } = await onDevice()
+        pull(shared(takenBack))
+        expect(await syncLibrary(lib, host({ dropRevoked }))).toBe('done')
+        expect(remove.mock.calls).toEqual([[`books/${SHA}.epub`]])
+        expect(await lib.books()).toEqual([]) // not in the list with no session either
+        expect((await lib.annotation(HL))?.deleted_at).toBeNull()
+        expect(await lib.outbox()).toEqual([]) // nothing asks the server to delete anything
+
+        pull(shared())
+        await syncLibrary(lib, host({ dropRevoked }))
+        expect(await downloadBook(lib, id, io)).toBe(true)
+        expect(await restoredEntry(lib)).toMatchObject({ position: { cfi: CFI }, highlights: [{ id: HL }] })
+        expect(remove).toHaveBeenCalledTimes(1)
+      })
+
+      it('sync_TakenBackWhileOpen_TheFileGoesWithThePassAfterTheClose', async () => {
+        const { lib, remove, dropRevoked } = await onDevice()
+        let open = true
+        const h = host({ dropRevoked, reader: (sha) => (open && sha === SHA ? { restoreApplied: true, moved: true, index: null } as OpenReader : null) })
+        pull(shared(takenBack))
+        await syncLibrary(lib, h)
+        expect(remove).not.toHaveBeenCalled()
+        await lib.writeEntry(SHA, entry(), newId) // a save still lands
+        open = false
+        pull()
+        await syncLibrary(lib, h)
+        expect(remove).toHaveBeenCalledTimes(1)
+      })
+
+      it('sync_TheFileCannotBeDeleted_TheNextPassTriesAgain', async () => {
+        const { lib, remove, dropRevoked } = await onDevice()
+        remove.mockImplementationOnce(() => { throw new Error('busy') })
+        pull(shared(takenBack))
+        await syncLibrary(lib, host({ dropRevoked }))
+        expect(await lib.localBookId(SHA)).toBe(id)
+        pull()
+        await syncLibrary(lib, host({ dropRevoked }))
+        expect(await lib.localBookId(SHA)).toBeNull()
+      })
+
+      it('sync_TheReadersOwnBookRemovedOnTheServer_KeepsItsFile', async () => {
+        const { lib, remove, dropRevoked } = await onDevice(serverBook(id, fileId, {}, { hasContent: true }))
+        pull(serverBook(id, fileId, takenBack, { hasContent: true }))
+        await syncLibrary(lib, host({ dropRevoked }))
+        expect(remove).not.toHaveBeenCalled()
+        expect(await lib.localBookId(SHA)).toBe(id)
+      })
+
+      it('applyBooks_TheReaderHasTheSameFileNotSentYet_ItStaysTheReadersOwnBook', async () => {
+        const { lib, bookId } = await seeded()
+        await lib.applyBooks([shared()] as never)
+        await lib.applyBooks([shared(takenBack)] as never)
+        expect(await lib.localBookId(SHA)).toBe(bookId)
+        expect(await lib.revokedFiles()).toEqual([])
+      })
+    })
+
     it('downloadBook_FileOfTheDeletedBookDamagedAndTheDownloadFails_TheNewBookIsNotMarkedHere (#2086)', async () => {
       const [old, oldFile, added, addedFile] = [1, 2, 3, 4].map((i) => `aaaaaaaa-0000-4000-8000-00000000000${i}`)
       const lib = createLocalLibrary(memoryDb())

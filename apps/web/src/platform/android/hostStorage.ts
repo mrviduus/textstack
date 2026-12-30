@@ -46,6 +46,8 @@ export interface LocalLibrary {
   books(): Promise<LibraryBook[]>
   hasLocalBytes(sha256: string): Promise<boolean>
   localBookId(sha256: string): Promise<string | null>
+  revokedFiles(): Promise<{ id: string; sha256: string }[]>
+  releaseFile(id: string): Promise<unknown>
   addOpened(b: { sha256: string; size: number; title: string; author: string; originalName: string; format: string | null }, newId: () => string): Promise<void>
   readEntry(sha256: string): Promise<string | null>
   writeEntry(sha256: string, json: string, newId: () => string): Promise<void>
@@ -229,6 +231,20 @@ export function createHostStorage(files: HostFiles, newId: () => string, lib: Lo
       if (await lib.hasLocalBytes(sha256)) return false
       try { await files.remove(bookFile(sha256)) } catch (e) { console.warn('[v2] deleted book file not removed:', (e as Error | null)?.name) }
       return true
+    })),
+
+    /**
+     * The files of a friend's books that ended (`revokedFiles`) deleted. A book that is `open` keeps its file: its saves
+     * find it by its bytes. The file goes first: a stop between the two leaves a row that the next call cleans.
+     */
+    dropRevoked: (open: (sha256: string) => boolean) => afterMigration(() => queue.run(async () => {
+      for (const { id, sha256 } of await lib.revokedFiles()) {
+        if (open(sha256)) continue
+        try {
+          await files.remove(bookFile(sha256))
+          await lib.releaseFile(id)
+        } catch (e) { console.warn('[v2] file of a book taken back not removed, tried again next pass:', (e as Error | null)?.name) }
+      }
     })),
 
     /** "Finish book" (#1266): the book with these bytes finished on this device and queued for the server; resolves to the library's books. */

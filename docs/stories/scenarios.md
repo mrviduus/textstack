@@ -1339,6 +1339,7 @@ Area: library. Runs on: Android. Code: [specs/library/friend-reads-granted-book.
 8. Then the reading screen shows the book from the device
 9. When Anya goes back to the library, the network comes back, and Vasyl takes the access back
 10. Then the book goes from the library of Anya after the next sync
+11. And the file of the book is not on this device any more
 
 Step by step:
 

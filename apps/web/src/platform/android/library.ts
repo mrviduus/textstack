@@ -12,9 +12,10 @@ import { APP_HEADERS, freshAccessToken, getAccessToken, onUnauthorized } from '.
 import { cachedUserBookDetail, deviceUserBook } from './cachedUserBookDetail'
 import { withDeadline } from './deadline'
 import { keptCoverUrl } from './imageSrc'
-import { deleteBook, retainBook } from './deviceDownload'
+import { deleteBook, readerStorage, retainBook } from './deviceDownload'
 import { deviceLocalLibrary, deviceRemovals, LAST_SYNC, signedOutMayList } from './deviceLibrary'
 import { syncLibrary, type SyncResult } from './librarySync'
+import { closedSaves } from './readerSync'
 import { resetSince, startSyncProbe } from './syncClient'
 import { uuid } from './native'
 import { emitDataChange } from '../../lib/dataEvents'
@@ -69,6 +70,12 @@ function ended(result: SyncResult, pushOnly: boolean) {
   emitDataChange('sync')
 }
 
+/** The saves of a book just closed find it by its bytes: they land first. */
+const dropRevoked = async (open: (sha256: string) => boolean) => {
+  await closedSaves()
+  await readerStorage().dropRevoked(open)
+}
+
 /**
  * One library sync pass for the stored session ('off' with none). Opportunistic: nothing on the reading path waits
  * for it. A mounted reader joins with its host (`holdReaderHost`). `pushOnly`: the outbox only (the app goes to the
@@ -83,7 +90,7 @@ export async function syncNow(retryFailed = false, pushOnly = false): Promise<Sy
   busy++
   emitDataChange('sync-status')
   try {
-    return await syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed, pushOnly, ended })
+    return await syncLibrary(deviceLocalLibrary(), { userId: user.id, guest: capabilitiesFor(user).isGuest, newId: uuid.v4, reader: () => null, retryFailed, pushOnly, ended, dropRevoked })
   } finally {
     busy--
     emitDataChange('sync-status')
