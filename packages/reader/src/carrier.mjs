@@ -65,5 +65,7 @@ foliate-view{display:block;position:absolute;inset:var(--reader-safe-top,0px) va
 /* The old reader's book-edge shading, outside the book document and transparent to touches. */
 body::before{content:'';position:fixed;inset:0;pointer-events:none;z-index:1;
 box-shadow:inset 80px 0 60px -60px var(--reader-edge-shadow),inset -80px 0 60px -60px var(--reader-edge-shadow)}
+/* On a phone it stays in the side margin of the page: it is 22px wide, and the margin is 7% (22px on a 320px screen). */
+@media (max-width:640px){body::before{box-shadow:inset 36px 0 28px -28px var(--reader-edge-shadow),inset -36px 0 28px -28px var(--reader-edge-shadow)}}
 </style>
 </head><body><script nonce="${NONCE}">${js.replace(/<\/(script)/gi, '<\\/$1')}</script></body></html>`
