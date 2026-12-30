@@ -17,7 +17,7 @@ public sealed record FriendsDto(bool Discoverable, IReadOnlyList<FriendDto> Frie
 public sealed record DiscoverableRequest(bool? Discoverable);
 
 /// <summary>
-/// A reader with the book in the library: a discoverable account, or a friend. <c>Requested</c>: the caller's request
+/// A reader with the book in the library: a discoverable account, a friend or not. <c>Requested</c>: the caller's request
 /// to them is pending. <c>Fraction</c> (0 to 1): a friend's place in a book the two share (a live grant either way); null for any other book, and for a stranger.
 /// <c>BookTitle</c> (#1875): the title of their matching book. The match is soft, so it can differ from the card's.
 /// </summary>

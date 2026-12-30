@@ -137,18 +137,17 @@ public class FriendRepositoryTests(PostgresFixture db)
         """, new { user = book.UserId, book = book.Id, file = book.CurrentFile!.Id, loc = TestJson.Cfi(3), fraction });
 
     [Fact]
-    public async Task ReadersAsync_HiddenFriendAndStrangerWhoRead_FriendFirstAndNoFractionOfABookNotShared()
+    public async Task ReadersAsync_FriendAndStrangerWhoRead_FriendFirstAndNoFractionOfABookNotShared()
     {
         var (anya, title) = (await ReaderAsync(), NewTitle());
-        var hiddenFriend = await ReaderAsync(discoverable: false);
-        var stranger = await ReaderAsync();
-        await BefriendAsync(anya, hiddenFriend);
-        await ReadToAsync(await db.NewBookAsync(hiddenFriend, title), 0.42m);
+        var (friend, stranger) = (await ReaderAsync(), await ReaderAsync());
+        await BefriendAsync(anya, friend);
+        await ReadToAsync(await db.NewBookAsync(friend, title), 0.42m);
         await ReadToAsync(await db.NewBookAsync(stranger, title), 0.7m);
 
         var readers = await _repo.ReadersAsync(anya, title, Ct);
 
-        Assert.Equal([(hiddenFriend, true, (decimal?)null), (stranger, false, null)],
+        Assert.Equal([(friend, true, (decimal?)null), (stranger, false, null)],
             readers.Select(r => (r.UserId, r.IsFriend, r.Fraction)));
     }
 
@@ -221,22 +220,24 @@ public class FriendRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
-    public async Task ReaderCountsAsync_HiddenFriendHiddenStrangerGuestRemovedBook_OnlyTheFriendCounted()
+    public async Task ReaderCountsAsync_FriendHiddenFriendHiddenStrangerGuestRemovedBook_OnlyTheShownFriendCounted()
     {
         var (anya, title) = (await ReaderAsync(), NewTitle());
         var hiddenFriend = await ReaderAsync(discoverable: false);
         var hidden = await ReaderAsync(discoverable: false);
         var guest = await ReaderAsync(isGuest: true);
         var removed = await ReaderAsync();
+        var friend = await ReaderAsync();
         await BefriendAsync(anya, hiddenFriend);
-        foreach (var user in new[] { hiddenFriend, hidden, guest, removed })
+        await BefriendAsync(anya, friend);
+        foreach (var user in new[] { friend, hiddenFriend, hidden, guest, removed })
             await db.NewBookAsync(user, title);
         await db.ExecAsync("UPDATE books SET removed_at = now() WHERE user_id = @removed", new { removed });
 
         var count = Assert.Single(await _repo.ReaderCountsAsync(anya, [title], Ct));
 
         Assert.Equal((1, 1), (count.Readers, count.Friends));
-        Assert.Equal(hiddenFriend, Assert.Single(await _repo.ReadersAsync(anya, title, Ct)).UserId);
+        Assert.Equal(friend, Assert.Single(await _repo.ReadersAsync(anya, title, Ct)).UserId);
     }
 
     // ===== Requests =====

@@ -25,7 +25,8 @@ ever made on production.
 card too. Assistant credentials (connect keys and OAuth tokens) cannot use the friends and grants routes: only the
 reader makes friends and shares books. The screens and the Telegram message say what an accept shares before the
 reader accepts. The book page offers no "Download the file" for a granted book; the grantee still reads the file, so this is a
-choice of the screen and not a protection of the file.
+choice of the screen and not a protection of the file. A friend follows "Show me on book cards" as any other reader: with
+the switch off, no friend finds the reader's titles through the search, the book card, the counts or "Ask to read".
 
 ## Context
 

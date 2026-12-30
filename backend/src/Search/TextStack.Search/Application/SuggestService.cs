@@ -18,7 +18,7 @@ public sealed class SuggestService(IReaderBookIndex readers, ICatalogSource cata
     /// <summary>The readers' group is asked from this many characters (the server's rule, not only the app's).</summary>
     public const int ReadersMinLength = 2;
 
-    /// <summary>The books of friends and discoverable readers with the words in the title. Nothing for a guest.</summary>
+    /// <summary>The books of discoverable readers (friends or not) with the words in the title. Nothing for a guest.</summary>
     public Task<IReadOnlyList<ReaderBook>> ReaderBooksAsync(Guid userId, bool isGuest, SearchQuery query, CancellationToken ct) =>
         isGuest || query.Text.Length < ReadersMinLength
             ? Task.FromResult<IReadOnlyList<ReaderBook>>([])
