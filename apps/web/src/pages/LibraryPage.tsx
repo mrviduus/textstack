@@ -25,6 +25,7 @@ import { UserBookCard } from '../components/library/UserBookCard'
 import { BulkActionBar } from '../components/library/BulkActionBar'
 import { useLibrarySelection } from '../hooks/useLibrarySelection'
 import { EmptyState } from '../components/EmptyState'
+import { openUpload } from '../lib/openUpload'
 import type { UserBook } from '../api/userBooks'
 import { platform } from '../platform'
 import { Toast } from '../components/Toast'
@@ -198,7 +199,14 @@ export function LibraryPage() {
       <>
       <div className="library-page">
         <SeoHead title={t('library.title')} noindex />
-        <EmptyState icon="📚" title={t('library.title')} subtitle={t('library.signInPrompt')} />
+        {/* No UploadDropZone here: the guest session replaces this screen, and the picked file would go with it. The
+            dialog of the header stays. */}
+        <EmptyState className="empty-state--first-book" title={t('library.firstVisit.title')} subtitle={t('library.firstVisit.text')}>
+          <button type="button" className="empty-state__btn empty-state__btn--primary" onClick={openUpload}>{t('library.firstBook.upload')}</button>
+          <p className="empty-state__subtitle">
+            {t('library.firstVisit.account')} <button type="button" className="empty-state__link" onClick={() => openAuthModal()}>{t('library.signedOut.signIn')}</button>
+          </p>
+        </EmptyState>
       </div>
       </>
     )

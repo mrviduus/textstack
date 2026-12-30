@@ -1,4 +1,6 @@
 import { useTranslation } from '../../hooks/useTranslation'
+import { openUpload } from '../../lib/openUpload'
+import { PLAY_URL } from '../AndroidAppBanner'
 import { LocalizedLink } from '../LocalizedLink'
 
 /** Each step with the path of its line icon. The last one is a planet with its orbit and a satellite. */
@@ -19,16 +21,17 @@ export function HowItWorks() {
           <li key={key} className="home-steps__item">
             <svg className="home-steps__icon" viewBox="0 0 24 24" width="29" height="29" aria-hidden="true"><path d={icon} /></svg>
             <h3 className="home-steps__title">{t(`home.steps.${key}Title`)}</h3>
-            <p className="home-steps__text">
-              {t(`home.steps.${key}Text`)}
-              {key === 's3' && <> <LocalizedLink to="/mcp">{t('home.steps.link')}</LocalizedLink></>}
-            </p>
+            <p className="home-steps__text">{t(`home.steps.${key}Text`)}</p>
+            {key === 's1' && <button type="button" className="home-steps__action" onClick={openUpload}>{t('library.firstBook.upload')}</button>}
+            {key === 's2' && <a className="home-steps__action" href={PLAY_URL} target="_blank" rel="noopener noreferrer">{t('home.steps.android')} ↗</a>}
+            {key === 's3' && <LocalizedLink className="home-steps__action" to="/mcp">{t('home.steps.link')}</LocalizedLink>}
           </li>
         ))}
       </ul>
       <div className="home-cta">
         <LocalizedLink to="/library" className="home-cta__primary">{t('home.hero.startReading')}</LocalizedLink>
       </div>
+      <p className="home-free">{t('home.hero.free')}</p>
       <p className="home-steps__note">{t('home.steps.worksWith')}</p>
     </section>
   )

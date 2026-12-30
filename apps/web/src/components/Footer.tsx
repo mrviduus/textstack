@@ -8,11 +8,11 @@ const DOCS_URL = 'https://docs.textstack.app/'
 /** Help for readers, on the docs site (#1323). The Profile page links to it too. */
 export const HELP_URL = `${DOCS_URL}help/`
 
-export function Footer() {
+export function Footer({ dark = false }: { dark?: boolean }) {
   const { t } = useTranslation()
 
   return (
-    <footer className="site-footer">
+    <footer className={`site-footer ${dark ? 'theme-dark' : ''}`}>
       <div className="site-footer__inner">
         <p className="site-footer__description">
           {t('footer.description')}

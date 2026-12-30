@@ -31,12 +31,13 @@
   "home": {
     "hero": {
       "title": "Beyond the last page.",
-      "description": "An ebook reader for curious minds. Read deeply, discuss with AI, and keep what you discover.",
+      "description": "An ebook reader for your own books. Read deeply, discuss with AI, and keep what you discover.",
       "startReading": "Start reading",
       "pauseMotion": "Pause motion",
       "resumeMotion": "Resume motion",
       "seoTitle": "TextStack: read your books with Claude or ChatGPT",
-      "seoDescription": "Add your e-books, select a word to understand it, and talk chapters through with Claude or ChatGPT. Web and Android. EPUB, MOBI, AZW3, FB2, CBZ, PDF."
+      "seoDescription": "Add your e-books, select a word to understand it, and talk chapters through with Claude or ChatGPT. Web and Android. EPUB, MOBI, AZW3, FB2, CBZ, PDF.",
+      "free": "Free. No card. Your first book needs no account."
     },
     "galaxy": {
       "label": "Explore the TextStack universe",
@@ -47,7 +48,7 @@
       "libraryHint": "Choose a star to explore",
       "shelfHint": "Choose a book to explore",
       "bookHint": "Choose an idea to explore",
-      "bookText": "Read, highlight, discuss with AI, and keep your insights.",
+      "bookText": "Add your own copy to read, highlight and discuss it with AI.",
       "premise": "Highlight",
       "premiseTitle": "A passage worth exploring",
       "premiseKind": "Paraphrased example",
@@ -272,7 +273,8 @@
       "s4Title": "Read together.",
       "s4Text": "Read the same book with friends, at your own pace. See each other’s reading progress.",
       "link": "How to connect",
-      "worksWith": "Works with Claude and ChatGPT. TextStack is not affiliated with Anthropic or OpenAI."
+      "worksWith": "Works with Claude and ChatGPT. TextStack is not affiliated with Anthropic or OpenAI.",
+      "android": "Get the Android app"
     }
   },
   "cookieBanner": {
@@ -789,6 +791,11 @@
       "selectAll": "Select all",
       "markFinished": "Mark finished",
       "delete": "Delete"
+    },
+    "firstVisit": {
+      "title": "Add your first book",
+      "text": "EPUB, MOBI, AZW3, FB2, CBZ or PDF. Your first book needs no account.",
+      "account": "Already have an account?"
     }
   },
   "upload": {

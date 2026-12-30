@@ -58,6 +58,20 @@ describe('The journey of a reader on the landing page', () => {
     expect(fetch).not.toHaveBeenCalled()
   })
 
+  it('opens a stage by its name, pauses, and keeps the focus on the name', () => {
+    render(<ReaderJourney />)
+    look(600)
+    const discuss = screen.getByRole('button', { name: 'discuss' })
+    act(() => discuss.focus())
+    fireEvent.click(discuss)
+    expect(stage()).toBe('discuss')
+    expect(document.activeElement).toBe(discuss)
+    wait(60_000)
+    expect(stage()).toBe('discuss')
+    press('read')
+    expect(screen.getByRole('button', { name: /continue/ })).toBeTruthy()
+  })
+
   it('shows no highlight that the visitor did not make', () => {
     const { container } = render(<ReaderJourney />)
     press(/continue/)

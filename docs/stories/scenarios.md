@@ -192,7 +192,7 @@ Area: reading. Runs on: web. Code: [specs/reading/add-a-book-from-the-landing-pa
 
 1. Given a guest on the landing page
 2. When the guest selects Start reading
-3. Then TextStack shows the library
+3. Then the library offers to upload a book, with no account
 4. When the guest adds a book file
 5. Then the book opens by itself, and the guest can read it
 
@@ -428,6 +428,8 @@ Area: reading. Runs on: web. Code: [specs/reading/watch-the-journey-on-the-landi
 3. Then the demonstration waits
 4. When the guest comes back and watches
 5. Then each stage shows in its turn, and the last one stays
+6. When the guest selects the stage Discuss
+7. Then the phone shows the conversation, and it waits
 
 Step by step:
 

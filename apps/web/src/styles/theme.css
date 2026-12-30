@@ -60,19 +60,11 @@
   --color-bg-card: #ffffff;
   --color-surface: #ffffff;
 
-  /* The other names that the screens use (#1947). Each one is a token above, or a value with
-   * its dark pair below. A new color goes here, not into a screen's CSS. */
-  --color-accent: var(--color-brand);
+  /* The other names that the screens use (#1947). Each one is a value with its dark pair
+   * below, or an alias (see the aliases). A new color goes here, not into a screen's CSS. */
   --color-accent-bg: #E1F1E7;
   --color-accent-bg-hover: #D0E8D9;
-  --color-text-muted: var(--color-text-secondary);
-  --color-text-tertiary: var(--color-text-secondary);
   --color-border-hover: #7D897F;
-  --color-bg-hover: var(--color-bg-secondary);
-  --color-bg-soft: var(--color-bg-warm);
-  --color-surface-hover: var(--color-bg-secondary);
-  --color-card-bg: var(--color-bg-card);
-  --color-card-bg-soft: var(--color-bg-warm);
   --color-success: #16a34a;
   --color-warning: #f59e0b;
   --color-on-brand: #fff; /* text on a red, green or graphite fill; also on a generated cover */
@@ -84,13 +76,6 @@
   --color-error-border: #fecaca;
   --color-overlay: rgba(0, 0, 0, 0.45); /* behind a modal */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-
-  /* Short names of the MCP page. */
-  --accent: var(--color-accent);
-  --border: var(--color-border);
-  --surface: var(--color-surface);
-  --surface-2: var(--color-bg-secondary);
-  --danger: var(--color-error);
 }
 
 html.dark,
@@ -119,6 +104,33 @@ html.dark,
   --color-error-bg: rgba(239, 83, 80, 0.12);
   --color-error-border: rgba(239, 83, 80, 0.4);
   --color-overlay: rgba(0, 0, 0, 0.6);
+}
+
+/* The aliases. A var() gets its value where it is declared, so each theme class declares them again: if not, a dark
+ * part of a light page gets the light values. */
+:root,
+.theme-light,
+.theme-dark {
+  --color-accent: var(--color-brand);
+  --color-text-muted: var(--color-text-secondary);
+  --color-text-tertiary: var(--color-text-secondary);
+  --color-bg-hover: var(--color-bg-secondary);
+  --color-bg-soft: var(--color-bg-warm);
+  --color-surface-hover: var(--color-bg-secondary);
+  --color-card-bg: var(--color-bg-card);
+  --color-card-bg-soft: var(--color-bg-warm);
+
+  /* Short names of the MCP page. */
+  --accent: var(--color-accent);
+  --border: var(--color-border);
+  --surface: var(--color-surface);
+  --surface-2: var(--color-bg-secondary);
+  --danger: var(--color-error);
+}
+
+.theme-light,
+.theme-dark {
+  color: var(--color-text);
 }
 
 body {

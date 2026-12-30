@@ -1,10 +1,10 @@
 import { useEffect, useRef } from 'react'
 
-/** A fixed seed gives the same stars at each visit. The place is a part of the screen, from 0 to 1. */
+/** A fixed seed gives the same stars at each visit. Most are quiet, and a few are bright. The place is a part of the screen, from 0 to 1. */
 const STARS = (() => {
   let seed = 317
   const random = () => (seed = (seed * 16807) % 2147483647) / 2147483647
-  return Array.from({ length: 150 }, () => ({ x: random(), y: random(), r: 0.45 + random() * 0.65, alpha: 0.1 + random() * 0.18 }))
+  return Array.from({ length: 150 }, () => ({ x: random(), y: random(), r: 0.5 + random() * 0.8, alpha: 0.14 + random() ** 2 * 0.42 }))
 })()
 /** A star answers the mouse pointer from this far, in pixels. */
 const REACH = 115
@@ -21,7 +21,7 @@ function paint(ctx: CanvasRenderingContext2D, w: number, h: number, pointer: { x
     if (light > LINKED) near.push({ x, y, light })
     ctx.beginPath()
     ctx.arc(x, y, star.r + light * 0.8, 0, Math.PI * 2)
-    ctx.fillStyle = `rgba(174,224,193,${star.alpha + light * 0.46})`
+    ctx.fillStyle = `rgba(174,224,193,${star.alpha + light * 0.4})`
     ctx.fill()
   }
   // The closest star, with a line to the next two.

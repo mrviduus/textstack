@@ -1,5 +1,5 @@
 import { Suspense } from 'react'
-import { Outlet } from 'react-router-dom'
+import { Outlet, useMatch } from 'react-router-dom'
 import { useAuth } from '../context/AuthContext'
 import { AppStarted } from './AppStarted'
 import { platform } from '../platform'
@@ -15,9 +15,11 @@ import { GlobalDropZone } from './library/GlobalDropZone'
  */
 export function Layout() {
   const { isAuthenticated } = useAuth()
+  // The landing page is dark in both themes, so its header and footer are too.
+  const dark = useMatch('/:lang') !== null
   return (
     <>
-      <Header />
+      <Header dark={dark} />
       <GlobalDropZone />
       {/* A page's chunk loads inside the frame: the header and the tab bar paint at once, and the block is as
           tall as the screen, so the footer does not jump up. */}
@@ -28,7 +30,7 @@ export function Layout() {
           <AppStarted />
         </Suspense>
       </div>
-      {!platform.appShell && <Footer />}
+      {!platform.appShell && <Footer dark={dark} />}
       {(platform.appShell || isAuthenticated) && <TabBar />}
     </>
   )

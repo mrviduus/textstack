@@ -11,7 +11,8 @@ import { useTranslation } from '../hooks/useTranslation'
 import { UploadButton } from './library/UploadButton'
 import { emit } from '../lib/telemetry/navTelemetry'
 
-export function Header() {
+/** `dark`: the header of a page that is dark in both themes. The theme button would change nothing there. */
+export function Header({ dark = false }: { dark?: boolean }) {
   const { isAuthenticated, isLoading } = useAuth()
   const isScrolled = useScrolled(50)
   const { isDark, toggleTheme } = useDarkMode()
@@ -19,7 +20,7 @@ export function Header() {
   const { getLocalizedPath } = useLanguage()
 
   return (
-    <header className={`site-header ${isScrolled ? 'site-header--scrolled' : ''}`}>
+    <header className={`site-header ${isScrolled ? 'site-header--scrolled' : ''} ${dark ? 'theme-dark' : ''}`}>
       <div className="site-header__left">
         <LocalizedLink
           to="/"
@@ -64,13 +65,15 @@ export function Header() {
       </div>
       <div className="site-header__right">
         <UploadButton />
-        <button
-          className="site-header__icon-btn site-header__theme-btn"
-          onClick={toggleTheme}
-          aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
-        >
-          <span className="material-icons-outlined">{isDark ? 'light_mode' : 'dark_mode'}</span>
-        </button>
+        {!dark && (
+          <button
+            className="site-header__icon-btn site-header__theme-btn"
+            onClick={toggleTheme}
+            aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
+          >
+            <span className="material-icons-outlined">{isDark ? 'light_mode' : 'dark_mode'}</span>
+          </button>
+        )}
         {!isLoading && (isAuthenticated ? <UserMenu /> : <LoginButton />)}
       </div>
     </header>

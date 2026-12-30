@@ -129,8 +129,11 @@ export function ReaderJourney({ still = false, children }: { still?: boolean; ch
       <div className="home-demo__copy">{children}</div>
       <ol className="home-demo__stages">
         {STAGES.map((s, i) => (
-          <li key={s} aria-current={s === stage ? 'step' : undefined} data-reached={i <= STAGES.indexOf(stage) || undefined} style={{ '--i': i } as CSSProperties}>
-            <strong>{t(`home.demo.${s}`)}</strong>
+          <li key={s} data-current={s === stage || undefined} data-reached={i <= STAGES.indexOf(stage) || undefined} style={{ '--i': i } as CSSProperties}>
+            {/* The focus stays here, so the visitor can go on to the next stage. */}
+            <button type="button" aria-current={s === stage ? 'step' : undefined} onClick={() => dispatch({ do: 'go', to: SCREENS.find(({ stage }) => stage === s)!.id })}>
+              <strong>{t(`home.demo.${s}`)}</strong>
+            </button>
             <span>{t(`home.demo.${s}Text`)}</span>
           </li>
         ))}

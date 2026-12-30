@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import { LocalizedLink } from './LocalizedLink'
 import './EmptyState.css'
 
@@ -9,9 +10,11 @@ interface EmptyStateProps {
   buttonTo?: string
   onButtonClick?: () => void
   className?: string
+  /** More actions, under the button. */
+  children?: ReactNode
 }
 
-export function EmptyState({ icon, title, subtitle, buttonLabel, buttonTo, onButtonClick, className }: EmptyStateProps) {
+export function EmptyState({ icon, title, subtitle, buttonLabel, buttonTo, onButtonClick, className, children }: EmptyStateProps) {
   return (
     <div className={`empty-state${className ? ` ${className}` : ''}`}>
       {icon && <div className="empty-state__icon">{icon}</div>}
@@ -23,6 +26,7 @@ export function EmptyState({ icon, title, subtitle, buttonLabel, buttonTo, onBut
       {buttonLabel && onButtonClick && !buttonTo && (
         <button className="empty-state__btn" onClick={onButtonClick}>{buttonLabel}</button>
       )}
+      {children}
     </div>
   )
 }

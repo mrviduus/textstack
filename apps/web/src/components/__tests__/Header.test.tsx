@@ -71,6 +71,11 @@ describe('Header', () => {
     expect(screen.queryByRole('button', { name: /feedback/i })).not.toBeInTheDocument()
   })
 
+  it('has no theme button on a page that is always dark', () => {
+    render(<MemoryRouter><Header dark /></MemoryRouter>)
+    expect(screen.queryByRole('button', { name: /mode/ })).not.toBeInTheDocument()
+  })
+
   it('unauthenticated: hides Library/Vocabulary, keeps About', () => {
     authState.isAuthenticated = false
     renderHeader()
