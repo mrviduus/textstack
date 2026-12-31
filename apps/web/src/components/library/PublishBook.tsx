@@ -26,8 +26,8 @@ export function PublishBook({ book, open, onClose }: {
   /** Null: not known yet. */
   const [published, setPublished] = useState<boolean | null>(null)
   const [busy, setBusy] = useState(false)
-  /** The error line: a key of `publicProfile`, or null. */
-  const [failed, setFailed] = useState<'failed' | 'notOnServer' | null>(null)
+  /** The key of the error line, or null. */
+  const [failed, setFailed] = useState<'publicProfile.failed' | 'publicProfile.notOnServer' | null>(null)
   const [coverHidden, , coverSrc] = useCoverRetry(open ? platform.library.getUserBookCoverUrl(book.coverPath) : null)
 
   useEffect(() => {
@@ -41,7 +41,7 @@ export function PublishBook({ book, open, onClose }: {
         if (!live) return
         // 404: this reader has published nothing yet.
         if (e instanceof ApiError && e.status === 404) setPublished(false)
-        else setFailed('failed')
+        else setFailed('publicProfile.failed')
       },
     )
     return () => { live = false }
@@ -56,7 +56,7 @@ export function PublishBook({ book, open, onClose }: {
       await (on ? profilesApi.publish(book.id) : profilesApi.unpublish(book.id))
       setPublished(on)
     } catch (e) {
-      setFailed(on && e instanceof ApiError && e.status === 404 ? 'notOnServer' : 'failed')
+      setFailed(on && e instanceof ApiError && e.status === 404 ? 'publicProfile.notOnServer' : 'publicProfile.failed')
     } finally {
       setBusy(false)
     }
@@ -94,7 +94,7 @@ export function PublishBook({ book, open, onClose }: {
           </div>
         </>
       )}
-      {failed && <p className="profile-modal__error" role="alert">{t(`publicProfile.${failed}`)}</p>}
+      {failed && <p className="profile-modal__error" role="alert">{t(failed)}</p>}
     </Sheet>
   )
 }

@@ -23,7 +23,7 @@ export function PublicProfilePage() {
   const own = user?.id === userId
   /** `none`: nothing is public here, or there is no such reader (the server does not say which). */
   const [profile, setProfile] = useState<PublicProfile | 'none' | 'failed' | null>(null)
-  const [copied, setCopied] = useState<'copied' | 'copyFailed' | null>(null)
+  const [copied, setCopied] = useState<'publicProfile.copied' | 'publicProfile.copyFailed' | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
   const [attempt, setAttempt] = useState(0)
@@ -61,9 +61,9 @@ export function PublicProfilePage() {
     const origin = platform.appShell ? new URL(getApiConfig().baseUrl).origin : window.location.origin
     try {
       await navigator.clipboard.writeText(origin + getLocalizedPath(`/profiles/${userId}`))
-      setCopied('copied')
+      setCopied('publicProfile.copied')
     } catch {
-      setCopied('copyFailed')
+      setCopied('publicProfile.copyFailed')
     }
   }
 
@@ -92,7 +92,7 @@ export function PublicProfilePage() {
         <>
           <p className="catalog-page__status">{t('publicProfile.own')}</p>
           <button type="button" className="catalog-readers__button" onClick={() => void copyLink()}>{t('publicProfile.copyLink')}</button>
-          <p className="catalog-page__status" role="status">{copied ? t(`publicProfile.${copied}`) : ''}</p>
+          <p className="catalog-page__status" role="status">{copied ? t(copied) : ''}</p>
         </>
       ) : <Connect key={`${userId}:${user?.id}`} userId={userId} name={profile.name} />}
       <h2 className="catalog-readers__title">{t('publicProfile.books')}</h2>
