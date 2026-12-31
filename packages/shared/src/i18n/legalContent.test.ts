@@ -53,9 +53,13 @@ describe('legal content', () => {
       .filter(([k]) => k.startsWith('thirdParties'))
       .map(([, v]) => String(v))
       .join(' ')
-    for (const processor of ['OpenAI', 'Microsoft', 'Google', 'Apple', 'Resend', 'Sentry', 'Cloudflare']) {
+    for (const processor of ['OpenAI', 'Microsoft', 'Google', 'Firebase', 'Apple', 'Resend', 'Sentry', 'Cloudflare']) {
       expect(thirdParties).toContain(processor)
     }
+  })
+
+  it('does not name Expo: the Android shell gets its updates from our server', () => {
+    expect(JSON.stringify(privacy)).not.toContain('Expo')
   })
 
   it('no longer claims data is stored only in the browser', () => {
