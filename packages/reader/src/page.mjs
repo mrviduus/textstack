@@ -62,6 +62,12 @@ let annotatable = true
 const overlays = new Map()
 /** cfi → the range foliate last drew it over (its section document's): where a tap finds a highlight (#1312). */
 const drawnRanges = new Map()
+/** The same for the highlights of a friend (ADR-036, `friendHighlights`): framed, never in the entry nor in a `store`. */
+const friendRanges = new Map()
+/** The frame of a friend's highlight: a colour that no highlight fill, saved word or speech has; it reads on every theme. */
+const FRIEND_COLOR = '#ea580c'
+/** The `friendHighlights` call made last: an earlier one still placing its list stops. */
+let friendSeq = 0
 /** The same for the saved words' marks (#2128). */
 const markRanges = new Map()
 /**
@@ -340,9 +346,10 @@ function writingModeOf(el) {
   return writingModes.get(doc)
 }
 
-function decorate(rects, { hl, gloss, mark, spoken, el }) {
+function decorate(rects, { hl, friend, gloss, mark, spoken, el }) {
   const g = document.createElementNS(SVG, 'g')
   if (hl) g.append(Overlayer.highlight(rects, { color: HIGHLIGHT_FILL[colorOf(hl.color)] }))
+  if (friend) g.append(Overlayer.outline(rects, { color: FRIEND_COLOR, width: 1.5 }))
   // A saved word (#1271) is underlined in its stage's colour; a word the host glossed on a tap, in the label's. foliate's
   // underline, so a vertical book's runs beside its column.
   const writingMode = mark || gloss || spoken ? writingModeOf(el) : undefined
@@ -376,8 +383,12 @@ function onTap(doc, index, e) {
   // The gesture contract (#2128): a tap opens a card on a saved word only, the whole saved phrase; on other text it is
   // a tap that says so (it turns no page), and a long press selects. A fixed layout (a PDF, a pre-paginated EPUB) has no
   // marks to tap and no swipe: it keeps a card for every word, and a turn at the edge.
+  // A friend's highlight gives way to the reader's own and to a saved word.
+  const theirs = drawnAt(doc, e.clientX, e.clientY, friendRanges, 'friend')
+  const friend = theirs && { ...tapAt(doc, e), type: 'highlight-tap', id: theirs.of.id, rect: rectInPage(doc.defaultView.frameElement, theirs.range.getBoundingClientRect()) }
   if (!view.isFixedLayout) {
     const saved = drawnAt(doc, e.clientX, e.clientY, markRanges, 'mark')
+    if (!saved && friend) return post(friend)
     if (!saved) return post({ ...tapAt(doc, e), ...(onText(doc, e.clientX, e.clientY) && { text: true }) })
     const { range, cfi } = saved
     return post({
@@ -386,6 +397,7 @@ function onTap(doc, index, e) {
       rect: boxOnScreen(doc.defaultView.frameElement, range),
     })
   }
+  if (friend) return post(friend)
   const word = wordAt(doc, e.clientX, e.clientY)
   if (!word) return post(tapAt(doc, e))
   const { node, start, end, range, rect } = word
@@ -1197,7 +1209,8 @@ function markSection({ index, doc, overlayer } = {}, glosses = false) {
     // Straight to the section's overlayer with the range in hand, under the overlay's key (what foliate's
     // `addAnnotation` would do after resolving the CFI again: measured, that doubled a dense section's time).
     if (a.hl) drewHighlight(cfi, range)
-    overlayer.add(cfi, range, decorate, { hl: a.hl, gloss: a.gloss, mark, spoken: a.spoken, el: elementOf(range) })
+    if (a.friend) friendRanges.set(cfi, range)
+    overlayer.add(cfi, range, decorate, { hl: a.hl, friend: a.friend, gloss: a.gloss, mark, spoken: a.spoken, el: elementOf(range) })
   }
   // A label that went leaves its room to the ones beside it.
   settleLabels(doc)
@@ -1211,8 +1224,9 @@ function undecorate(cfi, patch) {
   if (!overlays.has(cfi)) return
   const a = { ...overlays.get(cfi), ...patch }
   if (!a.hl) drawnRanges.delete(cfi)
+  if (!a.friend) friendRanges.delete(cfi)
   if (!a.mark) markRanges.delete(cfi)
-  if (a.hl || a.gloss || a.mark || a.spoken) return annotate(a)
+  if (a.hl || a.friend || a.gloss || a.mark || a.spoken) return annotate(a)
   overlays.delete(cfi)
   return view.deleteAnnotation({ value: cfi })
 }
@@ -1244,7 +1258,7 @@ function speaking(cfi, index) {
  * visited, and every tap scanned it).
  */
 function pruneDrawn() {
-  for (const ranges of [drawnRanges, markRanges]) {
+  for (const ranges of [drawnRanges, friendRanges, markRanges]) {
     for (const [cfi, range] of ranges) if (!range.startContainer.ownerDocument?.defaultView) ranges.delete(cfi)
   }
 }
@@ -1256,7 +1270,7 @@ function drewHighlight(cfi, range) {
 }
 
 /**
- * The highlight (`drawnRanges`, 'hl') or the saved word (`markRanges`, 'mark') drawn under a point of `doc` (its own
+ * The highlight (`drawnRanges`, 'hl'), a friend's (`friendRanges`, 'friend') or the saved word (`markRanges`, 'mark') drawn under a point of `doc` (its own
  * coordinates): `{ cfi, of, range }`, `of` its part of the overlay, or null: none, or text that is not in it is nearer.
  */
 function drawnAt(doc, x, y, ranges, part) {
@@ -1808,6 +1822,7 @@ async function open(bytes, name, kind, mine) {
   view?.remove()
   overlays.clear()
   drawnRanges.clear()
+  friendRanges.clear()
   markRanges.clear()
   // Bookmarks: nothing queued for the old book (an `addHighlights` behind a navigation that never settles) holds up
   // this one's. (`placed`, the list and `awaitingMore` are set again by this book's restore.)
@@ -1851,7 +1866,7 @@ async function open(bytes, name, kind, mine) {
     for (const [cfi, a] of overlays) {
       if (!a.mark) continue
       const rest = { ...a, mark: undefined }
-      if (rest.hl || rest.gloss || rest.spoken) overlays.set(cfi, rest)
+      if (rest.hl || rest.friend || rest.gloss || rest.spoken) overlays.set(cfi, rest)
       else overlays.delete(cfi)
     }
     for (const a of overlays.values()) if (a.index === index) view.addAnnotation(a)
@@ -1862,7 +1877,8 @@ async function open(bytes, name, kind, mine) {
   })
   view.addEventListener('draw-annotation', ({ detail: { draw, annotation: a, range } }) => {
     if (a.hl) drewHighlight(a.value, range)
-    draw(decorate, { hl: a.hl, gloss: a.gloss, mark: a.mark, spoken: a.spoken, el: elementOf(range) })
+    if (a.friend) friendRanges.set(a.value, range)
+    draw(decorate, { hl: a.hl, friend: a.friend, gloss: a.gloss, mark: a.mark, spoken: a.spoken, el: elementOf(range) })
   })
   // A link within the book: followed as view.js would, its landing a navigation (#1313).
   view.addEventListener('link', (e) => {
@@ -2083,6 +2099,25 @@ async function addHighlightsNow(list) {
   }
   post({ type: 'highlights', key: book.sha256, highlights: result })
   postList()
+}
+
+/**
+ * ADR-036: the highlights of the friend who shares this book, `[{ id, cfi, quote, selectedText }]`, the whole list each
+ * time (an empty one: none). Each is framed where its text still is. They are drawn only: never in the entry, a `store`
+ * or `highlight-list`. A tap on one is a `highlight-tap` with its id. The reader is not moved.
+ */
+async function friendHighlights(list) {
+  const mine = viewSeq
+  const call = ++friendSeq
+  for (const [cfi, a] of overlays) if (a.friend) undecorate(cfi, { friend: undefined })
+  if (!book || !annotatable) return
+  for (const raw of Array.isArray(list) ? list : []) {
+    const h = withHighlight(emptyEntry(book), raw).highlights[0]
+    if (!h || isBookmark(h) || savedQuote(h)) continue
+    const { index, ok } = await foundAt(h)
+    if (mine !== viewSeq || call !== friendSeq) return
+    if (ok) annotate({ value: h.cfi, index, friend: { id: h.id } })
+  }
 }
 
 /** `stale()`: another view took over during an await; nothing more is done or answered for this one. */
@@ -2421,6 +2456,7 @@ window.__fol = {
   },
   restore: (json, more) => restore(json, more)?.catch((e) => log('error', `restore: ${e?.stack ?? e}`)),
   addHighlights: (list) => addHighlights(list).catch((e) => log('error', `addHighlights: ${e?.stack ?? e}`)),
+  friendHighlights: (list) => friendHighlights(list).catch((e) => log('error', `friendHighlights: ${e?.stack ?? e}`)),
   highlightSelection,
   saveQuotation: () => highlightSelection('yellow', true),
   recolorHighlight,

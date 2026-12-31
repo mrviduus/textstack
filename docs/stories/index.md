@@ -310,6 +310,8 @@ The tests of this story: [the scenarios](scenarios.md#story-12).
    *materials* of the book: the highlights, notes and flashcards. The friend sees them on
    the page of the book, in a tab with the Reader's name, and cannot change them. The friend's own notes stay private.
    The Reader can choose "Book only" again, and the tab goes. (owner, 2026-12-30)
+8. On the *reading screen*, the friend can turn on the highlights and notes of the Reader in the reading settings. They
+   are off at first. A highlight of the Reader has a frame, and a tap on it shows the note. (owner, 2026-12-31)
 
 Sources: the catalog and friends plan, W4 (#1763).
 

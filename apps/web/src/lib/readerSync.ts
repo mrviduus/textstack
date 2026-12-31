@@ -55,6 +55,8 @@ export interface SyncTarget {
   name: string
   /** ADR-033 P3: the file's `hasToc` as the library knew it at the open; only `false` sends the page's TOC. */
   hasToc?: boolean
+  /** The name of the friend who shares this book; none: the reader's own book. */
+  sharedBy?: string
 }
 
 /**

@@ -134,6 +134,15 @@ does not see them.
 If your friend chose **Read together**, the page of the book has one more tab, for example **From Vasyl**, with the highlights,
 notes and flashcards of your friend. You can read them, but not change them. The tab needs the network.
 
+You can see them while you read too. They are off until you turn them on.
+
+1. Open the book.
+2. Open **More options**, then **Reading settings**.
+3. Turn on **Highlights and notes of** your friend.
+
+What your friend marked now has a frame in the text. Tap it to read the note. The other notes of your friend are in the
+**Notes** tab of the contents. Your friend does not see that you turned this on.
+
 On your Android phone, the book stays on the phone after you open it once. Then you can read it with no
 network. When your friend takes the book back, the next sync deletes the file from the phone. Your place,
 highlights and notes stay.

@@ -122,6 +122,12 @@ it for each friend in "Who can read" (2026-12-31): "Book only" or "Read together
 - **The view of the friend** is a tab with the name of the owner on the book page (`FriendMaterials.tsx`). It is read only,
   online only, and in memory only. The page asks the server again at each change of the tab. The friend writes own notes and
   flashcards on the same book, in the usual tabs.
+- **In the reading screen too (2026-12-31), off until the friend turns it on.** The switch is in the reading settings, for
+  each book on each device. The highlights of the owner then show as a frame in the text (`friendHighlights` of the reader
+  page), and a tap shows the note, read only. The owner's notes show in the Notes tab. For this, a highlight in the answer
+  has its place in the EPUB (`cfi`), and nothing more of its locator. The reader page draws them only: they never enter the
+  friend's own highlights, `store` or sync. An open book keeps them until it closes, the network goes, or the switch
+  changes: a change of the mode reaches it then.
 - **A column, not a key in `origin`.** The mode is a permission, so the database checks its values.
 
 A friend can copy a text or take a screenshot. The screens must not promise that a change of the mode undoes that.

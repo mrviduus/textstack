@@ -23,16 +23,22 @@ export function useSharedMaterials(bookId: string | null, again: unknown): Share
   return held && held.bookId === bookId ? held.materials : null
 }
 
+/** The owner's notes in the shape that `BookNotes` shows. */
+export function friendInsights(notes: SharedMaterials['notes'], toc: MapChapter[]): BookInsight[] {
+  const titleOf = new Map(toc.map((c) => [c.key, c.title]))
+  return notes.map((n) => ({
+    id: n.id, editionId: null, userBookId: null, chapterSlug: n.chapterKey, chapterNumber: null,
+    chapterTitle: (n.chapterKey && titleOf.get(n.chapterKey)) || null, text: n.text, question: null, source: n.source,
+    createdAt: n.createdAt, updatedAt: n.createdAt,
+  }))
+}
+
 /** The tab "From {name}" of a friend's book: the owner's highlights, notes and flashcards. Read only. */
 export function FriendMaterials({ name, materials, toc, readerBase }: { name: string; materials: SharedMaterials; toc: MapChapter[]; readerBase: string }) {
   const { t } = useTranslation()
   const { highlights, notes, flashcards } = materials
   const titleOf = new Map(toc.map((c) => [c.key, c.title]))
-  const insights = notes.map((n): BookInsight => ({
-    id: n.id, editionId: null, userBookId: null, chapterSlug: n.chapterKey, chapterNumber: null,
-    chapterTitle: (n.chapterKey && titleOf.get(n.chapterKey)) || null, text: n.text, question: null, source: n.source,
-    createdAt: n.createdAt, updatedAt: n.createdAt,
-  }))
+  const insights = friendInsights(notes, toc)
   if (highlights.length + notes.length + flashcards.length === 0) {
     return <p className="book-tabs__empty">{t('library.friendMaterials.empty', { name })}</p>
   }
@@ -55,7 +61,7 @@ export function FriendMaterials({ name, materials, toc, readerBase }: { name: st
           </ol>
         </section>
       )}
-      {insights.length > 0 && <BookNotes toc={toc} insights={insights} checkpoints={[]} readerBase={readerBase} author={name} />}
+      {insights.length > 0 && <BookNotes toc={toc} insights={insights} checkpoints={[]} readerBase={readerBase} sourceOf={(i) => (i.source === 'reader' ? name : undefined)} />}
       {flashcards.length > 0 && (
         <section className="book-notes__group" aria-labelledby="friend-cards">
           <h2 id="friend-cards" className="book-notes__title">{t('library.cards.title')}</h2>

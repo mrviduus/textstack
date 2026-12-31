@@ -67,7 +67,8 @@ export async function listCompanions(bookId: string): Promise<Companion[]> {
 
 /** The owner's materials of a shared book (ADR-036 section 5), as the friend reads them. */
 export interface SharedMaterials {
-  highlights: { id: string; selectedText: string; noteText: string | null; color: string; createdAt: string }[]
+  /** `cfi`: where the text is in the book; null for a highlight with no place yet (it is not drawn in the text). */
+  highlights: { id: string; selectedText: string; noteText: string | null; color: string; cfi: string | null; createdAt: string }[]
   /** `source`: `reader` (the owner's own note) or `mcp` (an insight of the assistant). No `chapterKey`: the whole book. */
   notes: { id: string; chapterKey: string | null; text: string; source: string; createdAt: string }[]
   flashcards: { id: string; chapterKey: string | null; question: string; answer: string; createdAt: string }[]

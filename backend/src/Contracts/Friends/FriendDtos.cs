@@ -66,7 +66,8 @@ public sealed record BookGrantsDto(IReadOnlyList<BookGrantDto> Items);
 public sealed record SharedMaterialsDto(IReadOnlyList<SharedHighlightDto> Highlights, IReadOnlyList<SharedNoteDto> Notes,
     IReadOnlyList<SharedFlashcardDto> Flashcards);
 
-public sealed record SharedHighlightDto(Guid Id, string SelectedText, string? NoteText, string Color, DateTimeOffset CreatedAt);
+/// <summary><c>Cfi</c>: where the text is in the book, for the reading screen; null for a highlight with no EPUB place.</summary>
+public sealed record SharedHighlightDto(Guid Id, string SelectedText, string? NoteText, string Color, string? Cfi, DateTimeOffset CreatedAt);
 
 /// <summary><c>Source</c>: <c>reader</c> (the owner's own note) or <c>mcp</c> (an insight of the assistant). No <c>ChapterKey</c>: the whole book.</summary>
 public sealed record SharedNoteDto(Guid Id, string? ChapterKey, string Text, string Source, DateTimeOffset CreatedAt);
