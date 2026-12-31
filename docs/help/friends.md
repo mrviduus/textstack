@@ -114,7 +114,8 @@ left, the link shows nothing. A cover can stay in the browser of a visitor for 5
 
 The book shows in your library with **From Vasyl**, the name of your friend. You read your friend's
 file: TextStack makes no copy, and the book does not count in your storage. Your place, highlights and
-words in the book are your own.
+words in the book are your own. You can write your own notes and flashcards on the page of the book too. Your friend
+does not see them.
 
 On your Android phone, the book stays on the phone after you open it once. Then you can read it with no
 network. When your friend takes the book back, the next sync deletes the file from the phone. Your place,

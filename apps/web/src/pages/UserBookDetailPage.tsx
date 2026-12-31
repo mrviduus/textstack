@@ -10,6 +10,7 @@ import { useCheckpoints } from '../components/library/CheckpointItem'
 import { BookNotes } from '../components/library/BookNotes'
 import { BookChapters, useBookHighlights } from '../components/library/BookChapters'
 import { BookCards } from '../components/library/BookCards'
+import { FriendMaterials, useSharedMaterials } from '../components/library/FriendMaterials'
 import { BookReview } from '../components/library/BookReview'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { BookActionMenu } from '../components/library/BookActionMenu'
@@ -24,7 +25,8 @@ import { useTranslation } from '../hooks/useTranslation'
 
 /** #1953: the book page's tabs, in order; the first is the page with no `tab` in the address. */
 const BOOK_TABS = ['chapters', 'notes', 'highlights', 'review', 'about'] as const
-type BookTab = typeof BOOK_TABS[number]
+/** `friend`: "From {name}", only on a friend's book whose owner opened their materials (ADR-036 section 5). */
+type BookTab = typeof BOOK_TABS[number] | 'friend'
 
 /** The chapter at the reader's place in the current file, by where each chapter starts; by an even share when a TOC does not say. */
 function chapterHere({ chapters, atFraction: at }: UserBookDetail): string | null {
@@ -42,7 +44,6 @@ export function UserBookDetailPage() {
   const navigate = useNavigate()
   const [params, setParams] = useSearchParams()
   const asked = params.get('tab')
-  const tab: BookTab = BOOK_TABS.find((name) => name === asked) ?? 'chapters'
   // A new history entry: Back goes to the tab before. Chapters is the page with no `tab`.
   const chooseTab = (name: BookTab) => setParams((p) => {
     const next = new URLSearchParams(p)
@@ -68,6 +69,9 @@ export function UserBookDetailPage() {
   const [version, setVersion] = useState(0)
   const reload = () => setVersion((v) => v + 1)
   useDataChange('sync', reload)
+  // Asked again with each change of the tab: what the owner closed goes soon.
+  const materials = useSharedMaterials(isAuthenticated && online && book?.id === id && book?.sharedBy ? book.id : null, `${version}/${asked}`)
+  const tab: BookTab = asked === 'friend' && materials ? 'friend' : BOOK_TABS.find((name) => name === asked) ?? 'chapters'
   // Another account: the page of the one before never stays.
   useEffect(() => { setBook(null); setError(null) }, [user?.id])
   useEffect(() => {
@@ -264,7 +268,7 @@ export function UserBookDetailPage() {
 
       {/* #1953: the tabs; the tab is in the address, so Refresh and Back keep it. */}
       <div className="book-tabs" role="tablist" aria-label={book.title}>
-        {BOOK_TABS.map((name) => (
+        {(materials ? [...BOOK_TABS, 'friend' as const] : BOOK_TABS).map((name) => (
           <button
             key={name}
             type="button"
@@ -275,7 +279,7 @@ export function UserBookDetailPage() {
             className={`book-tabs__tab${tab === name ? ' book-tabs__tab--active' : ''}`}
             onClick={() => chooseTab(name)}
           >
-            {t(`library.bookTabs.${name}`)}
+            {name === 'friend' ? t('library.grants.from', { name: book.sharedBy?.name ?? '' }) : t(`library.bookTabs.${name}`)}
           </button>
         ))}
       </div>
@@ -296,8 +300,8 @@ export function UserBookDetailPage() {
         ))}
         {tab === 'notes' && (
           <BookNotes toc={toc} insights={canRead ? insights : []} checkpoints={checkpoints} readerBase={canRead ? readerBase : undefined}
-            // #1959: the reader writes on an own book only (a friend's book has no notes of the reader), online.
-            edit={canRead && isAuthenticated && online && !book.sharedBy ? {
+            // #1959: online. On a friend's book too: the notes are the reader's own, on their own row of the book.
+            edit={canRead && isAuthenticated && online ? {
               save: (chapterKey, text) => insightsApi.saveNote(book.id, chapterKey, text).then(reloadInsights),
               remove: (id) => insightsApi.deleteInsight(id).then(reloadInsights),
             } : undefined} />
@@ -323,11 +327,13 @@ export function UserBookDetailPage() {
           ? (
             <>
               <BookReview bookId={book.id} reviewPath={`/${language}/vocabulary/review`} />
-              {/* ADR-040: on an own book only, as the notes. */}
-              {!book.sharedBy && <BookCards bookId={book.id} chapters={toc} reviewPath={`/${language}/vocabulary/review`} />}
+              <BookCards bookId={book.id} chapters={toc} reviewPath={`/${language}/vocabulary/review`} />
             </>
           )
           : <p className="book-tabs__empty">{t('library.review.empty')}</p>)}
+        {tab === 'friend' && materials && book.sharedBy && (
+          <FriendMaterials name={book.sharedBy.name} materials={materials} toc={toc} readerBase={readerBase} />
+        )}
         {tab === 'about' && (
           <div className="user-book-detail__meta">
             <span>Language: {book.language}</span>

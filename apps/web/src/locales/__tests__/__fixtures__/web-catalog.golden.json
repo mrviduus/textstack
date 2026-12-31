@@ -442,6 +442,8 @@
   "library.firstBook.upload": "Upload a book",
   "library.lastRead": "Last read",
   "library.loading": "Loading...",
+  "library.friendMaterials.about": "{{name}} shares these with you. You cannot change them.",
+  "library.friendMaterials.empty": "{{name}} has no highlights, notes or flashcards in this book yet.",
   "library.notes.assistant": "From the assistant",
   "library.notes.discussion": "Discussion",
   "library.notes.wholeBook": "The whole book",
