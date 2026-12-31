@@ -51,10 +51,27 @@ public sealed record FriendDecisionRequest(string? Decision);
 /// </summary>
 public sealed record FriendRequestDto(Guid Id, Guid FromUserId, Guid ToUserId, string Status, string? BookTitle, string? Share = null);
 
-/// <summary>A friend of the book's owner. <c>CanRead</c>: the friend has the book now (#1763).</summary>
-public sealed record BookGrantDto(Guid UserId, string? Name, string? AvatarUrl, bool CanRead);
+/// <summary>
+/// A friend of the book's owner. <c>CanRead</c>: the friend has the book now (#1763). <c>Mode</c>: <c>book</c> or
+/// <c>together</c> (the friend also reads the owner's materials, ADR-036); null when the friend cannot read the book.
+/// </summary>
+public sealed record BookGrantDto(Guid UserId, string? Name, string? AvatarUrl, bool CanRead, string? Mode = null);
+
+/// <summary><c>Mode</c>: <c>book</c> or <c>together</c>. None: a new grant is <c>book</c>, and a live one stays as it is.</summary>
+public sealed record BookGrantRequest(string? Mode);
 
 public sealed record BookGrantsDto(IReadOnlyList<BookGrantDto> Items);
+
+/// <summary>The owner's materials of a shared book in the mode <c>together</c>. A new field needs a change of ADR-036.</summary>
+public sealed record SharedMaterialsDto(IReadOnlyList<SharedHighlightDto> Highlights, IReadOnlyList<SharedNoteDto> Notes,
+    IReadOnlyList<SharedFlashcardDto> Flashcards);
+
+public sealed record SharedHighlightDto(Guid Id, string SelectedText, string? NoteText, string Color, DateTimeOffset CreatedAt);
+
+/// <summary><c>Source</c>: <c>reader</c> (the owner's own note) or <c>mcp</c> (an insight of the assistant). No <c>ChapterKey</c>: the whole book.</summary>
+public sealed record SharedNoteDto(Guid Id, string? ChapterKey, string Text, string Source, DateTimeOffset CreatedAt);
+
+public sealed record SharedFlashcardDto(Guid Id, string? ChapterKey, string Question, string Answer, DateTimeOffset CreatedAt);
 
 /// <summary>Another reader of a shared book. <c>Fraction</c> (0 to 1): where they are in their copy; null before they open it.</summary>
 public sealed record CompanionDto(Guid UserId, string? Name, string? AvatarUrl, decimal? Fraction);

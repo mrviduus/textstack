@@ -165,7 +165,7 @@ public class FriendRepositoryTests(PostgresFixture db)
 
         Assert.Null(await PlaceAsync(anya));
 
-        await grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
         await ReadToAsync(Assert.Single(await new LibraryRepository(db.DataSource).ListAsync(anya, Ct)), 0.1m);
         Assert.Equal((0.42m, 0.1m), (await PlaceAsync(anya), await PlaceAsync(vasyl)));
 

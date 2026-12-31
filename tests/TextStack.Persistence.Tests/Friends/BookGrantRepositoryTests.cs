@@ -115,7 +115,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
             Assert.Equal(1, await delete.ExecuteNonQueryAsync(Ct));
         }
 
-        var grant = _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        var grant = _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
         await Task.WhenAny(grant, Task.Delay(300, Ct));
         Assert.False(grant.IsCompleted);
         await tx.CommitAsync(Ct);
@@ -181,7 +181,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
 
-        var (outcome, friend) = await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        var (outcome, friend) = await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
 
         Assert.Equal((GrantOutcome.Created, anya, "Anya", true), (outcome, friend!.UserId, friend.Name, friend.CanRead));
         var copy = Assert.Single(await _library.ListAsync(anya, Ct));
@@ -189,7 +189,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         Assert.Equal((book.CurrentFile!.Sha256, KeyOf(book), book.CoverKey), (copy.CurrentFile!.Sha256, copy.CurrentFile.ServerStorageKey, copy.CoverKey));
         Assert.Null((await _library.GetAsync(vasyl, book.Id, Ct))!.SharedByUserId);
         // A second check answers with the grant that is there.
-        Assert.Equal(GrantOutcome.Existing, (await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.Existing, (await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct)).Outcome);
         Assert.Single(await _library.ListAsync(anya, Ct));
         Assert.True(Assert.Single(await _grants.ListAsync(vasyl, book.Id, Ct) ?? []).CanRead);
     }
@@ -207,14 +207,14 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         }
 
         for (var i = 0; i < 5; i++)
-            Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, friends[i], 5, Ct)).Outcome);
-        var sixth = await _grants.GrantAsync(vasyl, book.Id, friends[5], 5, Ct);
+            Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, friends[i], null, 5, Ct)).Outcome);
+        var sixth = await _grants.GrantAsync(vasyl, book.Id, friends[5], null, 5, Ct);
 
         Assert.Equal(GrantOutcome.Limit, sixth.Outcome);
         Assert.Empty(await _library.ListAsync(friends[5], Ct));
         // Taking one back frees a place.
         await _grants.RevokeAsync(vasyl, book.Id, friends[0], Ct);
-        Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, friends[5], 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, friends[5], null, 5, Ct)).Outcome);
     }
 
     [Fact]
@@ -224,9 +224,9 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         var stranger = await ReaderAsync("Stranger");
         var bare = await db.NewBookAsync(vasyl, "No bytes");
 
-        Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(vasyl, book.Id, stranger, 5, Ct)).Outcome);
-        Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(anya, book.Id, vasyl, 5, Ct)).Outcome);
-        Assert.Equal(GrantOutcome.NoContent, (await _grants.GrantAsync(vasyl, bare.Id, anya, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(vasyl, book.Id, stranger, null, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(anya, book.Id, vasyl, null, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.NoContent, (await _grants.GrantAsync(vasyl, bare.Id, anya, null, 5, Ct)).Outcome);
         Assert.Null(await _grants.ListAsync(anya, book.Id, Ct));
         Assert.Empty(await _library.ListAsync(anya, Ct));
     }
@@ -237,10 +237,10 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
         var olga = await ReaderAsync("Olga");
         await FriendsAsync(anya, olga);
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
         var copy = await GrantedCopyAsync(anya, book.Id);
 
-        Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(anya, copy.Id, olga, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.NotFound, (await _grants.GrantAsync(anya, copy.Id, olga, null, 5, Ct)).Outcome);
         Assert.Null(await _grants.ListAsync(anya, copy.Id, Ct));
         Assert.Empty(await _library.ListAsync(olga, Ct));
     }
@@ -249,7 +249,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     public async Task RevokeAsync_VasylUnchecksAnya_HerBookIsRemovedAndNamesNoBytesHisStay()
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
         var copy = await GrantedCopyAsync(anya, book.Id);
 
         await _grants.RevokeAsync(vasyl, book.Id, anya, Ct);
@@ -273,7 +273,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
         var states = new ReadingStateRepository(db.DataSource);
         var annotations = new AnnotationRepository(db.DataSource);
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
         var copy = await GrantedCopyAsync(anya, book.Id);
         await states.AdvanceAsync(anya, copy.Id,
             new() { FileId = copy.CurrentFile!.Id, CurrentLocator = TestJson.Cfi(1), BookFraction = 0.4m, ClientRecordedAt = DateTimeOffset.UtcNow }, null, default, Ct);
@@ -290,7 +290,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         // Her device has read every feed to its end.
         var (synced, last) = (await db.ScalarAsync<DateTime>("SELECT clock_timestamp()", new { }), new Guid("ffffffff-ffff-ffff-ffff-ffffffffffff"));
 
-        Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct)).Outcome);
 
         var back = Assert.Single(await _library.ListAsync(anya, Ct));
         Assert.Equal((copy.Id, copy.CurrentFile!.Id, KeyOf(book), book.CoverKey), (back.Id, back.CurrentFile!.Id, back.CurrentFile.ServerStorageKey, back.CoverKey));
@@ -306,15 +306,15 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     public async Task GrantAsync_AgainWithAnotherFileOrAtTheLimit_ANewBookOrNothingComesBack()
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
         var copy = await GrantedCopyAsync(anya, book.Id);
         await _grants.RevokeAsync(vasyl, book.Id, anya, Ct);
 
-        Assert.Equal(GrantOutcome.Limit, (await _grants.GrantAsync(vasyl, book.Id, anya, 0, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.Limit, (await _grants.GrantAsync(vasyl, book.Id, anya, null, 0, Ct)).Outcome);
         Assert.Empty(await _library.ListAsync(anya, Ct));
 
         await db.ExecAsync("UPDATE book_files SET sha256 = repeat('a', 64) WHERE id = @id", new { id = book.CurrentFile!.Id });
-        Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.Created, (await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct)).Outcome);
         Assert.NotEqual(copy.Id, Assert.Single(await _library.ListAsync(anya, Ct)).Id);
     }
 
@@ -322,7 +322,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     public async Task RemoveAsync_VasylRemovesTheBook_AnyasBookGoesInTheSameTransaction()
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
 
         Assert.True(await _library.RemoveAsync(vasyl, book.Id, Ct));
 
@@ -335,7 +335,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     public async Task RemoveAsync_AnyaRemovesHerCopy_GrantEndsAndVasylsBytesStay()
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
         var copy = await GrantedCopyAsync(anya, book.Id);
 
         Assert.True(await _library.RemoveAsync(anya, copy.Id, Ct));
@@ -349,7 +349,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     public async Task DeleteAsync_VasylDeletesHisAccount_AnyasBookIsRemovedAndNamesNoBytes()
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
         var copy = await GrantedCopyAsync(anya, book.Id);
 
         Assert.True(await new UserRepository(db.DataSource).DeleteAsync(vasyl, Ct));
@@ -364,7 +364,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     public async Task ListStorageKeysAsync_AnyaWithAGrantedBook_HoldsNoneOfVasylsKeysSoHerAccountDeleteKeepsThem()
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
 
         Assert.Empty(await _library.ListStorageKeysAsync(anya, Ct));
         Assert.True(await new UserRepository(db.DataSource).DeleteAsync(anya, Ct));
@@ -376,7 +376,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
 
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
 
         Assert.Equal((book.CurrentFile!.ByteSize, 0L), (await _library.StoredBytesAsync(vasyl, Ct), await _library.StoredBytesAsync(anya, Ct)));
     }
@@ -387,8 +387,8 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
         var olga = await ReaderAsync("Olga");
         await FriendsAsync(vasyl, olga);
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
-        await _grants.GrantAsync(vasyl, book.Id, olga, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, olga, null, 5, Ct);
         var anyas = await GrantedCopyAsync(anya, book.Id);
         await new ReadingStateRepository(db.DataSource).AdvanceAsync(anya, anyas.Id,
             new() { FileId = anyas.CurrentFile!.Id, CurrentLocator = TestJson.Cfi(1), BookFraction = 0.4m, ClientRecordedAt = DateTimeOffset.UtcNow }, null, default, Ct);
@@ -411,7 +411,7 @@ public class BookGrantRepositoryTests(PostgresFixture db)
     public async Task ImportAsync_AnyaUploadsTheSameFileAsHerGrantedCopy_SheGetsABookOfHerOwn()
     {
         var (vasyl, anya, book) = await VasylAndAnyaAsync();
-        await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
 
         Assert.Null(await _library.FindBySha256Async(anya, book.CurrentFile!.Sha256, Ct));
         var own = await db.NewBookAsync(anya, "Dune", sha256: book.CurrentFile.Sha256);
@@ -421,13 +421,133 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         Assert.Equal(2, (await _library.ListAsync(anya, Ct)).Count);
     }
 
+    /// <summary>One of each material on the owner's book, and what must stay private: a bookmark, a deleted highlight, a checkpoint, a word.</summary>
+    private Task MaterialsOnAsync(Book book) => db.ExecAsync("""
+        INSERT INTO annotations (id, user_id, book_id, selected_text, note_text, color, deleted_at) VALUES
+            (gen_random_uuid(), @UserId, @Id, 'Fear is the mind-killer', 'Read it again', 'yellow', NULL),
+            (gen_random_uuid(), @UserId, @Id, 'private bookmark', NULL, 'bookmark', NULL),
+            (gen_random_uuid(), @UserId, @Id, 'private deleted', NULL, 'yellow', now());
+        INSERT INTO book_insight (id, user_id, book_id, chapter_slug, text, question, source, created_at, updated_at) VALUES
+            (gen_random_uuid(), @UserId, @Id, NULL, 'My note', NULL, 'reader', now(), now()),
+            (gen_random_uuid(), @UserId, @Id, 'ch1', 'An insight', 'private question', 'mcp', now() + interval '1 second', now());
+        INSERT INTO question_cards (id, user_id, book_id, question, answer, stage) VALUES (gen_random_uuid(), @UserId, @Id, 'Who rules Arrakis?', 'The Atreides', 3);
+        """, new { book.UserId, book.Id });
+
+    // "Read together" (ADR-036): only the mode opens the owner's materials, and a change of the mode keeps the friend's book.
+    [Fact]
+    public async Task MaterialsAsync_BookThenTogetherThenBook_OpensAndClosesOnTheSameBook()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await MaterialsOnAsync(book);
+        await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+        Assert.Null(await _grants.MaterialsAsync(anya, copy.Id, Ct));
+
+        // A grant from before the column has no mode: the book only.
+        await db.ExecAsync("UPDATE books SET grant_mode = NULL WHERE id = @Id", new { copy.Id });
+        Assert.Null(await _grants.MaterialsAsync(anya, copy.Id, Ct));
+        Assert.Equal("book", Assert.Single((await _grants.ListAsync(vasyl, book.Id, Ct))!).Mode);
+
+        var (outcome, friend) = await _grants.GrantAsync(vasyl, book.Id, anya, "together", 5, Ct);
+        Assert.Equal((GrantOutcome.Existing, "together"), (outcome, friend!.Mode));
+        var opened = (await _grants.MaterialsAsync(anya, copy.Id, Ct))!;
+        Assert.Equal([("Fear is the mind-killer", "Read it again")], opened.Highlights.Select(h => (h.SelectedText, h.NoteText!)));
+        Assert.Equal([("reader", null, "My note"), ("mcp", "ch1", "An insight")], opened.Notes.Select(n => (n.Source, n.ChapterKey, n.Text)));
+        Assert.Equal([("Who rules Arrakis?", "The Atreides")], opened.Flashcards.Select(c => (c.Question, c.Answer)));
+
+        // An old client names no mode: the grant stays as it is.
+        Assert.Equal("together", (await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct)).Friend!.Mode);
+        Assert.NotNull(await _grants.MaterialsAsync(anya, copy.Id, Ct));
+
+        Assert.Equal("book", (await _grants.GrantAsync(vasyl, book.Id, anya, "book", 5, Ct)).Friend!.Mode);
+        Assert.Null(await _grants.MaterialsAsync(anya, copy.Id, Ct));
+        Assert.Equal(copy.Id, (await GrantedCopyAsync(anya, book.Id)).Id);
+    }
+
+    [Fact]
+    public async Task MaterialsAsync_AnyoneButThatFriendOnTheirOwnCopy_GetsNothing()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        var olga = await ReaderAsync("Olga");
+        await FriendsAsync(vasyl, olga);
+        await _grants.GrantAsync(vasyl, book.Id, anya, "together", 5, Ct);
+        await _grants.GrantAsync(vasyl, book.Id, olga, "book", 5, Ct);
+        var (anyas, olgas) = (await GrantedCopyAsync(anya, book.Id), await GrantedCopyAsync(olga, book.Id));
+        await MaterialsOnAsync(anyas);
+
+        Assert.Empty((await _grants.MaterialsAsync(anya, anyas.Id, Ct))!.Highlights); // the owner has none; her own are not the owner's
+        Assert.Null(await _grants.MaterialsAsync(anya, book.Id, Ct));   // the owner's book id
+        Assert.Null(await _grants.MaterialsAsync(vasyl, book.Id, Ct));  // one-way: the owner reads no materials of the friend
+        Assert.Null(await _grants.MaterialsAsync(vasyl, anyas.Id, Ct));
+        Assert.Null(await _grants.MaterialsAsync(olga, olgas.Id, Ct));  // each friend has their own mode
+        Assert.Null(await _grants.MaterialsAsync(olga, anyas.Id, Ct));
+    }
+
+    [Theory]
+    [InlineData("revoke")]
+    [InlineData("remove the book")]
+    [InlineData("remove the friend")]
+    [InlineData("close the account")]
+    [InlineData("only the friendship is gone")]
+    [InlineData("only the owner's book is gone")]
+    public async Task MaterialsAsync_TheAccessEnds_NothingOnTheNextRead(string how)
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, "together", 5, Ct);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+        Assert.NotNull(await _grants.MaterialsAsync(anya, copy.Id, Ct));
+
+        await (how switch
+        {
+            "revoke" => _grants.RevokeAsync(vasyl, book.Id, anya, Ct),
+            "remove the book" => _library.RemoveAsync(vasyl, book.Id, Ct),
+            "remove the friend" => new FriendRepository(db.DataSource).RemoveAsync(vasyl, anya, Ct),
+            "close the account" => new UserRepository(db.DataSource).DeleteAsync(vasyl, Ct),
+            // The check stands alone: these two leave the grant live, as no code path does.
+            "only the friendship is gone" => db.ExecAsync("DELETE FROM friend_requests WHERE to_user_id = @anya", new { anya }),
+            _ => db.ExecAsync("UPDATE books SET removed_at = now() WHERE id = @Id", new { book.Id }),
+        });
+
+        Assert.Null(await _grants.MaterialsAsync(anya, copy.Id, Ct));
+    }
+
+    // Consent does not come back by itself: the book returns, the materials wait for a new choice.
+    [Fact]
+    public async Task GrantAsync_AgainAfterARevokeOfTogether_TheBookReturnsAsBookOnly()
+    {
+        var (vasyl, anya, book) = await VasylAndAnyaAsync();
+        await _grants.GrantAsync(vasyl, book.Id, anya, "together", 5, Ct);
+        var copy = await GrantedCopyAsync(anya, book.Id);
+        await _grants.RevokeAsync(vasyl, book.Id, anya, Ct);
+        Assert.Null(await db.ScalarAsync<string?>("SELECT grant_mode FROM books WHERE id = @Id", new { copy.Id }));
+        // A revoke by an older Api (a rollback) leaves the mode on the row.
+        await db.ExecAsync("UPDATE books SET grant_mode = 'together' WHERE id = @Id", new { copy.Id });
+
+        var again = await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct);
+
+        Assert.Equal((GrantOutcome.Created, "book"), (again.Outcome, again.Friend!.Mode));
+        Assert.Equal(copy.Id, (await GrantedCopyAsync(anya, book.Id)).Id);
+        Assert.Null(await _grants.MaterialsAsync(anya, copy.Id, Ct));
+    }
+
+    [Fact]
+    public async Task GrantMode_OnTheReadersOwnBook_TheDatabaseRefuses()
+    {
+        var book = await db.NewBookAsync(await ReaderAsync("Vasyl"));
+
+        var refused = await Assert.ThrowsAsync<Npgsql.PostgresException>(() =>
+            db.ExecAsync("UPDATE books SET grant_mode = 'together' WHERE id = @Id", new { book.Id }));
+
+        Assert.Equal("ck_books_grant_mode", refused.ConstraintName);
+    }
+
     [Fact]
     public async Task GrantAsync_ServerHasNoBytesOfTheFile_NoContentAndAnyaGetsNoBook()
     {
         var (vasyl, anya, _) = await VasylAndAnyaAsync();
         var book = await db.NewBookAsync(vasyl); // imported, never uploaded
 
-        Assert.Equal(GrantOutcome.NoContent, (await _grants.GrantAsync(vasyl, book.Id, anya, 5, Ct)).Outcome);
+        Assert.Equal(GrantOutcome.NoContent, (await _grants.GrantAsync(vasyl, book.Id, anya, null, 5, Ct)).Outcome);
         Assert.Empty(await _library.ListAsync(anya, Ct));
     }
 }

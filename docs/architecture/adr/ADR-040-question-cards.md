@@ -39,7 +39,9 @@ Nothing stores this today:
 
 1. **One schedule logic.** `SrsEngine` calculates the next review of a card, as it does for a word. It takes numbers, not a
    word, so it does not change.
-2. **One reader.** Every query has `user_id`. A friend who reads a shared book sees no cards of its owner.
+2. **One reader.** Every query has `user_id`. A friend who reads a shared book sees no cards of its owner. One exception
+   (2026-12-30): when the owner chooses "Read together" ([ADR-036](ADR-036-friends-and-book-grants.md) section 5), that
+   friend reads the question and the answer. The friend never sees the schedule and cannot change a card.
 3. **On purpose only.** The reader writes a card, or asks the assistant for it. TextStack makes no cards by itself.
 4. **A deleted book deletes its cards.** The row of a
    deleted book stays (`books.removed_at`), so the delete of the book deletes the cards in the same transaction. The

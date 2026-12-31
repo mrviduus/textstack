@@ -60,14 +60,20 @@ public static class FriendsEndpoints
         // "Who can read" (#1763): the owner lets friends read a book; the readers of a shared book see each other.
         v2.MapGet("/books/{bookId:guid}/grants", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, CancellationToken ct) =>
             Write(await s.ListAsync(User(h, a), bookId, ct)));
-        v2.MapPut("/books/{bookId:guid}/grants/{friendUserId:guid}", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, Guid friendUserId, CancellationToken ct) =>
-            Write(await s.GrantAsync(User(h, a), bookId, friendUserId, ct)))
+        v2.MapPut("/books/{bookId:guid}/grants/{friendUserId:guid}", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, Guid friendUserId, BookGrantRequest? body, CancellationToken ct) =>
+            Write(await s.GrantAsync(User(h, a), bookId, friendUserId, body?.Mode, ct)))
             .RequireRateLimiting("book-grants");
         v2.MapDelete("/books/{bookId:guid}/grants/{friendUserId:guid}", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, Guid friendUserId, CancellationToken ct) =>
             Write(await s.RevokeAsync(User(h, a), bookId, friendUserId, ct)))
             .RequireRateLimiting("book-grants");
         v2.MapGet("/books/{bookId:guid}/companions", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, CancellationToken ct) =>
             Write(await s.CompanionsAsync(User(h, a), bookId, ct)));
+        // "Read together" (ADR-036): the check runs on each read, and no cache keeps the owner's words after a revoke.
+        v2.MapGet("/books/{bookId:guid}/shared-materials", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, CancellationToken ct) =>
+        {
+            h.Response.Headers.CacheControl = "no-store";
+            return Write(await s.MaterialsAsync(User(h, a), bookId, ct));
+        });
     }
 
     /// <summary>

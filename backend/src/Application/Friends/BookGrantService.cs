@@ -17,9 +17,12 @@ public sealed class BookGrantService(IBookGrantRepository grants)
             ? SyncResult.Ok(new BookGrantsDto(friends.Select(ToDto).ToList()))
             : SyncResult.NotFound;
 
-    public async Task<SyncResult> GrantAsync(Guid userId, Guid bookId, Guid friendUserId, CancellationToken ct)
+    /// <summary>Grants, or changes the mode of a live grant. No mode: "book only" for a new grant, no change for a live one.</summary>
+    public async Task<SyncResult> GrantAsync(Guid userId, Guid bookId, Guid friendUserId, string? mode, CancellationToken ct)
     {
-        var (outcome, friend) = await grants.GrantAsync(userId, bookId, friendUserId, MaxReaders, ct);
+        if (mode is not (null or GrantModes.Book or GrantModes.Together))
+            return SyncResult.Invalid("mode", $"{GrantModes.Book} or {GrantModes.Together}");
+        var (outcome, friend) = await grants.GrantAsync(userId, bookId, friendUserId, mode, MaxReaders, ct);
         return outcome switch
         {
             GrantOutcome.Created => SyncResult.Created(ToDto(friend!)),
@@ -42,5 +45,14 @@ public sealed class BookGrantService(IBookGrantRepository grants)
             ? SyncResult.Ok(new CompanionsDto(companions.Select(c => new CompanionDto(c.UserId, c.Name, c.AvatarUrl, c.Fraction)).ToList()))
             : SyncResult.NotFound;
 
-    private static BookGrantDto ToDto(GrantFriend f) => new(f.UserId, f.Name, f.AvatarUrl, f.CanRead);
+    /// <summary>"Read together" (ADR-036): the owner's materials, for the friend, read only.</summary>
+    public async Task<SyncResult> MaterialsAsync(Guid userId, Guid bookId, CancellationToken ct) =>
+        await grants.MaterialsAsync(userId, bookId, ct) is { } m
+            ? SyncResult.Ok(new SharedMaterialsDto(
+                m.Highlights.Select(h => new SharedHighlightDto(h.Id, h.SelectedText, h.NoteText, h.Color, h.CreatedAt)).ToList(),
+                m.Notes.Select(n => new SharedNoteDto(n.Id, n.ChapterKey, n.Text, n.Source, n.CreatedAt)).ToList(),
+                m.Flashcards.Select(c => new SharedFlashcardDto(c.Id, c.ChapterKey, c.Question, c.Answer, c.CreatedAt)).ToList()))
+            : SyncResult.NotFound;
+
+    private static BookGrantDto ToDto(GrantFriend f) => new(f.UserId, f.Name, f.AvatarUrl, f.CanRead, f.Mode);
 }
