@@ -15,15 +15,27 @@ export interface Reader {
 
 export const newEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@textstack.app`
 
-/** Makes the account through the API, as the Create account form does. The scenario then signs in on the screen. */
-export async function registeredReader(name = 'E2E Reader'): Promise<Reader> {
+/**
+ * Makes the account through the API, as the Create account form does. The scenario then signs in on the screen. The reader
+ * has read the founder's welcome: else it opens over the profile. `welcomed: false`: the scenario of the welcome.
+ */
+export async function registeredReader(name = 'E2E Reader', welcomed = true): Promise<Reader> {
   const reader = { email: newEmail(), password: 'e2e-password-1', name }
   const api = await request.newContext({ extraHTTPHeaders: { 'X-Client': 'mobile' } })
   const response = await api.post(`${API_URL}/auth/register`, { data: reader })
   expect(response.ok(), `POST /auth/register: ${response.status()}`).toBeTruthy()
   const { accessToken, user } = (await response.json()) as { accessToken: string; user: { id: string } }
+  if (welcomed) await ok(api.put(`${API_URL}/me/v2/messages/read`, { headers: { Authorization: `Bearer ${accessToken}` }, data: { through: 1 } }), 'PUT /me/v2/messages/read')
   await api.dispose()
   return { ...reader, id: user.id, accessToken }
+}
+
+/** The account that welcomes new readers (`FOUNDER_EMAIL` of the e2e stack). One for all runs: 409 is "it is there". */
+export async function founderHasAccount(name: string) {
+  const api = await request.newContext({ extraHTTPHeaders: { 'X-Client': 'mobile' } })
+  const response = await api.post(`${API_URL}/auth/register`, { data: { email: 'founder@e2e.textstack.app', password: 'e2e-password-1', name } })
+  expect([200, 201, 409], `POST /auth/register: ${response.status()}`).toContain(response.status())
+  await api.dispose()
 }
 
 /** The reader signs in with the form of the app. */
@@ -113,6 +125,9 @@ export async function createAccountOnScreen(page: Page): Promise<Pick<Reader, 'e
   const dialog = page.getByRole('dialog', { name: 'Create account' })
   await dialog.getByLabel('Email').fill(reader.email)
   await dialog.getByLabel('Password').fill(reader.password)
+  // The founder's welcome opens on the profile when the stack has a founder (`founderHasAccount`): close it.
+  const welcome = page.getByRole('dialog', { name: 'Welcome!' })
+  await page.addLocatorHandler(welcome, () => welcome.getByRole('button', { name: 'Close' }).click())
   await dialog.getByRole('button', { name: 'Create account' }).click()
   await expect(dialog).toBeHidden()
   // The reader is no longer a guest: TextStack no longer offers an account.

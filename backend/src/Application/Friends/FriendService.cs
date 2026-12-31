@@ -11,7 +11,7 @@ namespace Application.Friends;
 /// The friends use cases (#1758): the readers of a book, friend requests, friends, and the switch "Show me on book
 /// cards". Only an account has friends; the endpoints refuse a guest before they call here.
 /// </summary>
-public sealed class FriendService(IFriendRepository friends, IBookGrantRepository grants, ILogger<FriendService>? logger = null)
+public sealed class FriendService(IFriendRepository friends, IBookGrantRepository grants, ILogger<FriendService>? logger = null, FounderSettings? founder = null)
 {
     public const string Friends = "friends";
     public const string Cancel = "cancel";
@@ -22,10 +22,23 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
     public async Task<SyncResult> ListAsync(Guid userId, CancellationToken ct)
     {
         var o = await friends.ListAsync(userId, ct);
+        var messages = o.MessagesReadThrough is { } read && await FounderAsync(ct) is { } f && f.UserId != userId
+            ? new MessagesDto(read, new FounderDto(f.UserId, f.Name, f.AvatarUrl, f.HasProfile))
+            : null;
         return SyncResult.Ok(new FriendsDto(o.Discoverable,
             o.Friends.Select(f => new FriendDto(f.UserId, f.Name, f.AvatarUrl)).ToList(),
             o.Incoming.Select(r => new IncomingFriendRequestDto(r.Id, r.FromUserId, r.FromName, r.FromAvatarUrl, r.BookTitle, r.CreatedAt)).ToList(),
-            o.Outgoing.Select(r => new OutgoingFriendRequestDto(r.Id, r.ToUserId)).ToList()));
+            o.Outgoing.Select(r => new OutgoingFriendRequestDto(r.Id, r.ToUserId)).ToList(), messages));
+    }
+
+    private async Task<FounderAccount?> FounderAsync(CancellationToken ct) =>
+        Blank(founder?.Email) is { } email ? await friends.FounderAsync(email, ct) : null;
+
+    public async Task<SyncResult> MarkMessagesReadAsync(Guid userId, MessagesReadRequest r, CancellationToken ct)
+    {
+        if (r.Through is not >= 1) return SyncResult.Invalid("through", "through is the id of a message, 1 or more.");
+        await friends.MarkMessagesReadAsync(userId, r.Through.Value, ct);
+        return SyncResult.NoContent;
     }
 
     public async Task<SyncResult> SetDiscoverableAsync(Guid userId, DiscoverableRequest r, CancellationToken ct)
@@ -85,6 +98,8 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
         if (r.WorkKey is not null && !WorkKey.IsValid(r.WorkKey)) return SyncResult.Invalid("workKey", WorkKey.Rule);
         if (Text(r.BookTitle, "bookTitle", WishlistService.MaxTitle) is { } invalid) return invalid;
 
+        // Only with no book named: a request for one of the founder's books waits for the founder, as any other.
+        var toFounder = Blank(r.BookTitle) is null && r.Ask != true && await FounderAsync(ct) is { } f && f.UserId == to;
         var (outcome, request) = await friends.RequestAsync(new FriendRequest
         {
             Id = id,
@@ -94,7 +109,12 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
             BookTitle = Blank(r.BookTitle),
             Ask = r.Ask == true,
             InviteCode = r.InviteCode,
+            ToFounder = toFounder,
         }, ct);
+        // The founder's welcome offered it, so the founder has said yes. 200, not 201: a new request (201) notifies the receiver.
+        if (toFounder && request is { Status: FriendRequest.Pending, BookTitle: null } && request.FromUserId == userId
+            && await friends.DecideAsync(to, request.Id, friends: true, ct) is { } accepted)
+            (outcome, request) = (RequestOutcome.Existing, accepted);
         // Both want it: the caller's request accepted the other's pending one, which may name the caller's book. A request
         // that names no book ("Connect" on a public profile, ADR-041) says nothing of books, so it shares none.
         var share = outcome == RequestOutcome.Existing && r.BookTitle is not null && request is { DecidedNow: true } ? await ShareAsync(userId, request, ct) : null;

@@ -9,11 +9,14 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { useOnline } from '../../hooks/useOnline'
 import { getUserInitials } from '../../lib/userInitials'
 import { LocalizedLink } from '../LocalizedLink'
+import { useWaiting } from '../TabBar'
 
 export function UserMenu() {
   const { user, logout, openAuthModal } = useAuth()
   const { t } = useTranslation()
   const online = useOnline()
+  // The tab bar asks (it is mounted at every width); here the same count, for a computer.
+  const waiting = useWaiting(user?.id ?? null)
   const [open, setOpen] = useState(false)
   // A photo that does not load shows the initials, not a broken image (#1857).
   const [avatarFailed, setAvatarFailed] = useState<string | null>(null)
@@ -62,6 +65,7 @@ export function UserMenu() {
           aria-haspopup="true"
           title={tooltip}
           aria-label={tooltip}
+          aria-description={waiting.words}
         >
           {avatarSrc && avatarSrc !== avatarFailed ? (
             <img src={avatarSrc} alt="" className="user-menu__avatar-img" referrerPolicy="no-referrer" onError={() => setAvatarFailed(avatarSrc)} />
@@ -73,6 +77,7 @@ export function UserMenu() {
             title={online ? 'Online' : 'Offline'}
             aria-label={online ? 'Online' : 'Offline'}
           />
+          {waiting.count > 0 && <span className="user-menu__badge" aria-hidden="true">{waiting.count}</span>}
         </button>
 
         {open && (
@@ -108,6 +113,7 @@ export function UserMenu() {
               onClick={() => { setOpen(false); setShowProfile(true) }}
             >
               Edit profile
+              {waiting.count > 0 && <span className="user-menu__badge user-menu__badge--item" aria-hidden="true">{waiting.count}</span>}
             </button>
             {isAccount && (
               <button

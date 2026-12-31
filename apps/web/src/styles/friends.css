@@ -155,3 +155,63 @@
 .invite-friend__actions a {
   text-decoration: none;
 }
+
+/* The messages of TextStack on the profile (story 19). A new one is green, with the word "New": not the colour alone. */
+.message-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  width: 100%;
+  min-height: 60px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 12px;
+  background: none;
+  color: var(--color-text);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.message-row--new {
+  border-color: var(--color-brand);
+  background: var(--color-accent-bg);
+  font-weight: 600;
+}
+
+.message-row__new {
+  flex: none;
+  padding: 2px 8px;
+  border-radius: 10px;
+  background: var(--color-brand);
+  color: var(--color-on-brand);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+/* The profile dialog of the web opens this sheet: it goes on top of the dialog. */
+.profile-overlay ~ .sheet__overlay {
+  z-index: 9999;
+}
+
+.message__from {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  color: var(--color-text-secondary);
+}
+
+.message__from .reader-avatar {
+  width: 48px;
+  height: 48px;
+}
+
+.message__links {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.sheet .public-profile__connect {
+  margin: 16px 0 8px;
+}

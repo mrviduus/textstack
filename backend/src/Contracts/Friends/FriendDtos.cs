@@ -12,7 +12,19 @@ public sealed record IncomingFriendRequestDto(Guid Id, Guid FromUserId, string? 
 public sealed record OutgoingFriendRequestDto(Guid Id, Guid ToUserId);
 
 public sealed record FriendsDto(bool Discoverable, IReadOnlyList<FriendDto> Friends,
-    IReadOnlyList<IncomingFriendRequestDto> Incoming, IReadOnlyList<OutgoingFriendRequestDto> Outgoing);
+    IReadOnlyList<IncomingFriendRequestDto> Incoming, IReadOnlyList<OutgoingFriendRequestDto> Outgoing, MessagesDto? Messages);
+
+/// <summary>
+/// The messages of TextStack to the caller (story 19). The texts are in the app, each with a rising id. Null on
+/// <see cref="FriendsDto"/>: no messages (an account from before them, the founder's own, or a server with no founder).
+/// </summary>
+public sealed record MessagesDto(int ReadThrough, FounderDto Founder);
+
+/// <summary>Who the welcome is from. <c>HasProfile</c>: the public profile shows a book.</summary>
+public sealed record FounderDto(Guid UserId, string? Name, string? AvatarUrl, bool HasProfile);
+
+/// <summary><c>Through</c>: the id of the message that the reader opened.</summary>
+public sealed record MessagesReadRequest(int? Through);
 
 public sealed record DiscoverableRequest(bool? Discoverable);
 

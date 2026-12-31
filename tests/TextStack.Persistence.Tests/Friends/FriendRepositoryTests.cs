@@ -525,4 +525,40 @@ public class FriendRepositoryTests(PostgresFixture db)
     [Fact]
     public async Task GetOrCreateAsync_Guest_GetsNoCode() =>
         Assert.Null(await new InviteRepository(db.DataSource).GetOrCreateAsync(await ReaderAsync(isGuest: true), Ct));
+
+    // ===== The founder's welcome (story 19) =====
+
+    [Fact]
+    public async Task MarkMessagesReadAsync_NeverGoesDown_AndAnAccountFromBeforeStaysWithNoMessages()
+    {
+        var (anya, old) = (await ReaderAsync(), await ReaderAsync());
+        await db.ExecAsync("UPDATE users SET messages_read_through = NULL WHERE id = @old", new { old });
+        async Task<int?> Read(Guid id) => (await _repo.ListAsync(id, Ct)).MessagesReadThrough;
+        Assert.Equal(0, await Read(anya));
+
+        foreach (var through in new[] { 2, 1 }) await _repo.MarkMessagesReadAsync(anya, through, Ct);
+        await _repo.MarkMessagesReadAsync(old, 1, Ct);
+
+        Assert.Equal(2, await Read(anya));
+        Assert.Null(await Read(old));
+    }
+
+    [Fact]
+    public async Task FounderAsync_AnyCaseOfTheEmail_FoundWithThePublicProfile_AndTakesARequestWhileHidden()
+    {
+        var (anya, founder) = (await ReaderAsync(), await ReaderAsync(discoverable: false));
+        var email = $"Founder-{founder:N}@example.test";
+        await db.ExecAsync("UPDATE users SET email = @email WHERE id = @founder", new { email, founder });
+        Assert.Null(await _repo.FounderAsync("nobody@example.test", Ct));
+        Assert.Equal((founder, false), await _repo.FounderAsync(email.ToLowerInvariant(), Ct) is { } f ? (f.UserId, f.HasProfile) : default);
+
+        var book = await db.NewBookAsync(founder, NewTitle());
+        await db.ExecAsync("UPDATE books SET published_at = now() WHERE id = @id", new { id = book.Id });
+        Assert.True((await _repo.FounderAsync(email, Ct))!.HasProfile);
+        await db.ExecAsync("UPDATE books SET published_at = NULL WHERE id = @id", new { id = book.Id });
+
+        FriendRequest Ask(bool toFounder) => new() { Id = Guid.NewGuid(), FromUserId = anya, ToUserId = founder, ToFounder = toFounder };
+        Assert.Null((await _repo.RequestAsync(Ask(false), Ct)).Request);
+        Assert.Equal(RequestOutcome.Created, (await _repo.RequestAsync(Ask(true), Ct)).Outcome);
+    }
 }

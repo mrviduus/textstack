@@ -9,7 +9,7 @@ namespace Infrastructure.Persistence.Repositories;
 /// reading sessions, words, highlights, shares, friend requests and the "Want to read" lists. At our size (tens of
 /// readers) a full scan is cheap: no cache, no extra index.
 /// </summary>
-public sealed class AdminStatsRepository(AppDataSource dataSource) : IAdminStatsRepository
+public sealed class AdminStatsRepository(AppDataSource dataSource, Application.Friends.FounderSettings? founder = null) : IAdminStatsRepository
 {
     // An account starts at its promotion when it was a guest. "Activated": 10 minutes read before the account's 8th day
     // (reading as a guest counts).
@@ -40,7 +40,9 @@ public sealed class AdminStatsRepository(AppDataSource dataSource) : IAdminStats
                (SELECT count(DISTINCT user_id) FROM reading.annotations WHERE created_at > now() - interval '30 days')::int AS highlights,
                (SELECT count(DISTINCT user_id) FROM assistant.shared_chapters WHERE created_at > now() - interval '30 days')::int AS shares,
                (SELECT count(DISTINCT x) FROM social.friend_requests r, LATERAL (VALUES (r.from_user_id), (r.to_user_id)) v(x)
-                WHERE r.status = 'accepted' AND r.decided_at > now() - interval '30 days')::int AS friends;
+                WHERE r.status = 'accepted' AND r.decided_at > now() - interval '30 days'
+                  -- The founder's welcome makes a friend with one tap (story 19): that is not two readers who found each other.
+                  AND NOT EXISTS (SELECT FROM identity.users f WHERE lower(f.email) = lower(@founder) AND f.id IN (r.from_user_id, r.to_user_id)))::int AS friends;
 
         -- The last 4 weeks whose accounts are all 14 days old: week 2 is over for each of them.
         SELECT date_trunc('week', a.account_at) AS week, count(*)::int AS accounts,
@@ -63,7 +65,7 @@ public sealed class AdminStatsRepository(AppDataSource dataSource) : IAdminStats
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         await using var tx = await conn.BeginTransactionAsync(ct);
-        using var grid = await conn.QueryMultipleAsync(new CommandDefinition(Sql, transaction: tx, cancellationToken: ct));
+        using var grid = await conn.QueryMultipleAsync(new CommandDefinition(Sql, new { founder = founder?.Email }, tx, cancellationToken: ct));
         var a = await grid.ReadSingleAsync<(int Accounts, int Guests, int New7, int New30, int Activated30)>();
         var r = await grid.ReadSingleAsync<(int Readers7, int Readers30, int Minutes7)>();
         var f = await grid.ReadSingleAsync<(int Words, int Highlights, int Shares, int Friends)>();

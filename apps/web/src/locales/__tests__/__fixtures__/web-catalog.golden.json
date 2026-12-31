@@ -1298,5 +1298,15 @@
   "invite.library": "Go to your library",
   "invite.own": "This is your own link. Send it to a friend.",
   "invite.none": "This link does not work any more. Ask your friend for a new one.",
-  "privacy.friendsInvite": "Invite link. Off until you tap \"Invite a friend\". Then anyone who has the link, with no account too, sees your name and your photo, and a reader with an account can send you a friend request. The link shows none of your books. Turn it off in the same place; it then stops for everybody."
+  "privacy.friendsInvite": "Invite link. Off until you tap \"Invite a friend\". Then anyone who has the link, with no account too, sees your name and your photo, and a reader with an account can send you a friend request. The link shows none of your books. Turn it off in the same place; it then stops for everybody.",
+  "nav.newMessages": "New messages: {{count}}",
+  "messages.title": "Messages",
+  "messages.new": "New",
+  "messages.welcomeTitle": "Welcome!",
+  "messages.fromFounder": "From {{name}}, who makes TextStack",
+  "messages.welcomeText": "I'm glad you're here. This library is yours: add a book you want to finish. I'd be happy to be your first friend here.",
+  "messages.addFounder": "Add {{name}} as a friend",
+  "messages.addWhy": "This shares none of your books.",
+  "messages.founderBooks": "See my books",
+  "messages.write": "Write to me"
 }

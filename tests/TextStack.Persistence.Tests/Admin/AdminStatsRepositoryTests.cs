@@ -62,6 +62,9 @@ public class AdminStatsRepositoryTests(PostgresFixture db)
             Assert.Equal(new AdminAccountCounts(Accounts: 3, Guests: 1, New7Days: 1, New30Days: 2, Activated30Days: 1), stats.Accounts);
             Assert.Equal(new AdminReading(Readers7Days: 2, Readers30Days: 3, Minutes7Days: 15), stats.Reading);
             Assert.Equal(new AdminFeatureReach(SavedWords: 0, Highlights: 0, SharedChapters: 0, NewFriends: 2), stats.Reach);
+            // The friends of the founder's welcome do not count.
+            var founder = new Application.Friends.FounderSettings($"{ann:N}@EXAMPLE.test");
+            Assert.Equal(0, (await new AdminStatsRepository(data, founder).GetAsync(Ct)).Reach.NewFriends);
             var week = Assert.Single(stats.Retention);
             Assert.Equal((1, 1), (week.Accounts, week.ReadInWeek2));
             Assert.Equal(new AdminWantedBook("OL893415W", "Dune", "Frank Herbert", 2), Assert.Single(stats.TopWanted));

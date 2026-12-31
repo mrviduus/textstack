@@ -25,7 +25,18 @@ export interface FriendsState {
   friends: Friend[]
   incoming: IncomingFriendRequest[]
   outgoing: { id: string; toUserId: string }[]
+  /** The messages of TextStack (story 19). Null: none for this account. Absent: an older API. */
+  messages?: { readThrough: number; founder: Friend & { hasProfile: boolean } } | null
 }
+
+/**
+ * The id of the newest message. The texts are in the app; an id only rises. 1: the founder's welcome, the only one today.
+ */
+export const LAST_MESSAGE = 1
+
+/** How many messages the reader has not opened. */
+export const unreadMessages = (s: Pick<FriendsState, 'messages'>): number =>
+  s.messages ? Math.max(0, LAST_MESSAGE - s.messages.readThrough) : 0
 
 /**
  * A reader who has the book: `isFriend` already, or `requested` (this reader sent a request that waits). `fraction`
@@ -57,7 +68,13 @@ export async function getFriends(): Promise<FriendsState> {
     ...state,
     friends: state.friends.map((f) => ({ ...f, name: f.name ?? NO_NAME })),
     incoming: state.incoming.map((r) => ({ ...r, fromName: r.fromName ?? NO_NAME })),
+    messages: state.messages && { ...state.messages, founder: { ...state.messages.founder, name: state.messages.founder.name ?? NO_NAME } },
   }
+}
+
+/** The reader opened the message with this id: the badge goes on every device. */
+export async function markMessagesRead(through: number): Promise<void> {
+  await authFetchResponse('/me/v2/messages/read', jsonBody('PUT', { through }))
 }
 
 export async function setDiscoverable(discoverable: boolean): Promise<void> {

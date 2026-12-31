@@ -12,9 +12,9 @@ type Relation = 'none' | 'friend' | 'requested' | 'asked'
  * "Connect", on a public profile (ADR-041) and behind an invite link (`inviteCode`, ADR-036): a friend request that
  * names no book, so it shares nothing. A visitor with no account gets the way to one, and the request goes by itself
  * after that. When the other reader asked first, their request may name a book, so the answer is on the profile, where
- * its text is.
+ * its text is. `label`: other words on the button (the founder's welcome).
  */
-export function Connect({ userId, name, inviteCode }: { userId: string; name: string; inviteCode?: string }) {
+export function Connect({ userId, name, inviteCode, label }: { userId: string; name: string; inviteCode?: string; label?: string }) {
   const { t } = useTranslation()
   const { user, isLoading, openAuthModal } = useAuth()
   const { canUseFriends } = capabilitiesFor(user)
@@ -73,8 +73,8 @@ export function Connect({ userId, name, inviteCode }: { userId: string; name: st
     <div className="public-profile__connect">
       {relation === 'none' && (
         <>
-          <button type="button" className="catalog-readers__button" disabled={busy} aria-label={t('publicProfile.connectName', { name })} onClick={() => void connect()}>{t('publicProfile.connect')}</button>
-          <p className="who-can-read__note">{t('publicProfile.connectWhy')}</p>
+          <button type="button" className="catalog-readers__button" disabled={busy} aria-label={label ?? t('publicProfile.connectName', { name })} onClick={() => void connect()}>{label ?? t('publicProfile.connect')}</button>
+          <p className="who-can-read__note">{label ? t('messages.addWhy') : t('publicProfile.connectWhy')}</p>
         </>
       )}
       {relation === 'asked' && <LocalizedLink to="/profile" className="profile-page__link">{t('publicProfile.asked', { name })}</LocalizedLink>}

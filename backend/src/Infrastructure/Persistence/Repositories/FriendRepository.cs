@@ -29,7 +29,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     private const string RequestColumns = "id, from_user_id, to_user_id, ol_work_key AS work_key, book_title, status, created_at";
 
     private const string List = $"""
-        SELECT discoverable FROM identity.users WHERE id = @userId;
+        SELECT discoverable, messages_read_through FROM identity.users WHERE id = @userId;
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, true AS is_friend
         {FromFriendsOfUser}
         ORDER BY u.name NULLS LAST, u.id;
@@ -46,11 +46,31 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     {
         await using var conn = await dataSource.OpenConnectionAsync(ct);
         await using var grid = await conn.QueryMultipleAsync(new CommandDefinition(List, new { userId }, cancellationToken: ct));
-        var discoverable = await grid.ReadSingleOrDefaultAsync<bool>();
+        var (discoverable, readThrough) = await grid.ReadSingleOrDefaultAsync<(bool, int?)>();
         var friends = (await grid.ReadAsync<FriendAccount>()).AsList();
         var incoming = (await grid.ReadAsync<FriendRequest>()).AsList();
         var outgoing = (await grid.ReadAsync<FriendRequest>()).AsList();
-        return new FriendsOverview(discoverable, friends, incoming, outgoing);
+        return new FriendsOverview(discoverable, friends, incoming, outgoing, readThrough);
+    }
+
+    private const string Founder = """
+        SELECT u.id AS user_id, u.name, u.picture AS avatar_url,
+               EXISTS (SELECT FROM reading.books b WHERE b.user_id = u.id AND b.published_at IS NOT NULL AND b.removed_at IS NULL) AS has_profile
+        FROM identity.users u WHERE lower(u.email) = lower(@email) AND NOT u.is_guest
+        """;
+
+    public async Task<FounderAccount?> FounderAsync(string email, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        return await conn.QuerySingleOrDefaultAsync<FounderAccount>(new CommandDefinition(Founder, new { email }, cancellationToken: ct));
+    }
+
+    public async Task MarkMessagesReadAsync(Guid userId, int through, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await conn.ExecuteAsync(new CommandDefinition(
+            "UPDATE identity.users SET messages_read_through = @through WHERE id = @userId AND messages_read_through < @through",
+            new { userId, through }, cancellationToken: ct));
     }
 
     private const string SetDiscoverable = "UPDATE identity.users SET discoverable = @discoverable WHERE id = @userId AND NOT is_guest";
@@ -153,7 +173,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         WHERE t.id = @ToUserId AND NOT t.is_guest AND t.id <> @FromUserId
           AND (NOT {AreFriends} AND (t.discoverable OR EXISTS (SELECT FROM reading.books p
                     WHERE p.user_id = t.id AND p.published_at IS NOT NULL AND p.removed_at IS NULL)
-                    OR t.invite_code = @InviteCode)
+                    OR t.invite_code = @InviteCode OR @ToFounder)
                OR @Ask AND t.discoverable AND EXISTS (SELECT FROM reading.books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
                             AND b.title_key = @BookTitleKey))
         ON CONFLICT DO NOTHING
