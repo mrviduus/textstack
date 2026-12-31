@@ -179,7 +179,7 @@ ID). Nothing is *ephemeral*: every path writes to a cache, a trace table, a log 
 | App activity → Other user-generated content (highlights, notes, bookmarks, vocabulary, collections, tutor, assistant insights) | Yes | **Yes** | Optional | App functionality, Personalization |
 | App info and performance → Crash logs | Yes | No | Required | Analytics |
 | App info and performance → Diagnostics (Sentry traces, 10%) | Yes | No | Required | Analytics |
-| Device or other IDs (Sentry installation ID, Expo update client ID) | Yes | No | Required | App functionality, Analytics |
+| Device or other IDs (Sentry installation ID, Firebase installation ID and push token) | Yes | No | Required | App functionality, Analytics |
 
 Why:
 - **User IDs and App interactions are Required.** Opening any book on mobile mints a guest
@@ -190,8 +190,9 @@ Why:
   explain, tutor, and every upload's title + author + first 600 characters of chapter one)
   is disclosed in the policy and not relied on as a service provider under a signed DPA —
   these rows say Yes either way.
-- **Crash logs, Diagnostics, Device IDs → Shared: No.** Sentry and Expo are service
-  providers.
+- **Crash logs, Diagnostics, Device IDs → Shared: No.** Sentry and Google
+  (Firebase Cloud Messaging) are service providers. Firebase registers each installation when the app starts,
+  so the ID is Required. A friend-request push carries the sender's name and maybe a book title through Google.
 - **Analytics only on the crash/diagnostics rows.** Reading data is used to run the app,
   not analysed in aggregate (owner, 2026-10-06), so App interactions carries no Analytics
   purpose. Crash logs and performance traces are, in Play's own taxonomy, data "about how
@@ -204,7 +205,7 @@ Why:
 caches 30 days, nginx access logs 14 days (server logrotate `rotate 14`, query strings not
 logged), Sentry's own retention, AI request records with no account link.
 
-This table changes if the app ever gains an analytics SDK (the Expo app had none), a push token (reminders are local notifications only),
+This table changes if the app ever gains an analytics SDK (it has none now),
 Apple sign-in on Android, or a new outside recipient of reader text.
 
 ## Privacy policy
