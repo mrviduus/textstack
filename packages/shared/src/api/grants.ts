@@ -56,3 +56,14 @@ export async function listCompanions(bookId: string): Promise<Companion[]> {
   const { items } = await authFetch<{ items: Companion[] }>(`${bookPath(bookId)}/companions`)
   return items.map((c) => ({ ...c, name: c.name ?? NO_NAME }))
 }
+
+/** The owner's materials of a shared book (ADR-036 section 5), as the friend reads them. */
+export interface SharedMaterials {
+  highlights: { id: string; selectedText: string; noteText: string | null; color: string; createdAt: string }[]
+  /** `source`: `reader` (the owner's own note) or `mcp` (an insight of the assistant). No `chapterKey`: the whole book. */
+  notes: { id: string; chapterKey: string | null; text: string; source: string; createdAt: string }[]
+  flashcards: { id: string; chapterKey: string | null; question: string; answer: string; createdAt: string }[]
+}
+
+/** 404 unless the owner opened them to this reader. Never store the answer on the device: the owner can close it. */
+export const getSharedMaterials = (bookId: string): Promise<SharedMaterials> => authFetch(`${bookPath(bookId)}/shared-materials`)

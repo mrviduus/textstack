@@ -98,8 +98,8 @@ with no network keeps the file until it syncs.
 
 ### 5. "Read together": the owner opens their materials (2026-12-30)
 
-A grant has a mode, in `books.grant_mode` on the friend's row (migration `0045`). The server part is built. No screen
-sets `together` yet.
+A grant has a mode, in `books.grant_mode` on the friend's row (migration `0045`). The server part and the view of
+the friend are built. No screen sets `together` yet.
 
 | The friend can read | `book` | `together` |
 |---|---|---|
@@ -119,6 +119,9 @@ sets `together` yet.
 - **A revoke clears the mode.** A second grant is `book` until the owner chooses again.
 - **The answer has its own shape.** It lists its fields one by one. A new field needs a change of this ADR. It is
   `no-store`, and the app must not write it to the device.
+- **The view of the friend** is a tab with the name of the owner on the book page (`FriendMaterials.tsx`). It is read only,
+  online only, and in memory only. The page asks the server again at each change of the tab. The friend writes own notes and
+  flashcards on the same book, in the usual tabs.
 - **A column, not a key in `origin`.** The mode is a permission, so the database checks its values.
 
 A friend can copy a text or take a screenshot. The screens must not promise that a change of the mode undoes that.

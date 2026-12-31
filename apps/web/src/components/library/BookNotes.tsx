@@ -5,7 +5,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { InsightItem } from './InsightItem'
 import { CheckpointItem } from './CheckpointItem'
 
-/** #1959: how the Notes tab writes. Only on the reader's own book, online, signed in. */
+/** #1959: how the Notes tab writes. Online, signed in; on a friend's book too: the notes are the reader's own. */
 export interface NotesEdit {
   /** The reader's note on a chapter (`chapterKey`) or the whole book (null): a second save on the same one edits it. */
   save: (chapterKey: string | null, text: string) => Promise<unknown>
@@ -22,9 +22,10 @@ const WHOLE = ''
  * assistant (an insight), the reader (an insight the reader wrote, #1959) or a discussion (a checkpoint).
  * With no Contents (`toc` empty), one list: each record names its chapter.
  * With `readerBase` (#2111), the title of a group opens its chapter in the reader.
+ * With `author`, the notes are a friend's: the label is that name, not "Your note".
  * With `edit` (#1959): "Write a note", Edit on the reader's own notes, Delete on all insights.
  */
-export function BookNotes({ toc, insights, checkpoints, edit, readerBase }: { toc: MapChapter[]; insights: BookInsight[]; checkpoints: Checkpoint[]; edit?: NotesEdit; readerBase?: string }) {
+export function BookNotes({ toc, insights, checkpoints, edit, readerBase, author }: { toc: MapChapter[]; insights: BookInsight[]; checkpoints: Checkpoint[]; edit?: NotesEdit; readerBase?: string; author?: string }) {
   const { t } = useTranslation()
   /** The open form's chapter (WHOLE for the whole book), or null: no form. */
   const [writing, setWriting] = useState<string | null>(null)
@@ -33,7 +34,7 @@ export function BookNotes({ toc, insights, checkpoints, edit, readerBase }: { to
   const [confirming, setConfirming] = useState<string | null>(null)
   const { chapters, wholeBook } = chapterMap({ toc, at: null, frontier: null, finished: false, insights, checkpoints })
   const titleOf = new Map(toc.map((e) => [e.key, e.title]))
-  const source = (i: BookInsight) => t(i.source === 'reader' ? 'library.notes.yours' : 'library.notes.assistant')
+  const source = (i: BookInsight) => i.source === 'reader' ? author ?? t('library.notes.yours') : t('library.notes.assistant')
 
   const remove = async (i: BookInsight) => {
     if (!edit) return

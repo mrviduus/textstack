@@ -262,6 +262,10 @@
       "never": "Not synced yet. Tap to sync.",
       "off": "Sync is off on the server for now."
     },
+    "friendMaterials": {
+      "about": "{{name}} shares these with you. You cannot change them.",
+      "empty": "{{name}} has no highlights, notes or flashcards in this book yet."
+    },
     "grants": {
       "whoCanRead": "Who can read",
       "why": "A friend you check can read this book, and you see each other's progress in it. Uncheck to take it back.",
