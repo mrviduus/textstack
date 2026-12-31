@@ -77,10 +77,11 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         Assert.Equal(0L, await LiveGrantsAsync("b.user_id = @mary", new { mary }));
 
         // Both want it: Vasyl's own request to Ivan accepts Ivan's pending request for Dune, and shares it.
+        // His request comes from a book card, so it names a book. One that names none ("Connect", ADR-041) shares none.
         var ivan = await ReaderAsync("Ivan");
         await AskAsync(ivan, "Dune");
         await db.ExecAsync("UPDATE users SET discoverable = true WHERE id = @ivan", new { ivan });
-        var mutual = await service.RequestAsync(vasyl, Guid.NewGuid(), new(ivan, null, null), Ct);
+        var mutual = await service.RequestAsync(vasyl, Guid.NewGuid(), new(ivan, null, "Dune"), Ct);
         Assert.Equal((200, "shared"), (mutual.Status, ((Contracts.Friends.FriendRequestDto)mutual.Body!).Share));
         Assert.Equal(1L, await LiveGrantsAsync("b.user_id = @ivan", new { ivan }));
 

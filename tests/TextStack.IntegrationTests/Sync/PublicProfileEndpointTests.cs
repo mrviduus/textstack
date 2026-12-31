@@ -107,4 +107,56 @@ public class PublicProfileEndpointTests(SyncApiFixture v2) : IClassFixture<SyncA
         Assert.Equal(HttpStatusCode.OK, (await TextAsync($"/profiles/{owner.Id}")).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await TextAsync($"/profiles/{stranger.Id}/books/{book}/cover")).Status);
     }
+
+    private Task<SyncResponse> AskAsync(SyncSession from, Guid to, string? bookTitle = null, bool ask = false) =>
+        v2.SendAsync(from, HttpMethod.Put, $"/me/v2/friend-requests/{Guid.NewGuid()}", new { toUserId = to, bookTitle, ask });
+
+    // "Connect": a public profile takes friend requests with "Show me on book cards" off, and tells and shares no book.
+    [Fact]
+    public async Task Connect_AHiddenReaderWithAPublicProfile_FriendsAndNoBookIsToldOrShared()
+    {
+        v2.Require();
+        var (owner, visitor) = (await NewReaderAsync(), await NewReaderAsync());
+        var (book, _, _) = await v2.ImportAsync(owner.Session);
+        var title = $"Private {Guid.NewGuid():N}";
+        Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(owner.Session, HttpMethod.Put, $"/me/v2/books/{Guid.NewGuid()}",
+            new { title, file = SyncApiFixture.File(Guid.NewGuid()) })).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await AskAsync(visitor.Session, owner.Id)).Status);
+
+        await PublishAsync(owner.Session, book);
+        // A request that names a title is no way to find out if the reader has that book.
+        var asked = await AskAsync(visitor.Session, owner.Id, title);
+
+        Assert.Equal((HttpStatusCode.Created, JsonValueKind.Null), (asked.Status, asked.Body.GetProperty("bookTitle").ValueKind));
+        var decided = await v2.SendAsync(owner.Session, HttpMethod.Post, $"/me/v2/friend-requests/{asked.Body.GetProperty("id").GetGuid()}/decide", new { decision = "friends" });
+        Assert.Equal("accepted", decided.Body.GetProperty("status").GetString());
+        Assert.Empty((await v2.SendAsync(visitor.Session, HttpMethod.Get, "/me/v2/library/changes")).Body.GetProperty("items").EnumerateArray());
+        // Friends now, and still hidden on book cards: no "Ask to read".
+        Assert.Equal(HttpStatusCode.Conflict, (await AskAsync(visitor.Session, owner.Id, title, ask: true)).Status);
+    }
+
+    [Fact]
+    public async Task Connect_ToAReaderWhoAskedForMyBook_FriendsAndTheBookIsNotShared()
+    {
+        v2.Require();
+        var (owner, visitor) = (await NewReaderAsync(), await NewReaderAsync());
+        var (published, _, _) = await v2.ImportAsync(owner.Session);
+        await PublishAsync(owner.Session, published);
+        // The visitor's own book, with its bytes, so nothing but the rule stops the share.
+        var (book, file, bytes, title) = (Guid.NewGuid(), Guid.NewGuid(), SyncApiFixture.Epub("One"), $"Dune {Guid.NewGuid():N}");
+        await v2.SendAsync(visitor.Session, HttpMethod.Put, $"/me/v2/books/{book}", new
+        {
+            title,
+            file = new { id = file, sha256 = Convert.ToHexStringLower(System.Security.Cryptography.SHA256.HashData(bytes)), byteSize = bytes.Length, originalName = "b.epub", format = "epub" },
+        });
+        Assert.Equal(HttpStatusCode.OK, (await v2.UploadAsync(visitor.Session, book, file, bytes)).Status);
+        await v2.SendAsync(visitor.Session, HttpMethod.Put, "/me/v2/friends/discoverable", new { discoverable = true });
+        Assert.Equal(title, (await AskAsync(owner.Session, visitor.Id, title)).Body.GetProperty("bookTitle").GetString());
+
+        var connected = await AskAsync(visitor.Session, owner.Id);
+
+        Assert.Equal("accepted", connected.Body.GetProperty("status").GetString());
+        var ownersBooks = (await v2.SendAsync(owner.Session, HttpMethod.Get, "/me/v2/library/changes")).Body.GetProperty("items").EnumerateArray();
+        Assert.Equal(published, Assert.Single(ownersBooks).GetProperty("id").GetGuid());
+    }
 }

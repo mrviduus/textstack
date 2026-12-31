@@ -3,6 +3,8 @@ import { friendsApi, type FriendsState } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
 import { emitDataChange, emitDataChanges, useDataChange } from '../../lib/dataEvents'
 import { platform } from '../../platform'
+import { useAuth } from '../../context/AuthContext'
+import { LocalizedLink } from '../LocalizedLink'
 import { DiscoverableSwitch } from './DiscoverableSwitch'
 import { ReaderAvatar } from './ReaderAvatar'
 
@@ -12,6 +14,7 @@ import { ReaderAvatar } from './ReaderAvatar'
  */
 export function FriendsSection() {
   const { t } = useTranslation()
+  const { user } = useAuth()
   const [state, setState] = useState<FriendsState | null>(null)
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -83,6 +86,13 @@ export function FriendsSection() {
       <h2 id={titleId} className="profile-modal__title">{t('profile.friends.title')}</h2>
       <div className="profile-page__rows">
         <DiscoverableSwitch value={state.discoverable} onChange={(discoverable) => setState((s) => s && { ...s, discoverable })} />
+        {user && (
+          <LocalizedLink to={`/profiles/${user.id}`} className="profile-page__row">
+            <span className="material-icons-outlined" aria-hidden="true">public</span>
+            <span className="profile-page__row-label">{t('publicProfile.title')}</span>
+            <span className="material-icons-outlined profile-page__chevron" aria-hidden="true">chevron_right</span>
+          </LocalizedLink>
+        )}
 
         {state.incoming.length > 0 && (
           <section aria-label={t('profile.friends.requests')}>

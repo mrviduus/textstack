@@ -94,8 +94,9 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
             BookTitle = Blank(r.BookTitle),
             Ask = r.Ask == true,
         }, ct);
-        // Both want it: the caller's request accepted the other's pending one, which may name the caller's book.
-        var share = outcome == RequestOutcome.Existing && request is { DecidedNow: true } ? await ShareAsync(userId, request, ct) : null;
+        // Both want it: the caller's request accepted the other's pending one, which may name the caller's book. A request
+        // that names no book ("Connect" on a public profile, ADR-041) says nothing of books, so it shares none.
+        var share = outcome == RequestOutcome.Existing && r.BookTitle is not null && request is { DecidedNow: true } ? await ShareAsync(userId, request, ct) : null;
         return outcome switch
         {
             RequestOutcome.Created => SyncResult.Created(ToDto(request!)),

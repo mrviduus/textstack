@@ -81,3 +81,46 @@
   text-decoration: underline;
   cursor: pointer;
 }
+
+/* The public profile (ADR-041), and the preview before a reader publishes a book. */
+.public-profile__head {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.public-profile__head .catalog-page__title {
+  min-width: 0;
+  margin: 0;
+  overflow-wrap: anywhere;
+}
+
+.public-profile__head .reader-avatar {
+  width: 56px;
+  height: 56px;
+  font-size: 24px;
+}
+
+.public-profile__connect {
+  margin-bottom: 24px;
+}
+
+.public-profile__preview {
+  margin-top: 12px;
+  padding: 8px 12px;
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.public-profile__reader {
+  cursor: default;
+}
+
+.public-profile__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 16px;
+  margin-top: 16px;
+}

@@ -389,6 +389,22 @@ Sources: [ADR-040](../architecture/adr/ADR-040-question-cards.md), #2118, #2121.
 
 ---
 
+## Story 17. A reader shows books on a public profile
+
+The tests of this story: [the scenarios](scenarios.md#story-17).
+
+1. The **Reader** with an account opens the menu of an own book and chooses "Public profile". The app shows what others
+   will see: the name, the photo, and the title, author and cover of the book. (owner, 2026-12-30, ADR-041)
+2. The Reader publishes the book. Anyone with the link of the *public profile* sees it, with no account too. Nobody can
+   open the book there. Search engines do not list the page. (owner, 2026-12-30)
+3. Another reader with an account selects "Connect". This is a friend request that shares no book. (owner, 2026-12-30)
+4. The Reader takes a book back. It leaves the page. With no published book, the link shows nothing.
+5. A book from a friend cannot be public.
+
+Sources: [ADR-041](../architecture/adr/ADR-041-public-profiles.md), #2164.
+
+---
+
 ## The words and the areas
 
 The stories gave the project its words. They live in one place: the [glossary](../glossary.md).

@@ -291,6 +291,31 @@
       }
     }
   },
+  "publicProfile": {
+    "title": "Public profile",
+    "preview": "Anyone with the link to your profile will see this:",
+    "isPublic": "This book is on your public profile. Anyone with the link sees this:",
+    "previewLabel": "What others see",
+    "never": "Nobody can open or download the book from there. Your progress, highlights, notes and other books stay private. Change your name and photo in Profile.",
+    "publish": "Publish",
+    "takeBack": "Take it back",
+    "takeBackName": "Take {{title}} back",
+    "open": "See my public profile",
+    "failed": "That did not work. Try again.",
+    "notOnServer": "Upload the book to the server first.",
+    "none": "There is no public profile here.",
+    "own": "This is your public profile. Anyone with the link can see it.",
+    "ownEmpty": "Nothing is public yet. In the library, open the menu of a book and choose Public profile.",
+    "copyLink": "Copy the link",
+    "copied": "The link is copied",
+    "copyFailed": "The link was not copied. Try again.",
+    "books": "Books",
+    "connect": "Connect",
+    "connectName": "Connect with {{name}}",
+    "connectWhy": "This sends a friend request. It shares none of your books.",
+    "connectGuest": "Create an account to connect",
+    "asked": "{{name}} asked you first. Answer in your profile"
+  },
   "privacy": {
     "seoTitle": "Privacy Policy — TextStack",
     "seoDesc": "What TextStack collects, who receives it, and how long we keep it — including the AI features.",
@@ -302,7 +327,7 @@
     "scopeBody2": "On the website, reading without an account keeps your progress on your device until you upload a book or save a few words. In the mobile app, opening a book or the upload screen creates a guest account on our servers straight away, so your progress, highlights and vocabulary are stored there from the start, without a name or email.",
     "collectHeading": "What we collect",
     "collectBody1": "Account. Your email address, display name, and a profile picture if you set one. If you sign in with Google or Apple we receive your email, name, profile image URL and a provider identifier. If you use a password, we store a cryptographic hash of it and never the password itself. A guest account has only a random identifier and a made-up placeholder address.",
-    "collectBody2": "Content you create or upload. The books you upload (the original file and its table of contents), the text of the chapters you share with your assistant, and the notes your assistant saves into a book. Also your highlights, notes, bookmarks, saved vocabulary, flashcards and your \"Want to read\" list. An uploaded book is private to your account until you share it with a friend.",
+    "collectBody2": "Content you create or upload. The books you upload (the original file and its table of contents), the text of the chapters you share with your assistant, and the notes your assistant saves into a book. Also your highlights, notes, bookmarks, saved vocabulary, flashcards and your \"Want to read\" list. An uploaded book is private to your account until you share it with a friend. If you publish a book on your public profile, others see its title, author and cover, never the book itself.",
     "collectBody3": "Reading activity. Reading sessions (duration, words read, position), progress and streaks. This is stored on our servers and linked to your account — guest or registered — which is what lets it sync across your devices. We use it to run the app. We also count totals over all readers (for example, the minutes read in a week) to see how TextStack is used; a total never shows one person.",
     "collectBody4": "AI interaction data. We keep records of AI requests: every tutor and upload-enrichment request, and a sample of translation and Explain requests. A record holds the text that was sent — the passage of the book, your question — and the model's answer. These request records are not linked to your account; email addresses and phone numbers are removed from them, but the passage and question are kept as sent. The tutor is the exception: its sessions, and the record of how it planned them, are saved with your account. We use these records to investigate quality problems and to monitor what the service costs to run.",
     "collectBody5": "Technical data. IP address, server request logs, rate-limiting counters, and device and operating-system type. Our web server's access logs record the IP address and the address of each page or API call, but not the part after the \"?\", which is where the text you send to be read aloud and the words you search for travel. Its error log can record a request in full, including that part, when the request is rejected or fails — for example when a rate limit is hit or the service is restarting. On the website only, analytics events if you accept analytics cookies.",
@@ -351,6 +376,7 @@
     "changesBody": "If this policy changes materially we will update the date at the top, and for significant changes we will say so in the app or on the site. The October 2026 revision adds what earlier versions left out: the guest account the mobile app creates, what an upload sends to OpenAI and Open Library, mobile crash reporting, app updates, backups and log retention. The November 2026 revision adds that a guest account holding saved data is deleted after 90 days without use.",
     "contactHeading": "Contact",
     "contactBody": "Questions about this policy, or a request about your data? Reach out at",
+    "publicProfile": "Public profile. Off until you publish a book from its menu. Then anyone with the link to your profile, with no account too, sees your name, your photo, and the title, author and cover of each book you published. We ask search engines not to list the page. Nobody can open the book there, and nobody sees your email, your progress, your highlights, your notes or your other books. Take a book back at any time; your profile is not public when no book is left on it. We cannot take back a copy or a screenshot that somebody made.",
     "friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. No friend sees your progress in a book you do not share with them. Take the access back in the book's menu, under \"Who can read\"."
   },
   "terms": {

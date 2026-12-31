@@ -1,5 +1,6 @@
 import { capabilitiesFor } from '@textstack/shared'
 import { useState, useRef, useEffect } from 'react'
+import { useLocation } from 'react-router-dom'
 import { useAuth } from '../../context/AuthContext'
 import { ProfileModal } from './ProfileModal'
 import { GuestDeleteDialog } from './GuestDeleteDialog'
@@ -20,6 +21,9 @@ export function UserMenu() {
   const [showGuestDelete, setShowGuestDelete] = useState(false)
   const [showFeedback, setShowFeedback] = useState(false)
   const menuRef = useRef<HTMLDivElement>(null)
+  // A link in the profile dialog opens a page: the dialog must not stay over it.
+  const { pathname } = useLocation()
+  useEffect(() => setShowProfile(false), [pathname])
 
   // Close on outside click
   useEffect(() => {

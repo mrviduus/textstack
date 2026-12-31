@@ -9,10 +9,11 @@ import { useAuth } from '../../context/AuthContext'
 import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 import { WhoCanRead } from './WhoCanRead'
 import { SendToKindle } from './SendToKindle'
+import { PublishBook } from './PublishBook'
 import type { UserBook } from '../../api/userBooks'
 
 /** What the menu reads of a book: a library row, or the book page's detail (#1953). */
-export type MenuBook = Pick<UserBook, 'id' | 'title' | 'status' | 'completedAt' | 'chapterCount' | 'sharedBy' | 'fileFormat' | 'onDevice'>
+export type MenuBook = Pick<UserBook, 'id' | 'title' | 'status' | 'completedAt' | 'chapterCount' | 'sharedBy' | 'fileFormat' | 'onDevice' | 'author' | 'coverPath'>
 
 type UserBookProps = {
   book: MenuBook
@@ -133,6 +134,8 @@ function UserBookMenu({
   const { user, isAuthenticated } = useAuth()
   // #1763: only the owner of the book lets friends read it; a book a friend shares cannot be shared on.
   const canShare = capabilitiesFor(user).canUseFriends && !book.sharedBy
+  // ADR-041: the same rule as for sharing: an account, and the reader's own book.
+  const [publish, setPublish] = useState(false)
   const [kindle, setKindle] = useState(false)
   // #2018: an account sends the current file. Not shown when the format is not known (a book only on this device).
   // A friend's shared book stays in the app: the server refuses to send it (#1763).
@@ -185,6 +188,11 @@ function UserBookMenu({
               {t('library.grants.whoCanRead')}
             </button>
           )}
+          {canShare && (
+            <button className="book-card-menu__item" role="menuitem" onClick={() => { close(); setPublish(true) }}>
+              {t('publicProfile.title')}
+            </button>
+          )}
           {canKindle && (
             <button
               className="book-card-menu__item"
@@ -216,6 +224,7 @@ function UserBookMenu({
         />
       )}
       {canShare && <WhoCanRead bookId={book.id} open={whoCanRead} onClose={() => setWhoCanRead(false)} />}
+      {canShare && <PublishBook book={book} open={publish} onClose={() => setPublish(false)} />}
       <ConfirmDeleteModal
         open={confirmDelete}
         title={t('library.actions.confirmDeleteTitle')}
