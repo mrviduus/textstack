@@ -93,6 +93,7 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
             WorkKey = r.WorkKey,
             BookTitle = Blank(r.BookTitle),
             Ask = r.Ask == true,
+            InviteCode = r.InviteCode,
         }, ct);
         // Both want it: the caller's request accepted the other's pending one, which may name the caller's book. A request
         // that names no book ("Connect" on a public profile, ADR-041) says nothing of books, so it shares none.

@@ -37,8 +37,14 @@ public sealed record ReaderCountDto(string WorkKey, int Readers, int Friends);
 /// <summary>One item per work of the request, in its order.</summary>
 public sealed record ReaderCountsDto(IReadOnlyList<ReaderCountDto> Items);
 
-/// <summary>A new request. <c>WorkKey</c> and <c>BookTitle</c> name the book it is about.</summary>
-public sealed record FriendRequestRequest(Guid? ToUserId, string? WorkKey, string? BookTitle, bool? Ask = null);
+/// <summary>
+/// A new request. <c>WorkKey</c> and <c>BookTitle</c> name the book it is about. <c>InviteCode</c>: the code of the
+/// receiver's invite link, for a receiver who is not on book cards (ADR-036).
+/// </summary>
+public sealed record FriendRequestRequest(Guid? ToUserId, string? WorkKey, string? BookTitle, bool? Ask = null, Guid? InviteCode = null);
+
+/// <summary>The caller's invite link: the app puts <c>Code</c> in the address of the invite page.</summary>
+public sealed record InviteDto(Guid Code);
 
 /// <summary><c>friends</c> or <c>cancel</c>.</summary>
 public sealed record FriendDecisionRequest(string? Decision);

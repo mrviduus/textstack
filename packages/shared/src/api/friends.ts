@@ -1,4 +1,4 @@
-import { authFetch, authFetchResponse, buildQuery, jsonBody } from './client'
+import { authFetch, authFetchResponse, buildQuery, jsonBody, publicFetch } from './client'
 
 /**
  * Readers of a book and friend requests (#1758). Account only: the API refuses a guest with 403. A reader is on a
@@ -89,12 +89,28 @@ export async function countReaders(works: { workKey: string; title: string; auth
  * other reader had already asked: now friends), or "cancelled" (they declined lately: nothing is sent).
  */
 export async function sendRequest(
-  toUserId: string, workKey: string | null, bookTitle: string | null, id: string = crypto.randomUUID(), ask = false,
+  toUserId: string, workKey: string | null, bookTitle: string | null, id: string = crypto.randomUUID(), ask = false, inviteCode?: string,
 ): Promise<'pending' | 'accepted' | 'cancelled'> {
   // `ask`: "Ask to read" a friend's book (#1801), the only request between friends.
   const answer = await authFetch<{ status: 'pending' | 'accepted' | 'cancelled' }>(
-    `/me/v2/friend-requests/${id}`, jsonBody('PUT', { toUserId, workKey, bookTitle, ask }))
+    `/me/v2/friend-requests/${id}`, jsonBody('PUT', { toUserId, workKey, bookTitle, ask, inviteCode }))
   return answer.status
+}
+
+/** The code of the reader's invite link (ADR-036), made on the first call. */
+export async function getInviteCode(): Promise<string> {
+  return (await authFetch<{ code: string }>('/me/v2/friends/invite', { method: 'PUT' })).code
+}
+
+/** The link stops for everybody who has it. The next `getInviteCode` makes a new one. Idempotent. */
+export async function turnOffInvite(): Promise<void> {
+  await authFetchResponse('/me/v2/friends/invite', { method: 'DELETE' })
+}
+
+/** Whose invite link it is; no sign-in is needed. 404: the link is off. 400: not a code. */
+export async function getInviter(code: string): Promise<Friend> {
+  const from = await publicFetch<Friend>(`/invite${buildQuery({ code })}`)
+  return { ...from, name: from.name || NO_NAME }
 }
 
 /** What an accept of a request for a book did with the book (#1798); null for any other decision. */

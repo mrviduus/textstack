@@ -1,6 +1,6 @@
 # Friends
 
-Find other readers of the same book, become friends, and let a friend read one of your books. Then you
+Invite a friend, or find other readers of the same book. Become friends, and let a friend read one of your books. Then you
 both see how far the other is.
 
 Friends need an account. A guest sees **Create an account to see who reads this book** on a book card.
@@ -31,6 +31,22 @@ Select **Add friend** next to a name. The button then says **Request sent**. If 
 asked you first, **Add friend** accepts that request, and shares the book that it names.
 
 If nobody shows the book yet, the card says so. The switch **Show me on book cards** is there too.
+
+## Invite a friend
+
+You can send a link to somebody you know. They do not need the same book, and you can stay hidden on book cards.
+
+1. Open **Profile**. On a computer, open the menu of your account and select **Edit profile**.
+2. Under **Friends**, select **Invite a friend**.
+3. Select **Telegram**, or select **Copy link** and send the link yourself.
+
+Your friend sees your name and your photo, and none of your books. They select **Connect**, or **Create an account to
+connect** when they have no account. You then get a friend request, and you decide. The link shares no books.
+
+To stop the link, select **Invite a friend**, and then **Turn this link off**. It stops for everybody who has it. The next
+time, you get a new link.
+
+On an Android phone, the link opens in the browser.
 
 ## A friend request
 

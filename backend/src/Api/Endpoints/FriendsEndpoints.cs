@@ -33,6 +33,14 @@ public static class FriendsEndpoints
         // No rate limit: a reader can always end a friendship.
         v2.MapDelete("/friends/{friendUserId:guid}", async (HttpContext h, IAuthService a, FriendService s, Guid friendUserId, CancellationToken ct) =>
             Write(await s.RemoveAsync(User(h, a), friendUserId, ct)));
+        // The invite link (ADR-036): PUT gives the reader's code, made on the first call. DELETE stops the link.
+        v2.MapPut("/friends/invite", async (HttpContext h, IAuthService a, IInviteRepository invites, CancellationToken ct) =>
+            Write(await invites.GetOrCreateAsync(User(h, a), ct) is { } code ? SyncResult.Ok(new InviteDto(code)) : SyncResult.NotFound));
+        v2.MapDelete("/friends/invite", async (HttpContext h, IAuthService a, IInviteRepository invites, CancellationToken ct) =>
+        {
+            await invites.TurnOffAsync(User(h, a), ct);
+            return Results.NoContent();
+        });
         // An "author" query parameter is ignored: the match is on the title only.
         v2.MapGet("/catalog/works/{workKey}/readers", async (HttpContext h, IAuthService a, FriendService s, string workKey, string? title, CancellationToken ct) =>
             Write(await s.ReadersAsync(User(h, a), workKey, title, ct)))

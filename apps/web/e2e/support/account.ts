@@ -13,11 +13,11 @@ export interface Reader {
   accessToken: string
 }
 
-const uniqueEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@textstack.app`
+export const newEmail = () => `e2e-${Date.now()}-${Math.random().toString(36).slice(2, 8)}@textstack.app`
 
 /** Makes the account through the API, as the Create account form does. The scenario then signs in on the screen. */
 export async function registeredReader(name = 'E2E Reader'): Promise<Reader> {
-  const reader = { email: uniqueEmail(), password: 'e2e-password-1', name }
+  const reader = { email: newEmail(), password: 'e2e-password-1', name }
   const api = await request.newContext({ extraHTTPHeaders: { 'X-Client': 'mobile' } })
   const response = await api.post(`${API_URL}/auth/register`, { data: reader })
   expect(response.ok(), `POST /auth/register: ${response.status()}`).toBeTruthy()
@@ -105,7 +105,7 @@ export async function expectBookInAccount(reader: Reader, title: string) {
 
 /** The guest creates an account with the form of the app. The email is new for each scenario. */
 export async function createAccountOnScreen(page: Page): Promise<Pick<Reader, 'email' | 'password'>> {
-  const reader = { email: uniqueEmail(), password: 'e2e-password-1' }
+  const reader = { email: newEmail(), password: 'e2e-password-1' }
   // The way to the offer: the profile in the Android app, the menu of the guest on the web.
   if (target(page) === 'android') await page.getByRole('link', { name: /(^| )Profile$/ }).click()
   else await page.getByRole('button', { name: 'Guest' }).click()

@@ -1695,3 +1695,27 @@ Step by step:
 pnpm e2e:android:debug specs/account/public-profile
 pnpm e2e:web:debug specs/account/public-profile
 ```
+
+## Story 18
+
+[A reader invites a friend](index.md#story-18-a-reader-invites-a-friend)
+
+### Reader invites a friend by a link, the friend makes an account, and the two are friends
+
+Area: account. Runs on: Android and web. Code: [specs/account/invite-a-friend.spec.ts](../../apps/web/e2e/specs/account/invite-a-friend.spec.ts).
+
+1. Given Anya has an account, and other readers cannot find her
+2. When she taps Invite a friend on her profile
+3. Then Oleh, with no account, sees her name by the link
+4. When he taps Connect and makes an account
+5. Then the request goes by itself
+6. And Anya accepts it: the two are friends
+7. When Anya turns the link off
+8. Then the link shows nobody
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/invite-a-friend
+pnpm e2e:web:debug specs/account/invite-a-friend
+```

@@ -6,6 +6,7 @@ import { platform } from '../../platform'
 import { useAuth } from '../../context/AuthContext'
 import { LocalizedLink } from '../LocalizedLink'
 import { DiscoverableSwitch } from './DiscoverableSwitch'
+import { InviteFriend } from './InviteFriend'
 import { ReaderAvatar } from './ReaderAvatar'
 
 /**
@@ -85,6 +86,7 @@ export function FriendsSection() {
     <section className="profile-friends" aria-labelledby={titleId}>
       <h2 id={titleId} className="profile-modal__title">{t('profile.friends.title')}</h2>
       <div className="profile-page__rows">
+        <InviteFriend />
         <DiscoverableSwitch value={state.discoverable} onChange={(discoverable) => setState((s) => s && { ...s, discoverable })} />
         {user && (
           <LocalizedLink to={`/profiles/${user.id}`} className="profile-page__row">

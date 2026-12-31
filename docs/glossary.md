@@ -240,6 +240,14 @@ read it there.
 Not: public library, public page; share (a reader shares a book with a friend, who can then read it).
 In code: `books.published_at`, `/profiles/{userId}` (ADR-041).
 
+### Invite link
+
+The personal link of a reader, for somebody they know. It shows the name and the photo of the reader, and lets the other
+person send a friend request. It opens no book.
+
+Not: referral link, share link (a link to a book's card).
+In code: `users.invite_code`, `/invite#<code>` (ADR-036).
+
 ### Read together
 
 A way to share a book: the friend also reads the owner's **materials** of that book, which are the highlights, notes,

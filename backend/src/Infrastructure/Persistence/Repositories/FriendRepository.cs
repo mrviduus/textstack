@@ -134,7 +134,8 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         return (await conn.QueryAsync<ReaderCount>(new CommandDefinition(Counts, new { userId, keys = titles.Select(TitleKey.Of).ToArray() }, cancellationToken: ct))).AsList();
     }
 
-    // Only to a discoverable account, from an account. The client's book title is not stored as sent (it goes into
+    // Only to a discoverable account, one with a public book (ADR-041) or one whose invite link the sender holds
+    // (ADR-036), from an account. The client's book title is not stored as sent (it goes into
     // the receiver's Telegram): only the receiver's own live book of that title, cut to 200 characters. ON CONFLICT
     // DO NOTHING: the id is taken, or the pair has a pending request (ix_friend_requests_pair_pending). Between
     // friends (#1801) only an explicit "Ask to read" for a book the receiver has (not a granted one); a
@@ -151,7 +152,8 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         FROM identity.users t JOIN identity.users f ON f.id = @FromUserId AND NOT f.is_guest
         WHERE t.id = @ToUserId AND NOT t.is_guest AND t.id <> @FromUserId
           AND (NOT {AreFriends} AND (t.discoverable OR EXISTS (SELECT FROM reading.books p
-                    WHERE p.user_id = t.id AND p.published_at IS NOT NULL AND p.removed_at IS NULL))
+                    WHERE p.user_id = t.id AND p.published_at IS NOT NULL AND p.removed_at IS NULL)
+                    OR t.invite_code = @InviteCode)
                OR @Ask AND t.discoverable AND EXISTS (SELECT FROM reading.books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
                             AND b.title_key = @BookTitleKey))
         ON CONFLICT DO NOTHING

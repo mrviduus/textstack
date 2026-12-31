@@ -32,6 +32,7 @@ public class DataAccessRegistrationTests
             typeof(Application.Telegram.ITelegramLinkRepository),
             typeof(Application.Friends.IFriendRepository),
             typeof(Application.Friends.IBookGrantRepository),
+            typeof(Application.Friends.IInviteRepository),
             typeof(UserRepository), typeof(IAccountMergeRepository), typeof(LlmTraceWriter),
             typeof(IAccountLookup)];
         foreach (var port in v2Ports)

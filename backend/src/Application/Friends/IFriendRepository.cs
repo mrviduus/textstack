@@ -23,6 +23,9 @@ public sealed class FriendRequest
 
     /// <summary>On a new request only, never stored: an explicit "Ask to read" (#1801), the only request between friends.</summary>
     public bool Ask { get; init; }
+
+    /// <summary>On a new request only, never stored: the code of the receiver's invite link (ADR-036).</summary>
+    public Guid? InviteCode { get; init; }
     public string? FromName { get; init; }
     public string? FromAvatarUrl { get; init; }
 }
@@ -86,7 +89,8 @@ public interface IFriendRepository
     /// <item>the receiver's pending request to the sender, which this accepts: the two are friends;</item>
     /// <item>the sender's request the receiver declined in the last 30 days (no new request).</item>
     /// </list>
-    /// NotFound: the receiver is not a discoverable account (or is the sender). The request is set only for Created
+    /// NotFound: the receiver is not a discoverable account, has no public book and the code is not of their invite link
+    /// (or the receiver is the sender). The request is set only for Created
     /// and Existing.
     /// </summary>
     Task<(RequestOutcome Outcome, FriendRequest? Request)> RequestAsync(FriendRequest request, CancellationToken ct);

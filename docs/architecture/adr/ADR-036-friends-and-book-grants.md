@@ -132,6 +132,23 @@ it for each friend in "Who can read" (2026-12-31): "Book only" or "Read together
 
 A friend can copy a text or take a screenshot. The screens must not promise that a change of the mode undoes that.
 
+### 6. The invite link (2026-12-31)
+
+Two people who know each other had no direct way to be friends. A request reached only a reader on book cards or with a
+public book. Now each account can have one *invite link* (`users.invite_code`, migration `0046`).
+
+- **The link gives the right to ask, not a friendship.** The other person sends a friend request, and the reader decides.
+  People can pass a link on, so the link alone must not make friends. It names no book and shares none.
+- **It shows the name and the photo only** (`GET /invite?code=`, no sign-in, `noindex`, `no-store`). A new field needs a change
+  of this ADR first. A link that is off and a link that never was give the same 404.
+- **The reader makes it with a tap and can turn it off** (`PUT` and `DELETE /me/v2/friends/invite`). The next tap makes a new
+  code. A guest and an assistant cannot use these routes.
+- **The code is not the account id.** After a leak, a new code replaces it. The code is after the `#` of the page address and in
+  the query of the API call. The access log of nginx keeps neither.
+- **No end date and no limit of uses.** Ceiling: a leaked link brings requests until the reader turns it off. Each sender
+  has 10 requests a day, and a decline stops that sender for 30 days.
+- On Android, the link opens the browser. An app link needs a change of the manifest and a Play release.
+
 ## Simplifications and their ceilings
 
 - **Title match in SQL.** The "Readers" query compares the trimmed title (and the author, if both
@@ -154,7 +171,7 @@ A friend can copy a text or take a screenshot. The screens must not promise that
 - **Copy the file to the friend.** Simple reads, but each grant doubles the bytes and the quota. A copy
   also lives on after the owner revokes the grant or removes the book. That breaks the guards.
 - **Share links for anybody.** A link works for strangers and can be passed on. TextStack then hands
-  books to people the owner never chose. That is the legal risk this design avoids.
+  books to people the owner never chose. That is the legal risk this design avoids. The invite link (section 6) opens no book.
 - **Invites by email.** These need an email sender, bounce handling and accounts that do not exist
   yet. The book card and the friend request already connect two readers who read the same book.
 

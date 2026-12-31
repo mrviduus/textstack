@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react'
 import { ApiError, grantsApi, syncApi, type BookGrant, type GrantMode } from '@textstack/shared'
 import { Sheet } from '../Sheet'
+import { InviteFriend } from '../friends/InviteFriend'
 import { ReaderAvatar } from '../friends/ReaderAvatar'
 import { useTranslation } from '../../hooks/useTranslation'
 
@@ -55,9 +56,12 @@ export function WhoCanRead({ bookId, open, onClose }: { bookId: string; open: bo
   return (
     <Sheet open={open} onClose={onClose} title={t('library.grants.whoCanRead')} className="who-can-read">
       {friends && friends.length === 0 && (
-        <p className="who-can-read__note">
-          <button type="button" className="who-can-read__find" onClick={findFriends}>{t('library.grants.noFriends')}</button>
-        </p>
+        <>
+          <InviteFriend />
+          <p className="who-can-read__note">
+            <button type="button" className="who-can-read__find" onClick={findFriends}>{t('library.grants.noFriends')}</button>
+          </p>
+        </>
       )}
       {friends && friends.length > 0 && <p className="who-can-read__note">{t('library.grants.why')}</p>}
       {friends && friends.length > 0 && (

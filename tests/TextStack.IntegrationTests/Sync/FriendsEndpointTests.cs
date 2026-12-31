@@ -83,6 +83,8 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         (HttpMethod.Get, "/me/v2/friends", null),
         (HttpMethod.Put, "/me/v2/friends/discoverable", new { discoverable = true }),
         (HttpMethod.Delete, $"/me/v2/friends/{Guid.NewGuid()}", null),
+        (HttpMethod.Put, "/me/v2/friends/invite", null),
+        (HttpMethod.Delete, "/me/v2/friends/invite", null),
         (HttpMethod.Get, "/me/v2/catalog/works/OL893415W/readers?title=Dune", null),
         (HttpMethod.Get, "/me/v2/catalog/readers?title=Dune", null),
         (HttpMethod.Post, "/me/v2/catalog/readers/counts", new { works = Array.Empty<object>() }),
@@ -360,5 +362,35 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
 
         Assert.Equal(HttpStatusCode.NoContent, (await v2.SendAsync(vasyl.Session, HttpMethod.Delete, Grant(book, anya))).Status);
         Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(anya, materials)).Status);
+    }
+
+    [Fact]
+    public async Task Invite_AVisitorSeesTheNameAndThePhotoOnly_AndARequestWithTheCodeReachesAHiddenReader()
+    {
+        v2.Require();
+        var (vasyl, anya) = (await NewReaderAsync(), await NewReaderAsync());
+        var invite = await v2.SendAsync(vasyl.Session, HttpMethod.Put, "/me/v2/friends/invite");
+        Assert.Equal(HttpStatusCode.OK, invite.Status);
+        var code = invite.Body.GetProperty("code").GetGuid();
+
+        async Task<HttpResponseMessage> Visit(object value) =>
+            await v2.SendRawAsync(v2.Alice, HttpMethod.Get, $"/invite?code={value}", configure: r => r.Headers.Remove("Cookie"));
+
+        using var seen = await Visit(code);
+        Assert.Equal(HttpStatusCode.OK, seen.StatusCode);
+        Assert.Equal("noindex", Assert.Single(seen.Headers.GetValues("X-Robots-Tag")));
+        Assert.True(seen.Headers.CacheControl!.NoStore);
+        var body = JsonDocument.Parse(await seen.Content.ReadAsStringAsync(Ct)).RootElement;
+        // The whole of what a link shows. A new field here is a decision (ADR-036), not a detail.
+        Assert.Equal(["avatarUrl", "name", "userId"], body.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        using (var unknown = await Visit(Guid.NewGuid())) Assert.Equal(HttpStatusCode.NotFound, unknown.StatusCode);
+
+        Assert.Equal(HttpStatusCode.NotFound, (await AskAsync(anya, vasyl, Guid.NewGuid())).Status);
+        Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(anya.Session, HttpMethod.Put, $"/me/v2/friend-requests/{Guid.NewGuid()}",
+            new { toUserId = vasyl.Id, inviteCode = code })).Status);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await v2.SendAsync(vasyl.Session, HttpMethod.Delete, "/me/v2/friends/invite")).Status);
+        using var off = await Visit(code);
+        Assert.Equal(HttpStatusCode.NotFound, off.StatusCode);
     }
 }

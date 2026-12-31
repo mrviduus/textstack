@@ -54,7 +54,7 @@ test.describe('Library', () => {
       await page.getByRole('button', { name: `Accept ${mary.name}` }).click()
     })
     await step('Then the profile says that Mary can read the book now', async () => {
-      await expect(page.getByRole('status')).toHaveText(`${mary.name} can read ${BOOK.title} now`)
+      await expect(page.getByRole('status').filter({ hasText: `${mary.name} can read ${BOOK.title} now` })).toBeVisible()
     })
     await step('Then the library of Mary shows the book, from Vasyl', async () => {
       await openLibrary(maryPage)

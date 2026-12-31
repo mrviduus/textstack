@@ -489,4 +489,40 @@ public class FriendRepositoryTests(PostgresFixture db)
         Assert.Equal(vasyl, await _links.GetUserByChatAsync(chat, Ct));
         Assert.Null(await _links.GetUserByChatAsync(chat - 1, Ct));
     }
+
+    // ===== The invite link (ADR-036) =====
+
+    [Fact]
+    public async Task RequestAsync_WithTheReceiversInviteCode_ReachesAHiddenReader_UntilTheLinkIsOff()
+    {
+        var invites = new InviteRepository(db.DataSource);
+        var (anya, oleh, vasyl) = (await ReaderAsync(false), await ReaderAsync(false), await ReaderAsync(false));
+        var code = await invites.GetOrCreateAsync(vasyl, Ct);
+        Assert.NotNull(code);
+        Assert.Equal(code, await invites.GetOrCreateAsync(vasyl, Ct));
+        Assert.Equal(vasyl, (await invites.FindAsync(code.Value, Ct))!.UserId);
+
+        Task<(RequestOutcome Outcome, FriendRequest? Request)> Ask(Guid from, Guid? with) =>
+            _repo.RequestAsync(new() { Id = Guid.NewGuid(), FromUserId = from, ToUserId = vasyl, BookTitle = "Dune", InviteCode = with }, Ct);
+
+        // No code, a wrong code, and the sender's own code: Vasyl stays hidden.
+        foreach (var wrong in (Guid?[])[null, Guid.NewGuid(), await invites.GetOrCreateAsync(anya, Ct)])
+            Assert.Equal(RequestOutcome.NotFound, (await Ask(anya, wrong)).Outcome);
+        Assert.Equal(RequestOutcome.NotFound, (await Ask(vasyl, code)).Outcome);
+
+        // A request, not a friendship: Vasyl decides. It names no book of a hidden reader.
+        var (outcome, request) = await Ask(anya, code);
+        Assert.Equal((RequestOutcome.Created, FriendRequest.Pending, null), (outcome, request!.Status, request.BookTitle));
+
+        await invites.TurnOffAsync(vasyl, Ct);
+        Assert.Null(await invites.FindAsync(code.Value, Ct));
+        Assert.Equal(RequestOutcome.NotFound, (await Ask(oleh, code)).Outcome);
+        Assert.NotEqual(code, await invites.GetOrCreateAsync(vasyl, Ct));
+        // The request that came by the old link still waits.
+        Assert.Equal(FriendRequest.Accepted, (await _repo.DecideAsync(vasyl, request.Id, friends: true, Ct))!.Status);
+    }
+
+    [Fact]
+    public async Task GetOrCreateAsync_Guest_GetsNoCode() =>
+        Assert.Null(await new InviteRepository(db.DataSource).GetOrCreateAsync(await ReaderAsync(isGuest: true), Ct));
 }
