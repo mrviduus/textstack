@@ -32,6 +32,17 @@ describe('ReaderNotes', () => {
     expect(screen.getByText('reader.notes.chapterEmpty')).toBeInTheDocument()
   })
 
+  it('aFriendsNotes_OnTheirChapter_WithTheFriendsName', () => {
+    const friend = { name: 'Vasyl', notes: [
+      { id: 'n1', chapterKey: 'toc-1', text: 'Dark here', source: 'reader', createdAt: '2026-12-01T00:00:00Z' },
+      { id: 'n2', chapterKey: 'toc-0', text: 'Still water', source: 'mcp', createdAt: '2026-12-01T00:00:00Z' },
+    ] }
+    render(<ReaderNotes toc={toc} currentKey="toc-1" insights={[]} checkpoints={[]} online friend={friend} />)
+    expect(screen.getByText('Dark here').closest('li')).toHaveTextContent('library.grants.from')
+    expect(screen.queryByText('Still water')).toBeNull()
+    expect(screen.queryByText('library.notes.yours')).toBeNull()
+  })
+
   it('offline_SaysSoAndAsksNothing', () => {
     render(<ReaderNotes toc={toc} currentKey="toc-1" insights={[]} checkpoints={checkpoints} online={false} />)
     expect(screen.getByText('reader.notes.offline')).toBeInTheDocument()

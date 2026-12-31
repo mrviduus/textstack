@@ -423,15 +423,18 @@ public class BookGrantRepositoryTests(PostgresFixture db)
 
     /// <summary>One of each material on the owner's book, and what must stay private: a bookmark, a deleted highlight, a checkpoint, a word.</summary>
     private Task MaterialsOnAsync(Book book) => db.ExecAsync("""
-        INSERT INTO annotations (id, user_id, book_id, selected_text, note_text, color, deleted_at) VALUES
-            (gen_random_uuid(), @UserId, @Id, 'Fear is the mind-killer', 'Read it again', 'yellow', NULL),
-            (gen_random_uuid(), @UserId, @Id, 'private bookmark', NULL, 'bookmark', NULL),
-            (gen_random_uuid(), @UserId, @Id, 'private deleted', NULL, 'yellow', now());
+        INSERT INTO annotations (id, user_id, book_id, selected_text, note_text, color, deleted_at, file_id, locator, created_at) VALUES
+            (gen_random_uuid(), @UserId, @Id, 'Fear is the mind-killer', 'Read it again', 'yellow', NULL, @FileId,
+                '{"version": 1, "scheme": "epub-cfi", "value": "epubcfi(/6/4!/4/2,/1:0,/1:4)", "prefix": "private context"}', now()),
+            (gen_random_uuid(), @UserId, @Id, 'He who controls the spice', NULL, 'green', NULL, @FileId,
+                '{"version": 1, "scheme": "textstack-anchor-v1", "value": {"exact": "He who controls the spice"}}', now() + interval '1 second'),
+            (gen_random_uuid(), @UserId, @Id, 'private bookmark', NULL, 'bookmark', NULL, NULL, NULL, now()),
+            (gen_random_uuid(), @UserId, @Id, 'private deleted', NULL, 'yellow', now(), NULL, NULL, now());
         INSERT INTO book_insight (id, user_id, book_id, chapter_slug, text, question, source, created_at, updated_at) VALUES
             (gen_random_uuid(), @UserId, @Id, NULL, 'My note', NULL, 'reader', now(), now()),
             (gen_random_uuid(), @UserId, @Id, 'ch1', 'An insight', 'private question', 'mcp', now() + interval '1 second', now());
         INSERT INTO question_cards (id, user_id, book_id, question, answer, stage) VALUES (gen_random_uuid(), @UserId, @Id, 'Who rules Arrakis?', 'The Atreides', 3);
-        """, new { book.UserId, book.Id });
+        """, new { book.UserId, book.Id, FileId = book.CurrentFile!.Id });
 
     // "Read together" (ADR-036): only the mode opens the owner's materials, and a change of the mode keeps the friend's book.
     [Fact]
@@ -451,7 +454,8 @@ public class BookGrantRepositoryTests(PostgresFixture db)
         var (outcome, friend) = await _grants.GrantAsync(vasyl, book.Id, anya, "together", 5, Ct);
         Assert.Equal((GrantOutcome.Existing, "together"), (outcome, friend!.Mode));
         var opened = (await _grants.MaterialsAsync(anya, copy.Id, Ct))!;
-        Assert.Equal([("Fear is the mind-killer", "Read it again")], opened.Highlights.Select(h => (h.SelectedText, h.NoteText!)));
+        Assert.Equal([("Fear is the mind-killer", "Read it again", "epubcfi(/6/4!/4/2,/1:0,/1:4)"), ("He who controls the spice", null, null)],
+            opened.Highlights.Select(h => (h.SelectedText, h.NoteText, h.Cfi)));
         Assert.Equal([("reader", null, "My note"), ("mcp", "ch1", "An insight")], opened.Notes.Select(n => (n.Source, n.ChapterKey, n.Text)));
         Assert.Equal([("Who rules Arrakis?", "The Atreides")], opened.Flashcards.Select(c => (c.Question, c.Answer)));
 

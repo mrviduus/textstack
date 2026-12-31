@@ -22,10 +22,10 @@ const WHOLE = ''
  * assistant (an insight), the reader (an insight the reader wrote, #1959) or a discussion (a checkpoint).
  * With no Contents (`toc` empty), one list: each record names its chapter.
  * With `readerBase` (#2111), the title of a group opens its chapter in the reader.
- * With `author`, the notes are a friend's: the label is that name, not "Your note".
+ * `sourceOf` names where a note came from when it is not the reader's own (a friend's); undefined: the usual label.
  * With `edit` (#1959): "Write a note", Edit on the reader's own notes, Delete on all insights.
  */
-export function BookNotes({ toc, insights, checkpoints, edit, readerBase, author }: { toc: MapChapter[]; insights: BookInsight[]; checkpoints: Checkpoint[]; edit?: NotesEdit; readerBase?: string; author?: string }) {
+export function BookNotes({ toc, insights, checkpoints, edit, readerBase, sourceOf }: { toc: MapChapter[]; insights: BookInsight[]; checkpoints: Checkpoint[]; edit?: NotesEdit; readerBase?: string; sourceOf?: (i: BookInsight) => string | undefined }) {
   const { t } = useTranslation()
   /** The open form's chapter (WHOLE for the whole book), or null: no form. */
   const [writing, setWriting] = useState<string | null>(null)
@@ -34,7 +34,7 @@ export function BookNotes({ toc, insights, checkpoints, edit, readerBase, author
   const [confirming, setConfirming] = useState<string | null>(null)
   const { chapters, wholeBook } = chapterMap({ toc, at: null, frontier: null, finished: false, insights, checkpoints })
   const titleOf = new Map(toc.map((e) => [e.key, e.title]))
-  const source = (i: BookInsight) => i.source === 'reader' ? author ?? t('library.notes.yours') : t('library.notes.assistant')
+  const source = (i: BookInsight) => sourceOf?.(i) ?? t(i.source === 'reader' ? 'library.notes.yours' : 'library.notes.assistant')
 
   const remove = async (i: BookInsight) => {
     if (!edit) return

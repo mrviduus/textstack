@@ -49,7 +49,7 @@ public sealed class BookGrantService(IBookGrantRepository grants)
     public async Task<SyncResult> MaterialsAsync(Guid userId, Guid bookId, CancellationToken ct) =>
         await grants.MaterialsAsync(userId, bookId, ct) is { } m
             ? SyncResult.Ok(new SharedMaterialsDto(
-                m.Highlights.Select(h => new SharedHighlightDto(h.Id, h.SelectedText, h.NoteText, h.Color, h.CreatedAt)).ToList(),
+                m.Highlights.Select(h => new SharedHighlightDto(h.Id, h.SelectedText, h.NoteText, h.Color, h.Cfi, h.CreatedAt)).ToList(),
                 m.Notes.Select(n => new SharedNoteDto(n.Id, n.ChapterKey, n.Text, n.Source, n.CreatedAt)).ToList(),
                 m.Flashcards.Select(c => new SharedFlashcardDto(c.Id, c.ChapterKey, c.Question, c.Answer, c.CreatedAt)).ToList()))
             : SyncResult.NotFound;

@@ -1,4 +1,4 @@
-import { ApiError } from '@textstack/shared'
+import { ApiError, sharedByOf } from '@textstack/shared'
 import { fetchFileBytes, liveBook, pullBooks } from '../api/sync'
 import type { HostBook } from '../reader/ReaderHost'
 
@@ -26,7 +26,7 @@ export async function openBook(id: string, o: { signal: AbortSignal; onActivity:
       if (total) o.onPercent(Math.min(99, Math.floor((loaded / total) * 100)))
     }, o.signal)
     // The reader data of this file goes to and comes from the server (#1226).
-    const sync = { bookId: id, fileId: file.id, format: file.format, sha256: file.sha256, size: file.byteSize, name: file.originalName, hasToc: file.hasToc }
+    const sync = { bookId: id, fileId: file.id, format: file.format, sha256: file.sha256, size: file.byteSize, name: file.originalName, hasToc: file.hasToc, sharedBy: sharedByOf(book)?.name }
     return { bytes, name: file.originalName, title: book.title, sync }
   }
   try {

@@ -34,7 +34,7 @@ const book = {
 }
 const at = '2026-12-30T10:00:00Z'
 const materials: SharedMaterials = {
-  highlights: [{ id: 'h1', selectedText: 'Fear is the mind-killer', noteText: 'Read it again', color: 'green', createdAt: at }],
+  highlights: [{ id: 'h1', selectedText: 'Fear is the mind-killer', noteText: 'Read it again', color: 'green', cfi: null, createdAt: at }],
   notes: [{ id: 'n1', chapterKey: 'toc-1', text: 'The desert is a character', source: 'reader', createdAt: at }],
   flashcards: [{ id: 'f1', chapterKey: null, question: 'Who rules Arrakis?', answer: 'The Atreides', createdAt: at }],
 }

@@ -1415,6 +1415,26 @@ pnpm e2e:android:debug specs/library/share-with-friend
 pnpm e2e:web:debug specs/library/share-with-friend
 ```
 
+### Reader turns on the highlights of a friend in the book that the friend shares
+
+Area: reading. Runs on: Android and web. Code: [specs/reading/read-the-highlights-of-a-friend.spec.ts](../../apps/web/e2e/specs/reading/read-the-highlights-of-a-friend.spec.ts).
+
+1. Given Vasyl with an account on another device marked a passage of a book, with a note
+2. And his friend Anya on this device has the book from him, with Read together
+3. When Anya opens the book
+4. Then the highlights of Vasyl are off
+5. When Anya turns them on, and taps the passage
+6. Then she sees the note of Vasyl, and cannot change it
+7. When Anya turns them off
+8. Then a tap on the passage does not show the note
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/read-the-highlights-of-a-friend
+pnpm e2e:web:debug specs/reading/read-the-highlights-of-a-friend
+```
+
 ## Story 13
 
 [The Android app gets a new version with no store update](index.md#story-13-the-android-app-gets-a-new-version-with-no-store-update)

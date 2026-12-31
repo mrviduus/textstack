@@ -256,11 +256,11 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
            AND {FriendRepository.AreFriendsSql("@userId", "o.user_id")}) m
         """;
 
-    // Named columns only: no schedule, revision, file id, place in the text or question to the assistant. A bookmark is
+    // Named columns only: no schedule, revision, file id or question to the assistant; of a highlight's locator only the EPUB place. A bookmark is
     // an annotation with the color 'bookmark' (BOOKMARK_COLOR of the reading screen), and it stays private.
     private static readonly string Materials = $"""
         SELECT EXISTS (SELECT FROM {Opened});
-        SELECT a.id, a.selected_text, a.note_text, a.color, a.created_at
+        SELECT a.id, a.selected_text, a.note_text, a.color, CASE WHEN a.locator->>'scheme' = 'epub-cfi' THEN a.locator->>'value' END AS cfi, a.created_at
         FROM {Opened} JOIN reading.annotations a ON a.user_id = m.user_id AND a.book_id = m.book_id
         WHERE a.deleted_at IS NULL AND a.color <> 'bookmark'
         ORDER BY a.created_at, a.id;

@@ -31,6 +31,7 @@ public sealed class SharedHighlight
     public string SelectedText { get; init; } = "";
     public string? NoteText { get; init; }
     public string Color { get; init; } = "";
+    public string? Cfi { get; init; }
     public DateTimeOffset CreatedAt { get; init; }
 }
 

@@ -1,7 +1,9 @@
 import { useState } from 'react'
 import { chapterMap, chapterRows, insightChapterLabel, type BookInsight, type Checkpoint, type MapChapter } from '@textstack/shared'
+import type { SharedMaterials } from '@textstack/shared'
 import { useTranslation } from '../hooks/useTranslation'
 import { BookNotes } from '../components/library/BookNotes'
+import { friendInsights } from '../components/library/FriendMaterials'
 import { InsightItem } from '../components/library/InsightItem'
 import { CheckpointItem } from '../components/library/CheckpointItem'
 
@@ -15,6 +17,8 @@ export interface NotesTab {
   checkpoints: Checkpoint[]
   /** With no network the notes are not asked for: the tab says so (reading never waits for them). */
   online: boolean
+  /** ADR-036: the notes of the friend who shares the book, when the reader turned them on. */
+  friend?: { name: string; notes: SharedMaterials['notes'] } | null
 }
 
 /**
@@ -22,13 +26,16 @@ export interface NotesTab {
  * reader is in (its row, a part's chapter or a whole chapter, as the book page groups them). "Whole book": the book
  * page's Notes tab (`BookNotes`). Opening it changes nothing on the page: the reading position stays.
  */
-export function ReaderNotes({ toc, currentKey, insights, checkpoints, online }: NotesTab) {
+export function ReaderNotes({ toc, currentKey, insights: own, checkpoints, online, friend }: NotesTab) {
   const { t } = useTranslation()
   const [scope, setScope] = useState<'chapter' | 'book'>('chapter')
   if (!online) return <p className="reader-toc-drawer__empty">{t('reader.notes.offline')}</p>
+  const theirs = friend ? friendInsights(friend.notes, toc) : []
+  const insights = [...own, ...theirs]
+  const sourceOf = (i: BookInsight) => (friend && theirs.includes(i) ? t('library.grants.from', { name: friend.name }) : undefined)
   const row = currentKey ? chapterRows(toc).rowOf.get(currentKey) ?? null : null
   const chapter = row ? chapterMap({ toc, at: null, frontier: null, finished: false, insights, checkpoints }).chapters.find((c) => c.key === row) : undefined
-  const source = (i: BookInsight) => t(i.source === 'reader' ? 'library.notes.yours' : 'library.notes.assistant')
+  const source = (i: BookInsight) => sourceOf(i) ?? t(i.source === 'reader' ? 'library.notes.yours' : 'library.notes.assistant')
   return (
     <div className="reader-notes">
       <div className="reader-notes__scope" role="group" aria-label={t('reader.notes.scope')}>
@@ -39,7 +46,7 @@ export function ReaderNotes({ toc, currentKey, insights, checkpoints, online }: 
         ))}
       </div>
       {scope === 'book' ? (
-        <BookNotes toc={toc} insights={insights} checkpoints={checkpoints} />
+        <BookNotes toc={toc} insights={insights} checkpoints={checkpoints} sourceOf={sourceOf} />
       ) : chapter && chapter.insights.length + chapter.checkpoints.length > 0 ? (
         <ol className="book-insights__list">
           {chapter.insights.map((x) => (

@@ -733,6 +733,28 @@ try {
   await open('tsalignment.epub', JSON.stringify(quoted))
   await call('document.querySelector("foliate-view").goTo(1)')
   check(await noPaint(), 'restored quotations remain unpainted')
+  // ADR-036: a friend's highlight is framed, opens with a tap, and is never the reader's own.
+  const FRIEND_ID = '99999999-9999-4999-8999-999999999999'
+  const theirs = { ...quotation, id: FRIEND_ID, color: 'green' }
+  const frames = () => call('document.querySelector("foliate-view").renderer.getContents().reduce((n, c) => n + c.overlayer.element.querySelectorAll("rect").length, 0)')
+  from = messages.length
+  await call(`window.__fol.friendHighlights(${JSON.stringify([theirs, { ...theirs, id: '88888888-8888-4888-8888-888888888888', selectedText: 'not here', cfi: quotation?.cfi }])})`)
+  check(await frames() === 1, "a friend's highlight is framed; one whose text is not there is not drawn")
+  await shown(() => {
+    const p = document.getElementById('plain')
+    if (!p || document.querySelector('h1')?.textContent !== 'Alignment 2') return false
+    document.getSelection().removeAllRanges()
+    const range = document.createRange()
+    range.selectNodeContents(p)
+    const { left, top, height } = range.getClientRects()[0]
+    p.dispatchEvent(new MouseEvent('click', { bubbles: true, clientX: left + 5, clientY: top + height / 2 }))
+    return true
+  })
+  const friendTap = await waitFor(from, x => x.type === 'highlight-tap', "a tap on a friend's highlight").catch(() => null)
+  check(friendTap?.id === FRIEND_ID, "a tap on a friend's highlight says which one")
+  check(!messages.slice(from).some(x => (x.type === 'store' || x.type === 'highlight-list') && JSON.stringify(x).includes(FRIEND_ID)), "a friend's highlight is never stored nor listed as the reader's own")
+  await call('window.__fol.friendHighlights([])')
+  check(await noPaint(), "a friend's highlights go when they are turned off")
   await call(`window.__fol.goTo(${JSON.stringify(quotation?.cfi)}, true)`)
   const beforeBookmark = messages.length
   await call('window.__fol.addBookmark()')

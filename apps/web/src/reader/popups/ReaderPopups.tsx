@@ -55,6 +55,8 @@ interface Props {
   onHighlight?: (color: HighlightColor) => void
   /** #1312: the editor of the highlight tapped, when the host knows it. */
   highlight?: HighlightEditor | null
+  /** ADR-036: the friend's highlight tapped: its text and note, read only. */
+  friend?: { id: string; name: string; text: string; note: string | null } | null
   /**
    * #1271: the reader's saved words as the page marks them, each time they change (loaded, saved, a translation
    * backfilled): `useReaderVocabulary` reads them once per mount, keeps them in memory and fills missing translations once.
@@ -84,7 +86,7 @@ const placeOf = (p: Extract<Popup, { kind: 'word' | 'selection' }>, bookId?: str
  * to the vocabulary only on Save. Listen (#1272): the legacy `useTts`, the page marking the range spoken. The vocabulary
  * is `useReaderVocabulary` (guests' words, the session minted on the third, nudges at 3 and 10).
  */
-export function ReaderPopups({ popup, above, below, frame, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, highlight, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
+export function ReaderPopups({ popup, above, below, frame, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, highlight, friend, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
   const { t } = useTranslation()
   const { openAuthModal } = useAuth()
   const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage, translates } = useNativeLanguage()
@@ -305,6 +307,9 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
             onDelete: () => { highlight.onDelete(); onClose(false) },
           } }}
         />
+      )}
+      {popup?.kind === 'highlight' && friend?.id === popup.id && (
+        <ReaderCard key={popup.id} text={friend.text} above={above} onClose={() => onClose(false)} card={{ kind: 'friend', friend }} />
       )}
       {vocab.idbUnavailable && (
         <Toast

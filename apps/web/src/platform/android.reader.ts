@@ -1,4 +1,4 @@
-import { appendPendingSession, drainPendingSessions, syncApi, type PendingSession } from '@textstack/shared'
+import { appendPendingSession, drainPendingSessions, sharedByOf, syncApi, type PendingSession } from '@textstack/shared'
 import type { ReaderPlatform } from './reader'
 import type { SyncTarget } from '../lib/readerSync'
 import { readItem, writeItem } from '../lib/safeLocalStorage'
@@ -44,7 +44,7 @@ export const reader: ReaderPlatform = {
     // The local file id; the server's only when the server's file is these bytes. None: nothing is saved.
     const fileId = row.file_id ?? (row.server_sha256 === row.sha256 ? row.server_file_id : null)
     if (!fileId) return { bytes, name: row.original_name, title: row.title }
-    const sync: SyncTarget = { bookId: row.id, fileId, format: row.format ?? row.server_format ?? '', sha256: row.sha256, size: row.size ?? row.server_size ?? bytes.byteLength, name: row.original_name }
+    const sync: SyncTarget = { bookId: row.id, fileId, format: row.format ?? row.server_format ?? '', sha256: row.sha256, size: row.size ?? row.server_size ?? bytes.byteLength, name: row.original_name, sharedBy: row.card ? sharedByOf(JSON.parse(row.card))?.name : undefined }
     askHasToc(sync, row.file_id !== null && row.file_id === row.server_file_id)
     return { bytes, name: row.original_name, title: row.title, sync }
   },

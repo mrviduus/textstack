@@ -48,6 +48,9 @@ export interface HighlightCard {
   onDelete: () => void
 }
 
+/** The highlight of a friend who shares the book (ADR-036): read only. */
+export interface FriendCard { name: string; note: string | null }
+
 interface Props {
   text: string
   /** Distance from the bottom of the screen: the bottom bar's height when it shows. */
@@ -61,7 +64,7 @@ interface Props {
   /** #2127: the selection changes (a handle moves): the card is hidden and lets touches pass. */
   away?: boolean
   onClose: () => void
-  card: { kind: 'text'; text: TextCard } | { kind: 'highlight'; highlight: HighlightCard }
+  card: { kind: 'text'; text: TextCard } | { kind: 'highlight'; highlight: HighlightCard } | { kind: 'friend'; friend: FriendCard }
 }
 
 type Rect = { x: number; y: number; w: number; h: number }
@@ -278,7 +281,11 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
       </div>
       {card.kind === 'text'
         ? <TextBody card={card.text} text={text} picker={picker} setPicker={setPicker} />
-        : <HighlightBody card={card.highlight} onClose={onClose} />}
+        : card.kind === 'highlight' ? <HighlightBody card={card.highlight} onClose={onClose} />
+        : (<>
+          {card.friend.note && <div className="reader-card__explain">{card.friend.note}</div>}
+          <div className="reader-card__notice">{t('v2Reader.friendMarked', { name: card.friend.name })}</div>
+        </>)}
       </div>
     </div>
   )

@@ -324,7 +324,7 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         Assert.Equal(HttpStatusCode.OK, await ContentAsync(anya, copyId, copyFile));
     }
 
-    // "Read together" (ADR-036). No screen sends the mode yet.
+    // "Read together" (ADR-036).
     [Fact]
     public async Task SharedMaterials_OnlyInTheModeTogether_AndOnlyTheListedFields()
     {
@@ -339,7 +339,7 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         Assert.Equal(HttpStatusCode.BadRequest, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya), new { mode = "everything" })).Status);
         Assert.Empty(await LibraryAsync(anya));
 
-        // No body, as the app sends it today: the book only.
+        // No body, as an older app sends it: the book only.
         var granted = await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya));
         Assert.Equal((HttpStatusCode.Created, "book"), (granted.Status, granted.Body.GetProperty("mode").GetString()));
         var materials = $"/me/v2/books/{Assert.Single(await LibraryAsync(anya)).GetProperty("id").GetGuid()}/shared-materials";
@@ -354,7 +354,7 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
             Assert.Equal(["highlights", "notes", "flashcards"], body.EnumerateObject().Select(p => p.Name));
             var highlight = Assert.Single(body.GetProperty("highlights").EnumerateArray());
             Assert.Equal(annotation, highlight.GetProperty("id").GetGuid());
-            Assert.Equal(["id", "selectedText", "noteText", "color", "createdAt"], highlight.EnumerateObject().Select(p => p.Name));
+            Assert.Equal(["id", "selectedText", "noteText", "color", "cfi", "createdAt"], highlight.EnumerateObject().Select(p => p.Name));
         }
         Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(vasyl, materials)).Status);
 

@@ -17,6 +17,7 @@ import { noteChange, readHighlightList, readHighlightRemoved, readHighlightTap, 
 import { showsFinishBook } from '../../../../packages/reader/src/finishBook.mjs'
 import { FinishBook } from './FinishBook'
 import { Companions } from './Companions'
+import { useFriendNotes } from './hooks/useFriendNotes'
 import { readBookmarkList, type BookmarkList } from '../../../../packages/reader/src/bookmarks.mjs'
 import { chapterKey, offersDiscuss, readChapterEnd, readChapterText, type ChapterEnd } from '../../../../packages/reader/src/chapters.mjs'
 import { NoteConflicts } from './NoteConflicts'
@@ -416,7 +417,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * `chapter-text` answers awaited, one operation id per chapter so a retry replays the first share).
    */
   const [chapterEnd, setChapterEnd] = useState<ChapterEnd | null>(null)
-  const [discussBook, setDiscussBook] = useState<{ bookId: string; fileId: string; title: string; author: string | null; language: string | null } | null>(null)
+  const [discussBook, setDiscussBook] = useState<{ bookId: string; fileId: string; title: string; author: string | null; language: string | null; sharedBy: string | null } | null>(null)
   const [discussStates, setDiscussStates] = useState<Record<string, DiscussState>>({})
   const [discussLocks] = useState(createDiscussLocks)
   /** What a share can still answer to: the bar's panel is open; the chapter whose end is on screen. */
@@ -839,7 +840,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       setVocabBook(!dev && target && target.sha256.toLowerCase() === m.book.sha256 && savesWords(m) ? { id: target.bookId, title: m.title || current.title || current.originalName } : null)
       // #1316: a chapter is shared only from the server's own file (its text is what the share says it is).
       setDiscussBook(!dev && target && target.sha256.toLowerCase() === m.book.sha256
-        ? { bookId: target.bookId, fileId: target.fileId, title: m.title || current.title || current.originalName, author: typeof m.author === 'string' && m.author ? m.author : null, language: readLang(m) }
+        ? { bookId: target.bookId, fileId: target.fileId, title: m.title || current.title || current.originalName, author: typeof m.author === 'string' && m.author ? m.author : null, language: readLang(m), sharedBy: target.sharedBy ?? null }
         : null)
       setDiscussStates({})
       discuss.reset()
@@ -1555,6 +1556,18 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   const discussedIn = online && discussBook ? discussBook.bookId : null
   const checkpoints = useCheckpoints(discussedIn)
   const { insights, reload: reloadInsights } = useBookReviews(discussedIn ? { userBookId: discussedIn } : null)
+  /** ADR-036: the highlights and notes of the friend who shares this book, when the reader turned them on. */
+  const friendName = discussBook?.sharedBy ?? null
+  const friendNotes = useFriendNotes(online && !isGuest && discussBook && friendName ? discussBook.bookId : null)
+  const friendShown = friendNotes.on && friendNotes.materials
+  const friendTapped = popup?.kind === 'highlight' && friendShown ? friendShown.highlights.find((h) => h.id === popup.id) : undefined
+  // After the reader's own (`onHighlights`): theirs are framed over them. The whole list each time; off: none.
+  const friendDrawn = useRef(false)
+  useEffect(() => {
+    if (!highlightsReady || (!friendShown && !friendDrawn.current)) return
+    friendDrawn.current = !!friendShown
+    call('friendHighlights', [friendShown ? friendShown.highlights.flatMap((h) => (h.cfi ? [{ id: h.id, cfi: h.cfi, quote: h.selectedText.slice(0, 64), selectedText: h.selectedText, color: h.color }] : [])) : []])
+  }, [highlightsReady, friendShown])
   /** #1960: the chapter whose note form is open, and the last chapter (`book/key`) whose note was saved. */
   const [noteSheet, setNoteSheet] = useState<NoteChapter | null>(null)
   const [noteSaved, setNoteSaved] = useState<string | null>(null)
@@ -1858,6 +1871,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           chapterOf={chapterOf}
           onHighlight={offersHighlights ? (color) => call('highlightSelection', [color]) : undefined}
           highlight={editor}
+          friend={friendTapped && friendName ? { id: friendTapped.id, name: friendName, text: friendTapped.selectedText.slice(0, 200), note: friendTapped.noteText } : null}
           onMarks={(words) => {
             // None over none changes nothing on the page.
             if (!words.length && !marks.current.words.length) return
@@ -1875,7 +1889,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       <ReaderSettingsDrawer open={settingsOpen} settings={settings} onUpdate={updateSettings} onClose={() => setSettingsOpen(false)} typography={reflowable}
         zoom={!reflowable && zoom ? { ...zoom, onChange: (z) => call('zoom', [z]) } : undefined}
         translation={{ on: translates, onChange: setTranslates }}
-        glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined} flow={{ value: flow, onChange: chooseFlow }} />
+        glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined}
+        friend={friendName && friendNotes.materials && ((annotatable && friendNotes.materials.highlights.some((h) => h.cfi)) || friendNotes.materials.notes.length > 0) ? { name: friendName, on: friendNotes.on, onChange: friendNotes.choose } : undefined}
+        flow={{ value: flow, onChange: chooseFlow }} />
       <TocDrawer
         open={contentsShown}
         toc={toc}
@@ -1888,7 +1904,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         // #1956: a synced book's notes, read-only; the chapter the reader is in is the one the bar names (a book with no
         // contents: the section on screen, its `section-N` key).
         words={wordsBookId ? { toc: chapterStarts, currentKey: notesKey, words: bookWords?.bookId === wordsBookId ? bookWords.words : null, failed: bookWords?.bookId === wordsBookId && bookWords.failed } : null}
-        notes={discussBook ? { toc: chapterStarts, currentKey: notesKey, insights, checkpoints, online } : null}
+        notes={discussBook ? { toc: chapterStarts, currentKey: notesKey, insights, checkpoints, online, friend: friendShown && friendName ? { name: friendName, notes: friendShown.notes } : null } : null}
         search={reading && search.searchable ? { search, onQuery: askSearch, onGo: goHighlight } : null}
         searchKey={searchBook}
         searchAsked={searchAsked}

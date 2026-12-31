@@ -67,6 +67,8 @@ interface Props {
   translation?: { on: boolean; onChange: (on: boolean) => void }
   /** #1271: saved words' translations shown, and its switch; absent where nothing is marked (an image or PDF book). */
   glosses?: { on: boolean; onChange: (on: boolean) => void }
+  /** ADR-036: the highlights and notes of the friend who shares this book; absent where there are none. */
+  friend?: { name: string; on: boolean; onChange: (on: boolean) => void }
   /** Paginated or scrolled, and its change: on a phone, where the top bar has no room for the switch. */
   flow?: { value: 'paginated' | 'scrolled'; onChange: (flow: 'paginated' | 'scrolled') => void }
   /** #1921: a fixed-layout book's zoom (a fit or a scale), the scale shown in percent, and its change. */
@@ -74,7 +76,7 @@ interface Props {
 }
 
 /** The settings panel: the legacy reader's drawer (reader.css) with the five V2 settings. */
-export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typography, translation, glosses, flow, zoom }: Props) {
+export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typography, translation, glosses, friend, flow, zoom }: Props) {
   const { t } = useTranslation()
   const [fontsOpen, setFontsOpen] = useState(false)
   const fontRow = useRef<HTMLButtonElement>(null)
@@ -197,6 +199,7 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
 
         {translation && <Switch label={t('v2Reader.translate')} about={t('v2Reader.translateDesc')} testId="v2-translate" {...translation} />}
         {glosses && <Switch label={t('v2Reader.inlineTranslations')} about={t('v2Reader.inlineTranslationsDesc')} testId="v2-glosses" {...glosses} />}
+        {friend && <Switch label={t('v2Reader.friendNotes', { name: friend.name })} about={t('v2Reader.friendNotesDesc')} testId="v2-friend-notes" on={friend.on} onChange={friend.onChange} />}
       </>)}
     </ReaderPanel>
   )
