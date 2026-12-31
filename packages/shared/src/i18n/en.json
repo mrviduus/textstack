@@ -276,6 +276,16 @@
       "from": "From {{name}}",
       "companion": "{{name}} reads · {{percent}}%"
     },
+    "sendTo": {
+      "button": "Send to",
+      "kindle": "Kindle",
+      "telegram": "Telegram",
+      "share": "Share via…",
+      "copy": "Copy link",
+      "copied": "The link is copied",
+      "copyFailed": "The link was not copied. Try again.",
+      "shareFailed": "The link was not shared. Try again."
+    },
     "kindle": {
       "send": "Send to Kindle",
       "formatOnly": "Kindle takes EPUB and PDF only",
