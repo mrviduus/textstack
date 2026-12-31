@@ -43,7 +43,7 @@ describe('The public profile of a reader', () => {
     open()
     fireEvent.click(await screen.findByRole('button', { name: 'Connect with Vasyl' }))
     expect(await screen.findByText('Request sent')).toBeInTheDocument()
-    expect(friends.sendRequest).toHaveBeenCalledWith('vasyl', null, null)
+    expect(friends.sendRequest).toHaveBeenCalledWith('vasyl', null, null, undefined, false, undefined)
   })
 
   it.each([

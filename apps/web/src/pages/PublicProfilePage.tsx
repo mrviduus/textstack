@@ -1,14 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ApiError, capabilitiesFor, friendsApi, profilesApi, type PublicProfile } from '@textstack/shared'
+import { ApiError, profilesApi, type PublicProfile } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'
-import { emitDataChange, useDataChange } from '../lib/dataEvents'
-import { platform } from '../platform'
 import { siteUrl } from '../lib/siteUrl'
-import { LocalizedLink } from '../components/LocalizedLink'
 import { SeoHead } from '../components/SeoHead'
+import { Connect } from '../components/friends/Connect'
 import { ReaderAvatar } from '../components/friends/ReaderAvatar'
 import { PublishedCover } from '../components/profile/PublishedCover'
 
@@ -93,7 +91,7 @@ export function PublicProfilePage() {
           <button type="button" className="catalog-readers__button" onClick={() => void copyLink()}>{t('publicProfile.copyLink')}</button>
           <p className="catalog-page__status" role="status">{copied ? t(copied) : ''}</p>
         </>
-      ) : <Connect key={`${userId}:${user?.id}`} userId={userId} name={profile.name} />}
+      ) : <Connect key={userId} userId={userId} name={profile.name} />}
       <h2 className="catalog-readers__title">{t('publicProfile.books')}</h2>
       <ul className="catalog-results">
         {profile.books.map((b) => (
@@ -115,72 +113,5 @@ export function PublicProfilePage() {
       </ul>
       {failed && <p className="catalog-page__status" role="alert">{t('publicProfile.failed')}</p>}
     </main>
-  )
-}
-
-type Relation = 'none' | 'friend' | 'requested' | 'asked'
-
-/**
- * "Connect": a friend request that names no book, so it shares nothing. A reader with no account gets the way to one.
- * When the other reader asked first, their request may name a book, so the answer is on the profile, where its text is.
- */
-function Connect({ userId, name }: { userId: string; name: string }) {
-  const { t } = useTranslation()
-  const { user, isLoading, openAuthModal } = useAuth()
-  const { canUseFriends } = capabilitiesFor(user)
-  const [relation, setRelation] = useState<Relation | null>(null)
-  const [busy, setBusy] = useState(false)
-  const [failed, setFailed] = useState(false)
-
-  const load = () => {
-    if (!canUseFriends) return
-    friendsApi.getFriends().then((s) => setRelation(
-      s.friends.some((f) => f.userId === userId) ? 'friend'
-        : s.incoming.some((r) => r.fromUserId === userId) ? 'asked'
-          : s.outgoing.some((r) => r.toUserId === userId) ? 'requested' : 'none'), () => setFailed(true))
-  }
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- keyed by both readers
-  useEffect(load, [canUseFriends])
-  useDataChange('friends', load)
-
-  if (!canUseFriends) {
-    return isLoading ? null : (
-      <div className="public-profile__connect">
-        <button type="button" className="catalog-readers__button" onClick={() => openAuthModal('register')}>{t('publicProfile.connectGuest')}</button>
-      </div>
-    )
-  }
-
-  const connect = async () => {
-    setBusy(true)
-    setFailed(false)
-    try {
-      const status = await friendsApi.sendRequest(userId, null, null)
-      platform.push?.ask()
-      setRelation(status === 'accepted' ? 'friend' : 'requested')
-      if (status === 'accepted') emitDataChange('friends')
-    } catch (e) {
-      // 409: they accepted in the meantime.
-      if (e instanceof ApiError && e.status === 409) setRelation('friend')
-      else setFailed(true)
-    } finally {
-      setBusy(false)
-    }
-  }
-
-  return (
-    <div className="public-profile__connect">
-      {relation === 'none' && (
-        <>
-          <button type="button" className="catalog-readers__button" disabled={busy} aria-label={t('publicProfile.connectName', { name })} onClick={() => void connect()}>{t('publicProfile.connect')}</button>
-          <p className="who-can-read__note">{t('publicProfile.connectWhy')}</p>
-        </>
-      )}
-      {relation === 'asked' && <LocalizedLink to="/profile" className="profile-page__link">{t('publicProfile.asked', { name })}</LocalizedLink>}
-      <p className="catalog-readers__state" role="status">
-        {relation === 'friend' ? t('catalog.readers.friend') : relation === 'requested' ? t('catalog.readers.requested') : ''}
-      </p>
-      {failed && <p className="catalog-page__status" role="alert">{t('publicProfile.failed')}</p>}
-    </div>
   )
 }

@@ -273,7 +273,7 @@
       "bookOnly": "Book only",
       "together": "Read together",
       "togetherWhy": "“Read together” also shows a friend your highlights, notes and flashcards of the book, with the notes your assistant saved and all that you add later. You can change it back at any time, but a friend can keep what they copied.",
-      "noFriends": "Add friends from a book card first.",
+      "noFriends": "Or find readers of a book on its card",
       "limit": "A book can have 5 readers at most.",
       "failed": "That did not work. Try again.",
       "noContent": "Upload the book to the server first.",
@@ -308,6 +308,25 @@
         "failed": "That did not work. Try again."
       }
     }
+  },
+  "invite": {
+    "button": "Invite a friend",
+    "why": "Send this link to somebody you know. They see your name and photo, not your books. They can then ask to be your friend.",
+    "copy": "Copy link",
+    "copied": "The link is copied",
+    "telegram": "Telegram",
+    "share": "Share via…",
+    "message": "{{name}} invites you to read on TextStack",
+    "off": "Turn this link off",
+    "offDone": "The link is off. Invite a friend again to get a new one.",
+    "failed": "That did not work. Try again.",
+    "title": "Invitation",
+    "from": "{{name}} invites you to TextStack",
+    "text": "Read your own books here. As friends, you can let each other read a book and see how far you both are.",
+    "sent": "{{name}} needs to accept it.",
+    "library": "Go to your library",
+    "own": "This is your own link. Send it to a friend.",
+    "none": "This link does not work any more. Ask your friend for a new one."
   },
   "publicProfile": {
     "title": "Public profile",
@@ -396,6 +415,7 @@
     "contactHeading": "Contact",
     "contactBody": "Questions about this policy, or a request about your data? Reach out at",
     "publicProfile": "Public profile. Off until you publish a book from its menu. Then anyone with the link to your profile, with no account too, sees your name, your photo, and the title, author and cover of each book you published. We ask search engines not to list the page. Nobody can open the book there, and nobody sees your email, your progress, your highlights, your notes or your other books. Take a book back at any time; your profile is not public when no book is left on it. We cannot take back a copy or a screenshot that somebody made.",
+    "friendsInvite": "Invite link. Off until you tap \"Invite a friend\". Then anyone who has the link, with no account too, sees your name and your photo, and a reader with an account can send you a friend request. The link shows none of your books. Turn it off in the same place; it then stops for everybody.",
     "friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. No friend sees your progress in a book you do not share with them. If you choose \"Read together\" for a friend, that friend also reads your highlights, notes and flashcards of that book, with the notes your assistant saved and all that you add later, until you change it back. Take the access back in the book's menu, under \"Who can read\"."
   },
   "terms": {

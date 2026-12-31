@@ -411,6 +411,22 @@ Sources: [ADR-041](../architecture/adr/ADR-041-public-profiles.md), #2164.
 
 ---
 
+## Story 18. A reader invites a friend
+
+The tests of this story: [the scenarios](scenarios.md#story-18).
+
+1. The **Reader** with an account taps "Invite a friend" on the profile, or in "Who can read" with no friends yet. The app
+   makes the *invite link* and shows ways to send it. (owner, 2026-12-31, ADR-036)
+2. The friend opens the link. The page shows the name and the photo of the Reader, and no books. It needs no account.
+3. The friend taps "Create an account to connect". After the sign-up, the friend request goes by itself. A friend with an
+   account taps "Connect". The request shares no book. (owner, 2026-12-31)
+4. The Reader accepts the request, and the two are friends. The link alone makes nobody a friend. (owner, 2026-12-31)
+5. The Reader can turn the link off. It then stops for everybody who has it.
+
+Sources: [ADR-036](../architecture/adr/ADR-036-friends-and-book-grants.md), section 6.
+
+---
+
 ## The words and the areas
 
 The stories gave the project its words. They live in one place: the [glossary](../glossary.md).

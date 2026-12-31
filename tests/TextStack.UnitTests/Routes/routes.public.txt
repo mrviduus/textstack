@@ -22,6 +22,7 @@ POST /auth/test-login
 POST /explain/
 GET /health
 GET /health/ready
+GET /invite
 GET /mcp/manifest
 GET /oauth/authorize
 POST /oauth/authorize/approve

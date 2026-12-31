@@ -139,3 +139,19 @@
   gap: 16px;
   margin-top: 16px;
 }
+
+/* "Invite a friend": in the profile and in an empty "Who can read". */
+.invite-friend {
+  padding: 8px 0;
+}
+
+.invite-friend__actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin: 8px 0 12px;
+}
+
+.invite-friend__actions a {
+  text-decoration: none;
+}

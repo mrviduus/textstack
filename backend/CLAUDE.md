@@ -32,7 +32,7 @@ Claude loads this guide when it works under `backend/`. The guide was rewritten 
 
 The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Program.cs`). For every ungated route, `tests/TextStack.UnitTests/Routes/routes.public.txt` is also a source of truth.
 
-**Public**: `POST /explain`, `POST /translate` (nginx maps `/api/translate` onto it), `GET /tts?text=&lang=&voice=&speed=` (`/tts/timestamps`), `GET /mcp/manifest`, `GET /health`, `GET /health/ready`, `GET /profiles/{userId}` and `GET /profiles/{userId}/books/{bookId}/cover` (the public profile, ADR-041; `PublicProfileEndpoints.cs`), `POST /telegram/webhook` (only with the `X-Telegram-Bot-Api-Secret-Token` of `setWebhook`; `allowed_updates` message and callback_query: Start, and the friend request buttons)
+**Public**: `POST /explain`, `POST /translate` (nginx maps `/api/translate` onto it), `GET /tts?text=&lang=&voice=&speed=` (`/tts/timestamps`), `GET /mcp/manifest`, `GET /health`, `GET /health/ready`, `GET /profiles/{userId}` and `GET /profiles/{userId}/books/{bookId}/cover` (the public profile, ADR-041; `PublicProfileEndpoints.cs`), `GET /invite?code=` (who an invite link is from, ADR-036; `InviteEndpoints.cs`), `POST /telegram/webhook` (only with the `X-Telegram-Bot-Api-Secret-Token` of `setWebhook`; `allowed_updates` message and callback_query: Start, and the friend request buttons)
 
 **Auth**: `POST /auth/login`, `/auth/guest`, `/auth/google`, `/auth/refresh`, `/auth/refresh-mobile`, `/auth/logout`, `/auth/register`, `/auth/forgot-password`, `/auth/reset-password`, `/auth/test-login` (only with `ENABLE_TEST_AUTH`), `GET /auth/me`; device flow `POST /auth/device/{code,token,approve,deny}`
 
