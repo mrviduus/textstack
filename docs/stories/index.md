@@ -306,9 +306,10 @@ The tests of this story: [the scenarios](scenarios.md#story-12).
    (owner, 2026-12-30)
 6. The Reader answers for the books they let friends read. A DMCA notice takes the access away.
    (owner, 2026-12-03)
-7. The Reader can also share the *materials* of the book: the highlights, notes and flashcards. The friend sees them on
+7. A checked friend gets the book only. The Reader can choose "Read together" for this friend, and then also shares the
+   *materials* of the book: the highlights, notes and flashcards. The friend sees them on
    the page of the book, in a tab with the Reader's name, and cannot change them. The friend's own notes stay private.
-   (owner, 2026-12-30)
+   The Reader can choose "Book only" again, and the tab goes. (owner, 2026-12-30)
 
 Sources: the catalog and friends plan, W4 (#1763).
 

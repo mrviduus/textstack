@@ -269,6 +269,10 @@
     "grants": {
       "whoCanRead": "Who can read",
       "why": "A friend you check can read this book, and you see each other's progress in it. Uncheck to take it back.",
+      "mode": "What {{name}} sees",
+      "bookOnly": "Book only",
+      "together": "Read together",
+      "togetherWhy": "“Read together” also shows a friend your highlights, notes and flashcards of the book, with the notes your assistant saved and all that you add later. You can change it back at any time, but a friend can keep what they copied.",
       "noFriends": "Add friends from a book card first.",
       "limit": "A book can have 5 readers at most.",
       "failed": "That did not work. Try again.",
@@ -335,7 +339,7 @@
     "seoDesc": "What TextStack collects, who receives it, and how long we keep it — including the AI features.",
     "title": "Privacy Policy",
     "intro": "This policy explains what TextStack collects, why, who we send it to, and how long we keep it. It covers the textstack.app website and the TextStack Android app.",
-    "updated": "Last updated: 30 December 2026",
+    "updated": "Last updated: 31 December 2026",
     "scopeHeading": "Who we are and what this covers",
     "scopeBody1": "TextStack is a reading platform. This policy covers the textstack.app website and the TextStack app for Android.",
     "scopeBody2": "On the website, reading without an account keeps your progress on your device until you upload a book or save a few words. In the mobile app, opening a book or the upload screen creates a guest account on our servers straight away, so your progress, highlights and vocabulary are stored there from the start, without a name or email.",
@@ -391,7 +395,7 @@
     "contactHeading": "Contact",
     "contactBody": "Questions about this policy, or a request about your data? Reach out at",
     "publicProfile": "Public profile. Off until you publish a book from its menu. Then anyone with the link to your profile, with no account too, sees your name, your photo, and the title, author and cover of each book you published. We ask search engines not to list the page. Nobody can open the book there, and nobody sees your email, your progress, your highlights, your notes or your other books. Take a book back at any time; your profile is not public when no book is left on it. We cannot take back a copy or a screenshot that somebody made.",
-    "friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. No friend sees your progress in a book you do not share with them. Take the access back in the book's menu, under \"Who can read\"."
+    "friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. No friend sees your progress in a book you do not share with them. If you choose \"Read together\" for a friend, that friend also reads your highlights, notes and flashcards of that book, with the notes your assistant saved and all that you add later, until you change it back. Take the access back in the book's menu, under \"Who can read\"."
   },
   "terms": {
     "seoTitle": "Terms of Service - TextStack Reader",

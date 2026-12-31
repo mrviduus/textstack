@@ -98,8 +98,8 @@ with no network keeps the file until it syncs.
 
 ### 5. "Read together": the owner opens their materials (2026-12-30)
 
-A grant has a mode, in `books.grant_mode` on the friend's row (migration `0045`). The server part and the view of
-the friend are built. No screen sets `together` yet.
+A grant has a mode, in `books.grant_mode` on the friend's row (migration `0045`). The owner chooses
+it for each friend in "Who can read" (2026-12-31): "Book only" or "Read together". A new check is always "Book only".
 
 | The friend can read | `book` | `together` |
 |---|---|---|

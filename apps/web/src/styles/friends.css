@@ -56,6 +56,21 @@
   accent-color: var(--color-brand);
 }
 
+/* Under the name, not under the photo. 16px: iOS zooms into a smaller field. */
+.who-can-read__mode {
+  display: block;
+  width: calc(100% - 44px);
+  min-height: 44px;
+  margin: 0 0 8px 44px;
+  padding: 8px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
 .who-can-read__note {
   margin: 0.75rem 0 0;
   font-size: 0.9rem;

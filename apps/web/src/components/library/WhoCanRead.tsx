@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react'
-import { ApiError, grantsApi, syncApi, type BookGrant } from '@textstack/shared'
+import { ApiError, grantsApi, syncApi, type BookGrant, type GrantMode } from '@textstack/shared'
 import { Sheet } from '../Sheet'
 import { ReaderAvatar } from '../friends/ReaderAvatar'
 import { useTranslation } from '../../hooks/useTranslation'
 
 /**
  * "Who can read" (#1763): the owner's friends, each with a checkbox. A check lets the friend read this book, and an
- * uncheck takes it back, at once. At most 5 friends per book: at the limit the other boxes are off.
+ * uncheck takes it back, at once. At most 5 friends per book: at the limit the other boxes are off. A checked friend
+ * gets the book only, until the owner chooses "Read together" for this friend (ADR-036 section 5).
  */
 export function WhoCanRead({ bookId, open, onClose }: { bookId: string; open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
@@ -25,18 +26,20 @@ export function WhoCanRead({ bookId, open, onClose }: { bookId: string; open: bo
   const readers = friends?.filter((f) => f.canRead).length ?? 0
   const atLimit = readers >= grantsApi.GRANT_LIMIT
 
-  const toggle = async (friend: BookGrant) => {
+  /** `mode` null takes the book back. */
+  const change = async (friend: BookGrant, mode: GrantMode | null) => {
     setBusy(true)
     setFailed(null)
     try {
-      if (friend.canRead) await grantsApi.revoke(bookId, friend.userId)
-      else await grantsApi.grant(bookId, friend.userId)
-      setFriends((all) => all?.map((f) => (f.userId === friend.userId ? { ...f, canRead: !f.canRead } : f)) ?? null)
+      if (mode === null) await grantsApi.revoke(bookId, friend.userId)
+      else await grantsApi.grant(bookId, friend.userId, mode)
+      setFriends((all) => all?.map((f) => (f.userId === friend.userId ? { ...f, canRead: mode !== null, mode } : f)) ?? null)
     } catch (e) {
-      // 409 `grant_limit`: another device took the last place. The list again shows the limit.
-      if (e instanceof ApiError && e.status === 409) setFriends(await grantsApi.listGrants(bookId).catch(() => friends))
+      // The list again: the server can have the change when only the answer was lost, and the owner must see who reads what.
+      setFriends(await grantsApi.listGrants(bookId).catch(() => friends))
+      // 409 `grant_limit`: another device took the last place, and the list shows the limit.
       // 404 `no_content`: the server has no bytes of this book, so a friend has nothing to read.
-      else setFailed(syncApi.syncErrorOf(e)?.code === 'no_content' ? 'noContent' : 'failed')
+      if (!(e instanceof ApiError && e.status === 409)) setFailed(syncApi.syncErrorOf(e)?.code === 'no_content' ? 'noContent' : 'failed')
     } finally {
       setBusy(false)
     }
@@ -68,13 +71,26 @@ export function WhoCanRead({ bookId, open, onClose }: { bookId: string; open: bo
                   type="checkbox"
                   checked={f.canRead}
                   disabled={busy || (atLimit && !f.canRead)}
-                  onChange={() => void toggle(f)}
+                  onChange={() => void change(f, f.canRead ? null : 'book')}
                 />
               </label>
+              {f.canRead && (
+                <select
+                  className="who-can-read__mode"
+                  aria-label={t('library.grants.mode', { name: f.name })}
+                  value={f.mode ?? 'book'}
+                  disabled={busy}
+                  onChange={(e) => void change(f, e.target.value as GrantMode)}
+                >
+                  <option value="book">{t('library.grants.bookOnly')}</option>
+                  <option value="together">{t('library.grants.together')}</option>
+                </select>
+              )}
             </li>
           ))}
         </ul>
       )}
+      {readers > 0 && <p className="who-can-read__note">{t('library.grants.togetherWhy')}</p>}
       {atLimit && <p className="who-can-read__note">{t('library.grants.limit')}</p>}
       {failed && <p className="profile-modal__error" role="alert">{failed === 'noContent' ? t('library.grants.noContent') : t('library.grants.failed')}</p>}
     </Sheet>

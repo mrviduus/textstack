@@ -252,14 +252,6 @@ export async function assistantSavesFlashcards(reader: Reader, title: string, ca
   await api.dispose()
 }
 
-/** The owner lets a friend read the book with this title, through the API: the book only, or with the owner's materials (ADR-036). */
-export async function shareBook(owner: Reader, title: string, friend: Reader, mode: 'book' | 'together') {
-  const api = await asReader(owner)
-  const { bookId } = await bookOf(api, title)
-  await ok(api.put(`${API_URL}/me/v2/books/${bookId}/grants/${friend.id}`, { data: { mode } }), 'PUT /me/v2/books/{id}/grants')
-  await api.dispose()
-}
-
 /** Waits until the account keeps the highlight with this id at a place in the text (an `epub-cfi`), its note unchanged. */
 export async function expectHighlightPlacedInAccount(reader: Reader, id: string, note: string) {
   const api = await asReader(reader)

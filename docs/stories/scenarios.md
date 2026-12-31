@@ -1372,13 +1372,16 @@ pnpm e2e:android:debug specs/library/friend-reads-granted-book
 Area: library. Runs on: Android and web. Code: [specs/library/read-the-notes-of-a-friend.spec.ts](../../apps/web/e2e/specs/library/read-the-notes-of-a-friend.spec.ts).
 
 1. Given Vasyl has a book with a highlight, a note of his assistant and a flashcard
-2. And his friend Anya reads the book with his notes
-3. When Anya opens the tab with the name of Vasyl on the page of the book
-4. Then the tab shows the highlight, the note and the flashcard of Vasyl
-5. When Anya writes a note of her own
-6. Then her Notes tab shows only her note
-7. When Vasyl shares only the book
-8. Then the tab of Vasyl goes from the page, and the note of Anya stays
+2. And Anya with an account on another device is his friend
+3. When Vasyl checks Anya in Who can read
+4. Then Anya gets the book only: its page has no tab with the name of Vasyl
+5. When Vasyl chooses Read together for Anya
+6. And Anya opens the tab with the name of Vasyl on the page of the book
+7. Then the tab shows the highlight, the note and the flashcard of Vasyl
+8. When Anya writes a note of her own
+9. Then her Notes tab shows only her note
+10. When Vasyl chooses Book only again
+11. Then the tab of Vasyl goes from the page, and the note of Anya stays
 
 Step by step:
 
