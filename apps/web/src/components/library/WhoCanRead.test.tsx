@@ -17,7 +17,7 @@ const book = (overrides: Partial<UserBook> = {}): UserBook => ({
   totalWordCount: null, createdAt: '', completedAt: null, progressPercent: 0,
   progressUpdatedAt: null, progressChapterSlug: null, sharedBy: null, ...overrides,
 })
-const friend = (userId: string, name: string, canRead = false) => ({ userId, name, avatarUrl: null, canRead })
+const friend = (userId: string, name: string, canRead = false) => ({ userId, name, avatarUrl: null, canRead, mode: canRead ? 'book' : null })
 
 const openMenu = (b = book()) => {
   render(<MemoryRouter><BookActionMenu book={b} onChange={() => {}} /></MemoryRouter>)
@@ -46,11 +46,41 @@ describe('"Who can read": the owner lets a friend read the book', () => {
 
     fireEvent.click(anya)
     await vi.waitFor(() => expect(anya).toBeChecked())
-    expect(api.grant).toHaveBeenCalledWith('b1', 'anya')
+    expect(api.grant).toHaveBeenCalledWith('b1', 'anya', 'book')
 
     fireEvent.click(anya)
     await vi.waitFor(() => expect(anya).not.toBeChecked())
     expect(api.revoke).toHaveBeenCalledWith('b1', 'anya')
+  })
+
+  it('a friend gets the book only until the owner chooses Read together, and the owner can change it back', async () => {
+    api.listGrants.mockResolvedValue([friend('anya', 'Anya', true), friend('boris', 'Boris')])
+    const dialog = await openDialog()
+    const mode = await within(dialog).findByRole('combobox', { name: 'What Anya sees' })
+    expect(mode).toHaveValue('book')
+    expect(within(dialog).queryByRole('combobox', { name: 'What Boris sees' })).toBeNull()
+    expect(within(dialog).getByText(/all that you add later/)).toBeInTheDocument()
+
+    fireEvent.change(mode, { target: { value: 'together' } })
+    await vi.waitFor(() => expect(mode).toHaveValue('together'))
+    expect(api.grant).toHaveBeenLastCalledWith('b1', 'anya', 'together')
+
+    await vi.waitFor(() => expect(mode).toBeEnabled())
+    fireEvent.change(mode, { target: { value: 'book' } })
+    await vi.waitFor(() => expect(mode).toHaveValue('book'))
+    expect(api.grant).toHaveBeenLastCalledWith('b1', 'anya', 'book')
+    expect(api.revoke).not.toHaveBeenCalled()
+  })
+
+  it('a failed change says so, and shows the mode that the server has', async () => {
+    api.listGrants.mockResolvedValue([friend('anya', 'Anya', true)])
+    api.grant.mockRejectedValue(new Error('offline'))
+    const dialog = await openDialog()
+    const mode = await within(dialog).findByRole('combobox', { name: 'What Anya sees' })
+    fireEvent.change(mode, { target: { value: 'together' } })
+    expect(await within(dialog).findByRole('alert')).toHaveTextContent('That did not work. Try again.')
+    expect(mode).toHaveValue('book')
+    expect(api.listGrants).toHaveBeenCalledTimes(2)
   })
 
   it('at 5 readers says so, and the other friends cannot be checked', async () => {

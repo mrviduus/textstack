@@ -6,12 +6,16 @@ import { NO_NAME } from './friends'
  * row of their own that reads the owner's file. At most 5 friends per book (409 `grant_limit`).
  */
 
-/** A friend of the owner, and whether they can read this book now. */
+/** What a grant opens (ADR-036 section 5): the book only, or the owner's highlights, notes and flashcards too. */
+export type GrantMode = 'book' | 'together'
+
+/** A friend of the owner, and whether they can read this book now. `mode`: null without a grant. */
 export interface BookGrant {
   userId: string
   name: string
   avatarUrl: string | null
   canRead: boolean
+  mode: GrantMode | null
 }
 
 /** Another reader of the same shared book, and their place in it (0..1, null before the first read). */
@@ -41,9 +45,13 @@ export async function listGrants(bookId: string): Promise<BookGrant[]> {
   return items.map((g) => ({ ...g, name: g.name ?? NO_NAME }))
 }
 
-/** Idempotent: a live grant answers 200. */
-export async function grant(bookId: string, friendUserId: string): Promise<void> {
-  await authFetchResponse(`${bookPath(bookId)}/grants/${encodeURIComponent(friendUserId)}`, { method: 'PUT' })
+/** Idempotent: a live grant answers 200, and takes the new mode in place. */
+export async function grant(bookId: string, friendUserId: string, mode: GrantMode): Promise<void> {
+  await authFetchResponse(`${bookPath(bookId)}/grants/${encodeURIComponent(friendUserId)}`, {
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ mode }),
+  })
 }
 
 /** Idempotent: no live grant answers 204 too. */

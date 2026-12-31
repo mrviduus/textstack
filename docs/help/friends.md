@@ -62,7 +62,7 @@ app, and the message says what **Accept** shares. To stop the messages, select *
 
 ## Let a friend read a book
 
-<img src="../assets/help/who-can-read.png" width="320" alt="Who can read: the list of friends, each with a checkbox, Anya checked">
+<img src="../assets/help/who-can-read.png" width="320" alt="Who can read: the list of friends, each with a checkbox. Anya is checked, and Read together is chosen under the name">
 
 1. Open the **Library**.
 2. Open the menu of your book, and select **Who can read**.
@@ -77,6 +77,20 @@ highlights and notes.
 - If the book is only on your phone, add it to the server first. The list then says **Upload the book to
   the server first**.
 - If you remove the book or close your account, your friends lose the book too.
+
+### Read together
+
+A friend that you check gets the book only. You can also show this friend your highlights, notes and flashcards of the book.
+
+1. In **Who can read**, find the friend.
+2. Under the name, change **Book only** to **Read together**.
+
+The friend then sees them on the page of the book, in a tab with your name. The friend cannot change them.
+
+- The friend sees all of them for this book, with the notes that your assistant saved and all that you add later.
+- The friend does not see your saved words, your bookmarks or your other books.
+- It works one way. You do not see the notes of the friend.
+- To stop, change it back to **Book only**. The tab then goes. A friend can keep what they copied before.
 
 ## Remove a friend
 
@@ -117,6 +131,9 @@ file: TextStack makes no copy, and the book does not count in your storage. Your
 words in the book are your own. You can write your own notes and flashcards on the page of the book too. Your friend
 does not see them.
 
+If your friend chose **Read together**, the page of the book has one more tab, for example **From Vasyl**, with the highlights,
+notes and flashcards of your friend. You can read them, but not change them. The tab needs the network.
+
 On your Android phone, the book stays on the phone after you open it once. Then you can read it with no
 network. When your friend takes the book back, the next sync deletes the file from the phone. Your place,
 highlights and notes stay.
@@ -135,5 +152,5 @@ line shows nothing, and you read as usual.
 
 Other readers, your friends too, find your books and see your name and photo on their cards only if you
 turn on **Show me on book cards**. A friend sees how far you are only in a book that you share with them. A friend gets your book in two ways:
-you check them in **Who can read**, or you accept their request for that book. You can take it back at any time. A book on your **public profile** shows its title, author and cover, never the book itself. You answer for the books you let friends read. More: the
+you check them in **Who can read**, or you accept their request for that book. You can take it back at any time. A friend sees your highlights, notes and flashcards of a book only if you choose **Read together** for them. A book on your **public profile** shows its title, author and cover, never the book itself. You answer for the books you let friends read. More: the
 [privacy policy](https://textstack.app/en/privacy) and the [terms](https://textstack.app/en/terms).
