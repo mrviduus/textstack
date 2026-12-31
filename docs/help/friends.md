@@ -87,6 +87,27 @@ highlights and notes.
 You two stop being friends, and TextStack does not tell the friend. The books that you let each other read go
 from both libraries after the next sync. To be friends again, one of you sends a new request.
 
+## Your public profile
+
+You can show some of your books to anyone, with one link. Nothing is public until you publish a book.
+
+1. Open the **Library**.
+2. Open the menu of your book, and select **Public profile**.
+3. Look at what others will see: your name, your photo, and the title, author and cover of the book.
+4. Select **Publish**.
+
+To get the link, open **Profile**, select **Public profile**, and select **Copy the link**. Anyone with the link sees
+the page, with no account too. Nobody can read or download a book there.
+
+A reader with an account can select **Connect** on your page. This sends you a friend request. It shares no books. It
+works with **Show me on book cards** off too.
+
+To hide a book, select **Take it back** next to it on your public profile, or in the menu of the book. When no book is
+left, the link shows nothing. A cover can stay in the browser of a visitor for 5 minutes.
+
+- Only your own books can be public, not a book from a friend.
+- If you remove the book from your library, it is not public any more.
+
 ## A book from a friend
 
 <img src="../assets/help/from-friend.png" width="240" alt="The library of Anya with the book and the line From Vasyl">
@@ -113,5 +134,5 @@ line shows nothing, and you read as usual.
 
 Other readers, your friends too, find your books and see your name and photo on their cards only if you
 turn on **Show me on book cards**. A friend sees how far you are only in a book that you share with them. A friend gets your book in two ways:
-you check them in **Who can read**, or you accept their request for that book. You can take it back at any time. You answer for the books you let friends read. More: the
+you check them in **Who can read**, or you accept their request for that book. You can take it back at any time. A book on your **public profile** shows its title, author and cover, never the book itself. You answer for the books you let friends read. More: the
 [privacy policy](https://textstack.app/en/privacy) and the [terms](https://textstack.app/en/terms).

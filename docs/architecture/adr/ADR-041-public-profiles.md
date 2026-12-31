@@ -1,6 +1,6 @@
 # ADR-041 — Public profiles by link
 
-**Status:** Accepted (owner, 2026-12-30); the API is built (migration 0044), the screens come next · **Date:** 2026-12-30 · **Builds on:** [ADR-036](ADR-036-friends-and-book-grants.md) (friends and book grants), [ADR-039](ADR-039-domain-schemas.md) (domain schemas) · **Not a return of:** the public catalog ([ADR-027](ADR-027-retire-public-catalog.md))
+**Status:** Accepted (owner, 2026-12-30); built (migration 0044, #2164; then the screens) · **Date:** 2026-12-30 · **Builds on:** [ADR-036](ADR-036-friends-and-book-grants.md) (friends and book grants), [ADR-039](ADR-039-domain-schemas.md) (domain schemas) · **Not a return of:** the public catalog ([ADR-027](ADR-027-retire-public-catalog.md))
 
 ## Context
 
@@ -54,6 +54,17 @@ keep it (`private, max-age=300`). TextStack cannot take back a copy or a screens
 Publication is not a grant. A visitor, a friend and a new friend see the title and the cover only. To let a friend read
 the book, the owner uses "Who can read", as before.
 
+### 6. "Connect" is a friend request that shares nothing
+
+A public profile takes friend requests also when "Show me on book cards" is off. Such a request names no book: the
+server drops the title for a reader who is not on book cards, so a request cannot find out which private books the
+reader has. "Connect" also shares no book of the visitor. When the other reader asked first and named a book, the page
+sends the visitor to that request, where the text says what an accept shares.
+
+### 7. The reader sees the page before it is public
+
+The menu of a book shows a preview with the name and the photo. The name of a Google account is often a full name.
+
 ## Alternatives rejected
 
 **A. A table `published_books`.** The fact belongs to one book and has one value, so it is a column. A table also needs
@@ -73,6 +84,6 @@ pretend to be another person. A later change can add it; the id stays valid.
 - The two `GET /profiles/…` routes are the first public routes that give data of a reader. `routes.public.txt` lists them.
 - The id of the account is in the link. It opens nothing by itself: every other route needs a sign-in.
 - The library feed has `publishedAt`, so each device of the owner can show what is public.
-- The privacy policy and the help pages change with the screens, before a reader can publish a book in the app.
+- The privacy policy and the help pages changed with the screens.
 - Rollback: revert the code. An older API ignores the column and has no public route. The down migration drops the
   column, and which books were public is lost.

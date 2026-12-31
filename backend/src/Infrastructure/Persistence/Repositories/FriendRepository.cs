@@ -144,13 +144,15 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         INSERT INTO social.friend_requests (id, from_user_id, to_user_id, ol_work_key, book_title)
         SELECT @Id, @FromUserId, t.id, @WorkKey,
             (SELECT left(btrim(b.title), 200) FROM reading.books b
-             WHERE b.user_id = t.id AND b.removed_at IS NULL AND b.title_key = @BookTitleKey
+             -- Only of a reader who shows their titles: a request through a public profile (ADR-041) tells and shares no book.
+             WHERE t.discoverable AND b.user_id = t.id AND b.removed_at IS NULL AND b.title_key = @BookTitleKey
              -- An own copy first (the accept shares only that), then the exact title asked for (one of two volumes).
              ORDER BY ({LibraryRepository.NotGranted}) DESC, lower(btrim(b.title)) = lower(btrim(@BookTitle::text)) DESC, b.updated_at DESC LIMIT 1)
         FROM identity.users t JOIN identity.users f ON f.id = @FromUserId AND NOT f.is_guest
-        WHERE t.id = @ToUserId AND NOT t.is_guest AND t.discoverable AND t.id <> @FromUserId
-          AND (NOT {AreFriends}
-               OR @Ask AND EXISTS (SELECT FROM reading.books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
+        WHERE t.id = @ToUserId AND NOT t.is_guest AND t.id <> @FromUserId
+          AND (NOT {AreFriends} AND (t.discoverable OR EXISTS (SELECT FROM reading.books p
+                    WHERE p.user_id = t.id AND p.published_at IS NOT NULL AND p.removed_at IS NULL))
+               OR @Ask AND t.discoverable AND EXISTS (SELECT FROM reading.books b WHERE b.user_id = t.id AND b.removed_at IS NULL AND {LibraryRepository.NotGranted}
                             AND b.title_key = @BookTitleKey))
         ON CONFLICT DO NOTHING
         RETURNING {RequestColumns}

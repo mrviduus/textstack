@@ -28,6 +28,9 @@ reader accepts. The book page offers no "Download the file" for a granted book; 
 choice of the screen and not a protection of the file. A friend follows "Show me on book cards" as any other reader: with
 the switch off, no friend finds the reader's titles through the search, the book card, the counts or "Ask to read".
 
+**Note ([ADR-041](ADR-041-public-profiles.md), 2026-12-30):** a reader with a public profile also gets friend requests
+from that page, with "Show me on book cards" off. Such a request names no book and shares none.
+
 ## Context
 
 Readers want to read a book together: find another reader of the same book, become friends, let the

@@ -1605,3 +1605,30 @@ Step by step:
 pnpm e2e:android:debug specs/vocabulary/review-flashcards-of-a-book
 pnpm e2e:web:debug specs/vocabulary/review-flashcards-of-a-book
 ```
+
+## Story 17
+
+[A reader shows books on a public profile](index.md#story-17-a-reader-shows-books-on-a-public-profile)
+
+### Reader publishes a book, a visitor sees it by the link and connects, and the reader takes it back
+
+Area: account. Runs on: Android and web. Code: [specs/account/public-profile.spec.ts](../../apps/web/e2e/specs/account/public-profile.spec.ts).
+
+1. Given Vasyl with an account has the book in the library
+2. When Vasyl opens the book menu and taps Public profile
+3. Then he sees what others will see: his name and the book
+4. When he publishes the book
+5. Then a visitor with no account sees his name and the book by the link
+6. When Anya signs in and taps Connect there
+7. And Vasyl accepts
+8. Then they are friends, and Anya did not get the book
+9. When Vasyl takes the book back on his public profile
+10. Then the link shows nothing
+11. And Vasyl still has the book
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/public-profile
+pnpm e2e:web:debug specs/account/public-profile
+```
