@@ -1,5 +1,6 @@
 import { useEffect, useState, type FormEvent } from 'react'
-import { ApiError, kindleApi } from '@textstack/shared'
+import { ApiError, capabilitiesFor, kindleApi } from '@textstack/shared'
+import type { MenuBook } from './BookActionMenu'
 import { Sheet } from '../Sheet'
 import { useTranslation } from '../../hooks/useTranslation'
 
@@ -13,6 +14,16 @@ function errorKey(e: unknown): string {
   if (e.status === 429) return 'rate_limited'
   const code = (e.body as { error?: unknown } | undefined)?.error
   return typeof code === 'string' && KNOWN.has(code) ? code : 'failed'
+}
+
+/**
+ * What the app offers for this book: `send`; `format`, Kindle does not take this file; or `none`. An account sends the
+ * current file (#2018). None when the format is not known (a book only on this device), and for a friend's book: it stays
+ * in the app, and the server refuses to send it (#1763).
+ */
+export function kindleOffer(user: Parameters<typeof capabilitiesFor>[0], book: Pick<MenuBook, 'fileFormat' | 'sharedBy'>): 'send' | 'format' | 'none' {
+  if (!capabilitiesFor(user).isAccount || !book.fileFormat || book.sharedBy) return 'none'
+  return kindleApi.KINDLE_FORMATS.includes(book.fileFormat) ? 'send' : 'format'
 }
 
 /**

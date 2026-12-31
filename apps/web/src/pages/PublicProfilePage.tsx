@@ -1,11 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useParams } from 'react-router-dom'
-import { ApiError, capabilitiesFor, friendsApi, getApiConfig, profilesApi, type PublicProfile } from '@textstack/shared'
+import { ApiError, capabilitiesFor, friendsApi, profilesApi, type PublicProfile } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
 import { useLanguage } from '../context/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'
 import { emitDataChange, useDataChange } from '../lib/dataEvents'
 import { platform } from '../platform'
+import { siteUrl } from '../lib/siteUrl'
 import { LocalizedLink } from '../components/LocalizedLink'
 import { SeoHead } from '../components/SeoHead'
 import { ReaderAvatar } from '../components/friends/ReaderAvatar'
@@ -57,10 +58,8 @@ export function PublicProfilePage() {
   }
 
   const copyLink = async () => {
-    // The Android app does not run on the website's address: the API does.
-    const origin = platform.appShell ? new URL(getApiConfig().baseUrl).origin : window.location.origin
     try {
-      await navigator.clipboard.writeText(origin + getLocalizedPath(`/profiles/${userId}`))
+      await navigator.clipboard.writeText(siteUrl(getLocalizedPath(`/profiles/${userId}`)))
       setCopied('publicProfile.copied')
     } catch {
       setCopied('publicProfile.copyFailed')

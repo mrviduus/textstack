@@ -955,6 +955,7 @@
 
 .user-book-detail__actions {
   display: flex;
+  flex-wrap: wrap;
   gap: 12px;
 }
 
@@ -1048,10 +1049,6 @@ html.dark .user-book-detail__back {
 
   .user-book-detail__title {
     font-size: 24px;
-  }
-
-  .user-book-detail__actions {
-    flex-direction: column;
   }
 }
 
@@ -2114,10 +2111,16 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
    off to the reader's own Claude or ChatGPT (useAssistantLauncher). */
 .assistant-menu { position: relative; display: inline-flex; }
 .assistant-menu__btn { padding: 12px 22px; border-radius: 9999px; font-size: 1rem; font-weight: 500; cursor: pointer; white-space: nowrap; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); }
+/* "Send to": the message over the button; it opens to the right, as the button is at the left. */
+.send-to { position: relative; display: inline-flex; }
+.send-to .book-card-menu__toast { left: 0; right: auto; width: max-content; }
 .assistant-menu__btn:hover { border-color: var(--color-brand); }
 .assistant-menu__content, .reader-more { display: flex; flex-direction: column; gap: 8px; text-align: left; }
 .assistant-menu__list { position: absolute; left: 0; top: calc(100% + 6px); z-index: 30; box-sizing: border-box; width: max-content; min-width: 280px; max-width: 340px; padding: 12px; border-radius: 12px; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14); }
 .assistant-menu__list--end { left: auto; right: 0; }
+.send-to .assistant-menu__list { min-width: 200px; }
+/* The last button is near the right side of a small window: its menu opens to the left. */
+@media (max-width: 860px) { .send-to .assistant-menu__list { left: auto; right: 0; } }
 .assistant-menu__item { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .assistant-menu__sub { font-size: 12px; font-weight: 400; opacity: 0.8; overflow-wrap: anywhere; }
 .assistant-menu__title { min-height: 18px; font-size: 12px; line-height: 18px; color: var(--color-text-secondary); overflow-wrap: anywhere; }
@@ -2132,7 +2135,7 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
 /* #2068: the buttons of the assistant, in the library and in the reading screen. One is primary. */
 .assistant-btn { box-sizing: border-box; display: inline-flex; align-items: center; justify-content: center; gap: 8px; min-height: 40px; padding: 8px 16px; border: 1px solid var(--color-border); border-radius: 8px; background: var(--color-bg); color: var(--color-text); font: inherit; font-size: 14px; font-weight: 500; line-height: 1.3; text-decoration: none; cursor: pointer; }
 .assistant-btn:hover:not(:disabled) { background: var(--color-bg-secondary); }
-.assistant-btn:disabled { opacity: 0.6; cursor: default; }
+.assistant-btn:disabled, .assistant-btn[aria-disabled="true"] { opacity: 0.6; cursor: default; }
 .assistant-btn > svg { flex: none; }
 .assistant-btn--primary { border-color: transparent; background: var(--color-primary); color: var(--color-on-primary); }
 .assistant-btn--primary:hover:not(:disabled) { background: var(--color-primary-hover); }
@@ -2315,12 +2318,15 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
   .user-book-detail__meta { flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
   .user-book-detail__actions + .user-book-detail__description { margin-top: 12px; font-size: 14px; }
 
+  /* Read has a row of its own; Assistant and Send to share the next one. */
   .user-book-detail__actions {
-    flex-direction: column;
-    align-items: stretch;
+    flex-flow: row wrap;
     gap: 8px;
     margin-top: 16px;
   }
+  .user-book-detail__actions > .assistant-menu,
+  .user-book-detail__actions > .send-to { flex: 1 1 0; width: auto; }
+  .user-book-detail__actions .send-to > .assistant-menu { width: 100%; }
 
   .user-book-detail__actions > *,
   .user-book-detail__actions .assistant-menu__btn {

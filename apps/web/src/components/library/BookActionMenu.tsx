@@ -4,11 +4,11 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { useLanguage } from '../../context/LanguageContext'
 import { useBookActions } from '../../hooks/useBookActions'
 import { useNeedsNetwork } from '../../hooks/useOnline'
-import { capabilitiesFor, kindleApi } from '@textstack/shared'
+import { capabilitiesFor } from '@textstack/shared'
 import { useAuth } from '../../context/AuthContext'
 import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 import { WhoCanRead } from './WhoCanRead'
-import { SendToKindle } from './SendToKindle'
+import { kindleOffer, SendToKindle } from './SendToKindle'
 import { PublishBook } from './PublishBook'
 import type { UserBook } from '../../api/userBooks'
 
@@ -18,7 +18,7 @@ export type MenuBook = Pick<UserBook, 'id' | 'title' | 'status' | 'completedAt' 
 type UserBookProps = {
   book: MenuBook
   onChange: () => void
-  /** #1953: on the book page: no "View details" (the reader is there). */
+  /** #1953: on the book page: no "View details" (the reader is there), and no Kindle ("Send to" has it). */
   onPage?: boolean
   /** #1953: more items, first in the menu (the book page's Contents and Download); `close` closes the menu. */
   extra?: (close: () => void) => React.ReactNode
@@ -137,10 +137,10 @@ function UserBookMenu({
   // ADR-041: the same rule as for sharing: an account, and the reader's own book.
   const [publish, setPublish] = useState(false)
   const [kindle, setKindle] = useState(false)
-  // #2018: an account sends the current file. Not shown when the format is not known (a book only on this device).
-  // A friend's shared book stays in the app: the server refuses to send it (#1763).
-  const canKindle = capabilitiesFor(user).isAccount && !!book.fileFormat && !book.sharedBy
-  const kindleFormat = !!book.fileFormat && kindleApi.KINDLE_FORMATS.includes(book.fileFormat)
+  // The book page has it in "Send to" (SendToMenu).
+  const offer = onPage ? 'none' : kindleOffer(user, book)
+  const canKindle = offer !== 'none'
+  const kindleFormat = offer === 'send'
 
   useEffect(() => {
     if (!actions.error) return
