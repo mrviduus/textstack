@@ -38,5 +38,6 @@ public static partial class ServiceCollectionExtensions
             .AddSingleton<Application.Catalog.WishlistService>()
             .AddSingleton<Application.Friends.FriendService>()
             .AddSingleton<Application.Friends.BookGrantService>()
+            .AddSingleton<Application.Profiles.ProfileService>()
             .AddSingleton<ClipService>();
 }

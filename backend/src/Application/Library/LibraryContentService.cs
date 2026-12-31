@@ -168,13 +168,12 @@ public sealed class LibraryContentService(
         var book = await library.GetAsync(userId, bookId, ct);
         if (book is null) return SyncResult.BookNotFound;
         if (book.CoverKey is not { } key) return SyncResult.NotFound;
-        var type = CoverTypes.FirstOrDefault(t => key.EndsWith("." + t.Extension, StringComparison.Ordinal));
-        if (type.ContentType is null || files.Locate(key) is not { } path)
+        if (CoverContentType(key) is not { } type || files.Locate(key) is not { } path)
         {
             logger.LogWarning("V2 book {BookId} of user {UserId} names cover {CoverKey}, which is not a stored cover", bookId, userId, key);
             return SyncResult.NotFound;
         }
-        return SyncResult.Bytes(new StoredBytes(path, type.ContentType, $"\"{book.UpdatedAt.UtcTicks}\"", "private, max-age=31536000"));
+        return SyncResult.Bytes(new StoredBytes(path, type, $"\"{book.UpdatedAt.UtcTicks}\"", "private, max-age=31536000"));
     }
 
     private static readonly (string ContentType, string Extension, byte[] Magic)[] CoverTypes =
@@ -183,6 +182,10 @@ public sealed class LibraryContentService(
         ("image/png", "png", [0x89, 0x50, 0x4E, 0x47, 0x0D, 0x0A, 0x1A, 0x0A]),
         ("image/webp", "webp", "RIFF"u8.ToArray()),
     ];
+
+    /// <summary>The Content-Type of the stored cover <paramref name="key"/>; null when the key names no cover.</summary>
+    internal static string? CoverContentType(string key) =>
+        CoverTypes.FirstOrDefault(t => key.EndsWith("." + t.Extension, StringComparison.Ordinal)).ContentType;
 
     /// <summary>The extension of a cover whose first bytes are what its Content-Type says; null otherwise.</summary>
     public static string? CoverExtension(string? contentType, ReadOnlySpan<byte> bytes)

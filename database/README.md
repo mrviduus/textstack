@@ -50,6 +50,7 @@ database/
     0035_table_comments                     five table comments say what the tables hold now (#1783)
     0036_session_push_token                 a reader session holds the push token of its device (#1796)
     0043_question_cards                     the question cards of a book, "Flashcards" in the app; 14 tables (ADR-040, #2118)
+    0044_published_books                    books.published_at: the books of a public profile (ADR-041)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

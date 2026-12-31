@@ -17,7 +17,7 @@ public sealed partial class LibraryRepository(AppDataSource dataSource) : ILibra
 {
     // These column lists must agree: the first two for RETURNING, the third for the join.
     private const string BookColumns =
-        "id, user_id, title, author, language, description, genre, published_year, tags, cover_key, cover_updated_at, origin, checkpoint_saving_enabled, revision, created_at, updated_at, removed_at, "
+        "id, user_id, title, author, language, description, genre, published_year, tags, cover_key, cover_updated_at, origin, checkpoint_saving_enabled, revision, created_at, updated_at, removed_at, published_at, "
         + GrantOwner + " AS shared_by_user_id";
 
     // The owner of a granted book (#1763), from its origin; null for the reader's own book.
@@ -31,7 +31,7 @@ public sealed partial class LibraryRepository(AppDataSource dataSource) : ILibra
     // which Dapper maps to a null CurrentFile. No toc (up to 256 KB a row), only has_toc: the feed never ships it, GetFileAsync reads it.
     private const string BookWithCurrentFile = """
         SELECT b.id, b.user_id, b.title, b.author, b.language, b.description, b.genre, b.published_year, b.tags,
-               b.cover_key, b.cover_updated_at, b.origin, b.checkpoint_saving_enabled, b.revision, b.created_at, b.updated_at, b.removed_at,
+               b.cover_key, b.cover_updated_at, b.origin, b.checkpoint_saving_enabled, b.revision, b.created_at, b.updated_at, b.removed_at, b.published_at,
                CASE WHEN b.origin->>'kind' = 'grant' THEN CAST(b.origin->>'ownerUserId' AS uuid) END AS shared_by_user_id,
                (SELECT o.name FROM identity.users o WHERE b.origin->>'kind' = 'grant' AND o.id = CAST(b.origin->>'ownerUserId' AS uuid)) AS shared_by_name,
                f.id, f.user_id, f.book_id, f.sha256, f.byte_size, f.original_name, f.format, f.page_count, f.toc IS NOT NULL AS has_toc,

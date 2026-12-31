@@ -231,6 +231,15 @@ What a reader creates to keep their library on more than one device.
 
 Not: profile, library card, user.
 
+### Public profile
+
+The page that anyone with its link can see: the reader's name, photo and published books. A reader **publishes** a
+book to show it there, and **takes it back** to hide it. A published book shows its title, author and cover. Nobody can
+read it there.
+
+Not: public library, public page; share (a reader shares a book with a friend, who can then read it).
+In code: `books.published_at`, `/profiles/{userId}` (ADR-041).
+
 ### Sign in, sign out
 
 The reader enters their account on a device, and leaves it. A reader **signs in** with an email and

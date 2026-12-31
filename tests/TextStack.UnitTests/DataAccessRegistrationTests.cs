@@ -62,6 +62,7 @@ public class DataAccessRegistrationTests
         Assert.NotNull(services.GetService<Application.Telegram.ITelegramLinkRepository>());
         Assert.NotNull(services.GetService<Application.Friends.IFriendRepository>());
         Assert.NotNull(services.GetService<Application.Friends.IBookGrantRepository>());
+        Assert.NotNull(services.GetService<Application.Profiles.IPublicationRepository>());
         Assert.NotNull(services.GetService<UserRepository>());
         Assert.NotNull(services.GetService<IAccountMergeRepository>());
         Assert.NotNull(services.GetService<LlmTraceWriter>());

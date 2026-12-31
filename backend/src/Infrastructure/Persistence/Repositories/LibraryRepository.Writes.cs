@@ -111,7 +111,7 @@ public sealed partial class LibraryRepository
     }
 
     private const string MarkRemoved = """
-        UPDATE reading.books SET removed_at = now(), updated_at = now()
+        UPDATE reading.books SET removed_at = now(), published_at = NULL, updated_at = now()
         WHERE user_id = @userId AND id = @bookId AND removed_at IS NULL
         """;
 

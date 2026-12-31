@@ -93,6 +93,8 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         (HttpMethod.Put, $"/me/v2/books/{Guid.NewGuid()}/grants/{Guid.NewGuid()}", null),
         (HttpMethod.Delete, $"/me/v2/books/{Guid.NewGuid()}/grants/{Guid.NewGuid()}", null),
         (HttpMethod.Get, $"/me/v2/books/{Guid.NewGuid()}/companions", null),
+        (HttpMethod.Put, $"/me/v2/books/{Guid.NewGuid()}/publication", null),
+        (HttpMethod.Delete, $"/me/v2/books/{Guid.NewGuid()}/publication", null),
     ];
 
     [Fact]

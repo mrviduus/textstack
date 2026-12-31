@@ -31,6 +31,8 @@ GET /oauth/requests/{req}
 POST /oauth/revoke
 POST /oauth/token
 GET /oauth/token-status
+GET /profiles/{userId:guid}/
+GET /profiles/{userId:guid}/books/{bookId:guid}/cover
 POST /telegram/webhook
 POST /translate
 GET /tts/
