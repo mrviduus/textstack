@@ -240,6 +240,14 @@ read it there.
 Not: public library, public page; share (a reader shares a book with a friend, who can then read it).
 In code: `books.published_at`, `/profiles/{userId}` (ADR-041).
 
+### Read together
+
+A way to share a book: the friend also reads the owner's **materials** of that book, which are the highlights, notes,
+saved insights and flashcards. It is one-way. The friend's own materials stay private.
+
+Not: share the book only (the friend gets the book, and none of the materials).
+In code: `books.grant_mode = 'together'`, `/me/v2/books/{id}/shared-materials` (ADR-036).
+
 ### Sign in, sign out
 
 The reader enters their account on a device, and leaves it. A reader **signs in** with an email and

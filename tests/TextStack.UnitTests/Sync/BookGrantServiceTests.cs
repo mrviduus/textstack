@@ -15,7 +15,7 @@ public class BookGrantServiceTests
     private static BookGrantService ServiceAnswering(GrantOutcome outcome)
     {
         var grants = Substitute.For<IBookGrantRepository>();
-        grants.GrantAsync(Vasyl, BookId, Anya, BookGrantService.MaxReaders, Arg.Any<CancellationToken>())
+        grants.GrantAsync(Vasyl, BookId, Anya, null, BookGrantService.MaxReaders, Arg.Any<CancellationToken>())
             .Returns((outcome, outcome is GrantOutcome.Created or GrantOutcome.Existing ? new GrantFriend { UserId = Anya, Name = "Anya", CanRead = true } : null));
         return new BookGrantService(grants);
     }
@@ -28,9 +28,23 @@ public class BookGrantServiceTests
     [InlineData(GrantOutcome.NotFound, 404, "not_found")]
     public async Task GrantAsync_EachOutcome_AnswersItsStatusAndCode(GrantOutcome outcome, int status, string? code)
     {
-        var result = await ServiceAnswering(outcome).GrantAsync(Vasyl, BookId, Anya, CancellationToken.None);
+        var result = await ServiceAnswering(outcome).GrantAsync(Vasyl, BookId, Anya, null, CancellationToken.None);
 
         Assert.Equal((status, code), (result.Status, (result.Body as SyncError)?.Code));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("Together")]
+    [InlineData("everything")]
+    public async Task GrantAsync_UnknownMode_400AndNothingIsGranted(string mode)
+    {
+        var grants = Substitute.For<IBookGrantRepository>();
+
+        var result = await new BookGrantService(grants).GrantAsync(Vasyl, BookId, Anya, mode, CancellationToken.None);
+
+        Assert.Equal((400, "invalid_payload"), (result.Status, (result.Body as SyncError)?.Code));
+        Assert.Empty(grants.ReceivedCalls());
     }
 
     [Fact]

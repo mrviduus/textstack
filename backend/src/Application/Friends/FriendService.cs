@@ -137,7 +137,7 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
         try
         {
             if (await grants.OwnBookByTitleAsync(receiverId, decided.BookTitle, ct) is not { } bookId) return null;
-            var (share, _) = await grants.GrantAsync(receiverId, bookId, decided.FromUserId, BookGrantService.MaxReaders, ct);
+            var (share, _) = await grants.GrantAsync(receiverId, bookId, decided.FromUserId, null, BookGrantService.MaxReaders, ct);
             return share;
         }
         catch (Exception e) when (e is not OperationCanceledException)

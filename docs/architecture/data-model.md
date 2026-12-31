@@ -161,6 +161,7 @@ One book in one library. **Written by** `LibraryRepository`, `BookGrantRepositor
 | `origin` | JSON: `{"kind":"upload"}`, `{"kind":"clip", …}`, or `{"kind":"grant","ownerUserId":…,"ownerBookId":…}` |
 | `checkpoint_saving_enabled` | a setting of the book that the apps sync; nothing on the server reads it now |
 | `published_at` | since when the book is on the reader's public profile ([ADR-041](adr/ADR-041-public-profiles.md)); NULL private. Never set on a grant (`ck_books_published_at`); a removal clears it |
+| `grant_mode` | on a grant: `together` lets the friend also read the owner's materials ([ADR-036](adr/ADR-036-friends-and-book-grants.md)); `book` or NULL, the book only. Never set on another book (`ck_books_grant_mode`); a revoke clears it |
 | `removed_at` | set when the reader removes the book; the row stays and can come back |
 | `revision`, `updated_at` | the sync: a write that names an old revision loses (409) |
 

@@ -497,6 +497,8 @@ flowchart LR
 - At most 5 friends can read one book.
 - When Boris takes the book back, Anna's row gets `removed_at`, and the next sync removes it from her phone.
 - The file counts only against Boris's space.
+- `books.grant_mode` on Anna's row says what she sees. Empty or `book`: the book only. `together`: also Boris's
+  highlights, notes, saved insights and flashcards of this book, read only.
 
 ### Showing a book on a public profile
 

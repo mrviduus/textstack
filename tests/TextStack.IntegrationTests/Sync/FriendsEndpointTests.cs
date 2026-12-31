@@ -92,6 +92,7 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         (HttpMethod.Get, $"/me/v2/books/{Guid.NewGuid()}/grants", null),
         (HttpMethod.Put, $"/me/v2/books/{Guid.NewGuid()}/grants/{Guid.NewGuid()}", null),
         (HttpMethod.Delete, $"/me/v2/books/{Guid.NewGuid()}/grants/{Guid.NewGuid()}", null),
+        (HttpMethod.Get, $"/me/v2/books/{Guid.NewGuid()}/shared-materials", null),
         (HttpMethod.Get, $"/me/v2/books/{Guid.NewGuid()}/companions", null),
         (HttpMethod.Put, $"/me/v2/books/{Guid.NewGuid()}/publication", null),
         (HttpMethod.Delete, $"/me/v2/books/{Guid.NewGuid()}/publication", null),
@@ -321,5 +322,43 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya))).Status);
         Assert.Equal(copyId, Assert.Single(await LibraryAsync(anya)).GetProperty("id").GetGuid());
         Assert.Equal(HttpStatusCode.OK, await ContentAsync(anya, copyId, copyFile));
+    }
+
+    // "Read together" (ADR-036). No screen sends the mode yet.
+    [Fact]
+    public async Task SharedMaterials_OnlyInTheModeTogether_AndOnlyTheListedFields()
+    {
+        v2.Require();
+        var (anya, vasyl) = (await NewReaderAsync(), await NewReaderAsync());
+        var (book, _, _) = await StoredBookAsync(vasyl);
+        await BefriendAsync(anya, vasyl);
+        var annotation = Guid.NewGuid();
+        Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, $"/me/v2/annotations/{annotation}",
+            new { bookId = book, selectedText = "Fear is the mind-killer", noteText = "Read it again" })).Status);
+
+        Assert.Equal(HttpStatusCode.BadRequest, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya), new { mode = "everything" })).Status);
+        Assert.Empty(await LibraryAsync(anya));
+
+        // No body, as the app sends it today: the book only.
+        var granted = await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya));
+        Assert.Equal((HttpStatusCode.Created, "book"), (granted.Status, granted.Body.GetProperty("mode").GetString()));
+        var materials = $"/me/v2/books/{Assert.Single(await LibraryAsync(anya)).GetProperty("id").GetGuid()}/shared-materials";
+        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(anya, materials)).Status);
+
+        Assert.Equal(HttpStatusCode.OK, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya), new { mode = "together" })).Status);
+        using (var response = await v2.SendRawAsync(anya.Session, HttpMethod.Get, materials))
+        {
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            Assert.True(response.Headers.CacheControl!.NoStore);
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>(Ct);
+            Assert.Equal(["highlights", "notes", "flashcards"], body.EnumerateObject().Select(p => p.Name));
+            var highlight = Assert.Single(body.GetProperty("highlights").EnumerateArray());
+            Assert.Equal(annotation, highlight.GetProperty("id").GetGuid());
+            Assert.Equal(["id", "selectedText", "noteText", "color", "createdAt"], highlight.EnumerateObject().Select(p => p.Name));
+        }
+        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(vasyl, materials)).Status);
+
+        Assert.Equal(HttpStatusCode.NoContent, (await v2.SendAsync(vasyl.Session, HttpMethod.Delete, Grant(book, anya))).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await GetAsync(anya, materials)).Status);
     }
 }

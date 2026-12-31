@@ -96,6 +96,33 @@ When a grantee's book gets `removed_at`, the next full Android sync hides the bo
 book is open, the file goes with the first full sync after the close. The place, the highlights and the notes stay. A phone
 with no network keeps the file until it syncs.
 
+### 5. "Read together": the owner opens their materials (2026-12-30)
+
+A grant has a mode, in `books.grant_mode` on the friend's row (migration `0045`). The server part is built. No screen
+sets `together` yet.
+
+| The friend can read | `book` | `together` |
+|---|---|---|
+| The book file, the cover, the contents, the owner's percent | Yes | Yes |
+| The owner's highlights with their notes, chapter and book notes, saved insights | No | Yes |
+| The owner's flashcards: question and answer | No | Yes |
+| The review schedule, bookmarks, the exact position, reading times | No | No |
+| Checkpoints, shared chapters, the question to the assistant, saved words, other books, other friends | No | No |
+
+- **Every earlier grant is `book`.** An empty mode means `book`. No friend gets more access without a new choice of the
+  owner. An accepted request always gives `book`.
+- **It is one-way.** The choice of the owner opens only the owner's materials. The friend's materials need the friend's
+  own consent, and no such choice exists today.
+- **One check, on every read.** `GET /me/v2/books/{id}/shared-materials` answers only when all of these are true: the
+  book is the caller's live grant, its mode is exactly `together`, the owner's book is live and their own, and the two are
+  friends. Otherwise it answers 404. The check is a part of each SQL query (`BookGrantRepository.Opened`).
+- **A revoke clears the mode.** A second grant is `book` until the owner chooses again.
+- **The answer has its own shape.** It lists its fields one by one. A new field needs a change of this ADR. It is
+  `no-store`, and the app must not write it to the device.
+- **A column, not a key in `origin`.** The mode is a permission, so the database checks its values.
+
+A friend can copy a text or take a screenshot. The screens must not promise that a change of the mode undoes that.
+
 ## Simplifications and their ceilings
 
 - **Title match in SQL.** The "Readers" query compares the trimmed title (and the author, if both

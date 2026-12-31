@@ -23,9 +23,9 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
     /// </summary>
     internal static string Revoke(string where) => $"""
         WITH revoked AS (
-            UPDATE reading.books b SET removed_at = COALESCE(b.removed_at, clock_timestamp()), cover_key = NULL, cover_updated_at = NULL, updated_at = clock_timestamp()
+            UPDATE reading.books b SET removed_at = COALESCE(b.removed_at, clock_timestamp()), cover_key = NULL, cover_updated_at = NULL, grant_mode = NULL, updated_at = clock_timestamp()
             WHERE b.origin->>'kind' = 'grant' AND ({where})
-              AND (b.removed_at IS NULL OR b.cover_key IS NOT NULL
+              AND (b.removed_at IS NULL OR b.cover_key IS NOT NULL OR b.grant_mode IS NOT NULL
                    OR EXISTS (SELECT FROM reading.book_files k WHERE k.user_id = b.user_id AND k.book_id = b.id AND k.server_storage_key IS NOT NULL))
             RETURNING b.user_id, b.id
         )
@@ -45,9 +45,12 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
     // A live grant of the book to the friend u.
     private const string CanRead = $"EXISTS (SELECT FROM reading.books b WHERE {GrantOfBook} AND b.removed_at IS NULL AND b.user_id = u.id)";
 
+    // The mode of that grant; null when there is none.
+    private const string Mode = $"(SELECT COALESCE(b.grant_mode, '{GrantModes.Book}') FROM reading.books b WHERE {GrantOfBook} AND b.removed_at IS NULL AND b.user_id = u.id)";
+
     private const string List = $"""
         SELECT {OwnLiveBook};
-        SELECT u.id AS user_id, u.name, u.picture AS avatar_url, {CanRead} AS can_read
+        SELECT u.id AS user_id, u.name, u.picture AS avatar_url, {CanRead} AS can_read, {Mode} AS mode
         {FriendRepository.FromFriendsOfUser}
         ORDER BY u.name NULLS LAST, u.id;
         """;
@@ -77,7 +80,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         """;
 
     private static readonly string SelectFriend = $"""
-        SELECT u.id AS user_id, u.name, u.picture AS avatar_url, {CanRead} AS can_read
+        SELECT u.id AS user_id, u.name, u.picture AS avatar_url, {CanRead} AS can_read, {Mode} AS mode
         FROM identity.users u WHERE u.id = @friendUserId AND {IsFriend};
         {Stored};
         """;
@@ -101,11 +104,15 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         )
         """;
 
+    // The friend's feed does not carry the mode, so updated_at stays.
+    private const string SetMode =
+        $"UPDATE reading.books b SET grant_mode = @mode WHERE b.user_id = @friendUserId AND {GrantOfBook} AND b.removed_at IS NULL";
+
     private const string Insert = $"""
         WITH {Source}, nb AS (
-            INSERT INTO reading.books (id, user_id, title, author, language, cover_key, cover_updated_at, origin, created_at, updated_at)
+            INSERT INTO reading.books (id, user_id, title, author, language, cover_key, cover_updated_at, origin, grant_mode, created_at, updated_at)
             SELECT @granteeBookId, @friendUserId, title, author, language, cover_key, cover_updated_at,
-                   jsonb_build_object('kind', 'grant', 'ownerUserId', @userId::text, 'ownerBookId', @bookId::text), clock_timestamp(), clock_timestamp()
+                   jsonb_build_object('kind', 'grant', 'ownerUserId', @userId::text, 'ownerBookId', @bookId::text), @newMode, clock_timestamp(), clock_timestamp()
             FROM src
             RETURNING id
         )
@@ -126,7 +133,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
             JOIN reading.book_files k ON k.user_id = b.user_id AND k.book_id = b.id AND k.is_current AND k.sha256 = src.sha256
             ORDER BY b.updated_at DESC, b.id LIMIT 1
         ), book AS (
-            UPDATE reading.books b SET removed_at = NULL, cover_key = src.cover_key, cover_updated_at = src.cover_updated_at, updated_at = clock_timestamp()
+            UPDATE reading.books b SET removed_at = NULL, cover_key = src.cover_key, cover_updated_at = src.cover_updated_at, grant_mode = @newMode, updated_at = clock_timestamp()
             FROM src, old WHERE b.user_id = @friendUserId AND b.id = old.book_id
         ), place AS (
             UPDATE reading.reading_state s SET updated_at = clock_timestamp()
@@ -156,7 +163,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         return await conn.QuerySingleOrDefaultAsync<Guid?>(new CommandDefinition(OwnBookByTitle, new { userId, title }, cancellationToken: ct));
     }
 
-    public async Task<(GrantOutcome Outcome, GrantFriend? Friend)> GrantAsync(Guid userId, Guid bookId, Guid friendUserId, int limit, CancellationToken ct)
+    public async Task<(GrantOutcome Outcome, GrantFriend? Friend)> GrantAsync(Guid userId, Guid bookId, Guid friendUserId, string? mode, int limit, CancellationToken ct)
     {
         var args = new
         {
@@ -164,6 +171,8 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
             bookId,
             friendUserId,
             limit,
+            mode,
+            newMode = mode ?? GrantModes.Book,
             granteeBookId = Guid.NewGuid(),
             granteeFileId = Guid.NewGuid(),
         };
@@ -180,7 +189,16 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
             stored = await grid.ReadSingleAsync<bool>();
         }
         if (friend is null) return (GrantOutcome.NotFound, null);
-        if (friend.CanRead) return (GrantOutcome.Existing, friend);
+        if (friend.CanRead)
+        {
+            if (mode is null || mode == friend.Mode) return (GrantOutcome.Existing, friend);
+            // No row: a revoke ended the grant after the read above. This call is the later one, so it grants again.
+            if (await conn.ExecuteAsync(new CommandDefinition(SetMode, args, tx.Transaction, cancellationToken: ct)) > 0)
+            {
+                await tx.CommitAsync(ct);
+                return (GrantOutcome.Existing, new GrantFriend { UserId = friend.UserId, Name = friend.Name, AvatarUrl = friend.AvatarUrl, CanRead = true, Mode = mode });
+            }
+        }
         // ponytail: a book whose bytes are not on the server cannot be shared; the friend reads the server's copy only.
         if (!stored) return (GrantOutcome.NoContent, null);
         if (await conn.ExecuteAsync(new CommandDefinition(Restore, args, tx.Transaction, cancellationToken: ct)) == 0
@@ -189,7 +207,7 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
             return (await conn.ExecuteScalarAsync<bool>(new CommandDefinition(Stored, args, tx.Transaction, cancellationToken: ct))
                 ? GrantOutcome.Limit : GrantOutcome.NoContent, null);
         await tx.CommitAsync(ct);
-        return (GrantOutcome.Created, new GrantFriend { UserId = friend.UserId, Name = friend.Name, AvatarUrl = friend.AvatarUrl, CanRead = true });
+        return (GrantOutcome.Created, new GrantFriend { UserId = friend.UserId, Name = friend.Name, AvatarUrl = friend.AvatarUrl, CanRead = true, Mode = args.newMode });
     }
 
     private static readonly string RevokeOne = Revoke($"{GrantOfBook} AND b.origin->>'ownerUserId' = @userId::text AND b.user_id = @friendUserId");
@@ -223,5 +241,45 @@ public sealed class BookGrantRepository(AppDataSource dataSource) : IBookGrantRe
         await using var grid = await conn.QueryMultipleAsync(new CommandDefinition(Companions, new { userId, bookId }, cancellationToken: ct));
         if (!await grid.ReadSingleAsync<bool>()) return null;
         return (await grid.ReadAsync<Companion>()).AsList();
+    }
+
+    // The access check of "Read together" (ADR-036): the owner and the owner's book, only when @bookId is the caller's
+    // live grant in the mode 'together', the owner's book is live and their own, and the two are still friends. Every
+    // read below joins it, so no row of the owner comes without it.
+    private static readonly string Opened = $"""
+        (SELECT o.user_id, o.id AS book_id
+         FROM reading.books b
+         JOIN reading.books o ON o.user_id = CAST(b.origin->>'ownerUserId' AS uuid) AND o.id = CAST(b.origin->>'ownerBookId' AS uuid)
+         WHERE b.user_id = @userId AND b.id = @bookId AND b.origin->>'kind' = 'grant' AND b.removed_at IS NULL
+           AND b.grant_mode = '{GrantModes.Together}'
+           AND o.removed_at IS NULL AND o.origin->>'kind' IS DISTINCT FROM 'grant'
+           AND {FriendRepository.AreFriendsSql("@userId", "o.user_id")}) m
+        """;
+
+    // Named columns only: no schedule, revision, file id, place in the text or question to the assistant. A bookmark is
+    // an annotation with the color 'bookmark' (BOOKMARK_COLOR of the reading screen), and it stays private.
+    private static readonly string Materials = $"""
+        SELECT EXISTS (SELECT FROM {Opened});
+        SELECT a.id, a.selected_text, a.note_text, a.color, a.created_at
+        FROM {Opened} JOIN reading.annotations a ON a.user_id = m.user_id AND a.book_id = m.book_id
+        WHERE a.deleted_at IS NULL AND a.color <> 'bookmark'
+        ORDER BY a.created_at, a.id;
+        SELECT i.id, i.chapter_slug AS chapter_key, i.text, i.source, i.created_at
+        FROM {Opened} JOIN assistant.book_insight i ON i.user_id = m.user_id AND i.book_id = m.book_id
+        ORDER BY i.created_at, i.id;
+        SELECT c.id, c.chapter_key, c.question, c.answer, c.created_at
+        FROM {Opened} JOIN words.question_cards c ON c.user_id = m.user_id AND c.book_id = m.book_id
+        ORDER BY c.created_at, c.id;
+        """;
+
+    public async Task<SharedMaterials?> MaterialsAsync(Guid userId, Guid bookId, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await using var grid = await conn.QueryMultipleAsync(new CommandDefinition(Materials, new { userId, bookId }, cancellationToken: ct));
+        if (!await grid.ReadSingleAsync<bool>()) return null;
+        return new SharedMaterials(
+            (await grid.ReadAsync<SharedHighlight>()).AsList(),
+            (await grid.ReadAsync<SharedNote>()).AsList(),
+            (await grid.ReadAsync<SharedFlashcard>()).AsList());
     }
 }
