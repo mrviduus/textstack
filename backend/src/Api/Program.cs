@@ -58,6 +58,7 @@ builder.Services.AddHttpClient<Api.Services.PushSender>(http =>
 });
 
 // Feedback becomes a GitHub issue (#1790): no token, no feedback. GitHub:ApiUrl is for the e2e stack's fake GitHub.
+builder.Services.AddSingleton(new Application.Friends.FounderSettings(builder.Configuration["Founder:Email"]));
 builder.Services.AddSingleton(new Api.Services.FeedbackSettings(
     builder.Configuration["GitHub:FeedbackToken"], builder.Configuration["GitHub:FeedbackRepo"] ?? "mrviduus/textstack"));
 builder.Services.AddHttpClient<Api.Services.GitHubIssues>(http =>

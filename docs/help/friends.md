@@ -6,6 +6,15 @@ both see how far the other is.
 Friends need an account. A guest sees **Create an account to see who reads this book** on a book card.
 See [Your account](account.md).
 
+## The welcome message
+
+When you make an account, a number shows on your profile. It is a message from the person who makes TextStack.
+
+1. Open **Profile**. On a computer, open the menu of your account and select **Edit profile**. The message opens.
+2. To be friends, select **Add … as a friend**. This shares none of your books.
+
+The message stays under **Messages**. You cannot answer there. To write to us, select **Write to me**.
+
 ## Show me on book cards
 
 Other readers, your friends too, find your books only when you turn this on. It is off until you turn it on.

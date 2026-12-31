@@ -26,6 +26,9 @@ public sealed class FriendRequest
 
     /// <summary>On a new request only, never stored: the code of the receiver's invite link (ADR-036).</summary>
     public Guid? InviteCode { get; init; }
+
+    /// <summary>On a new request only, never stored: the receiver is the founder, who takes a request from any account (story 19).</summary>
+    public bool ToFounder { get; init; }
     public string? FromName { get; init; }
     public string? FromAvatarUrl { get; init; }
 }
@@ -56,8 +59,24 @@ public sealed class ReaderCount
     public int Friends { get; init; }
 }
 
+/// <summary><c>MessagesReadThrough</c>: null for an account from before the messages (0047).</summary>
 public sealed record FriendsOverview(bool Discoverable, IReadOnlyList<FriendAccount> Friends,
-    IReadOnlyList<FriendRequest> Incoming, IReadOnlyList<FriendRequest> Outgoing);
+    IReadOnlyList<FriendRequest> Incoming, IReadOnlyList<FriendRequest> Outgoing, int? MessagesReadThrough = null);
+
+/// <summary>
+/// The account that welcomes new readers (story 19), by its email. Null: nobody does. Its friend is who asks: a request that
+/// names no book is accepted at once.
+/// </summary>
+public sealed record FounderSettings(string? Email);
+
+/// <summary><c>HasProfile</c>: a book is on the public profile, so "See my books" shows something.</summary>
+public sealed class FounderAccount
+{
+    public Guid UserId { get; init; }
+    public string? Name { get; init; }
+    public string? AvatarUrl { get; init; }
+    public bool HasProfile { get; init; }
+}
 
 public enum RequestOutcome { Created, Existing, AlreadyFriends, IdConflict, NotFound }
 
@@ -67,6 +86,12 @@ public interface IFriendRepository
     Task<FriendsOverview> ListAsync(Guid userId, CancellationToken ct);
 
     Task SetDiscoverableAsync(Guid userId, bool discoverable, CancellationToken ct);
+
+    /// <summary>The account with this email. Null: no such account, or a guest.</summary>
+    Task<FounderAccount?> FounderAsync(string email, CancellationToken ct);
+
+    /// <summary>The reader opened the message with this id. The number never goes down.</summary>
+    Task MarkMessagesReadAsync(Guid userId, int through, CancellationToken ct);
 
     /// <summary>
     /// The accounts, not the caller, with a live book of this title (trimmed, any case): only discoverable

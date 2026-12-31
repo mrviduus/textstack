@@ -1719,3 +1719,25 @@ Step by step:
 pnpm e2e:android:debug specs/account/invite-a-friend
 pnpm e2e:web:debug specs/account/invite-a-friend
 ```
+
+## Story 19
+
+[TextStack writes to the reader](index.md#story-19-textstack-writes-to-the-reader)
+
+### New reader gets a welcome from the founder and adds the founder as a friend
+
+Area: account. Runs on: Android and web. Code: [specs/account/founder-welcome.spec.ts](../../apps/web/e2e/specs/account/founder-welcome.spec.ts).
+
+1. Given Anya has made an account
+2. When she signs in and opens the profile
+3. Then the welcome of the founder opens
+4. When she adds the founder as a friend
+5. Then the two are friends at once, and no message is new
+6. And the message stays on the profile, to read again
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/founder-welcome
+pnpm e2e:web:debug specs/account/founder-welcome
+```

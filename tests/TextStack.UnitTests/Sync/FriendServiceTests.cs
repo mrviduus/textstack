@@ -76,4 +76,51 @@ public class FriendServiceTests
 
         Assert.Equal([new ReaderCountDto("OL1W", 3, 1), new ReaderCountDto("OL2W", 0, 0)], Assert.IsType<ReaderCountsDto>(result.Body).Items);
     }
+
+    // ===== The founder's welcome (story 19) =====
+
+    private static readonly FounderAccount Founder = new() { UserId = Guid.NewGuid(), Name = "Vasyl" };
+
+    private static (FriendService Service, IFriendRepository Repo) WithFounder(int? readThrough = 0, string? email = "founder@example.test")
+    {
+        var repo = Substitute.For<IFriendRepository>();
+        repo.FounderAsync("founder@example.test", Arg.Any<CancellationToken>()).Returns(Founder);
+        repo.ListAsync(Arg.Any<Guid>(), Arg.Any<CancellationToken>()).Returns(new FriendsOverview(false, [], [], [], readThrough));
+        return (new FriendService(repo, Substitute.For<IBookGrantRepository>(), founder: new(email)), repo);
+    }
+
+    private static async Task<MessagesDto?> MessagesAsync(FriendService service, Guid user) =>
+        Assert.IsType<FriendsDto>((await service.ListAsync(user, CancellationToken.None)).Body).Messages;
+
+    [Fact]
+    public async Task ListAsync_Messages_OnlyForANewAccountOnAServerWithAFounder()
+    {
+        Assert.Equal((0, Founder.UserId), await MessagesAsync(WithFounder().Service, Anya) is { } m ? (m.ReadThrough, m.Founder.UserId) : default);
+        Assert.Null(await MessagesAsync(WithFounder(readThrough: null).Service, Anya));
+        Assert.Null(await MessagesAsync(WithFounder(email: "").Service, Anya));
+        Assert.Null(await MessagesAsync(WithFounder().Service, Founder.UserId));
+    }
+
+    [Theory]
+    [InlineData(null, true)]
+    [InlineData("Dune", false)]
+    public async Task RequestAsync_ToTheFounder_AcceptedAtOnceOnlyWithNoBook(string? title, bool accepted)
+    {
+        var (service, repo) = WithFounder();
+        FriendRequest Row(string status) => new() { Id = Guid.NewGuid(), FromUserId = Anya, ToUserId = Founder.UserId, BookTitle = title, Status = status };
+        repo.RequestAsync(Arg.Any<FriendRequest>(), Arg.Any<CancellationToken>()).Returns((RequestOutcome.Created, Row(FriendRequest.Pending)));
+        repo.DecideAsync(Founder.UserId, Arg.Any<Guid>(), true, Arg.Any<CancellationToken>()).Returns(Row(FriendRequest.Accepted));
+
+        var result = await service.RequestAsync(Anya, Guid.NewGuid(), new(Founder.UserId, null, title), CancellationToken.None);
+
+        // 201 notifies the receiver; the founder gets no message for each new reader.
+        Assert.Equal((accepted ? 200 : 201, accepted ? FriendRequest.Accepted : FriendRequest.Pending), (result.Status, Assert.IsType<FriendRequestDto>(result.Body).Status));
+        await repo.Received(1).RequestAsync(Arg.Is<FriendRequest>(r => r.ToFounder == accepted), Arg.Any<CancellationToken>());
+    }
+
+    [Theory]
+    [InlineData(null)]
+    [InlineData(0)]
+    public async Task MarkMessagesReadAsync_NoMessageId_400(int? through) =>
+        Assert.Equal(400, (await WithFounder().Service.MarkMessagesReadAsync(Anya, new(through), CancellationToken.None)).Status);
 }

@@ -30,6 +30,9 @@ public static class FriendsEndpoints
             Write(await s.ListAsync(User(h, a), ct)));
         v2.MapPut("/friends/discoverable", async (HttpContext h, IAuthService a, FriendService s, DiscoverableRequest body, CancellationToken ct) =>
             Write(await s.SetDiscoverableAsync(User(h, a), body, ct)));
+        // The messages of TextStack (story 19) come with GET /friends, which the badge polls already.
+        v2.MapPut("/messages/read", async (HttpContext h, IAuthService a, FriendService s, MessagesReadRequest body, CancellationToken ct) =>
+            Write(await s.MarkMessagesReadAsync(User(h, a), body, ct)));
         // No rate limit: a reader can always end a friendship.
         v2.MapDelete("/friends/{friendUserId:guid}", async (HttpContext h, IAuthService a, FriendService s, Guid friendUserId, CancellationToken ct) =>
             Write(await s.RemoveAsync(User(h, a), friendUserId, ct)));

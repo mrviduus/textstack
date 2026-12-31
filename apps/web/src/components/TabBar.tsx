@@ -1,6 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from 'react'
+import { useCallback, useEffect, useRef, useState, useSyncExternalStore } from 'react'
 import { useLocation, useNavigate } from 'react-router-dom'
-import { capabilitiesFor, friendsApi, type IncomingFriendRequest } from '@textstack/shared'
+import { capabilitiesFor, friendsApi, unreadMessages, type IncomingFriendRequest } from '@textstack/shared'
 import { useAuth } from '../context/AuthContext'
 import { emitDataChange, useDataChange } from '../lib/dataEvents'
 import { useLanguage } from '../context/LanguageContext'
@@ -13,10 +13,26 @@ import { openUpload } from '../lib/openUpload'
 const PHONE = '(max-width: 640px)'
 
 /**
- * The last count of the friend requests that wait, its account and when it came. It lives in the module, so a new
- * tab bar (after the reading screen, which has none) shows it with no new call while it is fresh.
+ * What waits on the profile: the friend requests, and the messages not opened (story 19), with the account and the time
+ * of the answer. It lives in the module, so a new tab bar (after the reading screen, which has none) shows it with no
+ * new call while it is fresh, and the menu of the web header shows the same count.
  */
-let cached: { userId: string; count: number; at: number } | null = null
+interface Waiting { userId: string; requests: number; messages: number; at: number }
+let cached: Waiting | null = null
+const listeners = new Set<() => void>()
+const setCached = (next: Waiting | null) => { cached = next; listeners.forEach((l) => l()) }
+const subscribe = (l: () => void) => { listeners.add(l); return () => { listeners.delete(l) } }
+
+/** What waits for this account, as one number and in words for a screen reader. Another account's count never shows. */
+export function useWaiting(userId: string | null): { count: number; words: string | undefined } {
+  const { t } = useTranslation()
+  const w = useSyncExternalStore(subscribe, () => (cached && cached.userId === userId ? cached : null))
+  const words = [
+    w?.requests ? t('nav.friendRequests', { count: w.requests }) : '',
+    w?.messages ? t('nav.newMessages', { count: w.messages }) : '',
+  ].filter(Boolean).join('. ')
+  return { count: (w?.requests ?? 0) + (w?.messages ?? 0), words: words || undefined }
+}
 /** The number of the last friends call: an older answer that comes later changes nothing. */
 let latestCall = 0
 /**
@@ -32,16 +48,15 @@ const NOTICE_MS = 8000
 export const FRIEND_REQUESTS_POLL_MS = 30_000
 
 /**
- * The friend requests that wait (#1771), for the badge of the Profile tab. A friends call happens when the account
+ * The friend requests and messages that wait (#1771), for the badge of the Profile tab. A friends call happens when the account
  * changes, when the Profile tab opens (so the count follows the profile), on each 'friends' event (a decision),
  * when the app comes back to the screen, and every {@link FRIEND_REQUESTS_POLL_MS} while the tab bar is on the
  * screen (#1796). A count that such a call changes is a 'friends' event, so an open friends list loads the request
  * too. Only for an account. Offline the count stays as it was, with no error.
  */
-function useFriendRequestCount(onProfile: boolean): { count: number; fresh: IncomingFriendRequest[]; clearFresh: () => void } {
+function useFriendRequests(onProfile: boolean): { userId: string | null; fresh: IncomingFriendRequest[]; clearFresh: () => void } {
   const { user } = useAuth()
   const userId = capabilitiesFor(user).canUseFriends && user ? user.id : null
-  const [count, setCount] = useState(() => (cached && cached.userId === userId ? cached.count : 0))
   const [fresh, setFresh] = useState<IncomingFriendRequest[]>([])
   const current = useRef(userId)
   current.current = userId
@@ -50,15 +65,15 @@ function useFriendRequestCount(onProfile: boolean): { count: number; fresh: Inco
 
   /** `announce`: a count changed by this call (not by a decision here) is news for the other friends views. */
   const refresh = useCallback((announce = false) => {
-    if (!userId) { cached = null; setCount(0); return }
+    if (!userId) { setCached(null); return }
     const call = ++latestCall
     friendsApi.getFriends().then((s) => {
       if (call !== latestCall) return
-      const before = cached?.userId === userId ? cached.count : null
-      cached = { userId, count: s.incoming.length, at: Date.now() }
+      const before = cached?.userId === userId ? cached : null
+      const messages = unreadMessages(s)
+      setCached({ userId, requests: s.incoming.length, messages, at: Date.now() })
       // An answer for an account that left in the meantime changes nothing on the screen.
       if (current.current !== userId) return
-      setCount(s.incoming.length)
       // New since this app last looked: a notice, except on the profile, which lists the requests itself.
       const known = seen?.userId === userId ? seen.ids : null
       seen = { userId, ids: new Set([...(known ?? []), ...s.incoming.map((r) => r.id)]) }
@@ -67,7 +82,7 @@ function useFriendRequestCount(onProfile: boolean): { count: number; fresh: Inco
       const tabBarShown = document.documentElement.classList.contains('has-tab-bar')
       // Added to a notice on the screen, so two requests that come close together both count.
       if (news.length > 0 && !onProfileNow.current && tabBarShown) setFresh((prev) => [...prev, ...news])
-      if (announce && before !== null && before !== s.incoming.length) emitDataChange('friends')
+      if (announce && before && (before.requests !== s.incoming.length || before.messages !== messages)) emitDataChange('friends')
     }, () => {})
   }, [userId])
   useDataChange('friends', () => refresh())
@@ -84,15 +99,12 @@ function useFriendRequestCount(onProfile: boolean): { count: number; fresh: Inco
     }
   }, [userId, refresh])
   useEffect(() => {
-    // First the count of this account (its cache, or 0), so another account's badge never shows, also when the
-    // call fails.
-    setCount(cached && cached.userId === userId ? cached.count : 0)
     // The profile lists the requests itself: a notice on the screen goes when it opens.
     if (onProfile) setFresh([])
     const stale = !cached || cached.userId !== userId || Date.now() - cached.at >= FRIEND_REQUESTS_POLL_MS
     if (onProfile || !userId || stale) refresh()
   }, [userId, onProfile, refresh])
-  return { count, fresh, clearFresh: useCallback(() => setFresh([]), []) }
+  return { userId, fresh, clearFresh: useCallback(() => setFresh([]), []) }
 }
 
 /**
@@ -106,7 +118,8 @@ export function TabBar() {
   const { t } = useTranslation()
   const { pathname } = useLocation()
   const navigate = useNavigate()
-  const { count: requests, fresh, clearFresh } = useFriendRequestCount(`${pathname}/`.startsWith(getLocalizedPath('/profile')))
+  const { userId, fresh, clearFresh } = useFriendRequests(`${pathname}/`.startsWith(getLocalizedPath('/profile')))
+  const waiting = useWaiting(userId)
   const notice = fresh.length === 1
     ? (fresh[0].bookTitle
       ? t('profile.friends.wantsToRead', { name: fresh[0].fromName || t('profile.friends.someone'), title: fresh[0].bookTitle })
@@ -124,7 +137,7 @@ export function TabBar() {
     }
   }, [])
 
-  const tab = (to: string, icon: string, label: string, badge = 0) => {
+  const tab = (to: string, icon: string, label: string, badge?: { count: number; words?: string }) => {
     // A localized path ends with a slash; the address may not.
     const active = `${pathname}/`.startsWith(getLocalizedPath(to))
     return (
@@ -133,11 +146,11 @@ export function TabBar() {
         className={`tab-bar__tab${active ? ' tab-bar__tab--active' : ''}`}
         aria-current={active ? 'page' : undefined}
         // The name of the tab stays the label; a screen reader says the count as the description.
-        aria-description={badge ? t('nav.friendRequests', { count: badge }) : undefined}
+        aria-description={badge?.words}
       >
         <span className="tab-bar__icon">
           <span className="material-icons-outlined" aria-hidden="true">{icon}</span>
-          {badge > 0 && <span className="tab-bar__badge" aria-hidden="true">{badge}</span>}
+          {!!badge?.count && <span className="tab-bar__badge" aria-hidden="true">{badge.count}</span>}
         </span>
         <span className="tab-bar__label">{label}</span>
       </LocalizedLink>
@@ -157,7 +170,7 @@ export function TabBar() {
         >
           <span className="material-icons-outlined" aria-hidden="true">add</span>
         </button>
-        {tab('/profile', 'person', t('nav.profile'), requests)}
+        {tab('/profile', 'person', t('nav.profile'), waiting)}
       </nav>
       {notice && (
         <Toast

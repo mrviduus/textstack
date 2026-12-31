@@ -231,6 +231,30 @@
   pointer-events: none;
 }
 
+.user-menu__badge {
+  position: absolute;
+  top: -4px;
+  right: -4px;
+  min-width: 18px;
+  height: 18px;
+  padding: 0 5px;
+  box-sizing: border-box;
+  border-radius: 9px;
+  background: var(--color-error);
+  color: var(--color-on-brand);
+  font-size: 11px;
+  font-weight: 600;
+  line-height: 18px;
+  text-align: center;
+  pointer-events: none;
+}
+
+.user-menu__badge--item {
+  position: static;
+  display: inline-block;
+  margin-left: 8px;
+}
+
 .user-menu__status-dot--online {
   background: var(--color-success);
 }

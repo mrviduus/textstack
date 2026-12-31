@@ -53,6 +53,7 @@ database/
     0044_published_books                    books.published_at: the books of a public profile (ADR-041)
     0045_grant_mode                         books.grant_mode: a shared book with or without the owner's materials (ADR-036)
     0046_invite_code                        users.invite_code: the personal invite link of a reader (ADR-036)
+    0047_messages_read_through              users.messages_read_through: how far an account read TextStack's messages (story 19)
   tests/invariants.sql          ADR-031's schema rules, checked against a migrated database
   tests/roundtrip.sh            CI check of the runner and every migration
 ```

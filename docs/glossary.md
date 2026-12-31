@@ -248,6 +248,13 @@ person send a friend request. It opens no book.
 Not: referral link, share link (a link to a book's card).
 In code: `users.invite_code`, `/invite#<code>` (ADR-036).
 
+### Message
+
+A text from TextStack to the reader, on the profile. Nobody can answer it. The first one is the welcome of the founder.
+
+Not: chat, notification (a push or a Telegram text about a friend request), What's new (the page with the changes).
+In code: `users.messages_read_through`, `components/friends/Messages.tsx` (ADR-036).
+
 ### Read together
 
 A way to share a book: the friend also reads the owner's **materials** of that book, which are the highlights, notes,

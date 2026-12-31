@@ -85,6 +85,7 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         (HttpMethod.Delete, $"/me/v2/friends/{Guid.NewGuid()}", null),
         (HttpMethod.Put, "/me/v2/friends/invite", null),
         (HttpMethod.Delete, "/me/v2/friends/invite", null),
+        (HttpMethod.Put, "/me/v2/messages/read", new { through = 1 }),
         (HttpMethod.Get, "/me/v2/catalog/works/OL893415W/readers?title=Dune", null),
         (HttpMethod.Get, "/me/v2/catalog/readers?title=Dune", null),
         (HttpMethod.Post, "/me/v2/catalog/readers/counts", new { works = Array.Empty<object>() }),

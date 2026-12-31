@@ -149,6 +149,23 @@ public book. Now each account can have one *invite link* (`users.invite_code`, m
   has 10 requests a day, and a decline stops that sender for 30 days.
 - On Android, the link opens the browser. An app link needs a change of the manifest and a Play release.
 
+### 7. Messages, and the welcome of the founder (story 19)
+
+(owner, 2026-12-31)
+
+- TextStack writes to the reader; the reader does not answer, and readers do not write to each other. A chat needs
+  moderation, blocking and reports. It is not part of this.
+- The texts are in the app, each with a rising id. The database keeps one number for each account:
+  `users.messages_read_through`, the last message opened. So a message is read on all devices, and there is no table of
+  messages. Null means an account from before the messages: it gets no welcome.
+- The founder is the account with the email of `FOUNDER_EMAIL`. With no value or no such account, there are no messages.
+  Make the account before you set the value.
+- The welcome makes no friendship by itself. The reader taps "Add … as a friend". This is a friend request with no book,
+  and the server accepts it at once for the founder, with no Telegram message and no push. A request that names a book
+  waits for the founder, as for any reader.
+- Ceiling: the founder's friends list grows with each such tap, and `GET /me/v2/friends` sends all of it. The founder's
+  profile needs pages when that is slow. The admin number of new friends does not count these pairs.
+
 ## Simplifications and their ceilings
 
 - **Title match in SQL.** The "Readers" query compares the trimmed title (and the author, if both

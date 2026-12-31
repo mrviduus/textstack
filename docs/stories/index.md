@@ -427,6 +427,23 @@ Sources: [ADR-036](../architecture/adr/ADR-036-friends-and-book-grants.md), sect
 
 ---
 
+## Story 19. TextStack writes to the reader
+
+The tests of this story: [the scenarios](scenarios.md#story-19).
+
+1. A new **Reader** makes an account. The Profile shows a number: one new *message*. (owner, 2026-12-31)
+2. The Reader opens the profile. The welcome of the founder opens. The founder's name and photo are on it.
+3. The Reader can tap "Add … as a friend". The two are then friends at once. No book is shared. Nothing happens with no
+   tap. (owner, 2026-12-31)
+4. The Reader closes the message. It stays on the profile, and it is not new on any device.
+5. Nobody can answer a message, and readers do not write to each other. (owner, 2026-12-31)
+
+An account from before the messages gets no welcome.
+
+Sources: [ADR-036](../architecture/adr/ADR-036-friends-and-book-grants.md), section 7.
+
+---
+
 ## The words and the areas
 
 The stories gave the project its words. They live in one place: the [glossary](../glossary.md).

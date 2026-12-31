@@ -7,6 +7,7 @@ import { useAuth } from '../../context/AuthContext'
 import { LocalizedLink } from '../LocalizedLink'
 import { DiscoverableSwitch } from './DiscoverableSwitch'
 import { InviteFriend } from './InviteFriend'
+import { Messages } from './Messages'
 import { ReaderAvatar } from './ReaderAvatar'
 
 /**
@@ -82,7 +83,8 @@ export function FriendsSection() {
     }
   }
 
-  return (
+  return (<>
+    {state.messages && <Messages messages={state.messages} />}
     <section className="profile-friends" aria-labelledby={titleId}>
       <h2 id={titleId} className="profile-modal__title">{t('profile.friends.title')}</h2>
       <div className="profile-page__rows">
@@ -155,5 +157,5 @@ export function FriendsSection() {
         {failed && <p className="profile-modal__error" role="alert">{t('profile.friends.failed')}</p>}
       </div>
     </section>
-  )
+  </>)
 }

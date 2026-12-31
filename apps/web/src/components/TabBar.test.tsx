@@ -9,7 +9,7 @@ vi.mock('../context/AuthContext', () => ({ useAuth: () => ({ user: auth.user }) 
 const friends = vi.hoisted(() => ({ getFriends: vi.fn() }))
 vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), friendsApi: friends }))
 
-import { FRIEND_REQUESTS_POLL_MS, TabBar } from './TabBar'
+import { FRIEND_REQUESTS_POLL_MS, TabBar, useWaiting } from './TabBar'
 import { emitDataChange } from '../lib/dataEvents'
 
 const tick = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
@@ -72,6 +72,19 @@ describe('the phone tab bar', () => {
     emitDataChange('friends')
     await vi.waitFor(() => expect(screen.queryByText('2')).toBeNull())
     expect(friends.getFriends).toHaveBeenCalledTimes(2)
+  })
+
+  it('adds the messages not opened to the badge, and gives the same count to the menu of the web header', async () => {
+    auth.user = { id: 'vasyl-10', isGuest: false }
+    const founder = { userId: 'f', name: 'Vasyl', avatarUrl: null, hasProfile: false }
+    friends.getFriends.mockResolvedValueOnce({ ...waiting(1), messages: { readThrough: 0, founder } }).mockResolvedValue({ ...waiting(1), messages: { readThrough: 1, founder } })
+    const Menu = () => <p>menu {useWaiting('vasyl-10').count}</p>
+    render(<Menu />)
+    at('/en/library')
+    expect(await screen.findByText('menu 2')).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: 'Profile' })).toHaveAccessibleDescription('Friend requests: 1. New messages: 1')
+    emitDataChange('friends')
+    expect(await screen.findByText('menu 1')).toBeInTheDocument()
   })
 
   it('keeps the count when the tab bar comes back after the reading screen, with no new call', async () => {

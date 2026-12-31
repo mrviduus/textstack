@@ -13,7 +13,8 @@
     "profile": "Profile",
     "friendRequests": "Friend requests: {{count}}",
     "newFriendRequests": "{{count}} new friend requests",
-    "openRequest": "Open"
+    "openRequest": "Open",
+    "newMessages": "New messages: {{count}}"
   },
   "profile": {
     "version": "Version",
@@ -601,5 +602,16 @@
       "friends": "{{count}} friends",
       "friendsOne": "1 friend"
     }
+  },
+  "messages": {
+    "title": "Messages",
+    "new": "New",
+    "welcomeTitle": "Welcome!",
+    "fromFounder": "From {{name}}, who makes TextStack",
+    "welcomeText": "I'm glad you're here. This library is yours: add a book you want to finish. I'd be happy to be your first friend here.",
+    "addFounder": "Add {{name}} as a friend",
+    "addWhy": "This shares none of your books.",
+    "founderBooks": "See my books",
+    "write": "Write to me"
   }
 }
