@@ -14,9 +14,11 @@ type Say = (text: string, ok: boolean) => void
 
 const ROW = 'assistant-btn assistant-btn--row'
 
-function Icon({ children }: { children: ReactNode }) {
+const SHARE = <><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></>
+
+function Icon({ children, size = 20 }: { children: ReactNode; size?: number }) {
   return (
-    <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+    <svg width={size} height={size} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
       {children}
     </svg>
   )
@@ -74,7 +76,7 @@ export function ShareItems({ book, close, say }: { book: SharedBook; close: () =
     <>
       {typeof navigator.share === 'function' ? (
         <button type="button" role="menuitem" className={ROW} aria-disabled={off} onClick={() => void share()}>
-          <Icon><circle cx="18" cy="5" r="3" /><circle cx="6" cy="12" r="3" /><circle cx="18" cy="19" r="3" /><path d="M8.6 13.5l6.8 4M15.4 6.5l-6.8 4" /></Icon>
+          <Icon>{SHARE}</Icon>
           {t('library.sendTo.share')}
         </button>
       ) : (
@@ -120,7 +122,7 @@ export function ShareMenu({ book }: { book: SharedBook }) {
     <span className="send-to">
       <AssistantPanel open={open} onClose={close} role="menu" label={label} button={(
         <button type="button" className="assistant-menu__btn" onClick={() => setOpen(!open)} aria-haspopup="menu" aria-expanded={open}>
-          {label}<span aria-hidden="true"> ▾</span>
+          <Icon size={16}>{SHARE}</Icon> {label}<span aria-hidden="true"> ▾</span>
         </button>
       )}>
         <ShareItems book={book} close={close} say={(text, ok) => setSaid({ text, ok })} />
