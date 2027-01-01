@@ -37,6 +37,7 @@ public static partial class ServiceCollectionExtensions
             .AddSingleton<InsightSyncService>()
             .AddSingleton<Application.Catalog.WishlistService>()
             .AddSingleton<Application.Friends.FriendService>()
+            .AddTransient<Application.Friends.ReportService>() // transient, as the email client it holds
             .AddSingleton<Application.Friends.BookGrantService>()
             .AddSingleton<Application.Profiles.ProfileService>()
             .AddSingleton<ClipService>();

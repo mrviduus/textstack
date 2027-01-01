@@ -57,7 +57,8 @@ describe('UserBookDetailPage of a friend\'s book', () => {
       expect(panel).toHaveTextContent(text)
     }
     expect(panel).not.toHaveTextContent('Your note')
-    expect(panel.querySelectorAll('button, textarea, input')).toHaveLength(0)
+    // Only "Block or report": nothing here changes his materials.
+    expect([...panel.querySelectorAll('button, textarea, input')].map((e) => e.getAttribute('aria-label'))).toEqual(['Block or report Vasyl'])
   })
 
   it('a book-only share has no such tab, and its address shows the chapters', async () => {

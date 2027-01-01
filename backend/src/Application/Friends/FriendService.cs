@@ -28,7 +28,8 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
         return SyncResult.Ok(new FriendsDto(o.Discoverable,
             o.Friends.Select(f => new FriendDto(f.UserId, f.Name, f.AvatarUrl)).ToList(),
             o.Incoming.Select(r => new IncomingFriendRequestDto(r.Id, r.FromUserId, r.FromName, r.FromAvatarUrl, r.BookTitle, r.CreatedAt)).ToList(),
-            o.Outgoing.Select(r => new OutgoingFriendRequestDto(r.Id, r.ToUserId)).ToList(), messages));
+            o.Outgoing.Select(r => new OutgoingFriendRequestDto(r.Id, r.ToUserId)).ToList(), messages,
+            (o.Blocked ?? []).Select(b => new FriendDto(b.UserId, b.Name, b.AvatarUrl)).ToList()));
     }
 
     private async Task<FounderAccount?> FounderAsync(CancellationToken ct) =>
@@ -52,6 +53,19 @@ public sealed class FriendService(IFriendRepository friends, IBookGrantRepositor
     public async Task<SyncResult> RemoveAsync(Guid userId, Guid friendUserId, CancellationToken ct)
     {
         await friends.RemoveAsync(userId, friendUserId, ct);
+        return SyncResult.NoContent;
+    }
+
+    /// <summary>Idempotent: 204 also for an unknown account, so the answer never tells that one exists.</summary>
+    public async Task<SyncResult> BlockAsync(Guid userId, Guid otherUserId, CancellationToken ct)
+    {
+        await friends.BlockAsync(userId, otherUserId, ct);
+        return SyncResult.NoContent;
+    }
+
+    public async Task<SyncResult> UnblockAsync(Guid userId, Guid otherUserId, CancellationToken ct)
+    {
+        await friends.UnblockAsync(userId, otherUserId, ct);
         return SyncResult.NoContent;
     }
 

@@ -46,7 +46,7 @@ flowchart LR
     end
     API["API<br/>(ASP.NET Core)"]:::app
     Worker["Worker<br/>(cleans up once a day)"]:::app
-    subgraph DB["Database textstack_v2 — 14 tables in 6 schemas"]
+    subgraph DB["Database textstack_v2 — 15 tables in 6 schemas"]
         I["identity"]:::identity
         R["reading"]:::reading
         W["words"]:::words
@@ -84,7 +84,7 @@ Two rules come from this picture:
 2. **The Android app works with no network.** It keeps its own copy of the library on the phone. When the network
    is there, it sends its changes to the API and gets the changes of the other devices. That is the *sync*.
 
-## 2. The 14 tables, in 6 schemas
+## 2. The 15 tables, in 6 schemas
 
 A *schema* is a named group of tables inside one database. Each schema is one area of the app
 ([ADR-039](adr/ADR-039-domain-schemas.md)). The SQL in the code always names the schema: `identity.users`,
@@ -113,6 +113,7 @@ flowchart TB
     subgraph social["social — friends"]
         direction TB
         friend_requests["friend_requests<br/>one request between two readers"]:::social
+        blocks["blocks<br/>one reader blocked another"]:::social
     end
     subgraph assistant["assistant — talks with an assistant about a book"]
         direction TB
@@ -436,6 +437,14 @@ stateDiagram-v2
   dashes, quotes, extra spaces and the subtitle after ":" do not count. So Boris's "System Design Interview –
   An Insider's Guide: Volume 2" shows on the card "System Design Interview - an Insider's Guide", marked as a
   similar book.
+
+### A block
+
+Anna can block Boris (`social.blocks`, one row). The block deletes their friendship and the requests that wait, and it
+ends the books that they let each other read. Then neither finds the other on a book card or in the search, and a new
+request answers 404, as for a hidden reader. Boris is not told. When Anna ends the block, nothing comes back by itself.
+
+A report about a reader is an email to the founder. The database keeps no reports.
 
 ### How a friend request reaches Boris's phone
 

@@ -5,8 +5,9 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { emitDataChange, useDataChange } from '../../lib/dataEvents'
 import { platform } from '../../platform'
 import { LocalizedLink } from '../LocalizedLink'
+import { ReaderSafety } from './ReaderSafety'
 
-type Relation = 'none' | 'friend' | 'requested' | 'asked'
+type Relation = 'none' | 'friend' | 'requested' | 'asked' | 'blocked'
 
 /**
  * "Connect", on a public profile (ADR-041) and behind an invite link (`inviteCode`, ADR-036): a friend request that
@@ -44,7 +45,8 @@ export function Connect({ userId, name, inviteCode, label }: { userId: string; n
   const load = () => {
     if (!canUseFriends) return
     friendsApi.getFriends().then((s) => {
-      const now: Relation = s.friends.some((f) => f.userId === userId) ? 'friend'
+      const now: Relation = s.blocked?.some((b) => b.userId === userId) ? 'blocked'
+        : s.friends.some((f) => f.userId === userId) ? 'friend'
         : s.incoming.some((r) => r.fromUserId === userId) ? 'asked'
           : s.outgoing.some((r) => r.toUserId === userId) ? 'requested' : 'none'
       setRelation(now)
@@ -78,6 +80,9 @@ export function Connect({ userId, name, inviteCode, label }: { userId: string; n
         </>
       )}
       {relation === 'asked' && <LocalizedLink to="/profile" className="profile-page__link">{t('publicProfile.asked', { name })}</LocalizedLink>}
+      {relation === 'blocked' && <LocalizedLink to="/profile" className="profile-page__link">{t('safety.youBlocked', { name })}</LocalizedLink>}
+      {/* Not in the founder's welcome (`label`): it is a message of TextStack, not a reader the visitor met. */}
+      {relation && relation !== 'blocked' && !label && <ReaderSafety userId={userId} name={name} />}
       <p className="catalog-readers__state" role="status">
         {relation === 'friend' ? t('catalog.readers.friend') : relation === 'requested' ? t('catalog.readers.requested') : ''}
       </p>

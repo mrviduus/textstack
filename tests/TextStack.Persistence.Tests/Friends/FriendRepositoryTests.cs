@@ -451,6 +451,77 @@ public class FriendRepositoryTests(PostgresFixture db)
     }
 
     [Fact]
+    public async Task BlockAsync_Friends_NeitherFindsNorAsksTheOther_UntilTheBlockerEndsIt()
+    {
+        var (anya, vasyl, title) = (await ReaderAsync(), await ReaderAsync(), NewTitle());
+        var other = NewTitle();
+        await db.NewBookAsync(vasyl, title);
+        await db.NewBookAsync(anya, other);
+        var (_, request) = await AskAsync(anya, vasyl, bookTitle: null);
+        await _repo.DecideAsync(vasyl, request!.Id, friends: true, Ct);
+        var index = new ReaderBookIndex(db.DataSource);
+        Assert.Single(await index.FindAsync(anya, title, 5, Ct));
+
+        await _repo.BlockAsync(vasyl, anya, Ct);
+        await _repo.BlockAsync(vasyl, anya, Ct); // a replay changes nothing
+
+        Assert.Empty(await _repo.ReadersAsync(anya, title, Ct));
+        Assert.Empty(await _repo.ReadersAsync(vasyl, other, Ct));
+        Assert.Equal(0, Assert.Single(await _repo.ReaderCountsAsync(anya, [title], Ct)).Readers);
+        Assert.Empty(await index.FindAsync(anya, title, 5, Ct));
+        Assert.Equal(RequestOutcome.NotFound, (await AskAsync(anya, vasyl)).Outcome);
+        Assert.Equal(RequestOutcome.NotFound, (await AskAsync(vasyl, anya)).Outcome);
+        var (his, hers) = (await _repo.ListAsync(vasyl, Ct), await _repo.ListAsync(anya, Ct));
+        Assert.Empty(his.Friends);
+        Assert.Equal(anya, Assert.Single(his.Blocked!).UserId);
+        Assert.Empty(hers.Friends);
+        Assert.Empty(hers.Blocked!); // nothing tells her
+
+        await _repo.UnblockAsync(anya, vasyl, Ct); // not her block
+        Assert.Empty(await _repo.ReadersAsync(anya, title, Ct));
+        await _repo.UnblockAsync(vasyl, anya, Ct);
+        Assert.False(Assert.Single(await _repo.ReadersAsync(anya, title, Ct)).IsFriend);
+        Assert.Equal(RequestOutcome.Created, (await AskAsync(anya, vasyl)).Outcome);
+    }
+
+    [Fact]
+    public async Task BlockAsync_RequestThatWaits_Goes_AndADeclineStays()
+    {
+        var (anya, vasyl, boris) = (await ReaderAsync(), await ReaderAsync(), await ReaderAsync());
+        var (_, waits) = await AskAsync(anya, vasyl);
+        var (_, declined) = await AskAsync(boris, vasyl);
+        await _repo.DecideAsync(vasyl, declined!.Id, friends: false, Ct);
+
+        await _repo.BlockAsync(vasyl, anya, Ct);
+        await _repo.BlockAsync(vasyl, boris, Ct);
+
+        Assert.Empty((await _repo.ListAsync(vasyl, Ct)).Incoming);
+        Assert.Null(await _repo.DecideAsync(vasyl, waits!.Id, friends: true, Ct));
+        await _repo.UnblockAsync(vasyl, boris, Ct);
+        Assert.Equal((RequestOutcome.Existing, declined.Id), ((await AskAsync(boris, vasyl)) is var (o, r) ? (o, r!.Id) : default));
+    }
+
+    [Fact]
+    public async Task BlockedPair_RequestWrittenInARace_NotListedAndNotAccepted()
+    {
+        var (anya, vasyl, id) = (await ReaderAsync(), await ReaderAsync(), Guid.NewGuid());
+        await _repo.BlockAsync(vasyl, anya, Ct);
+        await db.ExecAsync("INSERT INTO friend_requests (id, from_user_id, to_user_id) VALUES (@id, @anya, @vasyl)", new { id, anya, vasyl });
+
+        Assert.Empty((await _repo.ListAsync(vasyl, Ct)).Incoming);
+        Assert.Null(await _repo.DecideAsync(vasyl, id, friends: true, Ct));
+    }
+
+    [Fact]
+    public async Task BlockAsync_GuestSelfOrUnknown_NoRow()
+    {
+        var (vasyl, guest) = (await ReaderAsync(), await ReaderAsync(isGuest: true));
+        foreach (var other in new[] { vasyl, guest, Guid.NewGuid() }) await _repo.BlockAsync(vasyl, other, Ct);
+
+        Assert.Empty((await _repo.ListAsync(vasyl, Ct)).Blocked!);
+    }
+
+    [Fact]
     public async Task SetDiscoverableAsync_AccountOnAndOff_GuestNever()
     {
         var (anya, guest) = (await ReaderAsync(discoverable: false), await ReaderAsync(discoverable: false, isGuest: true));

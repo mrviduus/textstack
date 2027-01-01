@@ -9,10 +9,11 @@ import { DiscoverableSwitch } from './DiscoverableSwitch'
 import { InviteFriend } from './InviteFriend'
 import { Messages } from './Messages'
 import { ReaderAvatar } from './ReaderAvatar'
+import { ReaderSafety } from './ReaderSafety'
 
 /**
  * The profile's "Friends" part (#1758, #1771), for an account: the switch "Show me on book cards", the friend
- * requests that wait, with [Accept] [Decline], and the friends list, each with [Remove] and one question before it. Hidden when the API does not answer.
+ * requests that wait, with [Accept] [Decline], and the friends list, each with [Remove] and one question before it, and the blocked readers with [Unblock]. Hidden when the API does not answer.
  */
 export function FriendsSection() {
   const { t } = useTranslation()
@@ -83,6 +84,19 @@ export function FriendsSection() {
     }
   }
 
+  const unblock = async (userId: string) => {
+    setBusy(true)
+    setFailed(false)
+    try {
+      await friendsApi.unblockReader(userId)
+      emitDataChange('friends')
+    } catch {
+      setFailed(true)
+    } finally {
+      setBusy(false)
+    }
+  }
+
   return (<>
     {state.messages && <Messages messages={state.messages} />}
     <section className="profile-friends" aria-labelledby={titleId}>
@@ -102,7 +116,7 @@ export function FriendsSection() {
           <section aria-label={t('profile.friends.requests')}>
             <h3 className="profile-page__group">{t('profile.friends.requests')}</h3>
             {state.incoming.map((r) => (
-              <div key={r.id} className="profile-page__row">
+              <div key={r.id} className="profile-page__row friend-request">
                 <ReaderAvatar name={r.fromName} avatarUrl={r.fromAvatarUrl} />
                 <span className="profile-page__row-label">
                   {r.bookTitle
@@ -114,6 +128,7 @@ export function FriendsSection() {
                       : t('profile.friends.acceptFriends')}
                   </span>
                 </span>
+                <ReaderSafety userId={r.fromUserId} name={r.fromName} />
                 <button type="button" className="profile-page__chip active" disabled={busy} aria-label={t('profile.friends.acceptName', { name: r.fromName })} aria-describedby={`${titleId}-${r.id}`} onClick={() => void decide(r.id, 'friends')}>
                   {t('profile.friends.accept')}
                 </button>
@@ -148,10 +163,25 @@ export function FriendsSection() {
                 <button type="button" className="profile-page__chip" disabled={busy} aria-label={t('profile.friends.removeName', { name: f.name })} onClick={() => { setFailed(false); setRemoving(f.userId) }}>
                   {t('profile.friends.remove')}
                 </button>
+                <ReaderSafety userId={f.userId} name={f.name} />
               </>
             )}
           </div>
         ))}
+        {!!state.blocked?.length && (
+          <section aria-label={t('safety.blocked')}>
+            <h3 className="profile-page__group">{t('safety.blocked')}</h3>
+            {state.blocked.map((b) => (
+              <div key={b.userId} className="profile-page__row">
+                <ReaderAvatar name={b.name} avatarUrl={b.avatarUrl} />
+                <span className="profile-page__row-label">{b.name}</span>
+                <button type="button" className="profile-page__chip" disabled={busy} aria-label={t('safety.unblockName', { name: b.name })} onClick={() => void unblock(b.userId)}>
+                  {t('safety.unblock')}
+                </button>
+              </div>
+            ))}
+          </section>
+        )}
         {/* Always there, so a screen reader announces the text when it comes. */}
         <p role="status">{shared ?? ''}</p>
         {failed && <p className="profile-modal__error" role="alert">{t('profile.friends.failed')}</p>}

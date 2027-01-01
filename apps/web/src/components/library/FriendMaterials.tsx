@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { ApiError, grantsApi, type BookInsight, type MapChapter, type SharedMaterials } from '@textstack/shared'
 import { COLOR_MAP } from '../../reader/decorationColors'
 import { useTranslation } from '../../hooks/useTranslation'
+import { ReaderSafety } from '../friends/ReaderSafety'
 import { BookNotes } from './BookNotes'
 
 /**
@@ -34,7 +35,7 @@ export function friendInsights(notes: SharedMaterials['notes'], toc: MapChapter[
 }
 
 /** The tab "From {name}" of a friend's book: the owner's highlights, notes and flashcards. Read only. */
-export function FriendMaterials({ name, materials, toc, readerBase }: { name: string; materials: SharedMaterials; toc: MapChapter[]; readerBase: string }) {
+export function FriendMaterials({ userId, name, materials, toc, readerBase }: { userId: string; name: string; materials: SharedMaterials; toc: MapChapter[]; readerBase: string }) {
   const { t } = useTranslation()
   const { highlights, notes, flashcards } = materials
   const titleOf = new Map(toc.map((c) => [c.key, c.title]))
@@ -44,7 +45,10 @@ export function FriendMaterials({ name, materials, toc, readerBase }: { name: st
   }
   return (
     <>
-      <p className="book-review__about">{t('library.friendMaterials.about', { name })}</p>
+      <div className="friend-materials__head">
+        <p className="book-review__about">{t('library.friendMaterials.about', { name })}</p>
+        <ReaderSafety userId={userId} name={name} />
+      </div>
       {highlights.length > 0 && (
         <section className="book-notes__group" aria-labelledby="friend-highlights">
           <h2 id="friend-highlights" className="book-notes__title">{t('library.bookTabs.highlights')}</h2>

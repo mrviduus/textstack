@@ -407,5 +407,6 @@ public sealed class NativeIdentityApiTests(PostgresFixture db) : IAsyncDisposabl
         public Task SendAdminAlertAsync(string subject, string htmlBody, CancellationToken ct) => Task.CompletedTask;
         public Task<EmailOutcome> SendFileAsync(string toEmail, string subject, string text, string fileName, string filePath, string idempotencyKey, CancellationToken ct) =>
             Task.FromResult(EmailOutcome.Skipped);
+        public Task<EmailOutcome> SendTextAsync(string toEmail, string subject, string text, CancellationToken ct) => Task.FromResult(EmailOutcome.Skipped);
     }
 }

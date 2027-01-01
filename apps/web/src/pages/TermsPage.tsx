@@ -44,7 +44,10 @@ export function TermsPage() {
           <li>{t('terms.use2')}</li>
           <li>{t('terms.use3')}</li>
           <li>{t('terms.use4')}</li>
+          <li>{t('terms.use5')}</li>
+          <li>{t('terms.use6')}</li>
         </ul>
+        <p>{t('terms.useReport')}</p>
       </section>
 
       <section className="legal-page__section">

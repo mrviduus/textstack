@@ -61,7 +61,8 @@ public sealed class ReaderCount
 
 /// <summary><c>MessagesReadThrough</c>: null for an account from before the messages (0047).</summary>
 public sealed record FriendsOverview(bool Discoverable, IReadOnlyList<FriendAccount> Friends,
-    IReadOnlyList<FriendRequest> Incoming, IReadOnlyList<FriendRequest> Outgoing, int? MessagesReadThrough = null);
+    IReadOnlyList<FriendRequest> Incoming, IReadOnlyList<FriendRequest> Outgoing, int? MessagesReadThrough = null,
+    IReadOnlyList<FriendAccount>? Blocked = null);
 
 /// <summary>
 /// The account that welcomes new readers (story 19), by its email. Null: nobody does. Its friend is who asks: a request that
@@ -131,4 +132,13 @@ public interface IFriendRepository
     /// other read (as "Who can read" takes one back). Nothing happens to the requests of two who are not friends.
     /// </summary>
     Task RemoveAsync(Guid userId, Guid friendUserId, CancellationToken ct);
+
+    /// <summary>
+    /// The caller blocks another account: as <see cref="RemoveAsync"/>, and a request that waits goes too. From now on
+    /// neither finds the other, and no request goes between them. Nothing happens for an unknown account or a guest.
+    /// </summary>
+    Task BlockAsync(Guid userId, Guid otherUserId, CancellationToken ct);
+
+    /// <summary>Ends the caller's own block. The two are not friends again, and no book comes back.</summary>
+    Task UnblockAsync(Guid userId, Guid otherUserId, CancellationToken ct);
 }

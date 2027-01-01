@@ -12,7 +12,7 @@ public sealed record IncomingFriendRequestDto(Guid Id, Guid FromUserId, string? 
 public sealed record OutgoingFriendRequestDto(Guid Id, Guid ToUserId);
 
 public sealed record FriendsDto(bool Discoverable, IReadOnlyList<FriendDto> Friends,
-    IReadOnlyList<IncomingFriendRequestDto> Incoming, IReadOnlyList<OutgoingFriendRequestDto> Outgoing, MessagesDto? Messages);
+    IReadOnlyList<IncomingFriendRequestDto> Incoming, IReadOnlyList<OutgoingFriendRequestDto> Outgoing, MessagesDto? Messages, IReadOnlyList<FriendDto> Blocked);
 
 /// <summary>
 /// The messages of TextStack to the caller (story 19). The texts are in the app, each with a rising id. Null on
@@ -25,6 +25,12 @@ public sealed record FounderDto(Guid UserId, string? Name, string? AvatarUrl, bo
 
 /// <summary><c>Through</c>: the id of the message that the reader opened.</summary>
 public sealed record MessagesReadRequest(int? Through);
+
+/// <summary>A report about another reader. <c>Reason</c>: <c>harassment</c>, <c>impersonation</c>, <c>content</c> or <c>other</c>.</summary>
+public sealed record ReportRequest(Guid? UserId, string? Reason, string? Text)
+{
+    public const int MaxText = 2000;
+}
 
 public sealed record DiscoverableRequest(bool? Discoverable);
 

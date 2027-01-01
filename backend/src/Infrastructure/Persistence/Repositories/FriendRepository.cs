@@ -18,6 +18,10 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
     internal static string AreFriendsSql(string a, string b) =>
         $"EXISTS (SELECT FROM social.friend_requests fr WHERE fr.status = 'accepted' AND least(fr.from_user_id, fr.to_user_id) = least({a}, {b}) AND greatest(fr.from_user_id, fr.to_user_id) = greatest({a}, {b}))";
 
+    /// <summary>SQL: one of <paramref name="a"/> and <paramref name="b"/> (SQL constants, never input) blocked the other (0048).</summary>
+    internal static string BlockedSql(string a, string b) =>
+        $"EXISTS (SELECT FROM social.blocks x WHERE (x.blocker_user_id = {a} AND x.blocked_user_id = {b}) OR (x.blocker_user_id = {b} AND x.blocked_user_id = {a}))";
+
     /// <summary>SQL: FROM and WHERE of the friends of @userId, each as <c>u</c> (a users row).</summary>
     internal const string FromFriendsOfUser = """
         FROM social.friend_requests fr JOIN identity.users u ON u.id = CASE WHEN fr.from_user_id = @userId THEN fr.to_user_id ELSE fr.from_user_id END
@@ -28,18 +32,22 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
 
     private const string RequestColumns = "id, from_user_id, to_user_id, ol_work_key AS work_key, book_title, status, created_at";
 
-    private const string List = $"""
+    private static readonly string List = $"""
         SELECT discoverable, messages_read_through FROM identity.users WHERE id = @userId;
         SELECT u.id AS user_id, u.name, u.picture AS avatar_url, true AS is_friend
         {FromFriendsOfUser}
         ORDER BY u.name NULLS LAST, u.id;
         SELECT r.id, r.from_user_id, r.to_user_id, r.book_title, r.status, r.created_at, u.name AS from_name, u.picture AS from_avatar_url
         FROM social.friend_requests r JOIN identity.users u ON u.id = r.from_user_id
-        WHERE r.to_user_id = @userId AND r.status = 'pending'
+        WHERE r.to_user_id = @userId AND r.status = 'pending' AND NOT {BlockedSql("r.from_user_id", "@userId")}
         ORDER BY r.created_at DESC, r.id;
         SELECT id, from_user_id, to_user_id, status, created_at FROM social.friend_requests
         WHERE from_user_id = @userId AND status = 'pending'
         ORDER BY created_at DESC, id;
+        SELECT u.id AS user_id, u.name, u.picture AS avatar_url
+        FROM social.blocks x JOIN identity.users u ON u.id = x.blocked_user_id
+        WHERE x.blocker_user_id = @userId
+        ORDER BY x.created_at DESC, u.id;
         """;
 
     public async Task<FriendsOverview> ListAsync(Guid userId, CancellationToken ct)
@@ -50,7 +58,8 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         var friends = (await grid.ReadAsync<FriendAccount>()).AsList();
         var incoming = (await grid.ReadAsync<FriendRequest>()).AsList();
         var outgoing = (await grid.ReadAsync<FriendRequest>()).AsList();
-        return new FriendsOverview(discoverable, friends, incoming, outgoing, readThrough);
+        var blocked = (await grid.ReadAsync<FriendAccount>()).AsList();
+        return new FriendsOverview(discoverable, friends, incoming, outgoing, readThrough, blocked);
     }
 
     private const string Founder = """
@@ -98,7 +107,8 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         readers AS (
             SELECT u.id, u.name, u.picture, c.touched, c.title,
                 {AreFriendsSql("u.id", "@userId")} AS is_friend
-            FROM candidates c JOIN identity.users u ON u.id = c.user_id AND NOT u.is_guest AND u.discoverable)
+            FROM candidates c JOIN identity.users u ON u.id = c.user_id AND NOT u.is_guest AND u.discoverable
+            WHERE NOT {BlockedSql("u.id", "@userId")})
         SELECT r.id AS user_id, r.name, r.picture AS avatar_url, r.is_friend, r.title AS book_title,
             EXISTS (SELECT FROM social.friend_requests q WHERE q.from_user_id = @userId AND q.to_user_id = r.id AND q.status = 'pending') AS requested,
             p.fraction,
@@ -140,7 +150,8 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             JOIN reading.books b ON b.removed_at IS NULL AND b.user_id <> @userId AND b.title_key = w.key),
         readers AS (
             SELECT m.ord, {AreFriendsSql("u.id", "@userId")} AS is_friend
-            FROM matches m JOIN identity.users u ON u.id = m.user_id AND NOT u.is_guest AND u.discoverable)
+            FROM matches m JOIN identity.users u ON u.id = m.user_id AND NOT u.is_guest AND u.discoverable
+            WHERE NOT {BlockedSql("u.id", "@userId")})
         SELECT count(r.ord)::int AS readers,
             count(r.ord) FILTER (WHERE r.is_friend)::int AS friends
         FROM works w LEFT JOIN readers r ON r.ord = w.ord
@@ -171,6 +182,8 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
              ORDER BY ({LibraryRepository.NotGranted}) DESC, lower(btrim(b.title)) = lower(btrim(@BookTitle::text)) DESC, b.updated_at DESC LIMIT 1)
         FROM identity.users t JOIN identity.users f ON f.id = @FromUserId AND NOT f.is_guest
         WHERE t.id = @ToUserId AND NOT t.is_guest AND t.id <> @FromUserId
+          -- A block, either way: the answer is the one of a hidden reader, so it tells nobody of the block.
+          AND NOT {BlockedSql("@FromUserId", "@ToUserId")}
           AND (NOT {AreFriends} AND (t.discoverable OR EXISTS (SELECT FROM reading.books p
                     WHERE p.user_id = t.id AND p.published_at IS NOT NULL AND p.removed_at IS NULL)
                     OR t.invite_code = @InviteCode OR @ToFounder)
@@ -255,6 +268,33 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
         await tx.CommitAsync(ct);
     }
 
+    private const string Block = """
+        INSERT INTO social.blocks (blocker_user_id, blocked_user_id)
+        SELECT @FromUserId, id FROM identity.users WHERE id = @ToUserId AND NOT is_guest AND id <> @FromUserId
+        ON CONFLICT DO NOTHING
+        """;
+
+    // With no "are friends" check, unlike EndFriendship: a request that waits, or one accepted a moment ago, goes too.
+    private const string EndRequests = $"DELETE FROM social.friend_requests WHERE {SamePair} AND status <> 'cancelled'";
+
+    // The block comes first, then the same order as RemoveAsync. A request written at the same moment as the block can
+    // stay: List does not show it, and Decide refuses it.
+    public async Task BlockAsync(Guid userId, Guid otherUserId, CancellationToken ct)
+    {
+        var pair = new { FromUserId = userId, ToUserId = otherUserId };
+        await using var tx = await dataSource.BeginAsync(ct);
+        foreach (var sql in new[] { Block, EndFriendship, EndRequests, RevokeBetween })
+            await tx.Connection.ExecuteAsync(new CommandDefinition(sql, pair, tx.Transaction, cancellationToken: ct));
+        await tx.CommitAsync(ct);
+    }
+
+    public async Task UnblockAsync(Guid userId, Guid otherUserId, CancellationToken ct)
+    {
+        await using var conn = await dataSource.OpenConnectionAsync(ct);
+        await conn.ExecuteAsync(new CommandDefinition(
+            "DELETE FROM social.blocks WHERE blocker_user_id = @userId AND blocked_user_id = @otherUserId", new { userId, otherUserId }, cancellationToken: ct));
+    }
+
     /// <summary>The stored title is cut to 200 characters (Insert): a key compared with it is cut the same way.</summary>
     private static string Cut(string title) { var t = title.Trim(); return t.Length > 200 ? t[..200] : t; }
 
@@ -269,7 +309,7 @@ public sealed class FriendRepository(AppDataSource dataSource) : IFriendReposito
             UPDATE social.friend_requests r
             SET status = CASE WHEN @status = 'accepted' AND {AreFriendsSql("r.from_user_id", "r.to_user_id")} THEN 'cancelled' ELSE @status END,
                 decided_at = now()
-            WHERE r.id = @id AND r.to_user_id = @userId AND r.status = 'pending'
+            WHERE r.id = @id AND r.to_user_id = @userId AND r.status = 'pending' AND NOT {BlockedSql("r.from_user_id", "r.to_user_id")}
             RETURNING {RequestColumns})
         SELECT d.id, d.from_user_id, d.to_user_id, d.work_key, d.book_title, CAST(@status AS varchar) AS status, d.created_at, u.name AS from_name,
                true AS decided_now, d.status = 'cancelled' AND @status = 'accepted' AS were_friends

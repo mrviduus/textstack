@@ -445,6 +445,22 @@ Sources: [ADR-036](../architecture/adr/ADR-036-friends-and-book-grants.md), sect
 
 ---
 
+## Story 20. A reader blocks or reports another reader
+
+The tests of this story: [the scenarios](scenarios.md#story-20).
+
+1. The **Reader** sees another reader: a friend, a friend request, a book card, a public profile, or the notes of a friend.
+   Next to the name is the button "Block or report". (owner, 2027-01-01)
+2. The Reader taps "Block". The sheet says what it does before the tap. The friendship and the shared books end, and the two
+   do not find each other any more. The other reader gets no message.
+3. The Reader sends a report with a reason and, if they want, some words. It goes to the founder by email. When it does not
+   go, the app says so and keeps the words.
+4. The Reader ends the block on the profile, under "Blocked readers". Nothing comes back by itself.
+
+Sources: [ADR-036](../architecture/adr/ADR-036-friends-and-book-grants.md), section 8.
+
+---
+
 ## The words and the areas
 
 The stories gave the project its words. They live in one place: the [glossary](../glossary.md).

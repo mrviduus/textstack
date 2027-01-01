@@ -241,6 +241,20 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
+            // Reports about a reader (POST /me/v2/reports, ADR-036): 10 per day per user. Each one is an email to the founder.
+            options.AddPolicy("reports", httpContext =>
+            {
+                var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
+                var key = httpContext.GetUserId(auth)?.ToString()
+                    ?? IpPartitionKey(httpContext.Connection.RemoteIpAddress)
+                    ?? "unknown";
+                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                {
+                    Window = TimeSpan.FromDays(1),
+                    PermitLimit = 10,
+                    QueueLimit = 0,
+                });
+            });
             // Send to Kindle (POST /me/v2/books/{id}/send-to-kindle, #2018): 20 per day per user. Each one is a mail
             // with a book of up to 28 MB.
             var sendToKindlePermitLimit = rateLimits.EffectiveSendToKindlePermitLimit;
