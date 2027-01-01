@@ -47,19 +47,19 @@ catalog:
   '@capacitor/push-notifications': 8.1.3
   '@capawesome/capacitor-live-update': 8.10.0
   '@capgo/capacitor-social-login': 8.7.13
-  '@playwright/test': ^1.63.0
+  '@playwright/test': ^1.66.1
   # @sentry/react for the web SPA (apps/web/src/lib/sentry.ts: lazy, off without VITE_SENTRY_DSN).
   '@sentry/react': 10.75.2
   # @types/react: a tilde. Types from the 19.3 line describe a React this repo does not have (react is 19.2.3).
   '@types/node': ^25.8.0
   '@types/react': ~19.2.18
-  '@types/react-dom': ~19.2.7
+  '@types/react-dom': ~19.3.0
   '@vitejs/plugin-react': ^4.7.0
   '@vitest/coverage-v8': ^4.1.12
   jsdom: ^28.1.0
   react: 19.2.3
   react-dom: 19.2.3
-  react-router-dom: ^7.18.7
+  react-router-dom: ^7.18.8
   typescript: ~5.9.2
   vite: ^6.4.6
   vitest: ^4.1.12
