@@ -3,6 +3,7 @@ import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReaderHost, type HostBook } from './ReaderHost'
 import type { SyncTarget } from '../lib/readerSync'
+import { platform } from '../platform'
 
 // #1314: bookmarks on the web host. The button adds one at the place on screen or removes the one there (through the
 // page), the Bookmarks tab lists them in the page's order and a tap jumps there. On the production route a bookmark is
@@ -64,12 +65,14 @@ describe('ReaderHost bookmarks', () => {
     expect(button()).toBeDisabled()
     list([])
     expect(button()).toBeEnabled()
+    const haptic = vi.spyOn(platform, 'haptic')
     // One name whatever its state (a toggle's label never changes); the state is aria-pressed.
     expect(button()).toHaveAttribute('aria-label', 'Bookmark')
     expect(button()).toHaveAttribute('aria-pressed', 'false')
     expect(button()).toHaveAttribute('aria-pressed', 'false')
     fireEvent.click(button()!)
     expect(posted.filter((m) => /Bookmark/.test(m.call))).toEqual([{ call: 'addBookmark', args: [] }])
+    expect(haptic).toHaveBeenCalledExactlyOnceWith('light')
   })
 
   it('button_OneHere_RemovesThatOneThroughThePage', () => {
@@ -77,8 +80,10 @@ describe('ReaderHost bookmarks', () => {
     list([item(ID1, 'elsewhere', 2), item(ID2, 'on this screen', 4)], ID2)
     expect(button()).toHaveAttribute('aria-pressed', 'true')
     expect(button()).toHaveAttribute('aria-pressed', 'true')
+    const haptic = vi.spyOn(platform, 'haptic').mockClear()
     fireEvent.click(button()!)
     expect(posted.filter((m) => /Bookmark/.test(m.call))).toEqual([{ call: 'removeBookmark', args: [ID2] }])
+    expect(haptic).not.toHaveBeenCalled()
   })
 
   it('button_NothingToBookmarkHere_Disabled_ButOneHereCanStillBeRemoved', () => {

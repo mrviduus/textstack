@@ -2,6 +2,7 @@ import { act, cleanup, fireEvent, render, screen, within } from '@testing-librar
 import { MemoryRouter } from 'react-router-dom'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { ReaderHost, type HostBook } from './ReaderHost'
+import { platform } from '../platform'
 
 // #1312: highlights on the web host (the dev route: notes in memory): the list beside Contents, a tap on a highlight
 // opens its editor (recolour, note, delete through the page), the deep link jumps. The production route's session
@@ -146,7 +147,9 @@ describe('ReaderHost highlights', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Write a note' })) // the page refuses it: no answer
     select(item(ID1, 'x').cfi)
     fireEvent.click(screen.getByRole('button', { name: 'Highlight yellow' }))
+    const haptic = vi.spyOn(platform, 'haptic').mockClear()
     made()
+    expect(haptic).toHaveBeenCalledExactlyOnceWith('light') // felt when the highlight is made, not when asked
     expect(note()).toBeNull()
   })
 
