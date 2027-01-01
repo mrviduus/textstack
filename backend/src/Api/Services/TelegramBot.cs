@@ -32,16 +32,16 @@ public sealed class TelegramBot(HttpClient http, TelegramSettings settings, ITel
     }
 
     /// <summary>
-    /// Tells the owner's chat (<see cref="TelegramSettings.AdminChatId"/>) that a reader made an account. The method
-    /// only (Google, email): no name, no email, because Telegram keeps the text. Best effort, as above.
+    /// Tells the owner's chat (<see cref="TelegramSettings.AdminChatId"/>) who made an account and how (Google, email).
+    /// The privacy policy says so (`privacy.thirdPartiesTelegram`). Best effort, as above.
     /// </summary>
-    public async Task SendNewAccountAsync(string method)
+    public async Task SendNewAccountAsync(string method, string? name, string email)
     {
         if (!settings.CanSend || settings.AdminChatId is not { } chatId) return;
         try
         {
             using var response = await http.PostAsJsonAsync($"/bot{settings.BotToken}/sendMessage",
-                new { chat_id = chatId, text = $"New TextStack account ({method})." }, CancellationToken.None);
+                new { chat_id = chatId, text = $"New TextStack account ({method})\nName: {(string.IsNullOrWhiteSpace(name) ? "none" : name)}\nEmail: {email}" }, CancellationToken.None);
             if (!response.IsSuccessStatusCode)
                 logger.LogWarning("Telegram sendMessage answered {Status} for a new account", (int)response.StatusCode);
         }
