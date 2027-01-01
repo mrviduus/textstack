@@ -171,6 +171,27 @@ public book. Now each account can have one *invite link* (`users.invite_code`, m
 - Ceiling: the founder's friends list grows with each such tap, and `GET /me/v2/friends` sends all of it. The founder's
   profile needs pages when that is slow. The admin number of new friends does not count these pairs.
 
+### 8. Block and report (2027-01-01)
+
+Readers see the names, the photos and, in "Read together", the notes of each other. So each reader needs a way to stop
+another one, and a way to tell us.
+
+- **A block is one row** (`social.blocks`, migration `0048`). It works both ways: neither finds the other on book cards or
+  in the search, and no request goes between them. `FriendRepository.BlockedSql` is the one rule. A new query that shows a
+  reader to another reader must use it.
+- **A block ends what was there**: the friendship, the requests that wait, and the grants both ways, in one transaction. To
+  end the block brings none of it back.
+- **The blocked reader is not told.** A request answers 404, as for a hidden reader.
+- **A report is an email to the founder** (`FOUNDER_EMAIL`, `POST /me/v2/reports`, 10 a day). It has both names, both
+  account ids, the reason and the words of the reader. No table: when the email does not go, the answer is 503 and the
+  reader sends it again. A report blocks nobody by itself.
+- **It is next to each reader** (`ReaderSafety`): the friends and the requests, the book card, the public profile, the
+  invite, and the tab with the notes of a friend.
+- Ceiling: a public profile and an invite link need no sign-in, so a blocked reader who has the link still sees the page.
+  The request from there is refused.
+- Ceiling: the founder answers a report by hand. There is no screen for reports and no tool to close an account.
+- Ceiling: a block is for one account, not for a person.
+
 ## Simplifications and their ceilings
 
 - **Title match in SQL.** The "Readers" query compares the trimmed title (and the author, if both

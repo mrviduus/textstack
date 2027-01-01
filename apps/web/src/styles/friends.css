@@ -215,3 +215,107 @@
 .sheet .public-profile__connect {
   margin: 16px 0 8px;
 }
+
+/* A request: who and what on the first line, the two answers under it. On one line they leave a narrow phone. */
+.friend-request {
+  flex-wrap: wrap;
+  padding-block: 8px;
+}
+
+.friend-request .profile-page__row-label {
+  flex-basis: calc(100% - 110px);
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.friend-request .profile-page__chip.active {
+  margin-left: 44px;
+}
+
+.friend-materials__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+
+/* "Block or report" (ADR-036 section 8): a small button next to a reader, and its sheet. */
+.reader-safety__open {
+  flex: none;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  width: 44px;
+  height: 44px;
+  margin: 0 -8px 0 0;
+  padding: 0;
+  color: var(--color-text-secondary);
+  background: none;
+  border: none;
+  border-radius: 50%;
+  cursor: pointer;
+}
+
+.reader-safety__open .material-icons-outlined {
+  font-size: 20px;
+}
+
+.reader-safety > .who-can-read__note {
+  margin: 0 0 0.75rem;
+}
+
+.reader-safety__report {
+  margin-top: 1.25rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--color-border);
+}
+
+.reader-safety__report fieldset {
+  min-width: 0;
+  margin: 0;
+  padding: 0;
+  border: none;
+}
+
+.reader-safety__report legend {
+  padding: 0;
+  font-weight: 600;
+}
+
+.reader-safety__report .who-can-read__note {
+  margin-bottom: 0.75rem;
+}
+
+.reader-safety__reason {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  min-height: 44px;
+  cursor: pointer;
+}
+
+.reader-safety__reason input {
+  flex: none;
+  width: 20px;
+  height: 20px;
+  margin: 0;
+  accent-color: var(--color-brand);
+}
+
+/* 16px: iOS zooms into a smaller field. */
+.reader-safety__words {
+  box-sizing: border-box;
+  width: 100%;
+  margin-top: 8px;
+  padding: 8px;
+  font: inherit;
+  font-size: 16px;
+  color: var(--color-text);
+  background: var(--color-bg);
+  border: 1px solid var(--color-border);
+  border-radius: 8px;
+}
+
+.reader-safety__sent {
+  margin: 1.25rem 0 0;
+}

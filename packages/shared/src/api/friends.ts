@@ -25,6 +25,8 @@ export interface FriendsState {
   friends: Friend[]
   incoming: IncomingFriendRequest[]
   outgoing: { id: string; toUserId: string }[]
+  /** The readers this reader blocked (ADR-036 section 8). Absent: an older API. */
+  blocked?: Friend[]
   /** The messages of TextStack (story 19). Null: none for this account. Absent: an older API. */
   messages?: { readThrough: number; founder: Friend & { hasProfile: boolean } } | null
 }
@@ -68,6 +70,7 @@ export async function getFriends(): Promise<FriendsState> {
     ...state,
     friends: state.friends.map((f) => ({ ...f, name: f.name ?? NO_NAME })),
     incoming: state.incoming.map((r) => ({ ...r, fromName: r.fromName ?? NO_NAME })),
+    blocked: state.blocked?.map((b) => ({ ...b, name: b.name ?? NO_NAME })),
     messages: state.messages && { ...state.messages, founder: { ...state.messages.founder, name: state.messages.founder.name ?? NO_NAME } },
   }
 }
@@ -84,6 +87,28 @@ export async function setDiscoverable(discoverable: boolean): Promise<void> {
 /** Removes a friend, for both readers, and ends the books each lets the other read. Idempotent. */
 export async function removeFriend(userId: string): Promise<void> {
   await authFetchResponse(`/me/v2/friends/${encodeURIComponent(userId)}`, { method: 'DELETE' })
+}
+
+/**
+ * Blocks a reader: ends the friendship and the shared books as `removeFriend` does, and the two do not find each other
+ * any more. Idempotent.
+ */
+export async function blockReader(userId: string): Promise<void> {
+  await authFetchResponse(`/me/v2/friends/${encodeURIComponent(userId)}/block`, { method: 'PUT' })
+}
+
+/** Ends the block. The two are not friends again. Idempotent. */
+export async function unblockReader(userId: string): Promise<void> {
+  await authFetchResponse(`/me/v2/friends/${encodeURIComponent(userId)}/block`, { method: 'DELETE' })
+}
+
+export type ReportReason = 'harassment' | 'impersonation' | 'content' | 'other'
+/** The server takes this many characters. */
+export const MAX_REPORT_TEXT = 2000
+
+/** Tells TextStack about a reader. 503: the report did not go, so the reader sends it again. */
+export async function reportReader(userId: string, reason: ReportReason, text: string): Promise<void> {
+  await authFetchResponse('/me/v2/reports', jsonBody('POST', { userId, reason, text }))
 }
 
 /** The discoverable readers who have a book with this title (and this author, when both have one). */

@@ -83,6 +83,9 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         (HttpMethod.Get, "/me/v2/friends", null),
         (HttpMethod.Put, "/me/v2/friends/discoverable", new { discoverable = true }),
         (HttpMethod.Delete, $"/me/v2/friends/{Guid.NewGuid()}", null),
+        (HttpMethod.Put, $"/me/v2/friends/{Guid.NewGuid()}/block", null),
+        (HttpMethod.Delete, $"/me/v2/friends/{Guid.NewGuid()}/block", null),
+        (HttpMethod.Post, "/me/v2/reports", new { userId = Guid.NewGuid(), reason = "other" }),
         (HttpMethod.Put, "/me/v2/friends/invite", null),
         (HttpMethod.Delete, "/me/v2/friends/invite", null),
         (HttpMethod.Put, "/me/v2/messages/read", new { through = 1 }),
@@ -257,6 +260,32 @@ public class FriendsEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFixt
         Assert.Single(await LibraryAsync(olga));
         // No new grant without a new friendship; and a new request is possible at once.
         Assert.Equal(HttpStatusCode.NotFound, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya))).Status);
+        Assert.Equal(HttpStatusCode.Created, (await AskAsync(anya, vasyl, Guid.NewGuid())).Status);
+    }
+
+    [Fact]
+    public async Task Block_AFriendWhoReads_TheBookGoes_AndNoRequestPasses_UntilTheUnblock()
+    {
+        v2.Require();
+        var (anya, vasyl) = (await NewReaderAsync(), await NewReaderAsync());
+        var (book, _, title) = await StoredBookAsync(vasyl);
+        await BefriendAsync(anya, vasyl);
+        Assert.Equal(HttpStatusCode.Created, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya))).Status);
+        var copy = Assert.Single(await LibraryAsync(anya));
+        var (copyId, copyFile) = (copy.GetProperty("id").GetGuid(), copy.GetProperty("currentFile").GetProperty("id").GetGuid());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, $"/me/v2/friends/{anya.Id}/block")).Status);
+
+        Assert.Empty(await LibraryAsync(anya));
+        Assert.NotEqual(HttpStatusCode.OK, await ContentAsync(anya, copyId, copyFile));
+        Assert.Empty(Items(await GetAsync(anya, $"/me/v2/catalog/readers?title={title}")));
+        Assert.Equal(HttpStatusCode.NotFound, (await AskAsync(anya, vasyl, Guid.NewGuid())).Status);
+        Assert.Equal(HttpStatusCode.NotFound, (await v2.SendAsync(vasyl.Session, HttpMethod.Put, Grant(book, anya))).Status);
+        Assert.Equal(anya.Id, Assert.Single((await GetAsync(vasyl, "/me/v2/friends")).Body.GetProperty("blocked").EnumerateArray()).GetProperty("userId").GetGuid());
+        Assert.Empty((await GetAsync(anya, "/me/v2/friends")).Body.GetProperty("blocked").EnumerateArray());
+
+        Assert.Equal(HttpStatusCode.NoContent, (await v2.SendAsync(vasyl.Session, HttpMethod.Delete, $"/me/v2/friends/{anya.Id}/block")).Status);
+        Assert.Empty(await LibraryAsync(anya)); // the book does not come back by itself
         Assert.Equal(HttpStatusCode.Created, (await AskAsync(anya, vasyl, Guid.NewGuid())).Status);
     }
 

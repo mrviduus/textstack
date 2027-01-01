@@ -5,6 +5,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 import { emitDataChange } from '../../lib/dataEvents'
 import { DiscoverableSwitch } from '../../components/friends/DiscoverableSwitch'
 import { ReaderAvatar } from '../../components/friends/ReaderAvatar'
+import { ReaderSafety } from '../../components/friends/ReaderSafety'
 
 /**
  * Case, spaces, dashes and quotes do not make another book (as the server's title key); a subtitle or a volume does.
@@ -129,6 +130,7 @@ export function BookReaders({ work }: {
                   {t('catalog.readers.addFriend')}
                 </button>
               )}
+              <ReaderSafety userId={r.userId} name={r.name} onBlocked={() => setReaders((list) => list?.filter((x) => x.userId !== r.userId) ?? null)} />
             </li>
           ))}
         </ul>

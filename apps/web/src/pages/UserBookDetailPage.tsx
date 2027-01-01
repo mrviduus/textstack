@@ -334,7 +334,7 @@ export function UserBookDetailPage() {
           )
           : <p className="book-tabs__empty">{t('library.review.empty')}</p>)}
         {tab === 'friend' && materials && book.sharedBy && (
-          <FriendMaterials name={book.sharedBy.name} materials={materials} toc={toc} readerBase={readerBase} />
+          <FriendMaterials userId={book.sharedBy.userId} name={book.sharedBy.name} materials={materials} toc={toc} readerBase={readerBase} />
         )}
         {tab === 'about' && (
           <div className="user-book-detail__meta">

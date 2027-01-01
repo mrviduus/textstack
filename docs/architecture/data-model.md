@@ -11,7 +11,7 @@ changes its row here.
 
 ## The schemas and their tables
 
-14 app tables in 6 schemas ([ADR-039](adr/ADR-039-domain-schemas.md), migration 0033). The ledger
+15 app tables in 6 schemas ([ADR-039](adr/ADR-039-domain-schemas.md), migration 0033). The ledger
 `public.schema_migrations` is not counted. The SQL in the code names every table with its schema, for example
 `identity.users`. For an explanation with pictures, read [How the database works](database.md) first.
 
@@ -27,6 +27,7 @@ changes its row here.
 | `words` | `vocabulary_words` | one word, with its review schedule |
 | | `question_cards` | one question with its answer about a book, with its review schedule |
 | `social` | `friend_requests` | one request between two accounts |
+| `social` | `blocks` | one account blocked another |
 | `assistant` | `shared_chapters` | one chapter that the reader gave to their assistant |
 | | `discussion_checkpoints` | one saved stage of a talk about a book |
 | | `book_insight` | one conclusion about a book or a chapter, of the assistant or the reader |
@@ -43,6 +44,7 @@ erDiagram
     users ||--o{ books : "user_id"
     users ||--o{ vocabulary_words : "user_id"
     users ||--o{ friend_requests : "from_user_id, to_user_id"
+    users ||--o{ blocks : "blocker_user_id, blocked_user_id"
     users ||--o{ reading_sessions : "user_id"
     books ||--o{ book_files : "user_id, book_id"
     books ||--o{ annotations : "user_id, book_id"
@@ -66,6 +68,7 @@ erDiagram
     vocabulary_words:::words
     question_cards:::words
     friend_requests:::social
+    blocks:::social
     shared_chapters:::assistant
     discussion_checkpoints:::assistant
     book_insight:::assistant
@@ -271,6 +274,16 @@ accepted request per pair, in either direction. An account cannot send a request
 
 **Goes away:** with either account.
 
+### social.blocks
+
+One reader (`blocker_user_id`) blocked another (`blocked_user_id`). **Written by** `FriendRepository`.
+
+While the row is there, neither finds the other on a book card or in the search, and no friend request goes between them.
+The block also ends the friendship and the grants between the two
+([ADR-036](adr/ADR-036-friends-and-book-grants.md), section 8).
+
+**Goes away:** the blocker ends the block, or with either account.
+
 ### assistant.shared_chapters
 
 One chapter that the reader gave to their assistant: a copy of its text (`chapter_text`) and of the reader's notes
@@ -324,6 +337,7 @@ each for its reason in [ADR-039](adr/ADR-039-domain-schemas.md): `AccountMergeRe
 | `llm_traces` | user_id?, prompt/response text (scrubbed before write) | `user_id` has no FK: account deletion does not delete the traces, and a merge keeps the guest's id. Their text goes after 30 d |
 | `books`, `book_files` | user_id | Uploaded content + library |
 | `friend_requests` | two user ids, a book title | Social graph; a discoverable reader's name and picture show on the cards of books in the library |
+| `blocks` | two user ids | Who blocked whom; only the blocker sees it |
 | `books.origin` of a grant | the owner's user id and book id | Who lets whom read a book; the readers of a shared book see each other's name, picture and percent |
 
 **Guest users**: `users.is_guest = true` ([ADR-014](adr/ADR-014-guest-sessions.md)). The daily cleanup

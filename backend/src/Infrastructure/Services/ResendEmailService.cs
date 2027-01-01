@@ -105,6 +105,33 @@ public class ResendEmailService : IEmailService
         return EmailOutcome.Failed;
     }
 
+    public async Task<EmailOutcome> SendTextAsync(string toEmail, string subject, string text, CancellationToken ct)
+    {
+        if (string.IsNullOrWhiteSpace(_settings.ResendApiKey))
+        {
+            _logger.LogWarning("Email skipped (no ResendApiKey): {Subject}", subject);
+            return EmailOutcome.Skipped;
+        }
+
+        try
+        {
+            using var request = new HttpRequestMessage(HttpMethod.Post, "https://api.resend.com/emails")
+            {
+                Content = JsonContent.Create(new { from = _settings.FromEmail, to = new[] { toEmail }, subject, text }),
+            };
+            request.Headers.Authorization = new System.Net.Http.Headers.AuthenticationHeaderValue("Bearer", _settings.ResendApiKey);
+            using var fast = Fast(ct);
+            using var response = await _http.SendAsync(request, fast.Token);
+            if (response.IsSuccessStatusCode) return EmailOutcome.Sent;
+            _logger.LogError("Email failed: {Subject} {Status} {Body}", subject, response.StatusCode, await response.Content.ReadAsStringAsync(ct));
+        }
+        catch (Exception ex) when (ex is HttpRequestException || (ex is TaskCanceledException && !ct.IsCancellationRequested))
+        {
+            _logger.LogError(ex, "Email threw: {Subject}", subject);
+        }
+        return EmailOutcome.Failed;
+    }
+
     public async Task SendPasswordResetEmailAsync(string toEmail, string resetToken, CancellationToken ct)
     {
         var resetUrl = $"{_settings.BaseUrl}/en/reset-password?token={Uri.EscapeDataString(resetToken)}";

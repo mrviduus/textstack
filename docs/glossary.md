@@ -248,6 +248,20 @@ person send a friend request. It opens no book.
 Not: referral link, share link (a link to a book's card).
 In code: `users.invite_code`, `/invite#<code>` (ADR-036).
 
+### Block
+
+A reader stops another reader: the two do not find each other, and send each other no friend requests. To **unblock** ends it.
+
+Not: ban, mute; remove a friend (the two can still find each other).
+In code: `social.blocks`, `components/friends/ReaderSafety.tsx` (ADR-036).
+
+### Report
+
+What a reader tells TextStack about another reader. It goes to the founder by email. It blocks nobody.
+
+Not: feedback (about the app), complaint.
+In code: `POST /me/v2/reports`, `ReportService.cs` (ADR-036).
+
 ### Message
 
 A text from TextStack to the reader, on the profile. Nobody can answer it. The first one is the welcome of the founder.

@@ -126,6 +126,23 @@ The friend then sees them on the page of the book, in a tab with your name. The 
 You two stop being friends, and TextStack does not tell the friend. The books that you let each other read go
 from both libraries after the next sync. To be friends again, one of you sends a new request.
 
+## Block or report a reader
+
+The button with three dots is next to each reader: in **Friends**, on a friend request, on a book card, on a public
+profile, and on the notes of a friend.
+
+1. Select the button with three dots.
+2. To stop a reader, select **Block**. To tell us about a reader, choose what is wrong, and select **Send the report**.
+
+After a block, you two do not see each other on book cards, and cannot send each other friend requests. If you were friends,
+this ends, and the books that you let each other read go from both libraries. TextStack does not tell the reader.
+With a link to your public profile, anyone can still open that page.
+
+To end a block, open **Profile**, and under **Blocked readers** select **Unblock**. You are not friends again until one of
+you sends a request.
+
+A report comes to us by email with your name. The reader does not learn of it. A report does not block the reader.
+
 ## Your public profile
 
 You can show some of your books to anyone, with one link. Nothing is public until you publish a book.

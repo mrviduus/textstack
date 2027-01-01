@@ -36,6 +36,14 @@ public static class FriendsEndpoints
         // No rate limit: a reader can always end a friendship.
         v2.MapDelete("/friends/{friendUserId:guid}", async (HttpContext h, IAuthService a, FriendService s, Guid friendUserId, CancellationToken ct) =>
             Write(await s.RemoveAsync(User(h, a), friendUserId, ct)));
+        // A block (ADR-036 section 8). No rate limit, for the same reason.
+        v2.MapPut("/friends/{userId:guid}/block", async (HttpContext h, IAuthService a, FriendService s, Guid userId, CancellationToken ct) =>
+            Write(await s.BlockAsync(User(h, a), userId, ct)));
+        v2.MapDelete("/friends/{userId:guid}/block", async (HttpContext h, IAuthService a, FriendService s, Guid userId, CancellationToken ct) =>
+            Write(await s.UnblockAsync(User(h, a), userId, ct)));
+        v2.MapPost("/reports", async (HttpContext h, IAuthService a, ReportService s, ReportRequest body, CancellationToken ct) =>
+            Write(await s.SendAsync(User(h, a), body, ct)))
+            .RequireRateLimiting("reports");
         // The invite link (ADR-036): PUT gives the reader's code, made on the first call. DELETE stops the link.
         v2.MapPut("/friends/invite", async (HttpContext h, IAuthService a, IInviteRepository invites, CancellationToken ct) =>
             Write(await invites.GetOrCreateAsync(User(h, a), ct) is { } code ? SyncResult.Ok(new InviteDto(code)) : SyncResult.NotFound));

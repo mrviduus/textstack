@@ -114,6 +114,7 @@ public class ArchitectureTests
         ["vocabulary_words"] = "words",
         ["question_cards"] = "words",
         ["friend_requests"] = "social",
+        ["blocks"] = "social",
         ["shared_chapters"] = "assistant",
         ["discussion_checkpoints"] = "assistant",
         ["book_insight"] = "assistant",

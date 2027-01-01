@@ -1741,3 +1741,28 @@ Step by step:
 pnpm e2e:android:debug specs/account/founder-welcome
 pnpm e2e:web:debug specs/account/founder-welcome
 ```
+
+## Story 20
+
+[A reader blocks or reports another reader](index.md#story-20-a-reader-blocks-or-reports-another-reader)
+
+### Reader blocks a friend: the shared book goes, and the friend is under Blocked readers until the reader unblocks
+
+Area: account. Runs on: Android and web. Code: [specs/account/block-a-reader.spec.ts](../../apps/web/e2e/specs/account/block-a-reader.spec.ts).
+
+1. Given Vasyl with an account has the book in the library
+2. And Anya with an account on another device is his friend, and reads that book
+3. When Vasyl opens the profile and taps Block or report next to Anya
+4. Then the sheet says what a block does, and offers a report
+5. When Vasyl blocks Anya
+6. Then Anya is under Blocked readers and is not a friend
+7. And the book goes from the library of Anya after the next sync
+8. When Vasyl unblocks Anya
+9. Then she is not in the profile any more, and not a friend again
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/block-a-reader
+pnpm e2e:web:debug specs/account/block-a-reader
+```

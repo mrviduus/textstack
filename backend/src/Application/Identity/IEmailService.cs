@@ -16,6 +16,9 @@ public interface IEmailService
     /// refuses the mail or does not answer.
     /// </summary>
     Task<EmailOutcome> SendFileAsync(string toEmail, string subject, string text, string fileName, string filePath, string idempotencyKey, CancellationToken ct);
+
+    /// <summary>Sends a short plain-text mail (a report about a reader). The outcomes are those of <see cref="SendFileAsync"/>.</summary>
+    Task<EmailOutcome> SendTextAsync(string toEmail, string subject, string text, CancellationToken ct);
 }
 
 public enum EmailOutcome

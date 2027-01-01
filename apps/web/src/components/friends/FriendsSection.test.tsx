@@ -1,7 +1,7 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ getFriends: vi.fn(), setDiscoverable: vi.fn(), decide: vi.fn(), removeFriend: vi.fn() }))
+const api = vi.hoisted(() => ({ getFriends: vi.fn(), setDiscoverable: vi.fn(), decide: vi.fn(), removeFriend: vi.fn(), unblockReader: vi.fn() }))
 vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), friendsApi: api }))
 
 import { FriendsSection } from './FriendsSection'
@@ -95,6 +95,16 @@ describe('the friends part of the profile', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Remove' }))
     await vi.waitFor(() => expect(screen.queryByText(/Anya/)).toBeNull())
     expect(api.removeFriend).toHaveBeenLastCalledWith('u2')
+  })
+
+  it('lists a blocked reader, and Unblock takes the reader off the list', async () => {
+    api.getFriends.mockResolvedValueOnce({ ...empty, blocked: [{ userId: 'u3', name: 'Boris', avatarUrl: null }] }).mockResolvedValue({ ...empty, blocked: [] })
+    api.unblockReader.mockReset().mockResolvedValue(undefined)
+    render(<FriendsSection />)
+    expect(await screen.findByText('Blocked readers')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: 'Unblock Boris' }))
+    await vi.waitFor(() => expect(screen.queryByText('Boris')).toBeNull())
+    expect(api.unblockReader).toHaveBeenCalledWith('u3')
   })
 
   it('says so when a decision fails, and keeps the request', async () => {

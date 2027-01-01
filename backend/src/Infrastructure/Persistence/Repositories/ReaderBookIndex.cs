@@ -31,7 +31,8 @@ public sealed class ReaderBookIndex(AppDataSource dataSource) : IReaderBookIndex
             JOIN identity.users u ON u.id = b.user_id AND NOT u.is_guest AND u.discoverable
             CROSS JOIN LATERAL (SELECT {FriendRepository.AreFriendsSql("u.id", "@userId")} AS is_friend) f
             WHERE b.removed_at IS NULL AND b.user_id <> @userId
-              AND b.origin->>'ownerUserId' IS DISTINCT FROM @userId::text),
+              AND b.origin->>'ownerUserId' IS DISTINCT FROM @userId::text
+              AND NOT {FriendRepository.BlockedSql("u.id", "@userId")}),
         keys AS (
             SELECT title_key, bool_or(starts_with(v.title_words[1], q.words[1])) AS starts
             FROM visible v
