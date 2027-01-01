@@ -49,7 +49,7 @@ Rate limiting zones in nginx: API, uploads, translation, MCP (`infra/nginx/texts
 
 ## MCP Server (`backend/src/Ai/TextStack.Ai.Mcp/`)
 
-The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 33 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
+The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 34 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
 
 - **The reader's books**:
   - `search_my_library`: title/author + tags; V2 has no full-text search.
@@ -63,6 +63,7 @@ The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call bec
   - `list_due_words`, `record_word_reviews` (≤50 answers per call, with a required `operationId`; a retry answers `already_recorded`).
 - **Flashcards** (ADR-040, the reader's question cards):
   - `list_my_flashcards`, `update_flashcard` (saves on the revision just read), `delete_flashcards` (one line per id).
+  - `record_flashcard_reviews` (≤50 answers per call, with a required `operationId`; the card keeps only its last one, so a retry after another answer to the card counts again).
   - `add_flashcards`: ≤100 per call, all or none, with a required `operationId`. The server makes each card's id from the operation and the card, and sets `source: mcp`.
 - **Reading state**:
   - `get_my_reading`: the shelf, with **no arguments**. It is the only way in when the model holds no id.

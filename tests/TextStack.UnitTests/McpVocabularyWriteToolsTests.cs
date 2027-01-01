@@ -294,6 +294,41 @@ public class McpVocabularyWriteToolsTests
         Assert.Empty(handler.Requests);
     }
 
+    private static string Flashcard(string id, string nextReviewAt, string retiredAt = "null") =>
+        $$"""
+        { "id": "{{id}}", "bookId": "{{OperationId}}", "chapterKey": null, "question": "Why the woods?", "answer": "To live on purpose.", "source": "mcp",
+          "stage": 1, "nextReviewAt": "{{nextReviewAt}}", "lastReviewedAt": null, "retiredAt": {{retiredAt}},
+          "createdAt": "2026-11-01T10:00:00Z", "updatedAt": "2026-11-01T10:00:00Z", "revision": 1 }
+        """;
+
+    [Fact]
+    public async Task ListMyFlashcards_Due_OnlyWhenTheTimeCameAndTheCardIsNotKnown()
+    {
+        const string past = "2026-11-02T10:00:00Z";
+        var (catalog, _) = Build(Json($"[{Flashcard(WordId, past)},{Flashcard(WordId, "2999-01-01T00:00:00Z")},{Flashcard(WordId, past, $"\"{past}\"")}]"));
+
+        var result = await catalog.CallAsync("list_my_flashcards", Args($$"""{ "bookId": "{{OperationId}}" }"""), CancellationToken.None);
+
+        Assert.Equal([true, false, false], JsonDocument.Parse(TextOf(result)).RootElement.GetProperty("flashcards").EnumerateArray().Select(c => c.GetProperty("due").GetBoolean()));
+    }
+
+    [Fact]
+    public async Task RecordFlashcardReviews_EachCard_RecordedOrRefused()
+    {
+        var (catalog, handler) = Build(
+            Json(Flashcard(WordId, "2026-11-02T10:00:00Z")),
+            Json("""{ "error": "not_found", "message": "gone", "code": "not_found" }""", HttpStatusCode.NotFound));
+
+        var result = await catalog.CallAsync("record_flashcard_reviews",
+            Reviews($$"""[{ "id": "{{WordId}}", "correct": true }, { "id": "{{OtherWordId}}", "correct": false }]"""), CancellationToken.None);
+
+        Assert.Equal(["recorded", "refused"], Results(result).EnumerateArray().Select(r => r.GetProperty("status").GetString()));
+        Assert.Contains("list_my_flashcards", Results(result)[1].GetProperty("message").GetString());
+        Assert.Equal([$"/me/v2/cards/{WordId}/reviews", $"/me/v2/cards/{OtherWordId}/reviews"], handler.Requests.Select(r => r.Path));
+        var sent = JsonDocument.Parse(handler.Requests[1].Body!).RootElement;
+        Assert.Equal((OperationId, false), (sent.GetProperty("operationId").GetString(), sent.GetProperty("isCorrect").GetBoolean()));
+    }
+
     [Fact]
     public async Task RecordWordReviews_NoOperationId_ReturnsToolError_NeverHitsHttp()
     {

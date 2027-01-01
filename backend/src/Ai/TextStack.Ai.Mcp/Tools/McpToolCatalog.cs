@@ -41,6 +41,7 @@ public sealed partial class McpToolCatalog
             BuildRecordWordReviews(api),
             BuildListMyFlashcards(api),
             BuildAddFlashcards(api),
+            BuildRecordFlashcardReviews(api),
             BuildUpdateFlashcard(api),
             BuildDeleteFlashcards(api),
             BuildSaveMyHighlight(api),
