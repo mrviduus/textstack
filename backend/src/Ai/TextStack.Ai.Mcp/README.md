@@ -5,7 +5,7 @@ library to Claude Desktop, Cursor, or any [Model Context Protocol](https://model
 client. Search your books, discuss the chapters you share, and manage your highlights and
 vocabulary straight from your AI assistant.
 
-It exposes **33 tools**:
+It exposes **34 tools**:
 
 | Tool | What it does |
 |------|--------------|
@@ -26,6 +26,7 @@ It exposes **33 tools**:
 | `list_my_flashcards` | List the flashcards of a book, with their ids (requires sign-in) |
 | `add_flashcards` | Save up to 100 flashcards to a book in one call (requires sign-in) |
 | `update_flashcard` | Change the question or the answer of a flashcard (requires sign-in) |
+| `record_flashcard_reviews` | Record how you answered in a review of your flashcards (requires sign-in) |
 | `delete_flashcards` | Delete flashcards by id, for good (requires sign-in) |
 | `get_my_reading` | What you are reading now and every book — no arguments (requires sign-in) |
 | `get_book_progress` | How far you have got in one book (requires sign-in) |

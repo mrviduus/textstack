@@ -11,7 +11,7 @@ and the [landing page](https://textstack.app/en/mcp) point here.
 
 ## The tools
 
-The server exposes 33 tools, every one on your own account: sign in first (see
+The server exposes 34 tools, every one on your own account: sign in first (see
 [Authentication](#authentication)). A book is addressed by its `bookId`.
 
 | Tool | What it does | Auth |
@@ -35,6 +35,7 @@ The server exposes 33 tools, every one on your own account: sign in first (see
 | `list_my_flashcards` | List the flashcards of one book by `bookId`, the oldest first. Each carries its `id`, and `known: true` when you know it. | User |
 | `add_flashcards` | Save up to 100 flashcards (`question`, `answer`, optional `chapterSlug`) to one book, all or none, with a required `operationId` so a retry never saves twice. A book has no limit. | User |
 | `update_flashcard` | Change the question or the answer of one flashcard, by `bookId` and `id`. The review schedule stays. | User |
+| `record_flashcard_reviews` | Record the answers of a flashcard review, up to 50 cards (`id`, `correct`), with a required `operationId` for a retry. `list_my_flashcards` marks the cards to review with `due`. There is no undo. | User |
 | `delete_flashcards` | Delete up to 100 flashcards by `ids`. There is no undo. One result line per id; an id with no card answers `deleted: false`, not an error. | User |
 | `get_my_reading` | The shelf, with no arguments: what you are reading now, what you finished recently, every book. The only tool that needs no id — it is how the assistant finds one. | User |
 | `get_book_progress` | How far you have got in one book, and the chapter you stopped in. | User |
@@ -336,7 +337,7 @@ Before wiring up a client, confirm the tool speaks MCP. This sends
 ```
 
 Expect a response with `serverInfo` naming `textstack` and a `tools/list`
-result containing all 33 tools.
+result containing all 34 tools.
 
 ## Troubleshooting
 

@@ -8,7 +8,7 @@ using TextStack.Ai.Mcp.Http;
 
 namespace TextStack.Ai.Mcp.Tools;
 
-/// <summary>The review of saved words in a chat: what is due, and how the reader answered.</summary>
+/// <summary>The review of saved words and flashcards in a chat: what is due, and how the reader answered.</summary>
 public sealed partial class McpToolCatalog
 {
     private const int DefaultDueWords = 10;
@@ -62,7 +62,7 @@ public sealed partial class McpToolCatalog
         },
     };
 
-    private static readonly JsonElement RecordWordReviewsSchema = JsonDocument.Parse(
+    private static readonly JsonElement RecordReviewsSchema = JsonDocument.Parse(
         $$"""
         {
           "type": "object",
@@ -86,14 +86,29 @@ public sealed partial class McpToolCatalog
         }
         """).RootElement;
 
-    private McpToolDescriptor BuildRecordWordReviews(TextStackApiClient api) => new()
+    private McpToolDescriptor BuildRecordWordReviews(TextStackApiClient api) =>
+        BuildRecordReviews("record_word_reviews", "Record word review answers", async (id, correct, operationId, ct) =>
+        {
+            var (applied, result) = await api.RecordReviewAsync(id, correct, operationId, ct);
+            return (result, ToReviewResult(id, applied, result));
+        });
+
+    private McpToolDescriptor BuildRecordFlashcardReviews(TextStackApiClient api) =>
+        BuildRecordReviews("record_flashcard_reviews", "Record flashcard review answers", async (id, correct, operationId, ct) =>
+        {
+            var result = await api.RecordFlashcardReviewAsync(id, correct, operationId, ct);
+            return (result, ToFlashcardReviewResult(id, result));
+        });
+
+    /// <summary><paramref name="send"/> gives the answer of the server and the line for the assistant.</summary>
+    private McpToolDescriptor BuildRecordReviews(string name, string title, Func<Guid, bool, Guid, CancellationToken, Task<(ApiResult<JsonElement> Result, object Line)>> send) => new()
     {
-        Name = "record_word_reviews",
-        Title = "Record word review answers",
+        Name = name,
+        Title = title,
         ReadOnly = false,
         Idempotent = true,
-        Description = McpManifestCatalog.Describe("record_word_reviews"),
-        InputSchema = RecordWordReviewsSchema,
+        Description = McpManifestCatalog.Describe(name),
+        InputSchema = RecordReviewsSchema,
         Handler = (args, ct) =>
         {
             if (!ArgReader.TryObject(args, out var obj, out var err, "reviews", "operationId")
@@ -101,7 +116,7 @@ public sealed partial class McpToolCatalog
                 || !TryReadReviews(obj, out var reviews, out err))
                 return Task.FromResult(Error(err));
 
-            return InvokeAsync("record_word_reviews", ct, async () =>
+            return InvokeAsync(name, ct, async () =>
             {
                 var results = new List<object>(reviews.Count);
                 foreach (var (id, correct) in reviews)
@@ -109,11 +124,11 @@ public sealed partial class McpToolCatalog
                     // A fault after the first answer must not hide the ones recorded: the results so far go back.
                     try
                     {
-                        var (applied, result) = await api.RecordReviewAsync(id, correct, operationId, ct);
+                        var (result, line) = await send(id, correct, operationId, ct);
                         // Not a refusal: after a 5xx the answer can be stored, and a 429 holds for the next words too.
                         if (result.Error is not null && (result.Status is HttpStatusCode.TooManyRequests || (int)result.Status >= 500))
                             return Stopped(results, id);
-                        results.Add(ToReviewResult(id, applied, result));
+                        results.Add(line);
                     }
                     catch (Exception ex) when (results.Count > 0 && !ct.IsCancellationRequested
                         && ex is HttpRequestException or IOException or JsonException or OperationCanceledException or McpUnauthorizedException)
@@ -129,7 +144,7 @@ public sealed partial class McpToolCatalog
     private static CallToolResult Stopped(List<object> results, Guid id) => Text(JsonSerializer.Serialize(new
     {
         results,
-        stopped = $"no answer for {id}; send the same call again with the same operationId: nothing is recorded twice.",
+        stopped = $"no answer for {id}; send the same call again with the same operationId.",
     }, UnescapedJson));
 
     private static object ToReviewResult(Guid id, bool applied, ApiResult<JsonElement> result)
@@ -141,7 +156,16 @@ public sealed partial class McpToolCatalog
         return new { id, status = "recorded", stage = word.Stage, nextReviewAt = word.NextReviewAt };
     }
 
-    /// <summary>Every answer is checked before the first is sent: a review cannot be undone. One answer for each word.</summary>
+    /// <summary>The server does not say that an answer was recorded before: it gives the card as it is now.</summary>
+    private static object ToFlashcardReviewResult(Guid id, ApiResult<JsonElement> result)
+    {
+        if (result.Error is { } error)
+            return new { id, status = "refused", message = result.Code == "not_found" ? "no flashcard with this id; ids come from list_my_flashcards" : error };
+        var card = result.Value.Deserialize<QuestionCardDto>(JsonSerializerOptions.Web)!;
+        return new { id, status = "recorded", known = card.RetiredAt is not null, nextReviewAt = card.NextReviewAt };
+    }
+
+    /// <summary>Every answer is checked before the first is sent: a review cannot be undone. One answer for each id.</summary>
     private static bool TryReadReviews(JsonElement obj, out List<(Guid Id, bool Correct)> reviews, out string error)
     {
         reviews = [];
@@ -169,7 +193,7 @@ public sealed partial class McpToolCatalog
             }
             if (reviews.Any(r => r.Id == id))
             {
-                error = $"{at}: this word has an answer already in this call.";
+                error = $"{at}: this id has an answer already in this call.";
                 return false;
             }
             reviews.Add((id, correct.GetBoolean()));

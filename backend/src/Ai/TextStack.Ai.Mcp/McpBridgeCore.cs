@@ -115,7 +115,10 @@ internal static class McpBridgeCore
         + "record the answers with record_word_reviews. "
         + "Flashcards are questions with answers about a book. When the reader asks for them, or once when a talk about a "
         + "chapter ends, show the questions and answers you would save, skipping any list_my_flashcards already has. Only "
-        + "on yes, call add_flashcards. Delete flashcards only when the reader asks.";
+        + "on yes, call add_flashcards. "
+        + "When the reader wants to review their flashcards, take the ones with due: true from list_my_flashcards, ask one "
+        + "question at a time without its answer, and record the answers with record_flashcard_reviews. "
+        + "Delete flashcards only when the reader asks.";
 
     // Rebuilds the MCP-supplied args dictionary into a single JSON object element so
     // the catalog handler can validate/read it as one schema-shaped value.

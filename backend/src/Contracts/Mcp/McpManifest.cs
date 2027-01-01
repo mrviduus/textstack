@@ -103,8 +103,8 @@ public static class McpManifestCatalog
         new("list_my_flashcards",
             "List the flashcards of one of the user's books, the oldest first (requires authentication). A flashcard is a "
             + "question and an answer about a book, reviewed with spaced repetition; saved words are not flashcards. Pass "
-            + "the bookId. Each card carries its id, its question and answer, and known: true when the user knows it. "
-            + "Read the list before you add cards, so no question comes twice."),
+            + "the bookId. Each card carries its id, its question and answer, known: true when the user knows it, and "
+            + "due: true when it is time to review it. Read the list before you add cards, so no question comes twice."),
         new("add_flashcards",
             "Save new flashcards to one of the user's books, up to 100 in one call (WRITE on their own account — requires "
             + "authentication). Show the user the questions and answers first, and save only the ones they agreed to. "
@@ -112,6 +112,13 @@ public static class McpManifestCatalog
             + "chapter (the slug from get_my_book, or a share's chapterKey), and leave it out when it is about the whole "
             + "book. Pass operationId: a new UUID for each save the user agreed to, and the same one when retrying that "
             + "call, so a retry never saves twice. The call saves all the cards or none."),
+        new("record_flashcard_reviews",
+            "Record the user's answers in a review of their flashcards, up to 50 in one call (WRITE on their own account — "
+            + "requires authentication). Take the cards with due: true from list_my_flashcards, and ask one question at a "
+            + "time without its answer. Each answer has the card's id and correct: true only when the user knew the answer "
+            + "without help. Send only real answers of the user, never a guess, and one answer for each card: it moves the "
+            + "schedule and cannot be undone. Pass operationId: a new UUID for each set of answers, and the same one when "
+            + "retrying that call. Returns one line per card: recorded with nextReviewAt and known, or refused."),
         new("update_flashcard",
             "Replace the question or the answer of one flashcard (WRITE on their own account — requires authentication). "
             + "Pass the bookId, the card's id from list_my_flashcards or add_flashcards, and at least one of question or "

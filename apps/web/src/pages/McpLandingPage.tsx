@@ -84,6 +84,7 @@ export function McpLandingPage() {
     { name: 'list_my_flashcards', desc: t('mcp.tools.listMyFlashcards') },
     { name: 'add_flashcards', desc: t('mcp.tools.addFlashcards') },
     { name: 'update_flashcard', desc: t('mcp.tools.updateFlashcard') },
+    { name: 'record_flashcard_reviews', desc: t('mcp.tools.recordFlashcardReviews') },
     { name: 'delete_flashcards', desc: t('mcp.tools.deleteFlashcards') },
     { name: 'save_insight', desc: t('mcp.tools.saveInsight') },
     { name: 'get_my_insights', desc: t('mcp.tools.getMyInsights') },

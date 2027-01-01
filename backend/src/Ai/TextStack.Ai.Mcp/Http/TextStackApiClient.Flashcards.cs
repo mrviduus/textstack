@@ -33,6 +33,13 @@ public sealed partial class TextStackApiClient
             new QuestionCardRequest(card.ChapterKey, question ?? card.Question, answer ?? card.Answer, card.Revision), ct);
     }
 
+    /// <summary>
+    /// <c>POST /me/v2/cards/{id}/reviews</c>: one answer; the server makes the schedule and gives the card. The card keeps
+    /// only its last operation id, so a retry is safe until another answer to the same card comes.
+    /// </summary>
+    public Task<ApiResult<JsonElement>> RecordFlashcardReviewAsync(Guid id, bool correct, Guid operationId, CancellationToken ct) =>
+        SendAsync(HttpMethod.Post, $"/me/v2/cards/{id}/reviews", new QuestionCardReviewRequest(operationId, correct), ct);
+
     /// <summary><c>DELETE /me/v2/cards/{id}</c>: 204, or 404 <c>not_found</c>.</summary>
     public Task<ApiResult<JsonElement>> DeleteFlashcardAsync(Guid id, CancellationToken ct) =>
         SendAsync<object>(HttpMethod.Delete, $"/me/v2/cards/{id}", null, ct);

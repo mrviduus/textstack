@@ -56,6 +56,7 @@ public sealed partial class McpToolCatalog
                 question = c.Question,
                 answer = c.Answer,
                 known = c.RetiredAt is not null,
+                due = c.RetiredAt is null && c.NextReviewAt <= DateTimeOffset.UtcNow,
                 nextReviewAt = c.NextReviewAt,
             }),
         }, UnescapedJson));
