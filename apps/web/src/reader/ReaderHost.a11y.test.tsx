@@ -27,12 +27,11 @@ function opened() {
   fromPage({ type: 'ready' })
   fromPage({ type: 'opened', title: 'Walden', book: { sha256: 'aa', size: 8, name: '1/a.epub' } })
 }
-const moreButton = () => screen.getByRole('button', { name: 'More options' })
+const moreButton = () => screen.getByRole('button', { name: 'Reading settings' })
 const dialog = () => screen.queryByRole('dialog', { name: 'Reading settings' })
 const openSettings = () => {
   act(() => { moreButton().focus() })
   fireEvent.click(moreButton())
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Reading settings' }))
 }
 const tab = (shiftKey = false) => act(() => { fireEvent.keyDown(document.activeElement!, { key: 'Tab', shiftKey }) })
 

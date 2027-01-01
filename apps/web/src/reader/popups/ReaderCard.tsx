@@ -27,6 +27,8 @@ export interface TextCard {
   translate?: { pick: boolean; run: () => void }
   /** Absent: no swatches (a tapped word has no selection to paint, an image or PDF book). */
   onHighlight?: (color: HighlightColor) => void
+  /** Highlights the selection and opens its note. */
+  onNote?: () => void
   onCopy: () => void
   onSpeak?: () => void
   speakState?: SpeakState
@@ -46,6 +48,8 @@ export interface HighlightCard {
   /** Every keystroke, Save and Cancel: the host writes a changed note whatever closes the card. Null: Delete. */
   onDraft: (draft: { text: string; from: string | null } | null) => void
   onDelete: () => void
+  /** Opened by Note on a selection: the reader writes at once. */
+  writing?: boolean
 }
 
 /** The highlight of a friend who shares the book (ADR-036): read only. */
@@ -353,6 +357,7 @@ function TextBody({ card, text, justSaved, picker, setPicker }: { card: TextCard
             ))}
           </div>
         )}
+        {card.onNote && <Action icon="edit_note" label={t('reader.selectionToolbar.note')} onClick={card.onNote} />}
         {card.onExplain && (
           <Action icon="lightbulb" label={t('reader.selectionToolbar.explain')} onClick={card.onExplain} disabled={card.tooLong || explain?.loading} />
         )}
@@ -472,6 +477,7 @@ function HighlightBody({ card, onClose }: { card: HighlightCard; onClose: () => 
       </div>
       <textarea
         className="note-editor__textarea"
+        autoFocus={card.writing}
         value={note}
         onChange={(e) => { setNote(e.target.value); card.onDraft({ text: e.target.value, from }) }}
         onKeyDown={(e) => { if (e.key === 'Enter' && (e.metaKey || e.ctrlKey)) save() }}

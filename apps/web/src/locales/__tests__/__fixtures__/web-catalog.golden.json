@@ -712,6 +712,7 @@
   "reader.selectionToolbar.listen": "Listen to pronunciation",
   "reader.selectionToolbar.listenLoading": "Loading speech, tap to cancel",
   "reader.selectionToolbar.listenStop": "Stop speech",
+  "reader.selectionToolbar.note": "Write a note",
   "reader.selectionToolbar.tooLong": "Too long to listen, translate or explain",
   "reader.timeLeft.hours": "{hours} hr left",
   "reader.timeLeft.hoursMinutes": "{hours} hr {minutes} min left",

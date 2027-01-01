@@ -47,8 +47,7 @@ async function open(sharedBy?: string) {
   return view
 }
 const settings = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'More options' }))
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Reading settings' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Reading settings' }))
 }
 const toggle = () => screen.getByRole('switch', { name: 'Highlights and notes of Vasyl' })
 
