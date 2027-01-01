@@ -1026,6 +1026,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           return
         }
         case 'highlighted': {
+          platform.haptic('light')
           // Note on a selection: its highlight is made, its editor opens (the `highlight-list` with it comes next).
           if (!noteAsked.current || !isId(m.id)) return
           noteAsked.current = false
@@ -1526,7 +1527,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   // none can be made now (bookmarks being placed, nothing to keep on this screen): disabled, so the bars never shift.
   const offersBookmark = reading && offersMarks && (bookmarkable || !!bookmarks?.bookmarks.length)
   const bookmarkEnabled = !!bookmarks && (bookmarks.can || !!bookmarks.here)
-  const toggleBookmark = () => (bookmarkHere ? call('removeBookmark', [bookmarkHere]) : call('addBookmark'))
+  const toggleBookmark = () => (bookmarkHere ? call('removeBookmark', [bookmarkHere]) : (platform.haptic('light'), call('addBookmark')))
   /** The Bookmarks tab: where the book can take one, or holds some already. */
   const bookmarksTab = offersMarks && (bookmarkable || !!bookmarks?.bookmarks.length)
     ? { items: bookmarks?.bookmarks ?? [], can: !!bookmarks?.can, placing: !bookmarks || bookmarks.placing, onGo: goHighlight, onRemove: (id: string) => call('removeBookmark', [id]) }

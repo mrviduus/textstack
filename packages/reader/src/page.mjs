@@ -12,6 +12,7 @@ import { tokenizeVocabWords } from '../../shared/src/text/vocabKey'
 import { SELECTION_SETTLE_MS, rangeToLocator, textNodes } from './text'
 import { mergeOverlay } from './overlays.mjs'
 import { columnsOf, longestLine, placeLabels } from './labelPlace.mjs'
+import { PAINT_EASE, PAINT_MS, paintLines } from './paint.mjs'
 import { STAGE_COLORS, readMarkWords, sameMark, wordMarksIn } from './wordMarks.mjs'
 import { createSaveScheduler } from './saveScheduler.mjs'
 import { isFractionOnly } from '../../shared/src/reader/fractionPosition'
@@ -103,6 +104,8 @@ let vocab = []
 let showGlosses = false
 /** Whether lines are spaced for glosses: shown, and some saved word has one. */
 let glossRoom = false
+/** The CFI of the selection sent last in the section on screen: a word saved there draws its underline, once; or null. */
+let pickedCfi = null
 /** #1272: the CFI of the range the host is speaking (`speaking`), drawn underlined until it says it ended; or null. */
 let spokenCfi = null
 /** This file's identity and its entry. No save until the stored one is restored. */
@@ -346,14 +349,40 @@ function writingModeOf(el) {
   return writingModes.get(doc)
 }
 
+/**
+ * What the reader made now (`fresh`: a highlight, a saved word's mark) paints from the start of each line. Once: foliate
+ * draws again on every font change, resize and section load, so the first draw takes the flag off.
+ */
+function paintFresh(made, lines, rects, el) {
+  if (!made.fresh) return
+  made.fresh = false
+  // The app's reduced-motion rule does not reach this document.
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
+  const vertical = !!writingModeOf(el)?.startsWith('vertical')
+  const rtl = el?.ownerDocument.defaultView?.getComputedStyle(el).direction === 'rtl'
+  paintLines(rects, { rtl, vertical }).forEach(({ x, y, delay }, i) => {
+    const rect = lines.children[i]
+    rect.style.transformOrigin = `${x}px ${y}px`
+    rect.animate({ transform: [vertical ? 'scaleY(0)' : 'scaleX(0)', 'none'] }, { duration: PAINT_MS, delay, easing: PAINT_EASE, fill: 'backwards' })
+  })
+}
+
 function decorate(rects, { hl, friend, gloss, mark, spoken, el }) {
   const g = document.createElementNS(SVG, 'g')
-  if (hl) g.append(Overlayer.highlight(rects, { color: HIGHLIGHT_FILL[colorOf(hl.color)] }))
+  if (hl) {
+    const fill = Overlayer.highlight(rects, { color: HIGHLIGHT_FILL[colorOf(hl.color)] })
+    paintFresh(hl, fill, rects, el)
+    g.append(fill)
+  }
   if (friend) g.append(Overlayer.outline(rects, { color: FRIEND_COLOR, width: 1.5 }))
   // A saved word (#1271) is underlined in its stage's colour; a word the host glossed on a tap, in the label's. foliate's
   // underline, so a vertical book's runs beside its column.
   const writingMode = mark || gloss || spoken ? writingModeOf(el) : undefined
-  if (mark || gloss) g.append(Overlayer.underline(rects, { color: mark ? STAGE_COLORS[mark.stage] : GLOSS_COLOR, width: 2, writingMode }))
+  if (mark || gloss) {
+    const line = Overlayer.underline(rects, { color: mark ? STAGE_COLORS[mark.stage] : GLOSS_COLOR, width: 2, writingMode })
+    if (mark) paintFresh(mark, line, rects, el)
+    g.append(line)
+  }
   // The range spoken (#1272) last, over a saved word's underline: it stays visible.
   if (spoken) g.append(Overlayer.underline(rects, { color: SPOKEN_FILL, width: 3, writingMode }))
   // The tap's translation, else the saved word's own behind the reader's setting (read at draw time).
@@ -695,6 +724,7 @@ function sendSelection() {
   if (found) {
     // What `highlightSelection` highlights: exactly the range this message describes.
     lastSelection = found.sel
+    pickedCfi = found.sel.cfi
     const json = JSON.stringify(found.m)
     // Back to the same range after a change: sent all the same, the host waits for it.
     if (json !== selectionSent || changingFrom) post(found.m)
@@ -1204,6 +1234,11 @@ function markSection({ index, doc, overlayer } = {}, glosses = false) {
     markRanges.set(cfi, range)
     const prev = overlays.get(cfi)
     if (sameMark(prev?.mark, mark) && !(glosses && mark.gloss)) continue
+    // The word the reader chose, saved now: its line draws. Its other occurrences (thousands, maybe) only appear.
+    if (cfi === pickedCfi && !prev?.mark && !prev?.gloss) {
+      mark.fresh = true
+      pickedCfi = null
+    }
     const a = mergeOverlay(prev, { value: cfi, index, mark })
     overlays.set(cfi, a)
     // Straight to the section's overlayer with the range in hand, under the overlay's key (what foliate's
@@ -1860,6 +1895,7 @@ async function open(bytes, name, kind, mine) {
   view.addEventListener('create-overlay', ({ detail: { index } }) => {
     if (mine !== viewSeq) return
     pruneDrawn()
+    pickedCfi = null
     // #1271: marks are kept for the section on screen only (paginated and scrolled alike show one): the ones of a
     // section that left go, this one's are placed again from `vocab` once its document is the view's (after this
     // event, foliate attaches the overlayer and makes the view current).
@@ -2321,7 +2357,7 @@ function highlightSelection(color = 'yellow', quotation = false) {
   entry = withHighlight(entry, h)
   persist()
   if (quotation) placedQuotes.add(h.id)
-  else annotate({ value: h.cfi, index: s.index, hl: { id: h.id, color } })
+  else annotate({ value: h.cfi, index: s.index, hl: { id: h.id, color, fresh: true } })
   // The selection is done, as `clearSelection` ends it: at once, not after the settle time, or the next press within it
   // would be taken for its dismissal and its tap (a tap on the new highlight) dropped (#1312).
   endSelection()

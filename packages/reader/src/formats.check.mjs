@@ -8,6 +8,7 @@
 // (#1204: pdf.js in a Worker); a JPEG 2000 image draws (OpenJPEG's wasm); a PDF's outline comes after `opened` (#1557);
 // an older WebView still reads a PDF or says why not; the reader's turn, into the next section too, is `cause` `turn` (#1333).
 // #1350: CBZ, PDF and a pre-paginated EPUB bookmark the page on screen.
+// A new highlight and a new saved word paint once (paint.mjs): only a browser has the animations.
 // The reader's features (selection, search, highlights, bookmarks, chrome) are not this check's: their modules'
 // unit tests and the web e2e cover them.
 //
@@ -788,6 +789,64 @@ try {
     x => x.type === 'store' && !JSON.parse(x.json).highlights.some(h => h.id === quotation?.id),
     'removed quotation')).json)
   check(removedQuote && !removedQuote.highlights.some(h => h.id === quotation?.id), 'a saved quotation can be removed and persisted')
+
+  // What the reader makes paints once; each redraw after it (font, section load, colour) is still.
+  console.log('paint')
+  /** The rects painting now, in the section on screen. Each is finished, so the next count starts from none. */
+  const painting = () => call(`document.querySelector("foliate-view").renderer.getContents().flatMap((c) => [...c.overlayer.element.querySelectorAll("rect")])
+    .flatMap((r) => r.getAnimations().map((a) => a.finish())).length`)
+  const select = async (start, end) => {
+    const from = messages.length
+    await shown(`(() => {
+      const p = document.getElementById('plain')
+      if (!p || document.querySelector('h1')?.textContent !== 'Alignment 2') return false
+      const range = document.createRange()
+      range.setStart(p.firstChild, ${start})
+      range.setEnd(p.firstChild, ${end})
+      document.getSelection().removeAllRanges()
+      document.getSelection().addRange(range)
+      return true
+    })()`)
+    return waitFor(from, (x) => x.type === 'selection', 'selection')
+  }
+  const highlight = async () => {
+    const from = messages.length
+    await call('window.__fol.highlightSelection("yellow")')
+    const made = await waitFor(from, (x) => x.type === 'highlighted', 'highlighted')
+    await page.waitForFunction(() => document.querySelector('foliate-view').renderer.getContents().some((c) => c.overlayer.element.querySelector('rect')))
+    return made
+  }
+  await open('tsalignment.epub')
+  await call('document.querySelector("foliate-view").goTo(1)')
+  await select(0, 5)
+  const painted = await highlight()
+  check(await painting() === 1, 'a new highlight paints')
+  await call('window.__fol.settings({ fontSize: 24 })')
+  await page.waitForTimeout(400)
+  check(await painting() === 0, 'a new font size does not paint it again')
+  await call(`window.__fol.recolorHighlight(${JSON.stringify(painted.id)}, "green")`)
+  await page.waitForTimeout(50)
+  check(await painting() === 0, 'nor does a new colour')
+  await call('document.querySelector("foliate-view").goTo(0)')
+  await call('document.querySelector("foliate-view").goTo(1)')
+  await page.waitForTimeout(50)
+  check(await painting() === 0, 'nor does coming back to its chapter')
+  await call(`window.__fol.removeHighlight(${JSON.stringify(painted.id)})`)
+  await select(6, 15)
+  await call('window.__fol.markWords([{ word: "paragraph", stage: 0, gloss: null }], false)')
+  const marks = await call('window.__fol.markedWords()')
+  check(marks > 1 && await painting() === 1, `a word saved from its selection draws its underline, its other ${marks - 1} only appear`)
+  await call('window.__fol.markWords([{ word: "paragraph", stage: 2, gloss: null }], false)')
+  check(await painting() === 0, 'a new stage does not draw it again')
+  await call('window.__fol.markWords([], false)')
+  await call('window.__fol.markWords([{ word: "paragraph", stage: 0, gloss: null }], false)')
+  check(await painting() === 0, 'nor does a word that comes from a sync')
+  await call('window.__fol.markWords([], false)')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await select(0, 5)
+  await highlight()
+  check(await painting() === 0, 'with reduced motion a new highlight only appears')
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
 
   console.log('offline reader fonts')
   for (const [fontFamily, name] of [['serif', 'TextStack'], ['serif', 'Literata'], ['sans', 'TextStack Source Sans 3'], ['dyslexic', 'TextStack OpenDyslexic']]) {
