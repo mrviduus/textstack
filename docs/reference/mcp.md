@@ -11,7 +11,7 @@ and the [landing page](https://textstack.app/en/mcp) point here.
 
 ## The tools
 
-The server exposes 29 tools, every one on your own account: sign in first (see
+The server exposes 30 tools, every one on your own account: sign in first (see
 [Authentication](#authentication)). A book is addressed by its `bookId`.
 
 | Tool | What it does | Auth |
@@ -19,6 +19,7 @@ The server exposes 29 tools, every one on your own account: sign in first (see
 | `search_my_library` | Search your books by title or author (and tags). Returns one hit per book with its `bookId`. | User |
 | `get_my_book` | Fetch one of your books by `bookId`: metadata + its table of contents, each chapter carrying its `chapterId` and slug. No chapter text. | User |
 | `tag_my_books` | Add and remove tags on up to 50 of your books in one call. A tag the library has keeps its spelling; other tags stay. | User |
+| `update_my_book` | Change the title, author, description, genre or year of one of your books. Fields you leave out stay. Returns the old values too. | User |
 | `save_my_highlight` | Highlight a passage in one of your books. Matched against the chapter text, so the quote must be verbatim. | User |
 | `list_my_book_highlights` | List the highlights already in one of your books. | User |
 | `update_my_highlight` | Change the note or color of one highlight, by its id. The quote and its place stay. | User |
@@ -332,7 +333,7 @@ Before wiring up a client, confirm the tool speaks MCP. This sends
 ```
 
 Expect a response with `serverInfo` naming `textstack` and a `tools/list`
-result containing all 29 tools.
+result containing all 30 tools.
 
 ## Troubleshooting
 

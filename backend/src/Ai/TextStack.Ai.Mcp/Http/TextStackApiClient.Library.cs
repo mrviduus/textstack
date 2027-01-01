@@ -126,6 +126,42 @@ public sealed partial class TextStackApiClient
     }
 
     /// <summary>
+    /// The details of one of the caller's books (<c>PATCH /me/v2/books/{id}</c>, on the revision just read): a null
+    /// argument stays as it is, an empty one clears the field. Null when the caller has no such book; a 4xx refusal is the message.
+    /// </summary>
+    public async Task<ApiResult<UpdatedBookJson>?> UpdateBookAsync(
+        Guid bookId, string? title, string? author, string? description, string? genre, int? publishedYear, CancellationToken ct)
+    {
+        if (await BookAsync(bookId, ct) is not { } book) return null;
+        var previous = new Dictionary<string, object?>();
+        var patch = new Dictionary<string, object?> { ["expectedRevision"] = book.Revision };
+        void Change(string field, object? old, object? given)
+        {
+            if (given is null) return;
+            var value = given is string s ? (string.IsNullOrWhiteSpace(s) ? null : s.Trim()) : given;
+            if (Equals(old, value)) return;
+            (previous[field], patch[field]) = (old, value);
+        }
+        Change("title", book.Title, title);
+        Change("author", book.Author, author);
+        Change("description", book.Description, description);
+        Change("genre", book.Genre, genre);
+        Change("publishedYear", book.PublishedYear, publishedYear);
+
+        if (previous.Count > 0)
+        {
+            var saved = await SendAsync(HttpMethod.Patch, $"/me/v2/books/{bookId}", patch, ct);
+            if (saved.Error is { } refused)
+            {
+                ThrowIfServerFault(saved);
+                return new(null, refused, saved.Status, saved.Code);
+            }
+            book = saved.Value.Deserialize<BookDto>(JsonOptions)!;
+        }
+        return new(new UpdatedBookJson(book.Id, book.Title, book.Author, book.Description, book.Genre, book.PublishedYear, previous.Count > 0, previous), null);
+    }
+
+    /// <summary>
     /// V2 has no full-text search: the query matches the title or the author; <paramref name="tags"/> (comma-separated)
     /// must all be on the book, case-insensitive.
     /// </summary>

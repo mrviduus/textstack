@@ -32,6 +32,7 @@ public sealed partial class McpToolCatalog
             BuildSearchMyLibrary(api),
             BuildGetMyBook(api),
             BuildTagMyBooks(api),
+            BuildUpdateMyBook(api),
             BuildListMyVocabulary(api),
             BuildAddVocabularyWords(api),
             BuildUpdateVocabularyWord(api),

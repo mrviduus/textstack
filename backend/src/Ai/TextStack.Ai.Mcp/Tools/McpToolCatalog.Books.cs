@@ -112,6 +112,58 @@ public sealed partial class McpToolCatalog
         },
     };
 
+    private const int MaxBookField = 500, MaxBookDescription = 4000, MinBookYear = -3000, MaxBookYear = 2100;
+
+    private static readonly JsonElement UpdateMyBookSchema = JsonDocument.Parse(
+        $$"""
+        {
+          "type": "object",
+          "properties": {
+            "bookId": { "type": "string", "format": "uuid" },
+            "title": { "type": "string", "minLength": 1, "maxLength": {{MaxBookField}} },
+            "author": { "type": "string", "maxLength": {{MaxBookField}} },
+            "description": { "type": "string", "maxLength": {{MaxBookDescription}} },
+            "genre": { "type": "string", "maxLength": {{MaxBookField}} },
+            "publishedYear": { "type": "integer", "minimum": {{MinBookYear}}, "maximum": {{MaxBookYear}} }
+          },
+          "required": ["bookId"],
+          "additionalProperties": false
+        }
+        """).RootElement;
+
+    private McpToolDescriptor BuildUpdateMyBook(TextStackApiClient api) => new()
+    {
+        Name = "update_my_book",
+        Title = "Edit my book's details",
+        ReadOnly = false,
+        Destructive = true,
+        Idempotent = true,
+        Description = global::Contracts.Mcp.McpManifestCatalog.Describe("update_my_book"),
+        InputSchema = UpdateMyBookSchema,
+        Handler = (args, ct) =>
+        {
+            if (!ArgReader.TryObject(args, out var obj, out var err, "bookId", "title", "author", "description", "genre", "publishedYear")
+                || !ArgReader.TryRequiredGuid(obj, "bookId", out var bookId, out err)
+                || !ArgReader.TryOptionalString(obj, "title", MaxBookField, out var title, out err)
+                || !ArgReader.TryOptionalString(obj, "author", MaxBookField, out var author, out err)
+                || !ArgReader.TryOptionalString(obj, "description", MaxBookDescription, out var description, out err)
+                || !ArgReader.TryOptionalString(obj, "genre", MaxBookField, out var genre, out err)
+                || !ArgReader.TryOptionalInt(obj, "publishedYear", MinBookYear, MaxBookYear, out var year, out err))
+                return Task.FromResult(Error(err));
+            if (title is not null && string.IsNullOrWhiteSpace(title))
+                return Task.FromResult(Error("'title' must not be blank."));
+            if ((title ?? author ?? description ?? genre) is null && year is null)
+                return Task.FromResult(Error("Pass at least one of title, author, description, genre, publishedYear."));
+
+            return InvokeAsync("update_my_book", ct, async () =>
+            {
+                var updated = await api.UpdateBookAsync(bookId, title, author, description, genre, year, ct);
+                if (updated is null) return Error($"update_my_book: no uploaded book found with id '{bookId}'");
+                return Refused("update_my_book", updated, bookId) ?? Text(JsonSerializer.Serialize(updated.Value, WordResultJson));
+            });
+        },
+    };
+
     private static bool TryReadTagChanges(
         JsonElement obj, out List<(Guid BookId, string[] Add, string[] Remove)> changes, out string error)
     {

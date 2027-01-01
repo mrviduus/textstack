@@ -97,6 +97,7 @@ export function McpLandingPage() {
     { name: 'add_to_want_to_read', desc: t('mcp.tools.addToWantToRead') },
     { name: 'list_want_to_read', desc: t('mcp.tools.listWantToRead') },
     { name: 'remove_from_want_to_read', desc: t('mcp.tools.removeFromWantToRead') },
+    { name: 'update_my_book', desc: t('mcp.tools.updateMyBook') },
     { name: 'tag_my_books', desc: t('mcp.tools.tagMyBooks') },
   ]
 

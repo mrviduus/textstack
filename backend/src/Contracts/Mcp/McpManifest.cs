@@ -58,6 +58,12 @@ public static class McpManifestCatalog
             + "the book's other tags stay. A tag the library already has keeps its spelling. get_my_reading lists "
             + "every book with its tags. To rename a tag, add the new one and remove the old one on each book. "
             + "Show the user the plan and apply it only after they agree. Returns each book's outcome and tags."),
+        new("update_my_book",
+            "Change the title, author, description, genre or year of one of the signed-in user's UPLOADED books, by "
+            + "bookId (WRITE on their own account; requires authentication). Pass only the fields to change; the others "
+            + "stay. An empty author, description or genre clears it. The book file does not change. Show the user the "
+            + "new values and save them only after they agree. Returns the book and `previous`, the old values of the "
+            + "changed fields, so you can put them back. For shelves, use tag_my_books."),
         new("list_my_vocabulary",
             "List the signed-in user's saved vocabulary words, optionally filtered by SRS stage or search (requires authentication). "
             + "Each word carries its id, which is what update_vocabulary_word and delete_vocabulary_word take."),
