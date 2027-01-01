@@ -298,7 +298,7 @@ The tests of this story: [the scenarios](scenarios.md#story-12).
    (owner, 2026-12-03) The book page of the friend offers no "Download the file". (owner, 2026-12-30)
 3. The friend opens the book. The top line of the *reading screen* shows where the Reader is:
    the name and the *progress* in percent. (owner, 2026-12-03)
-4. A book has 5 friends who read it, at most. The friend cannot give the book to somebody else.
+4. A book has 50 friends who read it, at most. The friend cannot give the book to somebody else.
    (owner, 2026-12-03)
 5. The Reader unchecks the friend. After the next sync, the book goes from the friend's library.
    It goes too when the Reader removes the book or closes the account. (owner, 2026-12-03)
@@ -433,6 +433,7 @@ The tests of this story: [the scenarios](scenarios.md#story-19).
 
 1. A new **Reader** makes an account. The Profile shows a number: one new *message*. (owner, 2026-12-31)
 2. The Reader opens the profile. The welcome of the founder opens. The founder's name and photo are on it.
+   With a public profile, the founder also offers a look at their books. (owner, 2026-12-31)
 3. The Reader can tap "Add … as a friend". The two are then friends at once. No book is shared. Nothing happens with no
    tap. (owner, 2026-12-31)
 4. The Reader closes the message. It stays on the profile, and it is not new on any device.

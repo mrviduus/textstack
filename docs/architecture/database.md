@@ -494,7 +494,7 @@ flowchart LR
     classDef files fill:#F7E7DB,stroke:#A05A34,color:#202622
 ```
 
-- At most 5 friends can read one book.
+- At most 50 friends can read one book.
 - When Boris takes the book back, Anna's row gets `removed_at`, and the next sync removes it from her phone.
 - The file counts only against Boris's space.
 - `books.grant_mode` on Anna's row says what she sees. Empty or `book`: the book only. `together`: also Boris's

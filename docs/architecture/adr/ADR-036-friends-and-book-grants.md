@@ -8,7 +8,7 @@ The older words below ("Readers", "Read together", "Friends"/"Cancel") name the 
 **Note (#1777, slice S4, 2026-12-03):** grants and friendships are derived facts now. Two accounts are friends while
 the pair has an accepted `friend_requests` row. A grant is the friend's `books` row with `origin.kind = grant`. The
 code no longer uses the tables `friendships` and `book_grants`; migration `0021` drops them one deploy later. Updated for the
-derived model: the guard table in section 4 (the rows "At most 5 live grants per book", "The owner can take a grant
+derived model: the guard table in section 4 (the rows "At most 50 live grants per book", "The owner can take a grant
 back at any time" and "The owner removes the book or the account") and the Consequences. Sections 2 and 3 still name
 the two tables as they were first built.
 
@@ -17,7 +17,7 @@ card sends a request for that book (a `friend_requests` row between friends; its
 accepted row per pair stays the friendship). The accept shares the book, as below.
 
 **Note (#1798, owner decision 2026-12-04):** accepting a friend request that names a book also lets the sender read
-the receiver's own book of that title: the same grant as "Who can read" (at most 5 readers, revoked there). A request
+the receiver's own book of that title: the same grant as "Who can read" (at most 50 readers, revoked there). A request
 with no book still makes only friends. Before this, nothing told the owner about the second step, and no grant was
 ever made on production.
 
@@ -30,6 +30,9 @@ the switch off, no friend finds the reader's titles through the search, the book
 
 **Note ([ADR-041](ADR-041-public-profiles.md), 2026-12-30):** a reader with a public profile also gets friend requests
 from that page, with "Show me on book cards" off. Such a request names no book and shares none.
+
+**Note (owner decision 2026-12-31):** the limit of readers per book goes from 5 to 50. It is a safety limit: it stops a
+book from going to an open group. A user can make 100 grant changes per day, so one book can get all its readers in a day.
 
 ## Context
 
@@ -85,7 +88,7 @@ request fails or the phone is offline, the top line shows nothing. The request n
 |---|---|
 | Visibility on book cards is opt-in and off by default | `users.discoverable DEFAULT false` |
 | Only the owner grants, only to a friend, one explicit check per friend | `PUT /me/v2/books/{id}/grants/{friendUserId}`: 404 if not a friend or not the caller's own book |
-| At most 5 live grants per book | checked in the insert SQL, under the lock of the owner's book row: it counts the friends' live `books` rows of that book; 409 `grant_limit` |
+| At most 50 live grants per book | checked in the insert SQL, under the lock of the owner's book row: it counts the friends' live `books` rows of that book; 409 `grant_limit` |
 | The owner can take a grant back at any time | `DELETE …/grants/{friendUserId}`: the grantee's book gets `removed_at` and stops naming the owner's file and cover |
 | A grantee cannot share further | a granted book has no "Who can read"; its grant and file-replace calls return 404 |
 | The quota counts only for the owner | the quota query skips grant rows |
@@ -160,6 +163,8 @@ public book. Now each account can have one *invite link* (`users.invite_code`, m
   messages. Null means an account from before the messages: it gets no welcome.
 - The founder is the account with the email of `FOUNDER_EMAIL`. With no value or no such account, there are no messages.
   Make the account before you set the value.
+- The welcome names the founder's book collection, with a link, only when the founder has a public profile. The link shows
+  the published books; it opens no book file.
 - The welcome makes no friendship by itself. The reader taps "Add … as a friend". This is a friend request with no book,
   and the server accepts it at once for the founder, with no Telegram message and no push. A request that names a book
   waits for the founder, as for any reader.

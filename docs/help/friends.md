@@ -97,7 +97,7 @@ The friend can read the book at once. To take the book back, uncheck the friend.
 friend's library after the next sync. If you check the friend again later, the book comes back with their place,
 highlights and notes.
 
-- A book can have 5 friends who read it, at most.
+- A book can have 50 friends who read it, at most.
 - Only your own books have **Who can read**. A friend cannot give your book to somebody else.
 - If the book is only on your phone, add it to the server first. The list then says **Upload the book to
   the server first**.

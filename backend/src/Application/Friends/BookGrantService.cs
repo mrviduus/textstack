@@ -10,7 +10,7 @@ namespace Application.Friends;
 public sealed class BookGrantService(IBookGrantRepository grants)
 {
     /// <summary>At most this many friends per book.</summary>
-    public const int MaxReaders = 5;
+    public const int MaxReaders = 50;
 
     public async Task<SyncResult> ListAsync(Guid userId, Guid bookId, CancellationToken ct) =>
         await grants.ListAsync(userId, bookId, ct) is { } friends

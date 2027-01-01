@@ -7,7 +7,7 @@ import { useTranslation } from '../../hooks/useTranslation'
 
 /**
  * "Who can read" (#1763): the owner's friends, each with a checkbox. A check lets the friend read this book, and an
- * uncheck takes it back, at once. At most 5 friends per book: at the limit the other boxes are off. A checked friend
+ * uncheck takes it back, at once. At most 50 friends per book: at the limit the other boxes are off. A checked friend
  * gets the book only, until the owner chooses "Read together" for this friend (ADR-036 section 5).
  */
 export function WhoCanRead({ bookId, open, onClose }: { bookId: string; open: boolean; onClose: () => void }) {

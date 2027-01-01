@@ -44,6 +44,7 @@ export function Messages({ messages }: { messages: NonNullable<FriendsState['mes
           <span>{t('messages.fromFounder', { name })}</span>
         </div>
         <p>{t('messages.welcomeText')}</p>
+        {founder.hasProfile && <p>{t('messages.welcomeBooks')}</p>}
         <Connect userId={founder.userId} name={name} label={t('messages.addFounder', { name })} />
         <div className="message__links">
           {founder.hasProfile && <LocalizedLink to={`/profiles/${founder.userId}`} className="profile-page__link">{t('messages.founderBooks')}</LocalizedLink>}
