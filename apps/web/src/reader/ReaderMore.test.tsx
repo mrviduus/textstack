@@ -6,8 +6,8 @@ const settings = vi.fn()
 const report = vi.fn()
 const more = () => screen.getByRole('button', { name: 'More options' })
 const item = (name: string) => screen.getByRole('menuitem', { name })
-const open = (account = true) => {
-  render(<ReaderMore onSettings={settings} onReport={account ? report : undefined} onOpen={() => {}} />)
+const open = () => {
+  render(<ReaderMore onSettings={settings} onReport={report} onOpen={() => {}} />)
   fireEvent.click(more())
 }
 
@@ -28,7 +28,7 @@ describe('the ⋯ menu of the reading screen (#2103)', () => {
 
   it('on a phone, the closed sheet gives the focus back to ⋯', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
-    render(<ReaderMore onSettings={settings} onOpen={() => {}} />)
+    render(<ReaderMore onSettings={settings} onReport={report} onOpen={() => {}} />)
     more().focus()
     fireEvent.click(more())
     fireEvent.click(screen.getByRole('button', { name: 'Close' }))
@@ -36,9 +36,12 @@ describe('the ⋯ menu of the reading screen (#2103)', () => {
     expect(more()).toHaveFocus()
   })
 
-  it('has no Report a problem for a guest: it needs an account', () => {
-    open(false)
-    expect(screen.getAllByRole('menuitem')).toHaveLength(1)
+  it('a guest has the settings only: one tap opens them, with no menu of one item', () => {
+    render(<ReaderMore onSettings={settings} onOpen={() => {}} />)
+    expect(screen.queryByRole('button', { name: 'More options' })).toBeNull()
+    fireEvent.click(screen.getByRole('button', { name: 'Reading settings' }))
+    expect(settings).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('menu')).toBeNull()
   })
 
   it('the arrows go through the items, Escape closes, and the reader behind gets none of these keys', () => {

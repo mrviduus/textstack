@@ -212,7 +212,7 @@ describe('ReaderHost bars and tap zones', () => {
   it('barsHiding_MoveFocusOutOfThem_ToTheReader', () => {
     opened()
     // A bar's button (the page turns are at the screen's edges on a wide screen).
-    const more = screen.getByRole('button', { name: 'More options' })
+    const more = screen.getByRole('button', { name: 'Reading settings' })
     act(() => { more.focus() })
     press('ArrowRight', {}, more)
     expect(bars()).toBe('hidden')
@@ -293,7 +293,7 @@ describe('ReaderHost bars and tap zones', () => {
     opened()
     fromPage(tap(WIDTH / 2))
     expect(bars()).toBe('hidden')
-    act(() => { screen.getByRole('button', { name: 'More options' }).focus() })
+    act(() => { screen.getByRole('button', { name: 'Reading settings' }).focus() })
     expect(bars()).toBe('shown')
   })
 

@@ -391,14 +391,15 @@ export async function translationsOnThePage(page: Page): Promise<{ text: string;
 /** The editor of a highlight, by its note field. */
 export const highlightEditor = (page: Page) => page.getByPlaceholder('Add a note...')
 
-/** The reading screen's top bar, by its ⋯ menu. Hidden bars move out of the screen. */
-export const topBar = (page: Page) => page.getByRole('button', { name: 'More options' })
+/** The reading screen's top bar, by its ⋯ menu (a guest has the settings button there). Hidden bars move out of the screen. */
+export const topBar = (page: Page) => page.getByRole('button', { name: /^(More options|Reading settings)$/ })
 
-/** The reader opens the ⋯ menu of the top bar and taps one of its items (#2103). */
+/** The reader opens the ⋯ menu of the top bar and taps one of its items (#2103). A guest's button opens the settings at once. */
 export async function readerOption(page: Page, option: 'Reading settings' | 'Report a problem') {
   await showReadingBars(page)
+  const menu = (await topBar(page).getAttribute('aria-haspopup')) === 'menu'
   await topBar(page).click()
-  await page.getByRole('menuitem', { name: option }).click()
+  if (menu) await page.getByRole('menuitem', { name: option }).click()
 }
 
 /**
@@ -456,6 +457,19 @@ export async function highlightSelection(page: Page, colour: 'green' | 'yellow' 
   const kept = page.waitForResponse((r) => r.request().method() === 'PUT' && /\/me\/v2\/annotations\/[0-9a-f-]{36}$/.test(r.url()))
   await page.getByRole('button', { name: `Highlight ${colour}` }).click()
   expect((await kept).ok(), 'the highlight is kept').toBeTruthy()
+}
+
+/** The reader writes a note on the selected passage: Note on its card highlights it and opens the note, ready to type. */
+export async function writeNoteOnSelection(page: Page, note: string) {
+  const kept = target(page) === 'web'
+    ? page.waitForResponse((r) => r.request().method() === 'PUT' && /\/me\/v2\/annotations\/[0-9a-f-]{36}$/.test(r.url()) && (r.request().postData() ?? '').includes(note))
+    : null
+  await page.getByRole('button', { name: 'Write a note' }).click()
+  await expect(highlightEditor(page)).toBeFocused()
+  await highlightEditor(page).fill(note)
+  await page.getByRole('button', { name: 'Save' }).click()
+  await expect(highlightEditor(page)).toBeHidden()
+  if (kept) expect((await kept).ok(), 'the note is kept').toBeTruthy()
 }
 
 /**
