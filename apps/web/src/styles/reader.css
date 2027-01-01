@@ -1005,6 +1005,14 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 @keyframes reader-card-pop {
   from { opacity: 0; scale: 0.96; }
 }
+/* After a save the card goes back to where it came from: into the word, or down. ReaderCard `LEAVE_MS`. */
+.reader-card--leaving {
+  pointer-events: none;
+  animation: reader-card-leave-down 105ms var(--ease-enter) forwards;
+}
+.reader-card--anchored.reader-card--leaving { animation-name: reader-card-leave; }
+@keyframes reader-card-leave-down { to { opacity: 0; transform: translate(-50%, 8px); } }
+@keyframes reader-card-leave { to { opacity: 0; scale: 0.96; } }
 .reader-card__header {
   display: flex;
   align-items: flex-start;

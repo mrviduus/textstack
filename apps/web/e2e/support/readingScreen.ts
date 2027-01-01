@@ -140,7 +140,7 @@ export async function openWordCard(page: Page, word?: WordOnScreen): Promise<str
   return word.word
 }
 
-/** The reader keeps the word or passage on the card: Save. TextStack keeps it with the translation that the card shows. */
+/** The reader keeps the word or passage on the card: Save. TextStack keeps it with the translation that the card shows. The card then closes by itself. */
 export async function saveFromCard(page: Page) {
   const saved = page.waitForResponse((r) => {
     const request = r.request()
@@ -150,7 +150,7 @@ export async function saveFromCard(page: Page) {
   await expect(page.locator('.reader-card__translation')).not.toHaveText(/Translating/)
   await page.getByRole('button', { name: 'Save to vocabulary' }).click()
   expect((await saved).ok(), 'the word is saved with its translation').toBeTruthy()
-  await expect(page.getByText('Saved to vocabulary')).toBeVisible()
+  await expect(page.locator('.reader-card'), 'the card closes by itself after Save').toHaveCount(0)
 }
 
 /** The reader selects a word of the book, as a long press or a drag does. */

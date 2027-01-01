@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeTranslation } from '../../support/fakes'
 import { openNewBook } from '../../support/library'
-import { closeWordPopup, expectBookOpen, openWordCard, saveFromCard, translationsOnThePage, twoWordsSideBySide } from '../../support/readingScreen'
+import { expectBookOpen, openWordCard, saveFromCard, translationsOnThePage, twoWordsSideBySide } from '../../support/readingScreen'
 
 // #2131: the translations of two words side by side were drawn one over the other.
 test.describe('See the translation over a saved word', () => {
@@ -18,7 +18,6 @@ test.describe('See the translation over a saved word', () => {
         // Found again each time: the first translation makes the lines higher.
         await openWordCard(page, (await twoWordsSideBySide(page))[nth])
         await saveFromCard(page)
-        await closeWordPopup(page)
       }
     })
     await step('Then each word has its translation, and the two do not touch', async () => {

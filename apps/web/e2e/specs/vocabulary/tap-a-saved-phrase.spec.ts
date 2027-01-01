@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeTranslation } from '../../support/fakes'
 import { openNewBook } from '../../support/library'
-import { closeWordPopup, expectBookOpen, saveFromCard, selectAPhrase, wordIn } from '../../support/readingScreen'
+import { expectBookOpen, saveFromCard, selectAPhrase, wordIn } from '../../support/readingScreen'
 
 // #2128: a tap on a word of a saved phrase opened the card of that one word.
 test.describe('Save a phrase', () => {
@@ -16,7 +16,6 @@ test.describe('Save a phrase', () => {
     const phrase = await step('When the reader selects a phrase and saves it', async () => {
       const phrase = await selectAPhrase(page)
       await saveFromCard(page)
-      await closeWordPopup(page)
       await expect(page.locator('.reader-card')).toHaveCount(0)
       return phrase
     })

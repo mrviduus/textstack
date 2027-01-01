@@ -127,6 +127,9 @@ export function dockCard(box: Rect, h: number, view: { top: number; bottom: numb
 const CLOSE_MS_MIN = 3000
 const CLOSE_MS_MAX = 8000
 const CLOSE_MS_PER_WORD = 350
+/** A card whose save succeeded: time to see the tick, then it leaves (`reader-card-leave*`, reader.css). */
+const SAVED_MS = 1200
+const LEAVE_MS = 105
 
 /**
  * #2041: when the card of a tapped word closes by itself: time to read what it shows. Null: it stays. A selection's card
@@ -215,8 +218,8 @@ function usePlace(anchor: Rect | null | undefined, bottomBar: number, card: Reac
  * One card for the reading screen for a tapped word, a selection and a tapped highlight: the translation
  * at once, Explain inside it, and every action in one row. At the bottom or the top of the screen, never over the word
  * (`dockCard`), or next to the word on a wide screen with a mouse (`anchored`). Non-modal: the book stays readable and a new tap replaces what the card shows.
- * Closes on ×, Escape and a tap in the book (the host's `popupStep`), and by itself for a tapped word the reader does not
- * use the card of (`closeAfter`).
+ * Closes on ×, Escape and a tap in the book (the host's `popupStep`), and by itself after a save, or for a tapped word
+ * the reader does not use the card of (`closeAfter`).
  */
 export function ReaderCard({ text, above, below = 0, box = null, anchored = false, away = false, onClose, card }: Props) {
   const { t } = useTranslation()
@@ -253,6 +256,28 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
     return () => clearTimeout(timer)
   }, [text, wait])
 
+  // Save is the last step: the card says so, then it goes. A word saved before (no save seen here) keeps its card: the
+  // reader opened it to read or to remove the word. To undo a save: a tap on the word opens its card, with Remove.
+  const content = card.kind === 'text' ? card.text : null
+  const saving = !!content?.save?.saving
+  const savingText = useRef<string | null>(null)
+  if (saving) savingText.current = text
+  const justSaved = !!content?.save?.saved && savingText.current === text
+  /** The reader touched the card after the save, or an explanation still comes: it stays. */
+  const [heldFor, setHeldFor] = useState<string | null>(null)
+  const [leaving, setLeaving] = useState(false)
+  const explains = !!content?.explain?.loading
+  const speaks = (content?.speakState ?? 'idle') !== 'idle'
+  useEffect(() => { if (saving) setHeldFor(null) }, [saving])
+  useEffect(() => {
+    if (!justSaved || speaks || heldFor === text) return
+    if (explains) return setHeldFor(text)
+    const leave = setTimeout(() => setLeaving(true), SAVED_MS)
+    const gone = setTimeout(() => close.current(), SAVED_MS + LEAVE_MS)
+    return () => { clearTimeout(leave); clearTimeout(gone); setLeaving(false) }
+  }, [justSaved, speaks, explains, heldFor, text])
+  const touch = () => { use(); if (justSaved) setHeldFor(text) }
+
   // A mouse down on a button would move the focus out of the book and end its selection. The card's text stays
   // selectable (the reader copies a translation or an explanation from it).
   const keepSelection = (e: React.MouseEvent) => {
@@ -262,7 +287,7 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
   return (
     <div
       ref={root}
-      className={`reader-card${anchor ? ' reader-card--anchored' : dock?.side === 'top' ? ' reader-card--top' : ''}${away ? ' reader-card--away' : ''}`}
+      className={`reader-card${anchor ? ' reader-card--anchored' : dock?.side === 'top' ? ' reader-card--top' : ''}${away ? ' reader-card--away' : ''}${leaving ? ' reader-card--leaving' : ''}`}
       role="dialog"
       aria-label={text}
       style={anchor
@@ -272,9 +297,9 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
             transformOrigin: place ? `${anchor.x + anchor.w / 2 - place.left}px ${place.side === 'below' ? '0%' : '100%'}` : undefined }
         : { '--reader-card-above': `${above}px`, '--reader-card-below': `${below}px`, maxHeight: dock?.maxHeight } as CSSProperties}
       onMouseDown={keepSelection}
-      onPointerDown={use}
+      onPointerDown={touch}
       onPointerEnter={use}
-      onFocus={use}
+      onFocus={touch}
     >
       <div ref={body}>
       <div className="reader-card__header">
@@ -282,7 +307,7 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
         <button className="reader-card__close" onClick={onClose} aria-label={t('reader.wordPopup.close')}>×</button>
       </div>
       {card.kind === 'text'
-        ? <TextBody card={card.text} text={text} picker={picker} setPicker={setPicker} />
+        ? <TextBody card={card.text} text={text} justSaved={justSaved} picker={picker} setPicker={setPicker} />
         : card.kind === 'highlight' ? <HighlightBody card={card.highlight} onClose={onClose} />
         : (<>
           {card.friend.note && <div className="reader-card__explain">{card.friend.note}</div>}
@@ -293,15 +318,12 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
   )
 }
 
-function TextBody({ card, text, picker, setPicker }: { card: TextCard; text: string; picker: boolean; setPicker: (v: boolean) => void }) {
+function TextBody({ card, text, justSaved, picker, setPicker }: { card: TextCard; text: string; justSaved: boolean; picker: boolean; setPicker: (v: boolean) => void }) {
   const { t } = useTranslation()
   const { translation, explain, save, translate, language: lang } = card
   // Not confirmed: the reader picks one first (Save waits for it). Otherwise the picker opens on Change.
   const pickerOpen = picker || !lang.confirmed
   const definitionMode = lang.confirmed && lang.native === lang.book
-  // The tick moves only for a save this card saw: a word saved before shows it still.
-  const savingText = useRef<string | null>(null)
-  if (save?.saving) savingText.current = text
   const footer = !lang.confirmed
     ? t('reader.wordPopup.needsNativeLang')
     : definitionMode
@@ -344,7 +366,7 @@ function TextBody({ card, text, picker, setPicker }: { card: TextCard; text: str
         {save && (save.saved
           ? <>
               <span className="reader-card__saved" aria-live="polite">
-                <span className={`material-icons-outlined${savingText.current === text ? ' reader-card__tick' : ''}`} aria-hidden="true">check</span>
+                <span className={`material-icons-outlined${justSaved ? ' reader-card__tick' : ''}`} aria-hidden="true">check</span>
                 {t('reader.wordPopup.savedStatus')}
               </span>
               {save.onRemove && <Action icon="delete_outline" label={t('reader.wordPopup.ignore')} onClick={save.onRemove} text />}
