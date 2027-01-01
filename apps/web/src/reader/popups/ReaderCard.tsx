@@ -267,7 +267,9 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
       aria-label={text}
       style={anchor
         // Hidden for the one frame before it is measured: it never shows at the wrong place.
-        ? { top: place?.top ?? 0, left: place?.left ?? 0, maxHeight: place?.maxHeight, visibility: place ? undefined : 'hidden' }
+        // It grows out of the word: from the word's middle, on the card's edge next to it.
+        ? { top: place?.top ?? 0, left: place?.left ?? 0, maxHeight: place?.maxHeight, visibility: place ? undefined : 'hidden',
+            transformOrigin: place ? `${anchor.x + anchor.w / 2 - place.left}px ${place.side === 'below' ? '0%' : '100%'}` : undefined }
         : { '--reader-card-above': `${above}px`, '--reader-card-below': `${below}px`, maxHeight: dock?.maxHeight } as CSSProperties}
       onMouseDown={keepSelection}
       onPointerDown={use}
@@ -297,6 +299,9 @@ function TextBody({ card, text, picker, setPicker }: { card: TextCard; text: str
   // Not confirmed: the reader picks one first (Save waits for it). Otherwise the picker opens on Change.
   const pickerOpen = picker || !lang.confirmed
   const definitionMode = lang.confirmed && lang.native === lang.book
+  // The tick moves only for a save this card saw: a word saved before shows it still.
+  const savingText = useRef<string | null>(null)
+  if (save?.saving) savingText.current = text
   const footer = !lang.confirmed
     ? t('reader.wordPopup.needsNativeLang')
     : definitionMode
@@ -307,7 +312,7 @@ function TextBody({ card, text, picker, setPicker }: { card: TextCard; text: str
     <>
       {translation && (
         <div className="reader-card__translation" aria-live="polite">
-          {translation.loading ? t('reader.translationPopup.translating') : translation.failed ? t('reader.card.translateFailed') : translation.text}
+          {translation.loading ? t('reader.translationPopup.translating') : translation.failed ? t('reader.card.translateFailed') : <span className="reader-card__arrived">{translation.text}</span>}
         </div>
       )}
       {explain && (explain.loading || explain.text || explain.error) && (
@@ -339,7 +344,7 @@ function TextBody({ card, text, picker, setPicker }: { card: TextCard; text: str
         {save && (save.saved
           ? <>
               <span className="reader-card__saved" aria-live="polite">
-                <span className="material-icons-outlined" aria-hidden="true">check</span>
+                <span className={`material-icons-outlined${savingText.current === text ? ' reader-card__tick' : ''}`} aria-hidden="true">check</span>
                 {t('reader.wordPopup.savedStatus')}
               </span>
               {save.onRemove && <Action icon="delete_outline" label={t('reader.wordPopup.ignore')} onClick={save.onRemove} text />}
