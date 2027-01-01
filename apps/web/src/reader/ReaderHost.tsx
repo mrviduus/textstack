@@ -13,7 +13,7 @@ import { popupStep, readLang, readWord, type Popup, type PopupEvent } from '../.
 import { savesWords } from '../../../../packages/reader/src/vocabSave.mjs'
 import { ttsLang } from '../../../../packages/reader/src/listen.mjs'
 import { ReaderPopups, type HighlightEditor } from './popups/ReaderPopups'
-import { noteChange, readHighlightList, readHighlightRemoved, readHighlightTap, type HighlightItem } from '../../../../packages/reader/src/highlights.mjs'
+import { isId, noteChange, readHighlightList, readHighlightRemoved, readHighlightTap, type HighlightColor, type HighlightItem } from '../../../../packages/reader/src/highlights.mjs'
 import { showsFinishBook } from '../../../../packages/reader/src/finishBook.mjs'
 import { FinishBook } from './FinishBook'
 import { Companions } from './Companions'
@@ -605,6 +605,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * the route (before the session's close), the tab hidden or closed (before the keepalive writes).
    */
   const editorDraft = useRef<{ id: string; text: string; from: string | null; session: ReaderSync | null } | null>(null)
+  /** Note was pressed on a selection: the next `highlighted` opens its editor; then the highlight whose field takes the focus. */
+  const noteAsked = useRef(false)
+  const writingNote = useRef<string | null>(null)
   const writeNote = (id: string, note: string | null, session: ReaderSync | null, from: string | null) => {
     if (dev) devNotes.current.set(id, note)
     else session?.setNote(id, note, from)
@@ -730,6 +733,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setTocIndex(null)
     setSectionIndex(null)
     setTocOpen(false)
+    noteAsked.current = false
     // The previous book's search ends with it: its hits go from the page (still showing that book if this open fails).
     setSearchBook((n) => n + 1)
     if (searchRef.current.query) call('search', [null])
@@ -1021,10 +1025,19 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           setBookmarks((prev) => readBookmarkList(m, { open: sha, prev }) ?? prev)
           return
         }
+        case 'highlighted': {
+          // Note on a selection: its highlight is made, its editor opens (the `highlight-list` with it comes next).
+          if (!noteAsked.current || !isId(m.id)) return
+          noteAsked.current = false
+          writingNote.current = m.id
+          if (offersRef.current) onPopupEvent({ type: 'highlight', highlight: { id: m.id, rect: { x: 0, y: 0, w: 0, h: 0 }, x: 0, y: 0 } })
+          return
+        }
         case 'highlight-tap': {
           // A tap on a drawn highlight: its editor where the toolbar would be, on an edge too (#2125).
           // Where no highlight is offered yet (the server's not in), nothing: never a page turn.
           const h = readHighlightTap(m)
+          writingNote.current = null
           if (h && offersRef.current) onPopupEvent({ type: 'highlight', highlight: h })
           return
         }
@@ -1488,7 +1501,17 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       now.session?.draft(now.id, typed === undefined ? now.from : typed, now.from)
     },
     onDelete: () => call('removeHighlight', [tapped.id]),
+    writing: writingNote.current === tapped.id,
   } : null
+  const highlightAs = (color: HighlightColor, note = false) => {
+    noteAsked.current = note
+    call('highlightSelection', [color])
+  }
+  /** One tap for a highlight with a note. A passage that is a highlight already keeps its colour. */
+  const noteOnSelection = () => {
+    const at = popupRef.current?.kind === 'selection' ? popupRef.current.cfi : null
+    highlightAs((at && highlightList.find((h) => h.cfi === at)?.color) || 'yellow', true)
+  }
   /** A highlight or a bookmark chosen in its list, or a search result (#1315): the reader's choice, saved where it lands. */
   const goHighlight = (h: { cfi: string }) => jumpTo(h.cfi)
   /**
@@ -1871,7 +1894,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           bookId={vocabBook?.id}
           bookTitle={vocabBook?.title}
           chapterOf={chapterOf}
-          onHighlight={offersHighlights ? (color) => call('highlightSelection', [color]) : undefined}
+          onHighlight={offersHighlights ? (color) => highlightAs(color) : undefined}
+          onNote={offersHighlights ? noteOnSelection : undefined}
           highlight={editor}
           friend={friendTapped && friendName ? { id: friendTapped.id, name: friendName, text: friendTapped.selectedText.slice(0, 200), note: friendTapped.noteText } : null}
           onMarks={(words) => {

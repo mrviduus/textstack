@@ -28,6 +28,8 @@ export interface HighlightEditor {
   /** The draft as typed, Save's and Cancel's included (null: Delete, nothing to write): the host writes a changed one whatever closes the editor. */
   onDraft: (draft: { text: string; from: string | null } | null) => void
   onDelete: () => void
+  /** Just made by Note: its field takes the focus. */
+  writing?: boolean
 }
 
 interface Props {
@@ -53,6 +55,8 @@ interface Props {
   chapterOf?: (section: number) => string | null
   /** The toolbar's Highlight in the colour chosen; absent where the host offers none (an image or PDF book, the server's highlights not in yet). */
   onHighlight?: (color: HighlightColor) => void
+  /** Note on a selection: the host highlights it, then opens that highlight's editor. */
+  onNote?: () => void
   /** #1312: the editor of the highlight tapped, when the host knows it. */
   highlight?: HighlightEditor | null
   /** ADR-036: the friend's highlight tapped: its text and note, read only. */
@@ -86,7 +90,7 @@ const placeOf = (p: Extract<Popup, { kind: 'word' | 'selection' }>, bookId?: str
  * to the vocabulary only on Save. Listen (#1272): the legacy `useTts`, the page marking the range spoken. The vocabulary
  * is `useReaderVocabulary` (guests' words, the session minted on the third, nudges at 3 and 10).
  */
-export function ReaderPopups({ popup, above, below, frame, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, highlight, friend, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
+export function ReaderPopups({ popup, above, below, frame, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, onNote, highlight, friend, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
   const { t } = useTranslation()
   const { openAuthModal } = useAuth()
   const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage, translates } = useNativeLanguage()
@@ -287,6 +291,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
               ? { pick: !hasConfirmedLanguage || nativeLanguage === bookLanguage, run: () => setAskedFor(place) }
               : undefined,
             onHighlight: popup?.kind === 'selection' && onHighlight ? (color) => { onHighlight(color); onClose(false) } : undefined,
+            onNote: popup?.kind === 'selection' && onNote ? () => { onNote(); onClose(false) } : undefined,
             onCopy: () => { void copy(); close() },
             onSpeak: canListen ? () => listener.press(spoken) : undefined,
             speakState: listener.state(spoken),
@@ -312,7 +317,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
           above={above}
           onClose={() => onClose(false)}
           card={{ kind: 'highlight', highlight: {
-            color: highlight.item.color, note: highlight.note, onRecolor: highlight.onRecolor, onDraft: highlight.onDraft,
+            color: highlight.item.color, note: highlight.note, onRecolor: highlight.onRecolor, onDraft: highlight.onDraft, writing: highlight.writing,
             onDelete: () => { highlight.onDelete(); onClose(false) },
           } }}
         />

@@ -107,6 +107,49 @@ describe('ReaderHost highlights', () => {
     expect(document.querySelector('.reader-card')).toBeNull()
   })
 
+  // One tap from a passage to its note: no second tap on the new highlight.
+  const select = (cfi: string) => fromPage({ type: 'selection', index: 2, text: 'by the pond', cfi, sentence: 'I sat by the pond.', rect: { x: 40, y: 300, w: 90, h: 20 } })
+  const made = (id = ID1, color = 'yellow') => {
+    fromPage({ type: 'selection-cleared' })
+    fromPage({ type: 'highlighted', id, cfi: item(id, 'x').cfi, quote: 'by the pond', selectedText: 'by the pond', color })
+    list([item(id, 'by the pond', color)])
+  }
+  const note = () => screen.queryByPlaceholderText('Add a note...')
+
+  it('noteOnASelection_HighlightsIt_OpensItsNote_ReadyToType', () => {
+    opened()
+    select(item(ID1, 'x').cfi)
+    fireEvent.click(screen.getByRole('button', { name: 'Write a note' }))
+    expect(calls('highlightSelection')).toEqual([['yellow']])
+    made()
+    expect(note()).toHaveFocus()
+    fireEvent.change(note()!, { target: { value: 'mine' } })
+    fireEvent.click(screen.getByRole('button', { name: 'Save' }))
+    expect(note()).toBeNull()
+    // Opened later by a tap, it does not take the focus (a phone's keyboard would come up).
+    tap()
+    expect(note()).toHaveValue('mine')
+    expect(note()).not.toHaveFocus()
+  })
+
+  it('noteOnAPassageThatIsAHighlight_KeepsItsColour', () => {
+    opened()
+    list([item(ID1, 'by the pond', 'green')])
+    select(item(ID1, 'x').cfi)
+    fireEvent.click(screen.getByRole('button', { name: 'Write a note' }))
+    expect(calls('highlightSelection')).toEqual([['green']])
+  })
+
+  it('aColourOnASelection_OpensNoEditor_ANoteRefusedByThePageBeforeChangesNothing', () => {
+    opened()
+    select(item(ID1, 'x').cfi)
+    fireEvent.click(screen.getByRole('button', { name: 'Write a note' })) // the page refuses it: no answer
+    select(item(ID1, 'x').cfi)
+    fireEvent.click(screen.getByRole('button', { name: 'Highlight yellow' }))
+    made()
+    expect(note()).toBeNull()
+  })
+
   it('note_SavedTrimmed_ShownInTheListAndTheNextEditor_RemovedWithItsHighlight', () => {
     opened()
     list([item(ID1, 'by the pond')])

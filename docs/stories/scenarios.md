@@ -802,6 +802,22 @@ pnpm e2e:android:debug specs/highlights/note-kept-when-the-page-turns
 pnpm e2e:web:debug specs/highlights/note-kept-when-the-page-turns
 ```
 
+### Reader writes a note on a passage at once, with no tap on a highlight first
+
+Area: highlights. Runs on: Android and web. Code: [specs/highlights/note-on-a-passage.spec.ts](../../apps/web/e2e/specs/highlights/note-on-a-passage.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader selects a passage, taps Note and writes
+3. And the reader opens the Highlights page
+4. Then the Highlights page shows the passage and the note
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/note-on-a-passage
+pnpm e2e:web:debug specs/highlights/note-on-a-passage
+```
+
 ### Reader opens a highlight from the Highlights page and sees its passage in the book
 
 Area: highlights. Runs on: Android and web. Code: [specs/highlights/open-from-the-highlights-page.spec.ts](../../apps/web/e2e/specs/highlights/open-from-the-highlights-page.spec.ts).

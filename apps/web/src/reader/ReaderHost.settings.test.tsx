@@ -32,8 +32,7 @@ function opened(reflowable = true) {
   return view
 }
 const openPanel = () => {
-  fireEvent.click(screen.getByRole('button', { name: 'More options' }))
-  fireEvent.click(screen.getByRole('menuitem', { name: 'Reading settings' }))
+  fireEvent.click(screen.getByRole('button', { name: 'Reading settings' }))
   return within(screen.getByTestId('v2-settings'))
 }
 
