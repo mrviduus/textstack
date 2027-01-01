@@ -1,6 +1,8 @@
+using System.Net;
 using System.Text.Json;
 using Contracts.Mcp;
 using Contracts.Sync;
+using ModelContextProtocol.Protocol;
 using TextStack.Ai.Mcp.Auth;
 using TextStack.Ai.Mcp.Http;
 
@@ -104,25 +106,31 @@ public sealed partial class McpToolCatalog
                 var results = new List<object>(reviews.Count);
                 foreach (var (id, correct) in reviews)
                 {
-                    bool applied;
-                    ApiResult<JsonElement> result;
                     // A fault after the first answer must not hide the ones recorded: the results so far go back.
-                    try { (applied, result) = await api.RecordReviewAsync(id, correct, operationId, ct); }
-                    catch (Exception ex) when (results.Count > 0 && !ct.IsCancellationRequested
-                        && ex is HttpRequestException or OperationCanceledException or McpUnauthorizedException)
+                    try
                     {
-                        return Text(JsonSerializer.Serialize(new
-                        {
-                            results,
-                            stopped = $"no answer for {id}; send the same call again with the same operationId: nothing is recorded twice.",
-                        }, UnescapedJson));
+                        var (applied, result) = await api.RecordReviewAsync(id, correct, operationId, ct);
+                        // Not a refusal: after a 5xx the answer can be stored, and a 429 holds for the next words too.
+                        if (result.Error is not null && (result.Status is HttpStatusCode.TooManyRequests || (int)result.Status >= 500))
+                            return Stopped(results, id);
+                        results.Add(ToReviewResult(id, applied, result));
                     }
-                    results.Add(ToReviewResult(id, applied, result));
+                    catch (Exception ex) when (results.Count > 0 && !ct.IsCancellationRequested
+                        && ex is HttpRequestException or IOException or JsonException or OperationCanceledException or McpUnauthorizedException)
+                    {
+                        return Stopped(results, id);
+                    }
                 }
                 return Text(JsonSerializer.Serialize(new { results }, UnescapedJson));
             });
         },
     };
+
+    private static CallToolResult Stopped(List<object> results, Guid id) => Text(JsonSerializer.Serialize(new
+    {
+        results,
+        stopped = $"no answer for {id}; send the same call again with the same operationId: nothing is recorded twice.",
+    }, UnescapedJson));
 
     private static object ToReviewResult(Guid id, bool applied, ApiResult<JsonElement> result)
     {

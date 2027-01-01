@@ -261,6 +261,24 @@ public class McpVocabularyWriteToolsTests
     }
 
     [Theory]
+    [InlineData(HttpStatusCode.InternalServerError, "{}")]
+    [InlineData(HttpStatusCode.TooManyRequests, "{}")]
+    [InlineData(HttpStatusCode.Created, "{ cut")]
+    public async Task RecordWordReviews_ServerFaultAfterTheFirst_StopsAndKeepsTheResults(HttpStatusCode status, string body)
+    {
+        const string third = "44444444-4444-4444-4444-444444444444";
+        var (catalog, handler) = Build(Json(Reviewed(WordId), HttpStatusCode.Created), Json(body, status));
+
+        var result = await catalog.CallAsync("record_word_reviews",
+            Reviews($$"""[{ "id": "{{WordId}}", "correct": true }, { "id": "{{OtherWordId}}", "correct": false }, { "id": "{{third}}", "correct": true }]"""),
+            CancellationToken.None);
+
+        Assert.Equal("recorded", Assert.Single(Results(result).EnumerateArray()).GetProperty("status").GetString());
+        Assert.Contains("same operationId", Assert.IsType<TextContentBlock>(result.Content[0]).Text);
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Theory]
     [InlineData("[]")]
     [InlineData("""[{ "id": "x", "correct": true }]""")]
     [InlineData("""[{ "id": "11111111-1111-1111-1111-111111111111" }]""")]
