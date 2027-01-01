@@ -48,6 +48,7 @@ import { usePhone } from '../hooks/usePhone'
 import { platform } from '../platform'
 import { NO_SEARCH, createSearchRenders, readSearchResults, searchOpened, searchReset, searchStart, searchTake, type Search } from '../../../../packages/reader/src/search.mjs'
 import { useImmersiveMode } from './hooks/useImmersiveMode'
+import { useKeyboardOverPage } from './hooks/useKeyboardOverPage'
 import { useUnderBars, type BarInsets } from './hooks/useUnderBars'
 import { TimeLeft, percentText, type TimePlace } from './TimeLeft'
 import { useTranslation } from '../hooks/useTranslation'
@@ -491,6 +492,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   // Keyboard focus only (`:focus-visible`): a bar button keeps the focus a click gave it, and must not pin the bars.
   const onBar = () => [header.current, footer.current].some((b) => b?.matches(':hover') || b?.querySelector(':focus-visible'))
   const { immersiveMode: barsHidden, showBars, hideBars, pointerMoved } = useImmersiveMode(true, !reading, mouse ? onBar : undefined)
+  useKeyboardOverPage(frame, !mouse)
   const onMouseMove = () => { if (mouse && readingRef.current && !lightboxRef.current) pointerMoved() }
   const barsHiddenRef = useRef(barsHidden)
   barsHiddenRef.current = barsHidden

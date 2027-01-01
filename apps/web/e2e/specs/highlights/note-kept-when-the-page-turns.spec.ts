@@ -20,8 +20,11 @@ test.describe('Highlight with a note', () => {
       return passage
     })
     await step('When the reader types a note on the highlight and does not save it', async () => {
+      const height = await page.evaluate(() => innerHeight)
       await page.mouse.click(passage.x, passage.y)
       await field.fill(NOTE)
+      // The keyboard takes a part of the window; the page of the book keeps its size, so the turn is a real one.
+      if (target(page) === 'android') await expect.poll(() => page.evaluate(() => innerHeight), { message: 'the keyboard opens' }).toBeLessThan(height)
     })
     await step('And the reader turns the page', async () => {
       const before = await pageText(page)
