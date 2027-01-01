@@ -211,4 +211,97 @@ public class McpVocabularyWriteToolsTests
         Assert.Equal($"/me/v2/vocabulary/words/{WordId}", handler.Requests[0].Path);
         Assert.True(JsonDocument.Parse(TextOf(result)).RootElement.GetProperty("deleted").GetBoolean());
     }
+
+    private const string OtherWordId = "33333333-3333-3333-3333-333333333333";
+
+    private static string Reviewed(string id) =>
+        $$"""
+        {
+          "review": { "id": "{{OperationId}}", "operationId": "{{OperationId}}", "wordId": "{{id}}", "reviewMode": "assistant", "isCorrect": true,
+            "responseTimeMs": null, "stageBefore": 0, "stageAfter": 1, "clientRecordedAt": "2026-11-01T10:00:00Z", "createdAt": "2026-11-01T10:00:00Z" },
+          "word": {{Card(id)}}
+        }
+        """;
+
+    private static JsonElement Reviews(string reviews) => Args($$"""{ "operationId": "{{OperationId}}", "reviews": {{reviews}} }""");
+
+    [Fact]
+    public async Task ListDueWords_MoreThanTheLimit_SaysHasMore()
+    {
+        var (catalog, handler) = Build(Json($"[{Card(WordId)},{Card(OtherWordId)}]"));
+
+        var result = await catalog.CallAsync("list_due_words", Args("""{ "limit": 1 }"""), CancellationToken.None);
+
+        Assert.Equal("/me/v2/vocabulary/due?limit=2", handler.Requests[0].Path);
+        var root = JsonDocument.Parse(TextOf(result)).RootElement;
+        Assert.Equal(WordId, Assert.Single(root.GetProperty("words").EnumerateArray()).GetProperty("id").GetString());
+        Assert.True(root.GetProperty("hasMore").GetBoolean());
+    }
+
+    [Fact]
+    public async Task RecordWordReviews_EachWord_RecordedAlreadyRecordedOrRefused()
+    {
+        const string missing = "44444444-4444-4444-4444-444444444444";
+        var (catalog, handler) = Build(
+            Json(Reviewed(WordId), HttpStatusCode.Created),
+            // A retry has a new time, so the server sees another payload under the id: it changed nothing.
+            Json("""{ "error": "operation_conflict", "message": "taken", "code": "operation_conflict" }""", HttpStatusCode.Conflict),
+            Json("""{ "error": "not_found", "message": "gone", "code": "not_found" }""", HttpStatusCode.NotFound));
+
+        var result = await catalog.CallAsync("record_word_reviews",
+            Reviews($$"""[{ "id": "{{WordId}}", "correct": true }, { "id": "{{OtherWordId}}", "correct": false }, { "id": "{{missing}}", "correct": true }]"""),
+            CancellationToken.None);
+
+        Assert.NotEqual(true, result.IsError);
+        Assert.Equal(["recorded", "already_recorded", "refused"], Results(result).EnumerateArray().Select(r => r.GetProperty("status").GetString()));
+        Assert.Equal("2026-11-02T10:00:00+00:00", Results(result)[0].GetProperty("nextReviewAt").GetString());
+        Assert.All(handler.Requests, r => Assert.Equal((HttpMethod.Post, "/me/v2/vocabulary/reviews"), (r.Method, r.Path)));
+        var sent = JsonDocument.Parse(handler.Requests[1].Body!).RootElement;
+        Assert.Equal((OperationId, OtherWordId, false), (sent.GetProperty("operationId").GetString(), sent.GetProperty("wordId").GetString(), sent.GetProperty("isCorrect").GetBoolean()));
+    }
+
+    [Theory]
+    [InlineData(HttpStatusCode.InternalServerError, "{}")]
+    [InlineData(HttpStatusCode.TooManyRequests, "{}")]
+    [InlineData(HttpStatusCode.Created, "{ cut")]
+    public async Task RecordWordReviews_ServerFaultAfterTheFirst_StopsAndKeepsTheResults(HttpStatusCode status, string body)
+    {
+        const string third = "44444444-4444-4444-4444-444444444444";
+        var (catalog, handler) = Build(Json(Reviewed(WordId), HttpStatusCode.Created), Json(body, status));
+
+        var result = await catalog.CallAsync("record_word_reviews",
+            Reviews($$"""[{ "id": "{{WordId}}", "correct": true }, { "id": "{{OtherWordId}}", "correct": false }, { "id": "{{third}}", "correct": true }]"""),
+            CancellationToken.None);
+
+        Assert.Equal("recorded", Assert.Single(Results(result).EnumerateArray()).GetProperty("status").GetString());
+        Assert.Contains("same operationId", Assert.IsType<TextContentBlock>(result.Content[0]).Text);
+        Assert.Equal(2, handler.Requests.Count);
+    }
+
+    [Theory]
+    [InlineData("[]")]
+    [InlineData("""[{ "id": "x", "correct": true }]""")]
+    [InlineData("""[{ "id": "11111111-1111-1111-1111-111111111111" }]""")]
+    [InlineData("""[{ "id": "11111111-1111-1111-1111-111111111111", "correct": "yes" }]""")]
+    [InlineData("""[{ "id": "11111111-1111-1111-1111-111111111111", "correct": true }, { "id": "11111111-1111-1111-1111-111111111111", "correct": false }]""")]
+    public async Task RecordWordReviews_InvalidReviews_ReturnsToolError_NeverHitsHttp(string reviews)
+    {
+        var (catalog, handler) = Build(Json("{}"));
+
+        var result = await catalog.CallAsync("record_word_reviews", Reviews(reviews), CancellationToken.None);
+
+        Assert.True(result.IsError);
+        Assert.Empty(handler.Requests);
+    }
+
+    [Fact]
+    public async Task RecordWordReviews_NoOperationId_ReturnsToolError_NeverHitsHttp()
+    {
+        var (catalog, handler) = Build(Json("{}"));
+
+        var result = await catalog.CallAsync("record_word_reviews", Args($$"""{ "reviews": [{ "id": "{{WordId}}", "correct": true }] }"""), CancellationToken.None);
+
+        Assert.True(result.IsError);
+        Assert.Empty(handler.Requests);
+    }
 }

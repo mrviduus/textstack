@@ -37,6 +37,8 @@ public sealed partial class McpToolCatalog
             BuildAddVocabularyWords(api),
             BuildUpdateVocabularyWord(api),
             BuildDeleteTool("delete_vocabulary_word", "Delete a vocabulary word", "word", "list_my_vocabulary", api.DeleteWordAsync),
+            BuildListDueWords(api),
+            BuildRecordWordReviews(api),
             BuildListMyFlashcards(api),
             BuildAddFlashcards(api),
             BuildUpdateFlashcard(api),
@@ -44,6 +46,7 @@ public sealed partial class McpToolCatalog
             BuildSaveMyHighlight(api),
             BuildListMyBookHighlights(api),
             BuildUpdateMyHighlight(api),
+            BuildDeleteTool("delete_my_highlight", "Delete a highlight", "highlight", "list_my_book_highlights", api.DeleteHighlightAsync),
             BuildSaveInsight(api),
             BuildGetMyInsights(api),
             BuildGetMyReading(api),
@@ -555,7 +558,7 @@ public sealed partial class McpToolCatalog
         """).RootElement;
 
     /// <summary>
-    /// A delete by id (<c>delete_vocabulary_word</c>, <c>delete_checkpoint</c>): idempotent, so the endpoint's own
+    /// A delete by id (<c>delete_vocabulary_word</c>, <c>delete_my_highlight</c>, <c>delete_checkpoint</c>): idempotent, so the endpoint's own
     /// <c>not_found</c> answers <c>deleted: false</c>, never an error (<see cref="NotFoundOnDelete"/>).
     /// </summary>
     private McpToolDescriptor BuildDeleteTool(

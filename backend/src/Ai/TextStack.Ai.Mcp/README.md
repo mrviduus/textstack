@@ -5,7 +5,7 @@ library to Claude Desktop, Cursor, or any [Model Context Protocol](https://model
 client. Search your books, discuss the chapters you share, and manage your highlights and
 vocabulary straight from your AI assistant.
 
-It exposes **30 tools**:
+It exposes **33 tools**:
 
 | Tool | What it does |
 |------|--------------|
@@ -14,12 +14,15 @@ It exposes **30 tools**:
 | `save_my_highlight` | Highlight a passage in a book you uploaded (requires sign-in) |
 | `list_my_book_highlights` | List the highlights in a book you uploaded (requires sign-in) |
 | `update_my_highlight` | Change the note or color of a highlight (requires sign-in) |
+| `delete_my_highlight` | Delete one highlight with its note (requires sign-in) |
 | `save_insight` | Write a conclusion back into a book, against a chapter or the whole book (requires sign-in) |
 | `get_my_insights` | Read back everything already worked out about a book (requires sign-in) |
 | `list_my_vocabulary` | List your saved vocabulary words, with their ids (requires sign-in) |
 | `add_vocabulary_words` | Save up to 20 words with translations to your vocabulary (requires sign-in) |
 | `update_vocabulary_word` | Fix a saved word's translation or definition (requires sign-in) |
 | `delete_vocabulary_word` | Remove one word from your vocabulary (requires sign-in) |
+| `list_due_words` | List the saved words that are due for review now (requires sign-in) |
+| `record_word_reviews` | Record how you answered in a review of your words (requires sign-in) |
 | `list_my_flashcards` | List the flashcards of a book, with their ids (requires sign-in) |
 | `add_flashcards` | Save up to 100 flashcards to a book in one call (requires sign-in) |
 | `update_flashcard` | Change the question or the answer of a flashcard (requires sign-in) |

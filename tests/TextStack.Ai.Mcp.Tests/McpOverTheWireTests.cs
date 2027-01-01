@@ -104,12 +104,12 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         // The tool count is asserted here and in three other tests (CLAUDE.md): change all together.
         Assert.Equal(
-            ["add_flashcards", "add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_flashcards", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_flashcards", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_flashcard", "update_my_book", "update_my_highlight", "update_vocabulary_word"],
+            ["add_flashcards", "add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_flashcards", "delete_my_highlight", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_due_words", "list_my_book_highlights", "list_my_flashcards", "list_my_vocabulary", "list_want_to_read", "record_word_reviews", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_flashcard", "update_my_book", "update_my_highlight", "update_vocabulary_word"],
             listed.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.Equal(Contracts.Mcp.McpManifestCatalog.Tools.Count, listed.Count);
 
         // Directory review: every tool carries a title and honest hints.
-        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback", "add_to_want_to_read", "remove_from_want_to_read", "tag_my_books", "update_my_book", "update_my_highlight", "add_flashcards", "update_flashcard", "delete_flashcards"];
+        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback", "add_to_want_to_read", "remove_from_want_to_read", "tag_my_books", "update_my_book", "update_my_highlight", "add_flashcards", "update_flashcard", "delete_flashcards", "delete_my_highlight", "record_word_reviews"];
         var tools = listed.Select(t => t.ProtocolTool).ToList();
         foreach (var tool in tools)
         {
@@ -133,7 +133,7 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         Assert.True(tools.Single(t => t.Name == "delete_flashcards").Annotations!.DestructiveHint);
 
         // The appending writes cannot be called without the id that makes a retry safe.
-        foreach (var write in new[] { "add_vocabulary_words", "share_chapter", "save_checkpoint", "add_flashcards" })
+        foreach (var write in new[] { "add_vocabulary_words", "share_chapter", "save_checkpoint", "add_flashcards", "record_word_reviews" })
             Assert.Contains("operationId", Required(listed.Single(t => t.Name == write)));
     }
 
@@ -829,19 +829,20 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
     }
 
     /// <summary>
-    /// The two delete tools on every answer a delete can get: deleted; the endpoint's own not_found (a retry after a
+    /// The delete tools on every answer a delete can get: deleted; the endpoint's own not_found (a retry after a
     /// lost response, or a guessed id) is not an error but never "deleted"; a bare 404 or a 500 is an error.
     /// </summary>
     [Theory]
     [InlineData("delete_checkpoint", StubBackend.CheckpointId, "/me/v2/checkpoints/", "list_checkpoints", "checkpoint")]
     [InlineData("delete_vocabulary_word", "55555555-5555-5555-5555-555555555555", "/me/v2/vocabulary/words/", "list_my_vocabulary", "word")]
+    [InlineData("delete_my_highlight", "77777777-7777-7777-7777-777777777777", "/me/v2/annotations/", "list_my_book_highlights", "highlight")]
     public async Task DeleteTools_DeletedNotFoundBare404And500_OnlyTheRealDeleteSaysDeleted(string tool, string ownId, string path, string listTool, string what)
     {
         await using var client = await ConnectSharedAsync();
-        var missing = tool == "delete_vocabulary_word" ? StubBackend.MissingV2WordId : Guid.NewGuid().ToString();
+        var missing = tool != "delete_checkpoint" ? StubBackend.MissingV2WordId : Guid.NewGuid().ToString();
 
         var deleted = await CallAsync(client, tool, Args(("id", ownId)));
-        var sent = shared.Harness.Stub.Last(tool == "delete_checkpoint" ? "v2_delete_checkpoint" : "v2_delete_word")!;
+        var sent = shared.Harness.Stub.Last(tool switch { "delete_checkpoint" => "v2_delete_checkpoint", "delete_my_highlight" => "v2_delete_annotation", _ => "v2_delete_word" })!;
         var notFound = await CallAsync(client, tool, Args(("id", missing)));
         var bare404 = await CallAsync(client, tool, Args(("id", StubBackend.BareNotFoundId)));
         var failed = await CallAsync(client, tool, Args(("id", StubBackend.FailingDeleteId)));
