@@ -88,6 +88,27 @@ describe('ReaderHost settings', () => {
     expect(panel.queryByText(/tts|voice|auto-save/i)).toBeNull()
   })
 
+  it('choice_OneControl_ThePillIsUnderTheChosenOption', () => {
+    opened()
+    const align = openPanel().getByRole('group', { name: 'Text align' })
+    expect(align.style.getPropertyValue('--at')).toBe('0')
+    fireEvent.click(within(align).getByRole('button', { name: 'Justify' }))
+    expect(align.style.getPropertyValue('--at')).toBe('3')
+    expect(within(align).getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['Justify'])
+  })
+
+  it('switch_ATapOnItsTextTurnsIt_Once', () => {
+    opened()
+    const panel = openPanel()
+    const glosses = panel.getByRole('switch', { name: 'Inline translations' })
+    expect(glosses).toHaveAccessibleDescription('Show translations for saved words')
+    expect(glosses).toBeChecked()
+    fireEvent.click(panel.getByText('Show translations for saved words'))
+    expect(glosses).not.toBeChecked()
+    fireEvent.click(glosses)
+    expect(glosses).toBeChecked()
+  })
+
   it('fontSize_StopsAtItsEnds', () => {
     localStorage.setItem(KEY, JSON.stringify({ fontSize: 28 }))
     opened()
