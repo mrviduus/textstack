@@ -115,7 +115,7 @@ export default defineConfig({
       },
       // The address of a book link (ADR-042), as nginx maps it.
       '^/b\\?': {
-        target: 'http://localhost:8080',
+        target: process.env.VITE_API_URL ?? 'http://localhost:8080',
         changeOrigin: false,
         rewrite: (path) => path.replace(/^\/b/, '/shared-book/page'),
       },

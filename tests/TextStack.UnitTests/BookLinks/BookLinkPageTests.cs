@@ -16,7 +16,10 @@ public class BookLinkPageTests
         Assert.Contains("og:title\" content=\"Dune — Frank Herbert\"", html);
         Assert.Contains("og:description\" content=\"A desert planet.\"", html);
         Assert.Contains("og:image\" content=\"https://textstack.app/api/shared-book/cover?k=KEY\"", html);
-        Assert.Contains("url=/en/shared/#KEY", html);
+        // No refresh: the robot of Telegram follows it, away from this preview.
+        Assert.DoesNotContain("http-equiv", html);
+        Assert.Contains("src=\"/book-link.js\"", html);
+        Assert.Contains("href=\"/en/shared/#KEY\"", html);
         Assert.DoesNotContain("og-image.png", html);
     }
 
