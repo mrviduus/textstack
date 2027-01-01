@@ -104,12 +104,12 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
 
         // The tool count is asserted here and in three other tests (CLAUDE.md): change all together.
         Assert.Equal(
-            ["add_flashcards", "add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_flashcards", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_flashcards", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_flashcard", "update_my_highlight", "update_vocabulary_word"],
+            ["add_flashcards", "add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_flashcards", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_my_book_highlights", "list_my_flashcards", "list_my_vocabulary", "list_want_to_read", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_flashcard", "update_my_book", "update_my_highlight", "update_vocabulary_word"],
             listed.Select(t => t.Name).OrderBy(n => n, StringComparer.Ordinal).ToArray());
         Assert.Equal(Contracts.Mcp.McpManifestCatalog.Tools.Count, listed.Count);
 
         // Directory review: every tool carries a title and honest hints.
-        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback", "add_to_want_to_read", "remove_from_want_to_read", "tag_my_books", "update_my_highlight", "add_flashcards", "update_flashcard", "delete_flashcards"];
+        string[] writes = ["save_my_highlight", "save_insight", "set_book_progress", "add_vocabulary_words", "update_vocabulary_word", "delete_vocabulary_word", "share_chapter", "save_checkpoint", "delete_checkpoint", "send_feedback", "add_to_want_to_read", "remove_from_want_to_read", "tag_my_books", "update_my_book", "update_my_highlight", "add_flashcards", "update_flashcard", "delete_flashcards"];
         var tools = listed.Select(t => t.ProtocolTool).ToList();
         foreach (var tool in tools)
         {
@@ -396,9 +396,41 @@ public class McpOverTheWireTests(McpOverTheWireTests.SharedBridge shared) : IAsy
         Assert.Contains("ids come from list_my_book_highlights", TextOf(missing));
     }
 
+    [Fact]
+    public async Task UpdateMyBook_SendsOnlyWhatChanges_AndNeverABookThatIsNotTheReaders()
+    {
+        await using var client = await _harness.ConnectAsync(McpServerHarness.TestJwt, Ct);
+
+        // The author is the same, the genre is empty already: neither goes up.
+        var edited = await CallAsync(client, "update_my_book", ArgsJson($$"""
+            { "bookId": "{{StubBackend.UserBookId}}", "title": " DDIA ", "author": "Martin Kleppmann", "genre": "", "description": "About data.", "publishedYear": 2017 }
+            """));
+        AssertOk(edited);
+        var patch = JsonDocument.Parse(_harness.Stub.Last($"v2_patch_book:{StubBackend.UserBookId}")!.Body).RootElement;
+        Assert.Equal(["description", "expectedRevision", "publishedYear", "title"], patch.EnumerateObject().Select(f => f.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(("DDIA", 2017, 1L), (patch.GetProperty("title").GetString(), patch.GetProperty("publishedYear").GetInt32(), patch.GetProperty("expectedRevision").GetInt64()));
+        var previous = Json(edited).GetProperty("previous");
+        Assert.Equal("Designing Data-Intensive Applications", previous.GetProperty("title").GetString());
+        Assert.Equal(JsonValueKind.Null, previous.GetProperty("description").ValueKind);
+
+        // An empty author goes up as null: that is how the server clears a field.
+        AssertOk(await CallAsync(client, "update_my_book", Args(("bookId", StubBackend.UserBookId), ("author", ""))));
+        patch = JsonDocument.Parse(_harness.Stub.Last($"v2_patch_book:{StubBackend.UserBookId}")!.Body).RootElement;
+        Assert.Equal(JsonValueKind.Null, patch.GetProperty("author").ValueKind);
+
+        var foreign = Guid.NewGuid().ToString();
+        var refused = await CallAsync(client, "update_my_book", Args(("bookId", foreign), ("title", "Mine now")));
+        Assert.True(refused.IsError);
+        Assert.Contains("no uploaded book found", TextOf(refused));
+        Assert.Null(_harness.Stub.Last($"v2_patch_book:{foreign}"));
+    }
+
     /// <summary>Arguments the library tools refuse before anything goes upstream: a missing id, or one no longer taken.</summary>
     [Theory]
     [InlineData("get_my_book", "{}", "'bookId' is required and must be a UUID.")]
+    [InlineData("update_my_book", $$"""{ "bookId": "{{StubBackend.UserBookId}}" }""", "Pass at least one of title, author, description, genre, publishedYear.")]
+    [InlineData("update_my_book", $$"""{ "bookId": "{{StubBackend.UserBookId}}", "title": " " }""", "'title' must not be blank.")]
+    [InlineData("update_my_book", $$"""{ "bookId": "{{StubBackend.UserBookId}}", "userId": "{{StubBackend.UnopenedBookId}}", "title": "X" }""", "Unknown argument 'userId'.")]
     [InlineData("get_book_progress", $$"""{ "bookId": "{{StubBackend.UserBookId}}", "editionId": "{{StubBackend.UnopenedBookId}}" }""", "Unknown argument 'editionId'.")] // not an argument any more
     [InlineData("set_book_progress", $$"""{ "bookId": "{{StubBackend.UserBookId}}", "slug": "dds", "chapterSlug": "replication" }""", "Unknown argument 'slug'.")] // not an argument any more
     public async Task LibraryTools_InvalidArguments_RefusedWithReason_NothingSentUpstream(string tool, string argsJson, string expectedMessage)

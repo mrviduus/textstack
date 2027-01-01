@@ -525,6 +525,7 @@ The assistant then reads and writes some of the reader's data with the MCP tools
 |---|---|---|
 | see the library and a book's chapters | `search_my_library`, `get_my_book` | `books`, `book_files.toc` |
 | tag books | `tag_my_books` | `books.tags` |
+| edit the details of a book | `update_my_book` | `books.title`, `author`, `description`, `genre`, `published_year` |
 | see the reading progress, and set it | `get_my_reading`, `get_book_progress`, `set_book_progress` | `reading_state` |
 | see highlights, add one, change its note | `list_my_book_highlights`, `save_my_highlight`, `update_my_highlight` | `annotations` |
 | see the vocabulary, and add, change or delete words | `list_my_vocabulary`, `add_vocabulary_words`, `update_vocabulary_word`, `delete_vocabulary_word` | `vocabulary_words` |
@@ -535,7 +536,7 @@ The assistant then reads and writes some of the reader's data with the MCP tools
 | send feedback: a GitHub issue in a private repository | `send_feedback` | none |
 | find a book in Open Library, and see, add or remove books of "Want to read" | `find_book`, `list_want_to_read`, `add_to_want_to_read`, `remove_from_want_to_read` | `users.wishlist` (`find_book`: none) |
 
-These are all 29 tools (`McpManifest.cs`).
+These are all 30 tools (`McpManifest.cs`).
 
 The server never sends the text of a book to the assistant. The assistant gets the text of a chapter only as a
 shared chapter: a copy that the reader chose to give.

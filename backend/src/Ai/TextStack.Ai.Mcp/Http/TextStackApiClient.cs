@@ -267,6 +267,10 @@ public sealed record ReviewFieldErrorJson(string Path, string Code, string Messa
 // tag_my_books: one book's outcome (updated, unchanged, not_found, rejected) and its tags after it.
 public sealed record TagChangeJson(Guid BookId, string Outcome, IReadOnlyList<string>? Tags, string? Message);
 
+// update_my_book: the book after the edit; Previous has the old values of the changed fields (null: it was empty).
+public sealed record UpdatedBookJson(
+    Guid BookId, string Title, string? Author, string? Description, string? Genre, int? PublishedYear, bool Updated, IReadOnlyDictionary<string, object?> Previous);
+
 // get_my_reading's shelves: "what am I reading" and "what did I just finish".
 public sealed record ShelvesJson(
     IReadOnlyList<ShelfItemJson>? ContinueReading,

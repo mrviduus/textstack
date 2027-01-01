@@ -145,7 +145,7 @@ public sealed class StubBackend : IAsyncDisposable
                 $$"""{ "chapterKey": "{{c.Key}}", "chapterNumber": {{i}}, "title": "{{c.Title}}", "depth": {{c.Depth}}, "fraction": {{c.Fraction.ToString(System.Globalization.CultureInfo.InvariantCulture)}}, "section": {{i}} }""");
             await WriteJsonAsync(ctx, $$"""{ "items": [{{string.Join(",", items)}}] }""");
         });
-        // A metadata edit (tag_my_books); the body is recorded, the answer is the book.
+        // A metadata edit (tag_my_books, update_my_book); the body is recorded, the answer is the book.
         _app.MapPatch("/me/v2/books/{bookId}", async ctx =>
         {
             await RecordAsync($"v2_patch_book:{ctx.Request.RouteValues["bookId"]}", ctx);
