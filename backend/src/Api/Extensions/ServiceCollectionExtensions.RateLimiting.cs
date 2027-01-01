@@ -273,8 +273,8 @@ public static partial class ServiceCollectionExtensions
                     QueueLimit = 0,
                 });
             });
-            // "Who can read" changes (PUT and DELETE /me/v2/books/{id}/grants/{friendUserId}, #1763): 30 per day per
-            // user. A reader checks a few friends on a few books; a script that grants and revokes in a loop stops here.
+            // "Who can read" changes (PUT and DELETE /me/v2/books/{id}/grants/{friendUserId}, #1763): 100 per day per
+            // user. One book can have 50 readers; a script that grants and revokes in a loop stops here.
             options.AddPolicy("book-grants", httpContext =>
             {
                 var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
@@ -284,7 +284,7 @@ public static partial class ServiceCollectionExtensions
                 return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
                 {
                     Window = TimeSpan.FromDays(1),
-                    PermitLimit = 30,
+                    PermitLimit = 100,
                     QueueLimit = 0,
                 });
             });

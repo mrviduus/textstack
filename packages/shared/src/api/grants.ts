@@ -3,7 +3,7 @@ import { NO_NAME } from './friends'
 
 /**
  * Let a friend read my book (#1763). Account only: the API refuses a guest with 403. A grant gives the friend a book
- * row of their own that reads the owner's file. At most 5 friends per book (409 `grant_limit`).
+ * row of their own that reads the owner's file. At most 50 friends per book (409 `grant_limit`).
  */
 
 /** What a grant opens (ADR-036 section 5): the book only, or the owner's highlights, notes and flashcards too. */
@@ -27,7 +27,7 @@ export interface Companion {
 }
 
 /** The most friends that can read one book. */
-export const GRANT_LIMIT = 5
+export const GRANT_LIMIT = 50
 
 /**
  * The library row's "From {name}" (#1763): the owner of a book a friend lets this reader read, with the name

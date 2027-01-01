@@ -25,7 +25,9 @@ describe('the messages of TextStack on the profile', () => {
     api.getFriends.mockResolvedValueOnce(state(0)).mockResolvedValue(state(1))
     show()
     const dialog = await screen.findByRole('dialog', { name: 'Welcome!' })
-    expect(api.markMessagesRead).toHaveBeenCalledExactlyOnceWith(1)
+    await vi.waitFor(() => expect(api.markMessagesRead).toHaveBeenCalledExactlyOnceWith(1))
+    expect(within(dialog).getByText(/my book collection/)).toBeInTheDocument()
+    expect(within(dialog).getByRole('link', { name: 'See my books' })).toBeInTheDocument()
     fireEvent.click(within(dialog).getByRole('button', { name: 'Close' }))
     expect(screen.queryByRole('dialog')).toBeNull()
     await vi.waitFor(() => expect(screen.queryByText('New')).toBeNull())
@@ -52,6 +54,7 @@ describe('the messages of TextStack on the profile', () => {
     await screen.findByRole('dialog')
     expect(screen.getByText('New')).toBeInTheDocument()
     expect(screen.queryByRole('link', { name: 'See my books' })).toBeNull()
+    expect(screen.queryByText(/my book collection/)).toBeNull()
     unmount()
 
     api.getFriends.mockResolvedValue(state(1))

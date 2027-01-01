@@ -124,7 +124,7 @@ public static class SyncCodes
         Unavailable => (503, "Sync is paused; reading is unaffected."),
         AccountRequired => (403, "Create a free account to use this."),
         AlreadyFriends => (409, "You are friends already."),
-        GrantLimit => (409, "A book can have 5 readers at most."),
+        GrantLimit => (409, "A book can have 50 readers at most."),
         _ => throw new ArgumentOutOfRangeException(nameof(code), code, "Not a code of the sync protocol."),
     };
 }

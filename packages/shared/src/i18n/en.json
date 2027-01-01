@@ -275,7 +275,7 @@
       "together": "Read together",
       "togetherWhy": "“Read together” also shows a friend your highlights, notes and flashcards of the book, with the notes your assistant saved and all that you add later. You can change it back at any time, but a friend can keep what they copied.",
       "noFriends": "Or find readers of a book on its card",
-      "limit": "A book can have 5 readers at most.",
+      "limit": "A book can have 50 readers at most.",
       "failed": "That did not work. Try again.",
       "noContent": "Upload the book to the server first.",
       "from": "From {{name}}",
@@ -424,7 +424,7 @@
     "seoDesc": "TextStack Reader terms of service. Read about acceptable use, content policies, and your rights as a user.",
     "title": "Terms of Service",
     "intro": "By using TextStack — the textstack.app website or the TextStack mobile apps — you agree to these terms. They are meant to be fair and readable.",
-    "updated": "Last updated: 3 December 2026",
+    "updated": "Last updated: 31 December 2026",
     "acceptanceHeading": "Acceptance of Terms",
     "acceptanceBody": "By accessing or using TextStack Reader, you agree to be bound by these Terms of Service. If you disagree with any part of these terms, you may not access the service.",
     "contentHeading": "Content",
@@ -456,7 +456,7 @@
     "aiHeading": "AI features",
     "aiBody1": "TextStack includes features powered by large language models: the tutor, Explain, and translation. Their output is generated, not verified, and can be wrong, incomplete or misleading. Do not rely on it as fact, and do not rely on it for advice of any kind.",
     "aiBody2": "Using these features sends the text you selected or asked about, together with the surrounding passage, to our AI providers. See the Privacy Policy for who receives it and what is stored. If a response is offensive or harmful, report it to the contact address below and we will look into it.",
-    "uploadsShare": "You can let up to 5 friends read a book you uploaded. You answer for the books you let friends read, as for your uploads. A valid DMCA notice for a book removes that access for your friends too."
+    "uploadsShare": "You can let up to 50 friends read a book you uploaded. You answer for the books you let friends read, as for your uploads. A valid DMCA notice for a book removes that access for your friends too."
   },
   "reader": {
     "listenFailed": "Could not play the speech. Try again.",
@@ -609,6 +609,7 @@
     "welcomeTitle": "Welcome!",
     "fromFounder": "From {{name}}, who makes TextStack",
     "welcomeText": "I'm glad you're here. This library is yours: add a book you want to finish. I'd be happy to be your first friend here.",
+    "welcomeBooks": "I'm happy to share my book collection too: have a look, maybe your next book is there.",
     "addFounder": "Add {{name}} as a friend",
     "addWhy": "This shares none of your books.",
     "founderBooks": "See my books",

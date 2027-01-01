@@ -167,7 +167,7 @@ One book in one library. **Written by** `LibraryRepository`, `BookGrantRepositor
 
 A **grant** ([ADR-036](adr/ADR-036-friends-and-book-grants.md)) is a friend's `books` row with
 `origin.kind = grant`. The unique index `ix_books_grant_owner_book_id_user_id` allows one live grant per friend
-and book; the code allows 5 friends per book.
+and book; the code allows 50 friends per book.
 
 **Goes away:** `removed_at` hides it; only the account delete, the guest cleanup and the guest merge delete it.
 

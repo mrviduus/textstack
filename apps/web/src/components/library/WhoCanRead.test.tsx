@@ -2,7 +2,7 @@ import { fireEvent, render, screen, within } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-const api = vi.hoisted(() => ({ listGrants: vi.fn(), grant: vi.fn(), revoke: vi.fn(), GRANT_LIMIT: 5 }))
+const api = vi.hoisted(() => ({ listGrants: vi.fn(), grant: vi.fn(), revoke: vi.fn(), GRANT_LIMIT: 50 }))
 vi.mock('@textstack/shared', async (original) => ({ ...(await original<object>()), grantsApi: api }))
 const auth = vi.hoisted(() => ({ user: { id: 'vasyl', isGuest: false } as { id: string; isGuest: boolean } | null }))
 vi.mock('../../context/AuthContext', () => ({ useAuth: () => ({ user: auth.user, isAuthenticated: auth.user !== null }) }))
@@ -18,6 +18,7 @@ const book = (overrides: Partial<UserBook> = {}): UserBook => ({
   progressUpdatedAt: null, progressChapterSlug: null, sharedBy: null, ...overrides,
 })
 const friend = (userId: string, name: string, canRead = false) => ({ userId, name, avatarUrl: null, canRead, mode: canRead ? 'book' : null })
+const readers = (count: number) => Array.from({ length: count }, (_, i) => friend(`f${i + 1}`, `Friend ${i + 1}`, true))
 
 const openMenu = (b = book()) => {
   render(<MemoryRouter><BookActionMenu book={b} onChange={() => {}} /></MemoryRouter>)
@@ -83,23 +84,22 @@ describe('"Who can read": the owner lets a friend read the book', () => {
     expect(api.listGrants).toHaveBeenCalledTimes(2)
   })
 
-  it('at 5 readers says so, and the other friends cannot be checked', async () => {
-    api.listGrants.mockResolvedValue([...['a', 'b', 'c', 'd', 'e'].map((id) => friend(id, `Friend ${id}`, true)), friend('anya', 'Anya')])
+  it('at 50 readers says so, and the other friends cannot be checked', async () => {
+    api.listGrants.mockResolvedValue([...readers(50), friend('anya', 'Anya')])
     const dialog = await openDialog()
-    expect(await within(dialog).findByText('A book can have 5 readers at most.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('A book can have 50 readers at most.')).toBeInTheDocument()
     expect(within(dialog).getByRole('checkbox', { name: 'Anya' })).toBeDisabled()
-    expect(within(dialog).getByRole('checkbox', { name: 'Friend a' })).toBeEnabled()
+    expect(within(dialog).getByRole('checkbox', { name: 'Friend 1' })).toBeEnabled()
   })
 
   it('a 409 from the server shows the limit after the list comes again', async () => {
-    const four = ['a', 'b', 'c', 'd'].map((id) => friend(id, `Friend ${id}`, true))
     api.listGrants
-      .mockResolvedValueOnce([...four, friend('anya', 'Anya')])
-      .mockResolvedValueOnce([...four, friend('e', 'Friend e', true), friend('anya', 'Anya')])
+      .mockResolvedValueOnce([...readers(49), friend('anya', 'Anya')])
+      .mockResolvedValueOnce([...readers(50), friend('anya', 'Anya')])
     api.grant.mockRejectedValue(new ApiError(409, 'grant_limit'))
     const dialog = await openDialog()
     fireEvent.click(await within(dialog).findByRole('checkbox', { name: 'Anya' }))
-    expect(await within(dialog).findByText('A book can have 5 readers at most.')).toBeInTheDocument()
+    expect(await within(dialog).findByText('A book can have 50 readers at most.')).toBeInTheDocument()
     expect(within(dialog).getByRole('checkbox', { name: 'Anya' })).not.toBeChecked()
   })
 
