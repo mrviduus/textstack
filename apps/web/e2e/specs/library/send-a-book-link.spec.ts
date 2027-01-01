@@ -26,7 +26,9 @@ test.describe('Book page', () => {
       expect((await page.request.get(`${API_URL}/shared-book/cover?k=${key}`)).headers()['content-type']).toMatch(/^image\//)
     })
     await step('When the friend, with no account, opens the link', async () => {
-      await friend.goto(`/en/shared/#${key}`)
+      // The address that the reader sent: it goes on to the page of the book.
+      await friend.goto(`/b?k=${key}`)
+      await expect(friend).toHaveURL(new RegExp(`/en/shared/?#${key}$`))
       await expect(friend.getByRole('heading', { name: title })).toBeVisible()
     })
     await step('Then the friend can download the file', async () => {

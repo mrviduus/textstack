@@ -44,7 +44,8 @@ public static class BookLinkEndpoints
 
     /// <summary>
     /// The link preview of a chat: the cover, the title, the author and the description, and nothing of TextStack. The
-    /// robot of a chat runs no script, so the web app cannot give it. A person goes on to the page of the app at once.
+    /// robot of a chat runs no script, so the web app cannot give it. A person goes on to the page of the app by
+    /// <c>book-link.js</c>: the robot of Telegram follows a meta refresh, and then shows the preview of the app.
     /// </summary>
     internal static string Page(string site, string? key, LinkedBookDto? book)
     {
@@ -59,7 +60,7 @@ public static class BookLinkEndpoints
             <title>{WebUtility.HtmlEncode(title)}</title>
             <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
             {Meta("og:type", "book")}{Meta("og:title", title)}{(text.Length > 0 ? Meta("og:description", text) : "")}{(book is { HasCover: true }
-                ? Meta("og:image", $"{site}/api/shared-book/cover?k={k}") + "<meta name=\"twitter:card\" content=\"summary_large_image\">\n" : "")}<meta http-equiv="refresh" content="0;url=/en/shared/#{k}">
+                ? Meta("og:image", $"{site}/api/shared-book/cover?k={k}") + "<meta name=\"twitter:card\" content=\"summary_large_image\">\n" : "")}<script src="/book-link.js"></script>
             </head><body><a href="/en/shared/#{k}">{WebUtility.HtmlEncode(title)}</a></body></html>
             """;
     }
