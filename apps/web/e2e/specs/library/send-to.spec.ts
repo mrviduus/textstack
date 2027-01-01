@@ -19,7 +19,7 @@ test.describe('Book page', () => {
       for (const name of ['Kindle', 'Telegram', 'Copy link']) await expect(item(name)).toBeInViewport({ ratio: 1 })
       // A bottom sheet on the phone, a menu on a wide screen.
       await expect(page.getByRole('dialog', { name: 'Send to' })).toHaveCount(target(page) === 'android' ? 1 : 0)
-      await expect(item('Telegram')).toHaveAttribute('href', /^https:\/\/t\.me\/share\/url\?url=.*catalog%2Fbooks/)
+      await expect(item('Telegram')).toHaveAttribute('href', /^https:\/\/t\.me\/share\/url\?url=.*%2Fb%3Fk%3D/)
     })
     if (target(page) === 'web') {
       await step('And the menu stays on the screen in a small window and on a narrow phone', async () => {

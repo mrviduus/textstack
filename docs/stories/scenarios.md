@@ -1766,3 +1766,26 @@ Step by step:
 pnpm e2e:android:debug specs/account/block-a-reader
 pnpm e2e:web:debug specs/account/block-a-reader
 ```
+
+## Story 21
+
+[A reader sends a book in a chat](index.md#story-21-a-reader-sends-a-book-in-a-chat)
+
+### Reader sends a book in a chat, and a friend with no account downloads it and reads it
+
+Area: library. Runs on: Android and web. Code: [specs/library/send-a-book-link.spec.ts](../../apps/web/e2e/specs/library/send-a-book-link.spec.ts).
+
+1. Given a reader with an account on the page of a book
+2. When the reader opens Send to, and sends the link in Telegram
+3. Then the chat shows the title and the cover of the book
+4. When the friend, with no account, opens the link
+5. Then the friend can download the file
+6. When the friend taps Read
+7. Then the book opens, and it is in the library of the friend
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/send-a-book-link
+pnpm e2e:web:debug specs/library/send-a-book-link
+```

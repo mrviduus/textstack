@@ -4,25 +4,29 @@ import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/re
 const auth = vi.hoisted(() => ({ user: null as { isGuest: boolean } | null }))
 vi.mock('../../../context/AuthContext', () => ({ useAuth: () => auth }))
 vi.mock('../../../context/LanguageContext', () => ({ useLanguage: () => ({ language: 'en' }) }))
+const getBookLink = vi.hoisted(() => vi.fn(async (_id: string) => '/b?k=KEY'))
 const kindle = vi.hoisted(() => ({ getAddress: vi.fn(async () => 'me@kindle.com'), send: vi.fn(async (_id: string) => {}) }))
 vi.mock('@textstack/shared', async (importOriginal) => {
   const real = await importOriginal<typeof import('@textstack/shared')>()
-  return { ...real, kindleApi: { ...real.kindleApi, ...kindle } }
+  return { ...real, bookLinkApi: { ...real.bookLinkApi, getBookLink }, kindleApi: { ...real.kindleApi, ...kindle } }
 })
 
 import { SendToMenu } from '../SendToMenu'
 
 const own = { id: 'b1', title: 'Dune & more', author: 'Frank Herbert', fileFormat: 'epub', sharedBy: null }
-const LINK = `${window.location.origin}/en/catalog/books?title=Dune+%26+more&author=Frank+Herbert`
+const LINK = `${window.location.origin}/b?k=KEY`
+const CARD = `${window.location.origin}/en/catalog/books?title=Dune+%26+more&author=Frank+Herbert`
 const writeText = vi.fn()
 const nav = (extra: object) => vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }, extra))
 const openMenu = (book: Parameters<typeof SendToMenu>[0]['book'] = own) => {
   render(<SendToMenu book={book} />)
   fireEvent.click(screen.getByRole('button', { name: /Send to/ }))
 }
+const telegramLink = () => new URL(screen.getByRole('menuitem', { name: /Telegram/ }).getAttribute('href')!).searchParams.get('url')
+const ready = () => waitFor(() => expect(screen.getByRole('menuitem', { name: 'Telegram' })).toHaveAttribute('href'))
 const items = () => screen.getAllByRole('menuitem').map((m) => m.textContent)
 
-beforeEach(() => { auth.user = { isGuest: false }; writeText.mockReset().mockResolvedValue(undefined); kindle.send.mockClear(); nav({}) })
+beforeEach(() => { auth.user = { isGuest: false }; writeText.mockReset().mockResolvedValue(undefined); kindle.send.mockClear(); getBookLink.mockReset().mockResolvedValue('/b?k=KEY'); nav({}) })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
 describe('SendToMenu', () => {
@@ -40,10 +44,12 @@ describe('SendToMenu', () => {
     ['no session', null, own],
     ['a friend\'s book', { isGuest: false }, { ...own, sharedBy: { userId: 'o1', name: 'Ann' } }],
     ['a book only on this device', { isGuest: false }, { ...own, fileFormat: null }],
-  ])('%s: no Kindle, and the link still goes', (_who, user, book) => {
+  ])('%s: no Kindle, and the link is the card of the book', (_who, user, book) => {
     auth.user = user
     openMenu(book)
     expect(items()).toEqual(['Telegram', 'Copy link'])
+    expect(telegramLink()).toBe(CARD)
+    expect(getBookLink).not.toHaveBeenCalled()
   })
 
   it('a MOBI book: Kindle is off and says why', () => {
@@ -64,10 +70,12 @@ describe('SendToMenu', () => {
     expect(kindle.send).toHaveBeenCalledWith('b1')
   })
 
-  it('every link is the card of the book: its title and author, never the book in the library', async () => {
+  it('every link of an own book is its book link', async () => {
     const share = vi.fn().mockResolvedValue(undefined)
     nav({ share })
     openMenu()
+    await ready()
+    expect(getBookLink).toHaveBeenCalledExactlyOnceWith('b1')
     const telegram = new URL(screen.getByRole('menuitem', { name: 'Telegram' }).getAttribute('href')!)
     expect([telegram.origin + telegram.pathname, telegram.searchParams.get('url')]).toEqual(['https://t.me/share/url', LINK])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Share via…' }))
@@ -76,13 +84,26 @@ describe('SendToMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The link is copied'))
     expect(writeText).toHaveBeenCalledWith(LINK)
-    expect(LINK).not.toContain('b1')
+  })
+
+  it('with no link from the server: the menu says so, sends nothing, and asks again when it opens again', async () => {
+    getBookLink.mockRejectedValueOnce(new Error('offline'))
+    openMenu()
+    const item = await screen.findByRole('menuitem', { name: /No link now/ })
+    expect(item).not.toHaveAttribute('href')
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }))
+    expect(writeText).not.toHaveBeenCalled()
+    fireEvent.keyDown(document, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: /Send to/ }))
+    await ready()
+    expect(telegramLink()).toBe(LINK)
   })
 
   it('a copy that fails says so; a share sheet that the reader closes says nothing', async () => {
     nav({ share: vi.fn().mockRejectedValue(new DOMException('closed', 'AbortError')) })
     writeText.mockRejectedValue(new Error('denied'))
     openMenu()
+    await ready()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Share via…' }))
     await Promise.resolve()
     expect(screen.queryByRole('status')).toBeNull()

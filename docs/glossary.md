@@ -245,8 +245,15 @@ In code: `books.published_at`, `/profiles/{userId}` (ADR-041).
 The personal link of a reader, for somebody they know. It shows the name and the photo of the reader, and lets the other
 person send a friend request. It opens no book.
 
-Not: referral link, share link (a link to a book's card).
+Not: referral link, book link.
 In code: `users.invite_code`, `/invite#<code>` (ADR-036).
+
+### Book link
+
+The link of a reader's own book, for a chat. Anyone who has it can read the book and download the file, with no account.
+
+Not: share link, public link; invite link (it opens no book).
+In code: `BookLinkService`, `/b?k=<key>`, `/shared#<key>` (ADR-042).
 
 ### Block
 

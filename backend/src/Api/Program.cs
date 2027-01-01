@@ -396,6 +396,7 @@ app.MapTelegramEndpoints();
 app.MapFriendsEndpoints();
 app.MapPublicProfileEndpoints();
 app.MapInviteEndpoints();
+app.MapBookLinkEndpoints();
 app.MapFeedbackEndpoints();
 app.MapKindleEndpoints();
 app.MapCompatEndpoints();

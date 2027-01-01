@@ -461,6 +461,20 @@ Sources: [ADR-036](../architecture/adr/ADR-036-friends-and-book-grants.md), sect
 
 ---
 
+## Story 21. A reader sends a book in a chat
+
+The tests of this story: [the scenarios](scenarios.md#story-21).
+
+1. The **Reader** opens "Send to" on the page of an own book, and taps "Telegram". (owner, 2027-01-01)
+2. The chat shows the cover, the title, the author and the description of the book, and nothing of TextStack. (owner, 2027-01-01)
+3. The other person opens the *book link*. They need no account. They read the book, add it to their library, or download
+   the file. (owner, 2027-01-01)
+4. The link works until the Reader deletes the book.
+
+Sources: [ADR-042](../architecture/adr/ADR-042-book-links.md).
+
+---
+
 ## The words and the areas
 
 The stories gave the project its words. They live in one place: the [glossary](../glossary.md).
