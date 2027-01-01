@@ -16,7 +16,7 @@ vi.mock('../context/LanguageContext', () => ({ useLanguage: () => ({ language: '
 import { ApiError, initApi } from '@textstack/shared'
 import { SharedBookPage } from './SharedBookPage'
 
-const book = { title: 'Dune', author: 'Frank Herbert', description: 'A desert planet.', fileName: 'Dune.epub', byteSize: 4, hasCover: true }
+const book = { title: 'Dune', author: 'Frank Herbert', description: 'A desert planet.', fileName: 'Dune.epub', byteSize: 4, hasCover: true, senderName: 'Ann Lee' as string | null, senderAvatarUrl: null }
 const open = () => render(
   <MemoryRouter initialEntries={['/en/shared/#KEY']}>
     <Routes>
@@ -41,10 +41,18 @@ describe('The page behind a book link', () => {
     const { container } = open()
     expect(await screen.findByRole('heading', { name: 'Dune' })).toBeInTheDocument()
     expect(getLinkedBook).toHaveBeenCalledWith('KEY')
+    expect(screen.getByText('Ann Lee shared this book with you')).toBeInTheDocument()
     expect(screen.getByText('Frank Herbert')).toBeInTheDocument()
     expect(screen.getByText('A desert planet.')).toBeInTheDocument()
     expect(container.querySelector('img')!.src).toMatch(/\/shared-book\/cover\?k=KEY$/)
     expect(screen.getByRole('link', { name: 'Download' }).getAttribute('href')).toMatch(/\/shared-book\/file\?k=KEY$/)
+  })
+
+  it('names nobody when the account of the sender has no name', async () => {
+    getLinkedBook.mockResolvedValue({ ...book, senderName: null })
+    open()
+    await screen.findByRole('heading', { name: 'Dune' })
+    expect(screen.queryByText(/shared this book with you/)).toBeNull()
   })
 
   it.each([['Read', 'The reading screen'], ['Add to my library', 'The book page']])('%s puts the file in the library and opens it', async (button, screenText) => {

@@ -250,7 +250,7 @@ In code: `users.invite_code`, `/invite#<code>` (ADR-036).
 
 ### Book link
 
-The link of a reader's own book, for a chat. Anyone who has it can read the book and download the file, with no account.
+The link of a reader's own book, for a chat. Anyone who has it can read the book and download the file, with no account. It shows the name and the photo of the reader who sent it.
 
 Not: share link, public link; invite link (it opens no book).
 In code: `BookLinkService`, `/b?k=<key>`, `/shared#<key>` (ADR-042).

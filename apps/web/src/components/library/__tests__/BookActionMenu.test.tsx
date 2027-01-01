@@ -49,11 +49,11 @@ const ub = (overrides: Partial<UserBook> = {}): UserBook => ({
 })
 
 describe('BookActionMenu', () => {
-  it('a Ready book offers view, mark finished and delete', () => {
+  it('a Ready book offers view, share, mark finished and delete', () => {
     wrap(<BookActionMenu book={ub()} onChange={() => {}} />)
     fireEvent.click(screen.getByLabelText('library.actions.menu'))
     expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual([
-      'library.actions.viewDetails', 'library.actions.markFinished', 'library.actions.delete',
+      'library.actions.viewDetails', 'library.sendTo.button', 'library.actions.markFinished', 'library.actions.delete',
     ])
   })
 
@@ -62,7 +62,7 @@ describe('BookActionMenu', () => {
     try {
       wrap(<BookActionMenu book={ub()} onChange={() => {}} />)
       fireEvent.click(screen.getByLabelText('library.actions.menu'))
-      expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['library.actions.viewDetails', 'library.actions.delete'])
+      expect(screen.getAllByRole('menuitem').map((m) => m.textContent)).toEqual(['library.actions.viewDetails', 'library.sendTo.button', 'library.actions.delete'])
     } finally {
       auth.isAuthenticated = true
     }
@@ -73,6 +73,27 @@ describe('BookActionMenu', () => {
     fireEvent.click(screen.getByLabelText('library.actions.menu'))
     fireEvent.click(screen.getByText('library.actions.delete'))
     expect(screen.getByText(/confirmDeleteBodyShared/)).toBeInTheDocument()
+  })
+
+  it('Share opens a sheet with the link of the book; the book page has its own button', async () => {
+    const writeText = vi.fn().mockResolvedValue(undefined)
+    Object.defineProperty(navigator, 'clipboard', { value: { writeText }, configurable: true })
+    try {
+      wrap(<BookActionMenu book={ub()} onChange={() => {}} />)
+      fireEvent.click(screen.getByLabelText('library.actions.menu'))
+      fireEvent.click(screen.getByRole('menuitem', { name: 'library.sendTo.button' }))
+      expect(screen.getByRole('dialog', { name: 'library.sendTo.button' })).toBeInTheDocument()
+      fireEvent.click(screen.getByRole('menuitem', { name: 'library.sendTo.copy' }))
+      await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('library.sendTo.copied'))
+      expect(writeText).toHaveBeenCalledWith(expect.stringContaining('/en/catalog/books?title=Upload'))
+      expect(screen.queryByRole('dialog')).toBeNull()
+    } finally {
+      Reflect.deleteProperty(navigator, 'clipboard')
+    }
+    cleanup()
+    wrap(<BookActionMenu book={ub()} onChange={() => {}} onPage />)
+    fireEvent.click(screen.getByLabelText('library.actions.menu'))
+    expect(screen.queryByText('library.sendTo.button')).toBeNull()
   })
 
   it('a Failed book offers delete only', () => {

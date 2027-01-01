@@ -186,15 +186,15 @@ pnpm e2e:android:debug specs/library/send-to-kindle
 pnpm e2e:web:debug specs/library/send-to-kindle
 ```
 
-### Reader sends a book to the Kindle and copies its link from the Send to menu
+### Reader sends a book to the Kindle and copies its link from the Share menu
 
 Area: library. Runs on: Android and web. Code: [specs/library/send-to.spec.ts](../../apps/web/e2e/specs/library/send-to.spec.ts).
 
 1. Given a reader with an account on the page of a book
-2. When the reader opens Send to
-3. Then the menu has Kindle, Telegram and Copy link, all on the screen
+2. When the reader opens Share
+3. Then the menu has Copy link and Send to Kindle, all on the screen
 4. And the menu stays on the screen in a small window and on a narrow phone
-5. When the reader chooses Kindle, types the Kindle address and sends
+5. When the reader chooses Send to Kindle, types the Kindle address and sends
 6. Then the app says the book is sent to the Kindle
 7. When the reader chooses Copy link
 8. Then the app says that the link is copied
@@ -1775,9 +1775,9 @@ pnpm e2e:web:debug specs/account/block-a-reader
 
 Area: library. Runs on: Android and web. Code: [specs/library/send-a-book-link.spec.ts](../../apps/web/e2e/specs/library/send-a-book-link.spec.ts).
 
-1. Given a reader with an account on the page of a book
-2. When the reader opens Send to, and sends the link in Telegram
-3. Then the chat shows the title and the cover of the book
+1. Given a reader with an account and a book in the library
+2. When the reader chooses Share in the menu of the book, and copies the link
+3. Then the chat shows who sent the book, its title and its cover
 4. When the friend, with no account, opens the link
 5. Then the friend can download the file
 6. When the friend taps Read

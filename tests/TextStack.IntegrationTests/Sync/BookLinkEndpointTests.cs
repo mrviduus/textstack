@@ -51,7 +51,7 @@ public class BookLinkEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFix
         Assert.True(seen.Headers.CacheControl!.NoStore);
         var body = JsonDocument.Parse(await seen.Content.ReadAsStringAsync(Ct)).RootElement;
         // The whole of what a link shows. A new field here is a decision (ADR-042), not a detail.
-        Assert.Equal(["author", "byteSize", "description", "fileName", "hasCover", "title"], body.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
+        Assert.Equal(["author", "byteSize", "description", "fileName", "hasCover", "senderAvatarUrl", "senderName", "title"], body.EnumerateObject().Select(p => p.Name).Order(StringComparer.Ordinal));
 
         using var cover = await VisitAsync($"/shared-book/cover?k={key}");
         Assert.Equal(Png, await cover.Content.ReadAsByteArrayAsync(Ct));

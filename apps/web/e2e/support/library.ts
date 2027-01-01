@@ -138,9 +138,9 @@ export async function searchOpenLibrary(page: Page, words: string) {
 }
 
 /** One action of the book's "Options" menu. */
-export async function bookOption(page: Page, option: 'Mark as finished' | 'Delete' | 'Who can read' | 'Public profile' | 'Send to Kindle') {
+export async function bookOption(page: Page, option: 'Mark as finished' | 'Delete' | 'Who can read' | 'Public profile' | 'Send to Kindle' | 'Share') {
   await page.getByRole('button', { name: 'Options' }).first().click()
-  await page.getByRole('menuitem', { name: option }).click()
+  await page.getByRole('menuitem', { name: option, exact: true }).click()
 }
 
 /** The vocabulary, from a screen that has the main links (#1962: through the profile or the account menu). */

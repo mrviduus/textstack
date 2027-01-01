@@ -43,7 +43,8 @@ public static class BookLinkEndpoints
     private const int MaxPreviewText = 300;
 
     /// <summary>
-    /// The link preview of a chat: the cover, the title, the author and the description, and nothing of TextStack. The
+    /// The link preview of a chat: who sent the book, the cover, the title, the author and the description, and nothing of
+    /// TextStack. Telegram shows <c>og:site_name</c> as the line over the title. The
     /// robot of a chat runs no script, so the web app cannot give it. A person goes on to the page of the app by
     /// <c>book-link.js</c>: the robot of Telegram follows a meta refresh, and then shows the preview of the app.
     /// </summary>
@@ -59,7 +60,7 @@ public static class BookLinkEndpoints
             <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width">
             <title>{WebUtility.HtmlEncode(title)}</title>
             <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
-            {Meta("og:type", "book")}{Meta("og:title", title)}{(text.Length > 0 ? Meta("og:description", text) : "")}{(book is { HasCover: true }
+            {Meta("og:type", "book")}{(book?.SenderName is { } sender ? Meta("og:site_name", $"{sender} shared a book with you") : "")}{Meta("og:title", title)}{(text.Length > 0 ? Meta("og:description", text) : "")}{(book is { HasCover: true }
                 ? Meta("og:image", $"{site}/api/shared-book/cover?k={k}") + "<meta name=\"twitter:card\" content=\"summary_large_image\">\n" : "")}<script src="/book-link.js"></script>
             </head><body><a href="/en/shared/#{k}">{WebUtility.HtmlEncode(title)}</a></body></html>
             """;

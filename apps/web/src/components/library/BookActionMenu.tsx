@@ -10,6 +10,8 @@ import { ConfirmDeleteModal } from './ConfirmDeleteModal'
 import { WhoCanRead } from './WhoCanRead'
 import { kindleOffer, SendToKindle } from './SendToKindle'
 import { PublishBook } from './PublishBook'
+import { ShareItems } from './ShareMenu'
+import { Sheet } from '../Sheet'
 import type { UserBook } from '../../api/userBooks'
 
 /** What the menu reads of a book: a library row, or the book page's detail (#1953). */
@@ -18,7 +20,7 @@ export type MenuBook = Pick<UserBook, 'id' | 'title' | 'status' | 'completedAt' 
 type UserBookProps = {
   book: MenuBook
   onChange: () => void
-  /** #1953: on the book page: no "View details" (the reader is there), and no Kindle ("Send to" has it). */
+  /** #1953: on the book page: no "View details" (the reader is there), no Share and no Kindle (the Share button has them). */
   onPage?: boolean
   /** #1953: more items, first in the menu (the book page's Contents and Download); `close` closes the menu. */
   extra?: (close: () => void) => React.ReactNode
@@ -137,7 +139,8 @@ function UserBookMenu({
   // ADR-041: the same rule as for sharing: an account, and the reader's own book.
   const [publish, setPublish] = useState(false)
   const [kindle, setKindle] = useState(false)
-  // The book page has it in "Send to" (SendToMenu).
+  // The book page has both in its Share button (ShareMenu).
+  const [share, setShare] = useState(false)
   const offer = onPage ? 'none' : kindleOffer(user, book)
   const canKindle = offer !== 'none'
   const kindleFormat = offer === 'send'
@@ -170,6 +173,11 @@ function UserBookMenu({
           {isReady && !onPage && !needsNetwork && (
             <button className="book-card-menu__item" role="menuitem" onClick={() => { close(); navigate(`/${language}/library/my/${book.id}`) }}>
               {t('library.actions.viewDetails')}
+            </button>
+          )}
+          {isReady && !onPage && (
+            <button className="book-card-menu__item" role="menuitem" onClick={() => { close(); setShare(true) }}>
+              {t('library.sendTo.button')}
             </button>
           )}
           {/* Completion is the server's: not offered with no session (Android, a book on the device). */}
@@ -215,6 +223,11 @@ function UserBookMenu({
           </button>
         </div>
       )}
+      <Sheet open={share} onClose={() => setShare(false)} title={t('library.sendTo.button')}>
+        <div className="assistant-menu__content" role="menu" aria-label={t('library.sendTo.button')}>
+          <ShareItems book={book} close={() => setShare(false)} say={(msg, ok) => setToast({ msg, tone: ok ? 'success' : 'error' })} />
+        </div>
+      </Sheet>
       {canKindle && (
         <SendToKindle
           bookId={book.id}

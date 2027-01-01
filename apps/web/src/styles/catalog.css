@@ -163,6 +163,21 @@
   margin: 12px 0;
 }
 
+.shared-book__from {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin-bottom: 24px;
+}
+
+.shared-book__from p {
+  min-width: 0;
+  margin: 0;
+  font-weight: 500;
+  overflow-wrap: anywhere;
+}
+
 .shared-book__actions {
   display: flex;
   flex-wrap: wrap;

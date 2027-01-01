@@ -2135,7 +2135,7 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
    off to the reader's own Claude or ChatGPT (useAssistantLauncher). */
 .assistant-menu { position: relative; display: inline-flex; }
 .assistant-menu__btn { padding: 12px 22px; border-radius: 9999px; font-size: 1rem; font-weight: 500; cursor: pointer; white-space: nowrap; border: 1px solid var(--color-border); background: var(--color-bg); color: var(--color-text); }
-/* "Send to": the message over the button; it opens to the right, as the button is at the left. */
+/* "Share": the message over the button; it opens to the right, as the button is at the left. */
 .send-to { position: relative; display: inline-flex; }
 .send-to .book-card-menu__toast { left: 0; right: auto; width: max-content; }
 .assistant-menu__btn:hover { border-color: var(--color-brand); }
@@ -2342,7 +2342,7 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
   .user-book-detail__meta { flex-wrap: wrap; gap: 4px 10px; font-size: 12px; }
   .user-book-detail__actions + .user-book-detail__description { margin-top: 12px; font-size: 14px; }
 
-  /* Read has a row of its own; Assistant and Send to share the next one. */
+  /* Read has a row of its own; Assistant and Share are in the next one. */
   .user-book-detail__actions {
     flex-flow: row wrap;
     gap: 8px;
