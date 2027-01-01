@@ -289,7 +289,8 @@
       "copy": "Copy link",
       "copied": "The link is copied",
       "copyFailed": "The link was not copied. Try again.",
-      "shareFailed": "The link was not shared. Try again."
+      "shareFailed": "The link was not shared. Try again.",
+      "linkFailed": "No link now. Close this menu and try again."
     },
     "kindle": {
       "send": "Send to Kindle",
@@ -309,6 +310,17 @@
         "failed": "That did not work. Try again."
       }
     }
+  },
+  "sharedBook": {
+    "title": "A book for you",
+    "read": "Read",
+    "add": "Add to my library",
+    "download": "Download",
+    "adding": "Adding the book to your library…",
+    "kindle": "For Kindle, add the book to your library, sign in, then choose Send to.",
+    "addFailed": "The book was not added. Try again.",
+    "failed": "The book did not load. Try again.",
+    "none": "This link does not work. The book is no longer there, or the link is not complete."
   },
   "invite": {
     "button": "Invite a friend",
@@ -365,7 +377,7 @@
     "scopeBody2": "On the website, reading without an account keeps your progress on your device until you upload a book or save a few words. In the mobile app, opening a book or the upload screen creates a guest account on our servers straight away, so your progress, highlights and vocabulary are stored there from the start, without a name or email.",
     "collectHeading": "What we collect",
     "collectBody1": "Account. Your email address, display name, and a profile picture if you set one. If you sign in with Google or Apple we receive your email, name, profile image URL and a provider identifier. If you use a password, we store a cryptographic hash of it and never the password itself. A guest account has only a random identifier and a made-up placeholder address.",
-    "collectBody2": "Content you create or upload. The books you upload (the original file and its table of contents), the text of the chapters you share with your assistant, and the notes your assistant saves into a book. Also your highlights, notes, bookmarks, saved vocabulary, flashcards and your \"Want to read\" list. An uploaded book is private to your account until you share it with a friend. If you publish a book on your public profile, others see its title, author and cover, never the book itself.",
+    "collectBody2": "Content you create or upload. The books you upload (the original file and its table of contents), the text of the chapters you share with your assistant, and the notes your assistant saves into a book. Also your highlights, notes, bookmarks, saved vocabulary, flashcards and your \"Want to read\" list. An uploaded book is private to your account until you share it with a friend or send its link. If you publish a book on your public profile, others see its title, author and cover, never the book itself.",
     "collectBody3": "Reading activity. Reading sessions (duration, words read, position), progress and streaks. This is stored on our servers and linked to your account — guest or registered — which is what lets it sync across your devices. We use it to run the app. We also count totals over all readers (for example, the minutes read in a week) to see how TextStack is used; a total never shows one person.",
     "collectBody4": "AI interaction data. We keep records of AI requests: every tutor and upload-enrichment request, and a sample of translation and Explain requests. A record holds the text that was sent — the passage of the book, your question — and the model's answer. These request records are not linked to your account; email addresses and phone numbers are removed from them, but the passage and question are kept as sent. The tutor is the exception: its sessions, and the record of how it planned them, are saved with your account. We use these records to investigate quality problems and to monitor what the service costs to run.",
     "collectBody5": "Technical data. IP address, server request logs, rate-limiting counters, and device and operating-system type. Our web server's access logs record the IP address and the address of each page or API call, but not the part after the \"?\", which is where the text you send to be read aloud and the words you search for travel. Its error log can record a request in full, including that part, when the request is rejected or fails — for example when a rate limit is hit or the service is restarting. On the website only, analytics events if you accept analytics cookies.",
@@ -417,6 +429,7 @@
     "contactBody": "Questions about this policy, or a request about your data? Reach out at",
     "publicProfile": "Public profile. Off until you publish a book from its menu. Then anyone with the link to your profile, with no account too, sees your name, your photo, and the title, author and cover of each book you published. We ask search engines not to list the page. Nobody can open the book there, and nobody sees your email, your progress, your highlights, your notes or your other books. Take a book back at any time; your profile is not public when no book is left on it. We cannot take back a copy or a screenshot that somebody made.",
     "friendsInvite": "Invite link. Off until you tap \"Invite a friend\". Then anyone who has the link, with no account too, sees your name and your photo, and a reader with an account can send you a friend request. The link shows none of your books. Turn it off in the same place; it then stops for everybody.",
+    "bookLink": "Book links. When you send a book from \"Send to\", anyone who has the link, with no account too, sees its title, author, cover and description, and can read and download the file. People can pass the link on. The link works until you delete the book. It does not show your name, your progress, your highlights or your notes. A book that a friend lets you read has no such link.",
     "friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. No friend sees your progress in a book you do not share with them. If you choose \"Read together\" for a friend, that friend also reads your highlights, notes and flashcards of that book, with the notes your assistant saved and all that you add later, until you change it back. Take the access back in the book's menu, under \"Who can read\".",
     "friendsSafety": "Blocks and reports. When you block a reader, we keep that with your account until you unblock them or one of the two accounts is deleted. We do not tell them. When you report a reader, the TextStack team gets an email, through Resend, with both names, both account numbers and the words you wrote. The reader you report does not get it. We keep a report as long as we need it to act on it and to see repeated problems."
   },
@@ -457,6 +470,7 @@
     "aiHeading": "AI features",
     "aiBody1": "TextStack includes features powered by large language models: the tutor, Explain, and translation. Their output is generated, not verified, and can be wrong, incomplete or misleading. Do not rely on it as fact, and do not rely on it for advice of any kind.",
     "aiBody2": "Using these features sends the text you selected or asked about, together with the surrounding passage, to our AI providers. See the Privacy Policy for who receives it and what is stored. If a response is offensive or harmful, report it to the contact address below and we will look into it.",
+    "uploadsLink": "You can send a link to a book you uploaded. Anyone who has the link can read and download that book. Send it only when you have the right to share the book with them. You answer for what you share. A valid DMCA notice stops the link.",
     "uploadsShare": "You can let up to 50 friends read a book you uploaded. You answer for the books you let friends read, as for your uploads. A valid DMCA notice for a book removes that access for your friends too.",
     "use5": "Not harassing, threatening or insulting other readers, and not pretending to be somebody else",
     "use6": "Not using a name, a photo or shared notes that are hateful, sexual or illegal",

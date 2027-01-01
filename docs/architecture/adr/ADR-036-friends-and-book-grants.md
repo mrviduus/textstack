@@ -215,6 +215,7 @@ another one, and a way to tell us.
   also lives on after the owner revokes the grant or removes the book. That breaks the guards.
 - **Share links for anybody.** A link works for strangers and can be passed on. TextStack then hands
   books to people the owner never chose. That is the legal risk this design avoids. The invite link (section 6) opens no book.
+  Changed by the owner on 2027-01-01: [ADR-042](ADR-042-book-links.md).
 - **Invites by email.** These need an email sender, bounce handling and accounts that do not exist
   yet. The book card and the friend request already connect two readers who read the same book.
 

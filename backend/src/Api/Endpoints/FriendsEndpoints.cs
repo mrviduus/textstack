@@ -4,6 +4,7 @@ using Api.Services;
 using Api.Sync;
 using Application.Friends;
 using Application.Identity;
+using Application.Library;
 using Application.Profiles;
 using Application.Sync;
 using Contracts.Friends;
@@ -75,6 +76,10 @@ public static class FriendsEndpoints
             Write(await s.PublishAsync(User(h, a), bookId, ct)));
         v2.MapDelete("/books/{bookId:guid}/publication", async (HttpContext h, IAuthService a, ProfileService s, Guid bookId, CancellationToken ct) =>
             Write(await s.UnpublishAsync(User(h, a), bookId, ct)));
+
+        // The link of an own book (ADR-042): anyone who has it can read and download the book.
+        v2.MapGet("/books/{bookId:guid}/link", async (HttpContext h, IAuthService a, BookLinkService s, Guid bookId, CancellationToken ct) =>
+            Write(await s.CreateAsync(User(h, a), bookId, ct)));
 
         // "Who can read" (#1763): the owner lets friends read a book; the readers of a shared book see each other.
         v2.MapGet("/books/{bookId:guid}/grants", async (HttpContext h, IAuthService a, BookGrantService s, Guid bookId, CancellationToken ct) =>

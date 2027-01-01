@@ -23,6 +23,7 @@ const ReaderPage = lazyPage(() => import('./pages/ReaderPage').then(m => m.Reade
 const LibraryPage = lazyPage(() => import('./pages/LibraryPage').then(m => m.LibraryPage))
 const UserBookDetailPage = lazyPage(() => import('./pages/UserBookDetailPage').then(m => m.UserBookDetailPage))
 const InvitePage = lazyPage(() => import('./pages/InvitePage').then(m => m.InvitePage))
+const SharedBookPage = lazyPage(() => import('./pages/SharedBookPage').then(m => m.SharedBookPage))
 const PublicProfilePage = lazyPage(() => import('./pages/PublicProfilePage').then(m => m.PublicProfilePage))
 const ProfilePage = lazyPage(() => import('./pages/ProfilePage').then(m => m.ProfilePage))
 const VocabularyPage = lazyPage(() => import('./pages/VocabularyPage').then(m => m.VocabularyPage))
@@ -139,6 +140,7 @@ function LanguageRoutes() {
             <Route path="highlights" element={<HighlightsPage />} />
             <Route path="profile" element={<ProfilePage />} />
             <Route path="invite" element={<InvitePage />} />
+            <Route path="shared" element={<SharedBookPage />} />
             <Route path="profiles/:userId" element={<PublicProfilePage />} />
             <Route path="library/my/:id" element={<UserBookDetailPage />} />
             <Route path="reset-password" element={<ResetPasswordPage />} />

@@ -46,6 +46,7 @@ An ADR records one decision that the design depends on: the context, the decisio
 | 039 | [Domain schemas in textstack_v2](ADR-039-domain-schemas.md) | Accepted | 2026-12-04 |
 | 040 | [Question cards of the reader](ADR-040-question-cards.md) | Accepted | 2026-12-24 |
 | 041 | [Public profiles by link](ADR-041-public-profiles.md) | Accepted | 2026-12-30 |
+| 042 | [A link that opens the book](ADR-042-book-links.md) | Accepted | 2027-01-01 |
 
 The date is the date of the decision, from the file. "—" means that the file gives no date.
 

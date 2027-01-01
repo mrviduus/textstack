@@ -34,6 +34,10 @@ POST /oauth/token
 GET /oauth/token-status
 GET /profiles/{userId:guid}/
 GET /profiles/{userId:guid}/books/{bookId:guid}/cover
+GET /shared-book/
+GET /shared-book/cover
+GET /shared-book/file
+GET /shared-book/page
 POST /telegram/webhook
 POST /translate
 GET /tts/

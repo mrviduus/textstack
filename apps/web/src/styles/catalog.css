@@ -163,6 +163,23 @@
   margin: 12px 0;
 }
 
+.shared-book__actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: 12px;
+  margin: 12px 0;
+}
+
+.shared-book__actions .catalog-work__want {
+  margin: 0;
+}
+
+.shared-book__actions a {
+  text-decoration: none;
+}
+
 .catalog-work__description {
   text-align: left;
   white-space: pre-line;

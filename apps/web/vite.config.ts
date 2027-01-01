@@ -113,6 +113,12 @@ export default defineConfig({
           Host: 'general.localhost',
         },
       },
+      // The address of a book link (ADR-042), as nginx maps it.
+      '^/b\\?': {
+        target: 'http://localhost:8080',
+        changeOrigin: false,
+        rewrite: (path) => path.replace(/^\/b/, '/shared-book/page'),
+      },
       // A regex: a plain '/me' key also caught '/media/…' (the demo videos).
       '^/me(/|$)': {
         target: 'http://localhost:8080',
