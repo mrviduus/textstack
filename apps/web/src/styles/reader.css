@@ -599,32 +599,44 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 }
 
 .reader-settings-drawer__section {
-  padding: 16px;
-  border-bottom: 1px solid var(--reader-border);
+  padding: 10px 16px;
 }
 
-.reader-settings-drawer__section label {
-  display: block;
-  font-size: 12px;
-  color: var(--reader-secondary);
-  margin-bottom: 12px;
-  text-transform: uppercase;
-  letter-spacing: 0.5px;
+.reader-settings-drawer__section > label,
+.reader-settings-drawer__font-label,
+.reader-settings-drawer__toggle-row {
+  font-size: 15px;
+  color: var(--reader-text);
 }
+
+.reader-settings-drawer__section > label {
+  display: block;
+  margin-bottom: 8px;
+}
+
+/* The name and its control on one line. */
+.reader-settings-drawer__section--row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+}
+.reader-settings-drawer__section--row > label { margin-bottom: 0; }
 
 .reader-settings-drawer__font-size {
   display: flex;
   align-items: center;
   justify-content: center;
-  gap: 16px;
+  gap: 4px;
 }
 
 .reader-settings-drawer__font-size button {
+  min-width: 48px;
+  min-height: 48px;
   background: var(--reader-border);
   border: none;
   color: var(--reader-text);
-  padding: 8px 16px;
-  border-radius: 6px;
+  border-radius: 10px;
   cursor: pointer;
   font-size: 16px;
 }
@@ -635,30 +647,50 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 }
 
 .reader-settings-drawer__font-size span {
-  font-size: 16px;
-  min-width: 50px;
+  font-size: 15px;
+  min-width: 56px;
   text-align: center;
+  font-variant-numeric: tabular-nums;
 }
 
+/* One control with a few options (`Choice`): equal parts, and a pill under the chosen one. */
 .reader-settings-drawer__options {
+  position: relative;
+  isolation: isolate;
   display: flex;
-  gap: 8px;
+  padding: 3px;
+  border-radius: 12px;
+  background: var(--reader-border);
 }
+.reader-settings-drawer__options::before {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  top: 3px;
+  bottom: 3px;
+  left: 3px;
+  width: calc((100% - 6px) / var(--count));
+  border-radius: 9px;
+  background: var(--reader-accent);
+  transform: translateX(calc(100% * var(--at)));
+  transition: transform var(--motion-base) var(--ease-move);
+}
+.reader-settings-drawer__options--none::before { opacity: 0; }
 
 .reader-settings-drawer__options button {
-  flex: 1;
-  background: var(--reader-border);
-  border: 2px solid transparent;
+  flex: 1 1 0;
+  min-width: 0;
+  min-height: 44px;
+  padding: 0 4px;
+  background: none;
+  border: none;
+  border-radius: 9px;
   color: var(--reader-text);
-  padding: 10px;
-  border-radius: 6px;
   cursor: pointer;
   font-size: 14px;
+  transition: color var(--motion-base) var(--ease-move);
 }
-
-.reader-settings-drawer__options button.active {
-  border-color: var(--reader-text);
-}
+.reader-settings-drawer__options button.active { color: var(--reader-on-accent); }
 
 .reader-settings-drawer__themes {
   display: flex;
@@ -674,7 +706,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 }
 
 .reader-settings-drawer__theme.active {
-  border-color: var(--reader-text);
+  border-color: var(--reader-accent);
 }
 
 /* Shared: books.css and profile.css skeletons pulse with it. */
@@ -1259,39 +1291,52 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 12px;
+  gap: 16px;
+  min-height: 48px;
+  cursor: pointer;
 }
 .reader-settings-drawer__toggle-desc {
+  display: block;
+  margin-top: 2px;
   font-size: 13px;
-  color: var(--reader-text);
+  line-height: 1.4;
+  /* Not --reader-secondary: on sepia it is under 4.5:1. */
+  color: color-mix(in srgb, var(--reader-text) 80%, var(--reader-bg));
 }
 .reader-settings-drawer__toggle {
   position: relative;
-  width: 44px;
-  height: 24px;
-  border-radius: 12px;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
   border: none;
-  background: var(--reader-border);
+  background: color-mix(in srgb, var(--reader-text) 45%, var(--reader-bg));
   cursor: pointer;
   padding: 0;
   flex-shrink: 0;
-  transition: background 0.2s;
+  transition: background var(--motion-fast) var(--ease-move);
 }
 .reader-settings-drawer__toggle.active {
-  background: var(--color-success);
+  background: var(--reader-accent);
 }
 .reader-settings-drawer__toggle-thumb {
   position: absolute;
-  top: 2px;
-  left: 2px;
-  width: 20px;
-  height: 20px;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
   border-radius: 50%;
-  background: var(--color-on-brand);
-  transition: transform 0.2s;
+  background: var(--reader-bg);
+  transition: transform var(--motion-fast) var(--ease-move);
 }
 .reader-settings-drawer__toggle.active .reader-settings-drawer__toggle-thumb {
   transform: translateX(20px);
+}
+/* Here too, not only in `.v2-reader`: a sheet is outside it. */
+@media (prefers-reduced-motion: reduce) {
+  .reader-settings-drawer__options::before,
+  .reader-settings-drawer__options button,
+  .reader-settings-drawer__toggle,
+  .reader-settings-drawer__toggle-thumb { transition: none; }
 }
 
 /* The colours of the highlight in the note editor (PdfHighlightPopup): a tap changes the colour. */
@@ -1476,17 +1521,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   margin: 0 -16px;
 }
 
-/* As in the Android app: the chosen option is filled with the accent colour, a search hit is tinted with it. */
-.reader-sheet .reader-settings-drawer__options button.active {
-  border-color: var(--reader-accent);
-  background: var(--reader-accent);
-  color: var(--reader-on-accent);
-}
-
-.reader-sheet .reader-settings-drawer__theme.active {
-  border-color: var(--reader-accent);
-}
-
+/* As in the Android app: a search hit is tinted with the accent colour. */
 .reader-sheet .reader-search-drawer__context mark,
 html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   background: color-mix(in srgb, var(--reader-accent) 22%, transparent);
@@ -1681,7 +1716,7 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   font-size: 16px;
   cursor: pointer;
 }
-.reader-settings-drawer__font-label { flex: 1; text-align: left; text-transform: uppercase; letter-spacing: 0.06em; font-size: 12px; color: var(--reader-secondary); }
+.reader-settings-drawer__font-label { flex: 1; text-align: left; }
 .reader-settings-drawer__font-list { display: flex; flex-direction: column; gap: 6px; margin-top: 4px; }
 .reader-settings-drawer__font-list button {
   text-align: left;
@@ -1693,7 +1728,7 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   color: inherit;
   cursor: pointer;
 }
-.reader-settings-drawer__font-list button.active { border-color: currentColor; border-width: 2px; }
+.reader-settings-drawer__font-list button.active { border-color: var(--reader-accent); box-shadow: inset 0 0 0 1px var(--reader-accent); }
 
 /* #2126: two texts and a choice, above the book: long notes scroll inside `__notices`. */
 .v2-reader__note-conflict p {
@@ -1713,6 +1748,8 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 .note-editor__delete,
 .note-editor__cancel,
 .note-editor__save,
+.reader-settings-drawer__font-size button,
+.reader-settings-drawer__theme,
 .reader-assistant .assistant-btn:not(.assistant-btn--row) {
   transition: scale var(--motion-instant) var(--ease-enter);
 }
@@ -1725,6 +1762,8 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 .note-editor__delete:active:not(:disabled),
 .note-editor__cancel:active:not(:disabled),
 .note-editor__save:active:not(:disabled),
+.reader-settings-drawer__font-size button:active:not(:disabled),
+.reader-settings-drawer__theme:active:not(:disabled),
 .reader-assistant .assistant-btn:not(.assistant-btn--row):active:not(:disabled) {
   scale: 0.97;
 }
@@ -1739,6 +1778,8 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   .note-editor__delete:active:not(:disabled),
   .note-editor__cancel:active:not(:disabled),
   .note-editor__save:active:not(:disabled),
+  .reader-settings-drawer__font-size button:active:not(:disabled),
+  .reader-settings-drawer__theme:active:not(:disabled),
   .reader-assistant .assistant-btn:not(.assistant-btn--row):active:not(:disabled) {
     scale: none;
     opacity: 0.7;

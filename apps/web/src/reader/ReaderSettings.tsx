@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react'
+import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
 // A deep import of packages/reader source, as ReaderHost.tsx's.
 import {
   ALIGNS, FAMILIES, FONT_MAX, FONT_MIN, FONT_STEP, LINE_HEIGHTS, SETTINGS_KEY, THEMES, choose, parseChosen, readSettings,
@@ -92,7 +92,7 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
           </button>
         </div>
 
-        <div className="reader-settings-drawer__section">
+        <div className="reader-settings-drawer__section reader-settings-drawer__section--row">
           <label>{t('v2Reader.theme')}</label>
           <div className="reader-settings-drawer__themes">
             {(Object.keys(THEMES) as Theme[]).map((theme) => (
@@ -113,13 +113,8 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
           // #1921: the page's size on screen. − and + step from the scale shown; a fit follows the window.
           <div className="reader-settings-drawer__section" data-testid="v2-zoom">
             <label>{t('v2Reader.pageSize')}</label>
-            <div className="reader-settings-drawer__options">
-              {(['fit-page', 'fit-width'] as const).map((fit) => (
-                <button key={fit} className={zoom.zoom === fit ? 'active' : ''} aria-pressed={zoom.zoom === fit} onClick={() => zoom.onChange(fit)}>
-                  {t(fit === 'fit-page' ? 'v2Reader.fitPage' : 'v2Reader.fitWidth')}
-                </button>
-              ))}
-            </div>
+            <Choice label={t('v2Reader.pageSize')} options={['fit-page', 'fit-width'] as const} value={zoom.zoom} onChoose={zoom.onChange}
+              name={(fit) => t(fit === 'fit-page' ? 'v2Reader.fitPage' : 'v2Reader.fitWidth')} />
             <div className="reader-settings-drawer__font-size">
               <button onClick={() => zoom.onChange('out')} disabled={zoom.percent <= ZOOM_MIN * 100} aria-label={t('v2Reader.zoomOut')} className="v2-reader__font-step" data-glyph="−" />
               <span data-testid="v2-zoom-percent">{zoom.percent}%</span>
@@ -131,7 +126,7 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
         {/* A fieldset disables every control in it at once. */}
         <fieldset className="v2-reader__typography" disabled={!typography} data-testid="v2-settings-typography">
           {!typography && <p className="v2-reader__fixed-note">{t('v2Reader.fixedLayout')}</p>}
-          <div className="reader-settings-drawer__section">
+          <div className="reader-settings-drawer__section reader-settings-drawer__section--row">
             <label>{t('v2Reader.fontSize')}</label>
             {/* The glyphs are CSS (`data-glyph`): the buttons' names are their labels, nothing else is text (#1267, axe
                 label-content-name-mismatch). */}
@@ -163,37 +158,20 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
 
           <div className="reader-settings-drawer__section">
             <label>{t('v2Reader.lineHeight')}</label>
-            <div className="reader-settings-drawer__options">
-              {LINE_HEIGHTS.map((lineHeight) => (
-                <button key={lineHeight} className={settings.lineHeight === lineHeight ? 'active' : ''} aria-pressed={settings.lineHeight === lineHeight} onClick={() => onUpdate({ lineHeight })}>
-                  {lineHeight}
-                </button>
-              ))}
-            </div>
+            <Choice label={t('v2Reader.lineHeight')} options={LINE_HEIGHTS} value={settings.lineHeight} onChoose={(lineHeight) => onUpdate({ lineHeight })} name={String} />
           </div>
 
           <div className="reader-settings-drawer__section">
             <label>{t('v2Reader.textAlign')}</label>
-            <div className="reader-settings-drawer__options">
-              {ALIGNS.map((textAlign) => (
-                <button key={textAlign} className={settings.textAlign === textAlign ? 'active' : ''} aria-pressed={settings.textAlign === textAlign} onClick={() => onUpdate({ textAlign })}>
-                  {t(ALIGN_LABEL[textAlign])}
-                </button>
-              ))}
-            </div>
+            <Choice label={t('v2Reader.textAlign')} options={ALIGNS} value={settings.textAlign} onChoose={(textAlign) => onUpdate({ textAlign })} name={(textAlign) => t(ALIGN_LABEL[textAlign])} />
           </div>
         </fieldset>
 
         {flow && (
           <div className="reader-settings-drawer__section">
             <label>{t('reader.v2Settings.readingMode')}</label>
-            <div className="reader-settings-drawer__options">
-              {(['paginated', 'scrolled'] as const).map((mode) => (
-                <button key={mode} className={flow.value === mode ? 'active' : ''} aria-pressed={flow.value === mode} disabled={!typography} onClick={() => flow.onChange(mode)}>
-                  {t(mode === 'paginated' ? 'v2Reader.paginated' : 'v2Reader.scrolled')}
-                </button>
-              ))}
-            </div>
+            <Choice label={t('reader.v2Settings.readingMode')} options={['paginated', 'scrolled'] as const} value={flow.value} onChoose={flow.onChange} disabled={!typography}
+              name={(mode) => t(mode === 'paginated' ? 'v2Reader.paginated' : 'v2Reader.scrolled')} />
           </div>
         )}
 
@@ -205,17 +183,35 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
   )
 }
 
-/** The legacy drawer's switch (reader.css). */
-function Switch({ label, about, testId, on, onChange }: { label: string; about: string; testId: string; on: boolean; onChange: (on: boolean) => void }) {
+/** One of a few options, as one control: the pill under the chosen one slides to the next (reader.css, `--at`). None chosen: no pill. */
+function Choice<T extends string | number>({ label, options, value, name, onChoose, disabled }: {
+  label: string; options: readonly T[]; value: unknown; name: (option: T) => string; onChoose: (option: T) => void; disabled?: boolean
+}) {
+  const at = options.findIndex((o) => o === value)
   return (
-    <div className="reader-settings-drawer__section">
-      <label>{label}</label>
-      <div className="reader-settings-drawer__toggle-row">
-        <span className="reader-settings-drawer__toggle-desc">{about}</span>
-        <button className={`reader-settings-drawer__toggle ${on ? 'active' : ''}`} onClick={() => onChange(!on)} role="switch" aria-checked={on} aria-label={label} data-testid={testId}>
-          <span className="reader-settings-drawer__toggle-thumb" />
+    <div className={`reader-settings-drawer__options${at < 0 ? ' reader-settings-drawer__options--none' : ''}`} role="group" aria-label={label}
+      style={{ '--count': options.length, '--at': Math.max(0, at) } as CSSProperties}>
+      {options.map((o) => (
+        <button key={o} type="button" className={o === value ? 'active' : ''} aria-pressed={o === value} disabled={disabled} onClick={() => onChoose(o)}>
+          {name(o)}
         </button>
-      </div>
+      ))}
     </div>
+  )
+}
+
+/** A switch and what it does. The row is its label: a tap anywhere on it turns the switch. */
+function Switch({ label, about, testId, on, onChange }: { label: string; about: string; testId: string; on: boolean; onChange: (on: boolean) => void }) {
+  const id = useId()
+  return (
+    <label className="reader-settings-drawer__section reader-settings-drawer__toggle-row">
+      <span>
+        <span id={`${id}-name`}>{label}</span>
+        <span id={`${id}-about`} className="reader-settings-drawer__toggle-desc">{about}</span>
+      </span>
+      <button type="button" className={`reader-settings-drawer__toggle ${on ? 'active' : ''}`} onClick={() => onChange(!on)} role="switch" aria-checked={on} aria-labelledby={`${id}-name`} aria-describedby={`${id}-about`} data-testid={testId}>
+        <span className="reader-settings-drawer__toggle-thumb" />
+      </button>
+    </label>
   )
 }
