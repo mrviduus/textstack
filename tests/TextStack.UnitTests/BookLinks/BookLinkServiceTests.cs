@@ -1,5 +1,6 @@
 using Application.Identity;
 using Application.Library;
+using Domain.Identity;
 using Domain.Library;
 using Microsoft.Extensions.Options;
 using NSubstitute;
@@ -19,16 +20,32 @@ public class BookLinkServiceTests
         CurrentFile = new BookFile { Id = Guid.NewGuid(), Format = "epub", ServerStorageKey = "library/key.epub" },
     };
 
+    private readonly UserAccount _owner = new() { Email = "ann@example.com", Name = "Ann", Picture = "/a.webp" };
+
     private BookLinkService Service(string secret = "a secret of the tests, 32 bytes or more")
     {
         var library = Substitute.For<ILibraryRepository>();
         library.GetAsync(_book.UserId, _book.Id, Arg.Any<CancellationToken>()).Returns(_book);
-        return new BookLinkService(library, null!, Options.Create(new JwtSettings { SecretKey = secret }));
+        var users = Substitute.For<IAccountLookup>();
+        users.GetAsync(_book.UserId, Arg.Any<CancellationToken>()).Returns(_owner);
+        return new BookLinkService(library, null!, users, Options.Create(new JwtSettings { SecretKey = secret }));
     }
 
     [Fact]
     public async Task FindAsync_OwnBook_OpensIt() =>
         Assert.Equal("Dune.epub", (await Service().FindAsync(Service().Key(_book.UserId, _book.Id), Ct))?.FileName);
+
+    [Theory]
+    [InlineData("Ann", "Ann", "/a.webp")]
+    [InlineData(" ", null, null)]
+    public async Task FindAsync_Sender_IsTheNameAndPhotoOfTheOwner(string name, string? senderName, string? avatar)
+    {
+        _owner.Name = name;
+
+        var book = await Service().FindAsync(Service().Key(_book.UserId, _book.Id), Ct);
+
+        Assert.Equal((senderName, avatar), (book?.SenderName, book?.SenderAvatarUrl));
+    }
 
     [Fact]
     public async Task FindAsync_KeyOfAnotherSecret_Null() =>

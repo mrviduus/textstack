@@ -3,6 +3,7 @@ import { useLocation, useNavigate } from 'react-router-dom'
 import { ApiError, bookLinkApi, type LinkedBook } from '@textstack/shared'
 import { uploadErrorMessage } from '../api/sync'
 import { LocalizedLink } from '../components/LocalizedLink'
+import { ReaderAvatar } from '../components/friends/ReaderAvatar'
 import { PublishedCover } from '../components/profile/PublishedCover'
 import { SeoHead } from '../components/SeoHead'
 import { useLanguage } from '../context/LanguageContext'
@@ -70,6 +71,12 @@ export function SharedBookPage() {
   return (
     <main className="catalog-page">
       <SeoHead title={book.title} noindex />
+      {book.senderName && (
+        <div className="shared-book__from">
+          <ReaderAvatar name={book.senderName} avatarUrl={book.senderAvatarUrl} />
+          <p>{t('sharedBook.from', { name: book.senderName })}</p>
+        </div>
+      )}
       <article className="catalog-work">
         <PublishedCover src={book.hasCover ? bookLinkApi.linkedCoverUrl(key) : null} title={book.title} />
         <div className="catalog-work__text">
@@ -80,8 +87,9 @@ export function SharedBookPage() {
             <button type="button" className="catalog-readers__button" disabled={busy} onClick={() => withSession(() => void add(''))}>{t('sharedBook.add')}</button>
             <a className="catalog-readers__button" href={bookLinkApi.linkedFileUrl(key)} download={book.fileName}>{t('sharedBook.download')}</a>
           </div>
-          <p className="catalog-page__status" role="status">{busy ? t('sharedBook.adding') : t('sharedBook.kindle')}</p>
+          <p className="catalog-page__status" role="status">{t(busy ? 'sharedBook.adding' : 'sharedBook.free')}</p>
           {error && <p className="catalog-page__status" role="alert">{error}</p>}
+          <p className="catalog-page__status">{t('sharedBook.kindle')}</p>
           {book.description && <p className="catalog-work__description">{book.description}</p>}
         </div>
       </article>

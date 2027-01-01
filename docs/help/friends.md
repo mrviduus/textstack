@@ -189,18 +189,20 @@ On your Android phone, the book stays on the phone after you open it once. Then 
 network. When your friend takes the book back, the next sync deletes the file from the phone. Your place,
 highlights and notes stay.
 
-A book from a friend has no **Download the file** in its menu, and **Send to** sends its card only, not the book.
+A book from a friend has no **Download the file** in its menu, and **Share** sends its card only, not the book.
 
 ## Send a book in a chat
 
 You can send one of your books to a person who has no TextStack account.
 
-1. Open the page of the book.
-2. Select **Send to**.
-3. Select **Telegram**, or select **Copy link** and send the link yourself.
+1. In the library, open the menu of the book (the three dots). Or open the page of the book.
+2. Select **Share**.
+3. Select **Share via…** and choose the chat, or select **Copy link** and send the link yourself. The Android app shows **Telegram** in place of **Share via…**.
 
-The chat shows the cover and the description. The other person opens the link and selects **Read**, **Add to my library**
-or **Download**. They get their own copy. You do not see what they do with it, and they see nothing of your library.
+The chat shows the cover and the description. Telegram also shows your name. The page of the link shows your name and your photo.
+
+The other person opens the link and selects **Read**, **Add to my library**
+or **Download**. They get their own copy. You do not see what they do with it, and they see nothing more of your library.
 
 Anyone who has the link can use it, so send it only to people you trust, and only for a book that you may share. To stop
 the link, delete the book from your library. Copies that people made stay with them. You need an account to send a book this way.

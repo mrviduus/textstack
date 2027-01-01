@@ -4,7 +4,7 @@
 
 ## Context
 
-A reader sends a book to a person they know, in a chat. The link of "Send to" opened the card of the book: a title and an
+A reader sends a book to a person they know, in a chat. The link of "Send to" (now "Share") opened the card of the book: a title and an
 author, with no cover and no text. The chat showed the picture of TextStack. The other person could not read the book.
 
 ADR-036 rejected links for anybody, because a link can be passed on. The owner decided that the person who sends the
@@ -19,11 +19,13 @@ link gives the permission with it. The other person must not need an account, a 
 3. **Only the owner's own book has such a link.** A guest, a book from a friend and a book with no file on the server keep
    the link of the book's card. An assistant cannot get a link.
 4. **The chat gets a preview of the book**, made by the API (`GET /shared-book/page`). The robot of a chat runs no
-   script. The preview has nothing of TextStack in it. A person goes on to `/en/shared/#<key>` by a script.
+   script. The preview has nothing of TextStack in it. Telegram shows the name of the sender over the title (`og:site_name`). A person goes on to `/en/shared/#<key>` by a script.
    A meta refresh does not work here: the robot of Telegram follows it and shows the preview of the app.
 5. **"Read" makes a copy.** The page sends the file to the visitor's own library, as an upload. So the book works as each
-   other book there: the reading screen, Kindle (with an account) and sync. The two people do not become friends, and see nothing of each other.
-6. **The link does not show who sent it.** The answers are `noindex` and `no-store`. The key is in the query or after
+   other book there: the reading screen, Kindle (with an account) and sync. The two people do not become friends. The visitor sees only the name and the photo of the sender (6). The sender sees nothing of the visitor.
+6. **The link shows who sent it: the name and the photo of the account** (owner, 2027-01-01; the first version showed
+   neither). A book from a known person has a face, and there is no switch. The privacy policy says it. An account with
+   no name shows neither; the email address never shows. The answers are `noindex` and `no-store`. The key is in the query or after
    `#`, and the access log of nginx keeps neither.
 
 ## Consequences

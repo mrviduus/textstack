@@ -9,6 +9,9 @@ export interface LinkedBook {
   fileName: string
   byteSize: number
   hasCover: boolean
+  /** Who sent the link; null when the account has no name. */
+  senderName: string | null
+  senderAvatarUrl: string | null
 }
 
 /** The path of the link on the website. Account only. 404: a friend's book, or the server has no file. */

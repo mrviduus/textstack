@@ -465,9 +465,9 @@ Sources: [ADR-036](../architecture/adr/ADR-036-friends-and-book-grants.md), sect
 
 The tests of this story: [the scenarios](scenarios.md#story-21).
 
-1. The **Reader** opens "Send to" on the page of an own book, and taps "Telegram". (owner, 2027-01-01)
-2. The chat shows the cover, the title, the author and the description of the book, and nothing of TextStack. (owner, 2027-01-01)
-3. The other person opens the *book link*. They need no account. They read the book, add it to their library, or download
+1. The **Reader** chooses "Share" in the menu of an own book, or on its page, and sends the link. (owner, 2027-01-01)
+2. The chat shows who sent the book, the cover, the title, the author and the description of the book, and nothing of TextStack. (owner, 2027-01-01)
+3. The other person opens the *book link*, and sees the name and the photo of the Reader. They need no account. They read the book, add it to their library, or download
    the file. (owner, 2027-01-01)
 4. The link works until the Reader deletes the book.
 

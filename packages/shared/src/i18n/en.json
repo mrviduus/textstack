@@ -282,8 +282,7 @@
       "companion": "{{name}} reads · {{percent}}%"
     },
     "sendTo": {
-      "button": "Send to",
-      "kindle": "Kindle",
+      "button": "Share",
       "telegram": "Telegram",
       "share": "Share via…",
       "copy": "Copy link",
@@ -313,11 +312,13 @@
   },
   "sharedBook": {
     "title": "A book for you",
+    "from": "{{name}} shared this book with you",
+    "free": "Read it here, or download it. No account needed.",
     "read": "Read",
     "add": "Add to my library",
     "download": "Download",
     "adding": "Adding the book to your library…",
-    "kindle": "For Kindle, add the book to your library, sign in, then choose Send to.",
+    "kindle": "For Kindle, add the book to your library, sign in, then choose Share.",
     "addFailed": "The book was not added. Try again.",
     "failed": "The book did not load. Try again.",
     "none": "This link does not work. The book is no longer there, or the link is not complete."
@@ -429,7 +430,7 @@
     "contactBody": "Questions about this policy, or a request about your data? Reach out at",
     "publicProfile": "Public profile. Off until you publish a book from its menu. Then anyone with the link to your profile, with no account too, sees your name, your photo, and the title, author and cover of each book you published. We ask search engines not to list the page. Nobody can open the book there, and nobody sees your email, your progress, your highlights, your notes or your other books. Take a book back at any time; your profile is not public when no book is left on it. We cannot take back a copy or a screenshot that somebody made.",
     "friendsInvite": "Invite link. Off until you tap \"Invite a friend\". Then anyone who has the link, with no account too, sees your name and your photo, and a reader with an account can send you a friend request. The link shows none of your books. Turn it off in the same place; it then stops for everybody.",
-    "bookLink": "Book links. When you send a book from \"Send to\", anyone who has the link, with no account too, sees its title, author, cover and description, and can read and download the file. People can pass the link on. The link works until you delete the book. It does not show your name, your progress, your highlights or your notes. A book that a friend lets you read has no such link.",
+    "bookLink": "Book links. When you send a book from \"Share\", anyone who has the link, with no account too, sees its title, author, cover and description, and can read and download the file. People can pass the link on. The link works until you delete the book. It shows your name and your photo, so that the person knows who sent the book. It does not show your progress, your highlights or your notes. A book that a friend lets you read has no such link.",
     "friendsShareProgress": "If you let a friend read one of your books, you and that friend see each other's progress in that book: the name and the percent. No friend sees your progress in a book you do not share with them. If you choose \"Read together\" for a friend, that friend also reads your highlights, notes and flashcards of that book, with the notes your assistant saved and all that you add later, until you change it back. Take the access back in the book's menu, under \"Who can read\".",
     "friendsSafety": "Blocks and reports. When you block a reader, we keep that with your account until you unblock them or one of the two accounts is deleted. We do not tell them. When you report a reader, the TextStack team gets an email, through Resend, with both names, both account numbers and the words you wrote. The reader you report does not get it. We keep a report as long as we need it to act on it and to see repeated problems."
   },

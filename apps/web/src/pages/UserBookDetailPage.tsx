@@ -13,7 +13,7 @@ import { BookCards } from '../components/library/BookCards'
 import { FriendMaterials, useSharedMaterials } from '../components/library/FriendMaterials'
 import { BookReview } from '../components/library/BookReview'
 import { AssistantMenu } from '../components/library/AssistantMenu'
-import { SendToMenu } from '../components/library/SendToMenu'
+import { ShareMenu } from '../components/library/ShareMenu'
 import { BookActionMenu } from '../components/library/BookActionMenu'
 import { COLOR_MAP } from '../reader/decorationColors'
 import { BookDescription } from '../components/library/BookDescription'
@@ -250,7 +250,7 @@ export function UserBookDetailPage() {
               />
             )}
 
-            {canRead && <SendToMenu book={book} />}
+            {canRead && <ShareMenu book={book} />}
           </div>
 
           <BookDescription

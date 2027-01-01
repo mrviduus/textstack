@@ -15,7 +15,7 @@ namespace Application.Library;
 /// </summary>
 // ponytail: one key per book for ever, signed with the JWT secret. To stop one link and keep the book, or to change the
 // secret and keep the links, the key needs a stored part.
-public sealed class BookLinkService(ILibraryRepository library, LibraryContentService content, IOptions<JwtSettings> jwt)
+public sealed class BookLinkService(ILibraryRepository library, LibraryContentService content, IAccountLookup users, IOptions<JwtSettings> jwt)
 {
     private const int IdsLength = 32, MacLength = 16;
 
@@ -41,11 +41,15 @@ public sealed class BookLinkService(ILibraryRepository library, LibraryContentSe
     }
 
     /// <summary>The book of the link; null for a wrong key and for a book that is gone: a visitor does not see which.</summary>
-    public async Task<LinkedBookDto?> FindAsync(string? key, CancellationToken ct) =>
-        await OpenAsync(key, ct) is { } book
-            ? new LinkedBookDto(book.Title, book.Author, book.Description,
-                SendToKindleService.FileName(book.Title, book.CurrentFile!.Format), book.CurrentFile.ByteSize, book.CoverKey is not null)
-            : null;
+    public async Task<LinkedBookDto?> FindAsync(string? key, CancellationToken ct)
+    {
+        if (await OpenAsync(key, ct) is not { } book) return null;
+        var sender = await users.GetAsync(book.UserId, ct);
+        var name = string.IsNullOrWhiteSpace(sender?.Name) ? null : sender.Name;
+        return new LinkedBookDto(book.Title, book.Author, book.Description,
+            SendToKindleService.FileName(book.Title, book.CurrentFile!.Format), book.CurrentFile.ByteSize, book.CoverKey is not null,
+            name, name is null ? null : sender!.Picture);
+    }
 
     public async Task<SyncResult> GetCoverAsync(string? key, CancellationToken ct) =>
         await OpenAsync(key, ct) is { } book ? await content.GetCoverAsync(book.UserId, book.Id, ct) : SyncResult.NotFound;

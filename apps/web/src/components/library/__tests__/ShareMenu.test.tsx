@@ -11,32 +11,32 @@ vi.mock('@textstack/shared', async (importOriginal) => {
   return { ...real, bookLinkApi: { ...real.bookLinkApi, getBookLink }, kindleApi: { ...real.kindleApi, ...kindle } }
 })
 
-import { SendToMenu } from '../SendToMenu'
+import { ShareMenu } from '../ShareMenu'
 
 const own = { id: 'b1', title: 'Dune & more', author: 'Frank Herbert', fileFormat: 'epub', sharedBy: null }
 const LINK = `${window.location.origin}/b?k=KEY`
 const CARD = `${window.location.origin}/en/catalog/books?title=Dune+%26+more&author=Frank+Herbert`
 const writeText = vi.fn()
 const nav = (extra: object) => vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }, extra))
-const openMenu = (book: Parameters<typeof SendToMenu>[0]['book'] = own) => {
-  render(<SendToMenu book={book} />)
-  fireEvent.click(screen.getByRole('button', { name: /Send to/ }))
+const openMenu = (book: Parameters<typeof ShareMenu>[0]['book'] = own) => {
+  render(<ShareMenu book={book} />)
+  fireEvent.click(screen.getByRole('button', { name: /^Share ▾|^Share$/ }))
 }
 const telegramLink = () => new URL(screen.getByRole('menuitem', { name: /Telegram/ }).getAttribute('href')!).searchParams.get('url')
-const ready = () => waitFor(() => expect(screen.getByRole('menuitem', { name: 'Telegram' })).toHaveAttribute('href'))
+const ready = () => waitFor(() => expect(screen.getByRole('menuitem', { name: 'Copy link' })).not.toHaveAttribute('aria-disabled'))
 const items = () => screen.getAllByRole('menuitem').map((m) => m.textContent)
 
 beforeEach(() => { auth.user = { isGuest: false }; writeText.mockReset().mockResolvedValue(undefined); kindle.send.mockClear(); getBookLink.mockReset().mockResolvedValue('/b?k=KEY'); nav({}) })
 afterEach(() => { cleanup(); vi.unstubAllGlobals() })
 
-describe('SendToMenu', () => {
-  it('has "Share via…" only where the system can share', () => {
+describe('ShareMenu', () => {
+  it('has "Share via…" where the system can share, and Telegram where it cannot', () => {
     openMenu()
-    expect(items()).toEqual(['Kindle', 'Telegram', 'Copy link'])
+    expect(items()).toEqual(['Telegram', 'Copy link', 'Send to Kindle'])
     cleanup()
     nav({ share: vi.fn() })
     openMenu()
-    expect(items()).toEqual(['Kindle', 'Telegram', 'Share via…', 'Copy link'])
+    expect(items()).toEqual(['Share via…', 'Copy link', 'Send to Kindle'])
   })
 
   it.each([
@@ -62,7 +62,7 @@ describe('SendToMenu', () => {
 
   it('Kindle opens the same sheet, and says when the book is sent', async () => {
     openMenu()
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Kindle' }))
+    fireEvent.click(screen.getByRole('menuitem', { name: 'Send to Kindle' }))
     expect(screen.queryByRole('menu')).toBeNull()
     await waitFor(() => expect(screen.getByLabelText('Your Kindle address')).toHaveValue('me@kindle.com'))
     fireEvent.click(screen.getByRole('button', { name: 'Send' }))
@@ -76,25 +76,30 @@ describe('SendToMenu', () => {
     openMenu()
     await ready()
     expect(getBookLink).toHaveBeenCalledExactlyOnceWith('b1')
-    const telegram = new URL(screen.getByRole('menuitem', { name: 'Telegram' }).getAttribute('href')!)
-    expect([telegram.origin + telegram.pathname, telegram.searchParams.get('url')]).toEqual(['https://t.me/share/url', LINK])
     fireEvent.click(screen.getByRole('menuitem', { name: 'Share via…' }))
     expect(share).toHaveBeenCalledWith({ title: 'Dune & more', url: LINK })
-    fireEvent.click(screen.getByRole('button', { name: /Send to/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Share ▾|^Share$/ }))
+    await ready()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('The link is copied'))
     expect(writeText).toHaveBeenCalledWith(LINK)
+    cleanup()
+    vi.unstubAllGlobals()
+    nav({})
+    openMenu()
+    await ready()
+    expect(screen.getByRole('menuitem', { name: 'Telegram' }).getAttribute('href')).toMatch(/^https:\/\/t\.me\/share\/url\?/)
+    expect(telegramLink()).toBe(LINK)
   })
 
   it('with no link from the server: the menu says so, sends nothing, and asks again when it opens again', async () => {
     getBookLink.mockRejectedValueOnce(new Error('offline'))
     openMenu()
-    const item = await screen.findByRole('menuitem', { name: /No link now/ })
-    expect(item).not.toHaveAttribute('href')
-    fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }))
+    fireEvent.click(await screen.findByRole('menuitem', { name: /No link now/ }))
+    expect(screen.getByRole('menuitem', { name: 'Telegram' })).not.toHaveAttribute('href')
     expect(writeText).not.toHaveBeenCalled()
     fireEvent.keyDown(document, { key: 'Escape' })
-    fireEvent.click(screen.getByRole('button', { name: /Send to/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Share ▾|^Share$/ }))
     await ready()
     expect(telegramLink()).toBe(LINK)
   })
@@ -107,7 +112,8 @@ describe('SendToMenu', () => {
     fireEvent.click(screen.getByRole('menuitem', { name: 'Share via…' }))
     await Promise.resolve()
     expect(screen.queryByRole('status')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Send to/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Share ▾|^Share$/ }))
+    await ready()
     fireEvent.click(screen.getByRole('menuitem', { name: 'Copy link' }))
     await waitFor(() => expect(screen.getByRole('status')).toHaveTextContent('was not copied'))
   })
@@ -117,12 +123,12 @@ describe('SendToMenu', () => {
     expect(screen.queryByRole('dialog')).toBeNull()
     fireEvent.keyDown(document, { key: 'Escape' })
     expect(screen.queryByRole('menu')).toBeNull()
-    fireEvent.click(screen.getByRole('button', { name: /Send to/ }))
+    fireEvent.click(screen.getByRole('button', { name: /^Share ▾|^Share$/ }))
     fireEvent.mouseDown(document.body)
     expect(screen.queryByRole('menu')).toBeNull()
     cleanup()
     vi.stubGlobal('matchMedia', () => ({ matches: true, addEventListener: () => {}, removeEventListener: () => {} }))
     openMenu()
-    expect(screen.getByRole('dialog', { name: 'Send to' })).toContainElement(screen.getByRole('menu'))
+    expect(screen.getByRole('dialog', { name: 'Share' })).toContainElement(screen.getByRole('menu'))
   })
 })
