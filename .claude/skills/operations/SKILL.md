@@ -49,17 +49,18 @@ Rate limiting zones in nginx: API, uploads, translation, MCP (`infra/nginx/texts
 
 ## MCP Server (`backend/src/Ai/TextStack.Ai.Mcp/`)
 
-The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 30 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
+The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 33 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
 
 - **The reader's books**:
   - `search_my_library`: title/author + tags; V2 has no full-text search.
   - `get_my_book`: chapters from the reader's synced TOC; no text (ADR-033).
-  - `save_my_highlight`, `list_my_book_highlights`. The bridge mints a chapter's `chapterId` from (file, chapter key), so listing and saving agree.
+  - `save_my_highlight`, `list_my_book_highlights`, `update_my_highlight`, `delete_my_highlight`. The bridge mints a chapter's `chapterId` from (file, chapter key), so listing and saving agree.
 - **Write-back**: `save_insight`, `get_my_insights`. There is one insight per reader, book and chapter; a save replaces it.
 - **Vocabulary**:
   - `list_my_vocabulary`: the V2 change feed, filtered and paged in the bridge.
   - `add_vocabulary_words`: ≤20 per call, with a required host `operationId`. The bridge derives one id per word from the `operationId` and the word, the same on a retry in any order. A translation or definition is required. The tool returns one result line per word, and a 429 stops the batch.
   - `update_vocabulary_word` (patches on the revision just read), `delete_vocabulary_word`.
+  - `list_due_words`, `record_word_reviews` (≤50 answers per call, with a required `operationId`; a retry answers `already_recorded`).
 - **Flashcards** (ADR-040, the reader's question cards):
   - `list_my_flashcards`, `update_flashcard` (saves on the revision just read), `delete_flashcards` (one line per id).
   - `add_flashcards`: ≤100 per call, all or none, with a required `operationId`. The server makes each card's id from the operation and the card, and sets `source: mcp`.

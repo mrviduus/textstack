@@ -87,6 +87,19 @@ public static class McpManifestCatalog
             + "authentication). Pass the word's id from list_my_vocabulary. Only when the user clearly asked for it; if "
             + "you are inferring that they want it gone, confirm first. One word per call — there is no bulk delete. A word deleted before answers deleted: true again "
             + "(it stays as a tombstone); an id with no word answers deleted: false, not an error."),
+        new("list_due_words",
+            "List the words of the user's vocabulary that are due for review now, the longest overdue first (requires "
+            + "authentication). Takes an optional limit (10 by default, at most 50); hasMore says that more are due. Each word has "
+            + "its id, translation or definition, and a sentence from the book when it has one. To review, ask about one "
+            + "word at a time, and do not show its translation or definition before the user answers. Then send the answers "
+            + "with record_word_reviews."),
+        new("record_word_reviews",
+            "Record how the user answered in a review of their saved words, up to 50 words in one call (WRITE on their own "
+            + "account; requires authentication). The app then plans the next review of each word. Each review is a word's "
+            + "id from list_due_words and correct: true only when the user knew the word without help. Send only real "
+            + "answers of the user, never a guess, and one answer for each word: it moves the schedule and cannot be "
+            + "undone. Pass operationId: a new UUID for each set of answers, and the same one when retrying that call, so "
+            + "a retry never counts twice. Returns one line per word: recorded with nextReviewAt, already_recorded, or refused."),
         new("list_my_flashcards",
             "List the flashcards of one of the user's books, the oldest first (requires authentication). A flashcard is a "
             + "question and an answer about a book, reviewed with spaced repetition; saved words are not flashcards. Pass "
@@ -129,6 +142,12 @@ public static class McpManifestCatalog
             + "list_my_book_highlights. The new noteText replaces the old note: to add to it, send the old note with "
             + "the addition; an empty noteText clears it. The quote and its place stay. Use it when the user asks "
             + "to put what you discussed into a highlight."),
+        new("delete_my_highlight",
+            "Delete one highlight, with its note, from one of the user's UPLOADED books (WRITE on their own account; "
+            + "requires authentication). Pass the highlight's id from list_my_book_highlights. This cannot be undone. Only "
+            + "when the user clearly asked for it; if you are inferring that they want it gone, show the quote and the note "
+            + "and confirm first. An item of color \"bookmark\" is a bookmark, not a highlight: delete it only when the user "
+            + "asks for that bookmark. One highlight per call. An id with no highlight answers deleted: false, not an error."),
         new("save_insight",
             "Write a conclusion back into a book so the reader finds it there later (WRITE on their "
             + "own account — requires authentication). Pass the bookId. Pass chapterSlug when the "

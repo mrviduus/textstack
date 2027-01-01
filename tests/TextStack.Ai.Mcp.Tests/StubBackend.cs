@@ -192,6 +192,15 @@ public sealed class StubBackend : IAsyncDisposable
             await WriteJsonAsync(ctx, ReadingStateBody);
         });
 
+        _app.MapDelete("/me/v2/annotations/{id}", async ctx =>
+        {
+            await RecordAsync("v2_delete_annotation", ctx);
+            var id = (string)ctx.Request.RouteValues["id"]!;
+            if (await DeleteFailureAsync(ctx, id)) return;
+            if (id == MissingV2WordId) { await WriteJsonAsync(ctx, SyncError("not_found", "The server has no such item."), StatusCodes.Status404NotFound); return; }
+            await WriteJsonAsync(ctx, $$"""{ "id": "{{id}}", "revision": 2, "deletedAt": "2026-11-01T10:00:00.000Z" }""");
+        });
+
         // The V2 vocabulary routes: the feed, save by key, read, edit, delete.
         _app.MapGet("/me/v2/vocabulary/changes", async ctx =>
         {

@@ -11,7 +11,7 @@ and the [landing page](https://textstack.app/en/mcp) point here.
 
 ## The tools
 
-The server exposes 30 tools, every one on your own account: sign in first (see
+The server exposes 33 tools, every one on your own account: sign in first (see
 [Authentication](#authentication)). A book is addressed by its `bookId`.
 
 | Tool | What it does | Auth |
@@ -23,12 +23,15 @@ The server exposes 30 tools, every one on your own account: sign in first (see
 | `save_my_highlight` | Highlight a passage in one of your books. Matched against the chapter text, so the quote must be verbatim. | User |
 | `list_my_book_highlights` | List the highlights already in one of your books. | User |
 | `update_my_highlight` | Change the note or color of one highlight, by its id. The quote and its place stay. | User |
+| `delete_my_highlight` | Delete one highlight with its note, by its `id`. There is no undo. An id with no highlight answers `deleted: false`, not an error. | User |
 | `save_insight` | Write a conclusion back into a book — against a `chapterSlug`, or against the whole book when omitted. Saving again for the same chapter replaces it. | User |
 | `get_my_insights` | Read back everything already worked out about a book, in reading order. | User |
 | `list_my_vocabulary` | List your saved vocabulary words, optionally filtered by SRS stage or search. Each carries its `id`. | User |
 | `add_vocabulary_words` | Save up to 20 words (word, language, a native-language translation or — same language — a short definition, optional sentence and `bookTitle`), with a required `operationId` so a retry never saves twice. One result line per word (added / already saved / refused); a refused word does not stop the batch, a 429 does. | User |
 | `update_vocabulary_word` | Change a saved word's translation and/or definition by `id`. | User |
 | `delete_vocabulary_word` | Delete one saved word by `id`; deleting it again answers `deleted: true` (a tombstone); an id with no word answers `deleted: false`, not an error. No bulk delete. | User |
+| `list_due_words` | List the saved words that are due for review now, the longest overdue first (10 by default, at most 50). | User |
+| `record_word_reviews` | Record the answers of a review, up to 50 words (`id`, `correct`), with a required `operationId` so a retry never counts twice. The app plans the next review of each word. There is no undo. | User |
 | `list_my_flashcards` | List the flashcards of one book by `bookId`, the oldest first. Each carries its `id`, and `known: true` when you know it. | User |
 | `add_flashcards` | Save up to 100 flashcards (`question`, `answer`, optional `chapterSlug`) to one book, all or none, with a required `operationId` so a retry never saves twice. A book has no limit. | User |
 | `update_flashcard` | Change the question or the answer of one flashcard, by `bookId` and `id`. The review schedule stays. | User |
@@ -333,7 +336,7 @@ Before wiring up a client, confirm the tool speaks MCP. This sends
 ```
 
 Expect a response with `serverInfo` naming `textstack` and a `tools/list`
-result containing all 30 tools.
+result containing all 33 tools.
 
 ## Troubleshooting
 
