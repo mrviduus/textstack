@@ -46,7 +46,7 @@ export function InviteFriend() {
           <div className="invite-friend__actions">
             <button type="button" className="catalog-readers__button" disabled={busy} onClick={() => void copy(url)}>{t('invite.copy')}</button>
             <a className="catalog-readers__button" target="_blank" rel="noopener noreferrer" href={`https://t.me/share/url?${new URLSearchParams({ url, text })}`}>{t('invite.telegram')}</a>
-            {/* Not in every browser, and not in the WebView of the Android app: Copy link is there for them. */}
+            {/* Not in every browser: Copy link is there for them. */}
             {typeof navigator.share === 'function' && (
               <button type="button" className="catalog-readers__button" disabled={busy} onClick={() => void run(() => navigator.share({ text, url }))}>{t('invite.share')}</button>
             )}

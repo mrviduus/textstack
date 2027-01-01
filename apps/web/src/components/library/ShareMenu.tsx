@@ -78,7 +78,7 @@ export function ShareItems({ book, close, say }: { book: SharedBook; close: () =
           {t('library.sendTo.share')}
         </button>
       ) : (
-        // No system share here (the WebView of the Android app, some browsers on a computer): Telegram has a row.
+        // No system share here (some browsers on a computer): Telegram has a row.
         <a role="menuitem" className={ROW} target="_blank" rel="noopener noreferrer" onClick={() => { if (url) close() }} aria-disabled={off}
           href={url ? `https://t.me/share/url?${new URLSearchParams({ url, text: book.title })}` : undefined}>
           <Icon><path d="M22 2L11 13M22 2l-7 20-4-9-9-4z" /></Icon>

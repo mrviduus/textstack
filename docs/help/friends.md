@@ -197,7 +197,7 @@ You can send one of your books to a person who has no TextStack account.
 
 1. In the library, open the menu of the book (the three dots). Or open the page of the book.
 2. Select **Share**.
-3. Select **Share via…** and choose the chat, or select **Copy link** and send the link yourself. The Android app shows **Telegram** in place of **Share via…**.
+3. Select **Share via…** and choose the chat, or select **Copy link** and send the link yourself. A browser that cannot share shows **Telegram** in place of **Share via…**.
 
 The chat shows the cover and the description. Telegram also shows your name. The page of the link shows your name and your photo.
 

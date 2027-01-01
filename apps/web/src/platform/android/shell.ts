@@ -14,6 +14,8 @@ export const Shell = registerPlugin<{
   moveExpoDatabase(): Promise<{ moved: boolean; fromExpo: boolean; counts?: Record<string, number>; damaged?: string }>
   /** The values of `keys` in the Expo app's AsyncStorage; a key it does not hold is not in the answer. */
   expoStoredKeys(options: { keys: string[] }): Promise<{ values: Record<string, string> }>
+  /** Opens the system's list of apps for `text`. `title`: the subject, for an app that has one. */
+  share(options: { title?: string; text: string }): Promise<void>
   /** The live updates: the APK's native level, and `signed`: the APK has the key that checks a bundle. */
   nativeLevel(): Promise<{ level: number; signed: boolean }>
 }>('Shell')

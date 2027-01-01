@@ -15,12 +15,10 @@ test.describe('Book page', () => {
       await backToLibrary(page)
     })
     const key = await step('When the reader chooses Share in the menu of the book, and copies the link', async () => {
+      const answer = page.waitForResponse(/\/me\/v2\/books\/[^/]+\/link$/)
       await bookOption(page, 'Share')
-      if (target(page) === 'android') {
-        const telegram = page.getByRole('menuitem', { name: 'Telegram' })
-        await expect(telegram).toHaveAttribute('href', /%2Fb%3Fk%3D/)
-        return new URL(new URL((await telegram.getAttribute('href'))!).searchParams.get('url')!).searchParams.get('k')!
-      }
+      // The WebView does not let a test read the clipboard.
+      if (target(page) === 'android') return ((await (await answer).json()) as { key: string }).key
       await page.context().grantPermissions(['clipboard-read', 'clipboard-write'])
       await page.locator('[role="menuitem"]:not([aria-disabled])', { hasText: 'Copy link' }).click()
       await expect(page.getByRole('status').filter({ hasText: 'The link is copied' })).toBeVisible()
