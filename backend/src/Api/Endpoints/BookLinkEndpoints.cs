@@ -36,8 +36,8 @@ public static class BookLinkEndpoints
             return await SyncEndpoints.SendBytes(h, s.ReadAsync(k, ct));
         });
         // nginx maps /b onto it: the address that a reader sends.
-        links.MapGet("/page", async (BookLinkService s, IConfiguration config, string? k, CancellationToken ct) =>
-            Results.Content(Page(PublicSite.BaseUrl(config), k, await s.FindAsync(k, ct)), "text/html; charset=utf-8"));
+        links.MapGet("/page", async (BookLinkService s, IConfiguration config, string? k, string? v, CancellationToken ct) =>
+            Results.Content(Page(PublicSite.BaseUrl(config), k, v, await s.FindAsync(k, ct)), "text/html; charset=utf-8"));
     }
 
     private const int MaxPreviewText = 300;
@@ -47,8 +47,9 @@ public static class BookLinkEndpoints
     /// TextStack. Telegram shows <c>og:site_name</c> as the line over the title. The
     /// robot of a chat runs no script, so the web app cannot give it. A person goes on to the page of the app by
     /// <c>book-link.js</c>: the robot of Telegram follows a meta refresh, and then shows the preview of the app.
+    /// <paramref name="version"/> goes on to the address of the cover: a chat keeps a picture by its address too.
     /// </summary>
-    internal static string Page(string site, string? key, LinkedBookDto? book)
+    internal static string Page(string site, string? key, string? version, LinkedBookDto? book)
     {
         var k = Uri.EscapeDataString(key ?? "");
         var title = book is null ? "TextStack" : book.Author is { Length: > 0 } author ? $"{book.Title} — {author}" : book.Title;
@@ -61,7 +62,7 @@ public static class BookLinkEndpoints
             <title>{WebUtility.HtmlEncode(title)}</title>
             <meta name="robots" content="noindex"><meta name="referrer" content="no-referrer">
             {Meta("og:type", "book")}{(book?.SenderName is { } sender ? Meta("og:site_name", $"{sender} shared a book with you") : "")}{Meta("og:title", title)}{(text.Length > 0 ? Meta("og:description", text) : "")}{(book is { HasCover: true }
-                ? Meta("og:image", $"{site}/api/shared-book/cover?k={k}") + "<meta name=\"twitter:card\" content=\"summary_large_image\">\n" : "")}<script src="/book-link.js"></script>
+                ? Meta("og:image", $"{site}/api/shared-book/cover?k={k}{(version is { Length: > 0 } ? $"&v={Uri.EscapeDataString(version)}" : "")}") + "<meta name=\"twitter:card\" content=\"summary_large_image\">\n" : "")}<script src="/book-link.js"></script>
             </head><body><a href="/en/shared/#{k}">{WebUtility.HtmlEncode(title)}</a></body></html>
             """;
     }

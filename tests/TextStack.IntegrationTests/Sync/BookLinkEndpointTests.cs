@@ -44,6 +44,7 @@ public class BookLinkEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFix
         var link = await v2.SendAsync(owner, HttpMethod.Get, path);
         Assert.Equal(HttpStatusCode.OK, link.Status);
         var key = link.Body.GetProperty("key").GetString()!;
+        var version = link.Body.GetProperty("version").GetString();
 
         using var seen = await VisitAsync($"/shared-book?k={key}");
         Assert.Equal(HttpStatusCode.OK, seen.StatusCode);
@@ -61,9 +62,9 @@ public class BookLinkEndpointTests(SyncApiFixture v2) : IClassFixture<SyncApiFix
         Assert.Equal("attachment", download.Content.Headers.ContentDisposition!.DispositionType);
         Assert.Equal(bytes, await download.Content.ReadAsByteArrayAsync(Ct));
 
-        using var page = await VisitAsync($"/shared-book/page?k={key}");
+        using var page = await VisitAsync($"/shared-book/page?k={key}&v={version}");
         Assert.Equal("text/html", page.Content.Headers.ContentType!.MediaType);
-        Assert.Contains($"/api/shared-book/cover?k={key}", await page.Content.ReadAsStringAsync(Ct));
+        Assert.Contains($"/api/shared-book/cover?k={key}&amp;v={version}", await page.Content.ReadAsStringAsync(Ct));
 
         // The link opens this book only, and only as it was signed.
         var forged = (key[0] == 'A' ? 'B' : 'A') + key[1..];

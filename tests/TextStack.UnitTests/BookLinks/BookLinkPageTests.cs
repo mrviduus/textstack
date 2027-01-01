@@ -6,7 +6,7 @@ namespace TextStack.UnitTests.BookLinks;
 /// <summary>The link preview of a book link (ADR-042): what a chat shows.</summary>
 public class BookLinkPageTests
 {
-    private static string Page(LinkedBookDto? book, string? key = "KEY") => BookLinkEndpoints.Page("https://textstack.app", key, book);
+    private static string Page(LinkedBookDto? book, string? key = "KEY", string? version = null) => BookLinkEndpoints.Page("https://textstack.app", key, version, book);
 
     [Fact]
     public void Page_BookWithCoverAndDescription_PreviewIsTheBook()
@@ -22,6 +22,14 @@ public class BookLinkPageTests
         Assert.Contains("src=\"/book-link.js\"", html);
         Assert.Contains("href=\"/en/shared/#KEY\"", html);
         Assert.DoesNotContain("og-image.png", html);
+    }
+
+    [Fact]
+    public void Page_Version_IsInTheAddressOfTheCover()
+    {
+        var html = Page(new("Dune", null, null, "Dune.epub", 1, true, null, null), version: "V1\"<");
+
+        Assert.Contains("/api/shared-book/cover?k=KEY&amp;v=V1%22%3C\"", html);
     }
 
     [Fact]

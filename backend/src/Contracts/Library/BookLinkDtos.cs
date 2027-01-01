@@ -1,7 +1,10 @@
 namespace Contracts.Library;
 
-/// <summary>The key of a book link, <c>/b?k={Key}</c>. It opens the book for anyone who has it.</summary>
-public sealed record BookLinkDto(string Key);
+/// <summary>
+/// The key of a book link, <c>/b?k={Key}&amp;v={Version}</c>. The key opens the book for anyone who has it. The version
+/// opens nothing: it changes with what the link shows, so a chat, which keeps its preview by the address, reads it again.
+/// </summary>
+public sealed record BookLinkDto(string Key, string Version);
 
 /// <summary>
 /// What a book link shows (ADR-042). A new member here is a new fact that anyone with the link sees: change the ADR

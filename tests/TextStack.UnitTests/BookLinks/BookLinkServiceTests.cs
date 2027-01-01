@@ -1,5 +1,6 @@
 using Application.Identity;
 using Application.Library;
+using Contracts.Library;
 using Domain.Identity;
 using Domain.Library;
 using Microsoft.Extensions.Options;
@@ -45,6 +46,25 @@ public class BookLinkServiceTests
         var book = await Service().FindAsync(Service().Key(_book.UserId, _book.Id), Ct);
 
         Assert.Equal((senderName, avatar), (book?.SenderName, book?.SenderAvatarUrl));
+    }
+
+    [Fact]
+    public async Task CreateAsync_VersionChangesWithWhatTheLinkShows_TheKeyDoesNot()
+    {
+        async Task<BookLinkDto> Link() => Assert.IsType<BookLinkDto>((await Service().CreateAsync(_book.UserId, _book.Id, Ct)).Body);
+        var first = await Link();
+        var seen = new HashSet<string> { first.Version };
+        Assert.Equal(first, await Link());
+
+        foreach (var change in (Action[])[
+            () => _book.Title = "Dune Messiah", () => _book.Author = "Frank Herbert", () => _book.Description = "A desert planet.",
+            () => _book.CoverUpdatedAt = DateTimeOffset.UnixEpoch, () => _owner.Name = "Ann Lee"])
+        {
+            change();
+            var link = await Link();
+            Assert.Equal(first.Key, link.Key);
+            Assert.True(seen.Add(link.Version));
+        }
     }
 
     [Fact]
