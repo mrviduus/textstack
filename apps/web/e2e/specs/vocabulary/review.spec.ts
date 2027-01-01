@@ -13,7 +13,6 @@ test.describe('Review', () => {
       await expectBookOpen(page)
       const word = await openWordCard(page)
       await saveFromCard(page)
-      await expect(page.getByText(TRANSLATION).first()).toBeVisible()
       await openVocabulary(page)
       await expect(page.getByText(word, { exact: true }).first()).toBeVisible()
       return word

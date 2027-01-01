@@ -18,7 +18,6 @@ test.describe('Open a highlight in the book', () => {
     await step('And a saved word whose translation shows over it, so the lines are further apart', async () => {
       await openWordCard(page)
       await saveFromCard(page)
-      await closeWordPopup(page)
     })
     const at = await step('And the reader marks some lines green', async () => {
       const at = await selectSomeLines(page)

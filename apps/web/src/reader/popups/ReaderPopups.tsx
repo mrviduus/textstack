@@ -112,6 +112,14 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   const text = popup?.kind === 'word' ? popup.word : popup?.kind === 'selection' ? popup.text : ''
   const sentence = subject?.sentence || undefined
   const place = subject && placeOf(subject, bookId)
+  // Another word: a new card, that grows out of it. A selection keeps the card it has: its handles move, or it is the
+  // word just tapped (a double-click on a saved word is `word`, then `selection`).
+  const opened = useRef<{ key: string; kind: 'word' | 'selection'; text: string } | null>(null)
+  const was = opened.current
+  opened.current = !subject || !place ? null : {
+    key: subject.kind === 'word' ? place : was && (was.kind === 'selection' || was.text === text) ? was.key : 'selection',
+    kind: subject.kind, text,
+  }
   // A selection sent again only moved on the screen: the same card. A word is sent by a tap only: tapped again, it is
   // asked again (a failed translation), and its card has its full time again.
   const about = useMemo(() => (place ? { place } : null), [subject?.kind === 'word' ? subject : place])
@@ -262,6 +270,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     <>
       {subject && (
         <ReaderCard
+          key={opened.current?.key}
           text={text}
           above={above}
           below={below}

@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeTranslation } from '../../support/fakes'
 import { BOOK_WITH_AFTERWORD, addBook, backToLibrary, bookInLibrary, openBook, openBookPage, openNewBook } from '../../support/library'
-import { closeWordPopup, expectBookOpen, openWordCard, saveFromCard, wordOnScreen } from '../../support/readingScreen'
+import { expectBookOpen, openWordCard, saveFromCard, wordOnScreen } from '../../support/readingScreen'
 
 // #2113: the Review tab of the book page reviews the words of this book only.
 test.describe('Review', () => {
@@ -14,7 +14,6 @@ test.describe('Review', () => {
       await expectBookOpen(page)
       const word = await openWordCard(page)
       await saveFromCard(page)
-      await closeWordPopup(page)
       return word
     })
     await step('And another word in a second book', async () => {
@@ -24,7 +23,6 @@ test.describe('Review', () => {
       await openBook(page, BOOK_WITH_AFTERWORD.title)
       expect(await openWordCard(page, await wordOnScreen(page, 1))).not.toBe(word)
       await saveFromCard(page)
-      await closeWordPopup(page)
       await backToLibrary(page)
     })
     await step('When the reader opens the Review tab on the page of the first book', async () => {

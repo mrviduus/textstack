@@ -999,12 +999,20 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   width: min(360px, calc(100vw - 16px));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   transition: none;
-  animation: reader-card-pop 0.15s ease-out;
+  /* From the word: ReaderCard sets the transform-origin. */
+  animation: reader-card-pop var(--motion-fast) var(--ease-enter);
 }
 @keyframes reader-card-pop {
-  from { opacity: 0; }
-  to { opacity: 1; }
+  from { opacity: 0; scale: 0.96; }
 }
+/* After a save the card goes back to where it came from: into the word, or down. ReaderCard `LEAVE_MS`. */
+.reader-card--leaving {
+  pointer-events: none;
+  animation: reader-card-leave-down 105ms var(--ease-enter) forwards;
+}
+.reader-card--anchored.reader-card--leaving { animation-name: reader-card-leave; }
+@keyframes reader-card-leave-down { to { opacity: 0; transform: translate(-50%, 8px); } }
+@keyframes reader-card-leave { to { opacity: 0; scale: 0.96; } }
 .reader-card__header {
   display: flex;
   align-items: flex-start;
@@ -1034,6 +1042,12 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   font-size: 18px;
   font-weight: 500;
 }
+/* The translation came: only its text fades in, the card's height does not move. */
+.reader-card__arrived { animation: reader-card-fade var(--motion-fast) var(--ease-enter); }
+@keyframes reader-card-fade { from { opacity: 0; } }
+/* The word was saved just now: the Save icon became a tick. */
+.reader-card__tick { animation: reader-card-tick var(--motion-fast) var(--ease-enter); }
+@keyframes reader-card-tick { from { opacity: 0; scale: 0.8; filter: blur(2px); } }
 .reader-card__explain {
   margin-top: 8px;
   font-size: 15px;

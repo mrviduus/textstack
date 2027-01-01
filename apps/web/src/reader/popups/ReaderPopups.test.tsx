@@ -1,4 +1,5 @@
 import { act, cleanup, render, waitFor } from '@testing-library/react'
+import { useEffect } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Popup } from '../../../../../packages/reader/src/wordPopup.mjs'
 import type { TextCard } from './ReaderCard'
@@ -8,8 +9,11 @@ import { ReaderPopups } from './ReaderPopups'
 
 const renders: { text: string; translation: TextCard['translation'] }[] = []
 let card: TextCard | null = null
+/** How many cards opened: a new one plays its entrance. */
+const opened = vi.fn()
 vi.mock('./ReaderCard', () => ({
   ReaderCard: (p: { text: string; card: { kind: string; text: TextCard } }) => {
+    useEffect(() => { opened(p.text) }, [])
     card = p.card.text
     renders.push({ text: p.text, translation: p.card.text.translation })
     return null
@@ -59,6 +63,28 @@ describe('ReaderPopups card', () => {
     expect(wald.length).toBeGreaterThan(0)
     // From its first frame: loading, never "pond".
     expect(wald.every((r) => r.translation?.text === null && r.translation.loading)).toBe(true)
+  })
+
+  it('anotherWord_ANewCard_TheSameWordAgainIsNot', () => {
+    const view = render(<ReaderPopups {...props} popup={word('Teich')} />)
+    view.rerender(<ReaderPopups {...props} popup={word('Teich')} />)
+    expect(opened.mock.calls).toEqual([['Teich']])
+    view.rerender(<ReaderPopups {...props} popup={word('Wald')} />)
+    expect(opened.mock.calls).toEqual([['Teich'], ['Wald']])
+  })
+
+  it('aDoubleClickOnASavedWord_OneCard', () => {
+    const view = render(<ReaderPopups {...props} popup={word('Teich')} />)
+    view.rerender(<ReaderPopups {...props} popup={passage({ text: 'Teich' })} />)
+    view.rerender(<ReaderPopups {...props} popup={passage({ text: 'Teich und' })} />)
+    expect(opened).toHaveBeenCalledTimes(1)
+  })
+
+  it('aSelectionWhoseHandleMoves_KeepsItsCard', () => {
+    const view = render(<ReaderPopups {...props} popup={passage()} />)
+    view.rerender(<ReaderPopups {...props} popup={{ ...passage(), changing: true } as Popup} />)
+    view.rerender(<ReaderPopups {...props} popup={passage({ text: 'im Wald und', cfi: 'epubcfi(/6/6!/4/2,/1:0,/1:11)' })} />)
+    expect(opened).toHaveBeenCalledTimes(1)
   })
 
   // #2126: what a card is about is a place in the book; where that place is on the screen is only where the card goes.

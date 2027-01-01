@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeTranslation } from '../../support/fakes'
 import { openNewBook } from '../../support/library'
-import { closeWordPopup, expectBookOpen, openWordCard, pageText, saveFromCard, turnPage, wordIn, wordOnScreen } from '../../support/readingScreen'
+import { expectBookOpen, openWordCard, pageText, saveFromCard, turnPage, wordIn, wordOnScreen } from '../../support/readingScreen'
 
 // #2128: the gesture contract of the reading screen. A long press opens a card; a tap opens one on a saved word only.
 test.describe('Tap in a book', () => {
@@ -33,7 +33,6 @@ test.describe('Tap in a book', () => {
     await step('When the reader holds the word and saves it from its card', async () => {
       await openWordCard(page, word)
       await saveFromCard(page)
-      await closeWordPopup(page)
       await expect(card).toHaveCount(0)
     })
     await step('And the reader taps the saved word', async () => {
