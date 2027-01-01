@@ -185,8 +185,10 @@ body:has(.reader-page) .site-header {
   border-radius: 4px;
 }
 
-.reader-top-bar__btn:hover {
-  background: var(--reader-border);
+@media (hover: hover) {
+  .reader-top-bar__btn:hover {
+    background: var(--reader-border);
+  }
 }
 
 /* Footer nav */
@@ -224,7 +226,13 @@ body:has(.reader-page) .site-header {
   inset: 0;
   background: var(--color-overlay);
   z-index: 200;
+  animation: reader-drawer-fade var(--motion-fast) var(--ease-enter);
 }
+
+/* The entrance of a side panel: from its own edge. It leaves at once. */
+@keyframes reader-drawer-fade { from { opacity: 0; } }
+@keyframes reader-drawer-from-left { from { transform: translateX(-100%); } }
+@keyframes reader-drawer-from-right { from { transform: translateX(100%); } }
 
 /* TOC drawer */
 .reader-toc-drawer {
@@ -240,6 +248,7 @@ body:has(.reader-page) .site-header {
   display: flex;
   flex-direction: column;
   box-shadow: 2px 0 20px rgba(0, 0, 0, 0.2);
+  animation: reader-drawer-from-left var(--motion-base) var(--ease-enter);
 }
 
 .reader-toc-drawer__header {
@@ -563,6 +572,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   display: flex;
   flex-direction: column;
   box-shadow: -2px 0 20px rgba(0, 0, 0, 0.2);
+  animation: reader-drawer-from-right var(--motion-base) var(--ease-enter);
   /* One scroll for the whole panel: the font list opens in the middle of it (owner 2026-12-17). */
   overflow-y: auto;
 }
@@ -1056,7 +1066,9 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   color: var(--reader-text);
   cursor: pointer;
 }
-.reader-card__action:hover:not(:disabled) { background: var(--reader-border); }
+@media (hover: hover) {
+  .reader-card__action:hover:not(:disabled) { background: var(--reader-border); }
+}
 .reader-card__action:disabled { opacity: 0.35; cursor: default; }
 .reader-card__action-text { font-size: 13px; }
 .reader-card__saved {
@@ -1090,13 +1102,15 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   border-radius: 50%;
   border: 2px solid transparent;
   cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s;
+  transition: transform 0.15s, border-color 0.15s, scale var(--motion-instant) var(--ease-enter);
   touch-action: manipulation;
 }
 
-.selection-toolbar__color:hover {
-  transform: scale(1.15);
-  border-color: var(--reader-text);
+@media (hover: hover) {
+  .selection-toolbar__color:hover {
+    transform: scale(1.15);
+    border-color: var(--reader-text);
+  }
 }
 
 @keyframes translation-spin {
@@ -1327,8 +1341,10 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   justify-content: center;
 }
 
-.note-editor__delete:hover {
-  background: rgba(229, 57, 53, 0.1);
+@media (hover: hover) {
+  .note-editor__delete:hover {
+    background: rgba(229, 57, 53, 0.1);
+  }
 }
 
 .note-editor__actions {
@@ -1346,8 +1362,10 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   font-size: 13px;
 }
 
-.note-editor__cancel:hover {
-  background: var(--reader-border);
+@media (hover: hover) {
+  .note-editor__cancel:hover {
+    background: var(--reader-border);
+  }
 }
 
 .note-editor__save {
@@ -1361,8 +1379,10 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   font-weight: 500;
 }
 
-.note-editor__save:hover {
-  opacity: 0.9;
+@media (hover: hover) {
+  .note-editor__save:hover {
+    opacity: 0.9;
+  }
 }
 
 /* --- TTS word-highlight overlay (Phase 2.1) --- */
@@ -1666,4 +1686,47 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   margin: 4px 0;
   white-space: pre-wrap;
   overflow-wrap: anywhere;
+}
+
+/* A press: the button answers the finger. The `scale` property, not `transform`: some of these are centred or grown by
+   `transform`. Not the page turns (the page is the answer) and not the rows of a menu (they change colour).
+   `.selection-toolbar__color` has this transition in its own rule. */
+.reader-top-bar__back,
+.reader-top-bar__btn:not(.reader-footer__chevron),
+.reader-card__action,
+.reader-card__close,
+.pdf-hl-popup__swatch,
+.note-editor__delete,
+.note-editor__cancel,
+.note-editor__save,
+.reader-assistant .assistant-btn:not(.assistant-btn--row) {
+  transition: scale var(--motion-instant) var(--ease-enter);
+}
+.reader-top-bar__back:active:not(:disabled),
+.reader-top-bar__btn:not(.reader-footer__chevron):active:not(:disabled),
+.reader-card__action:active:not(:disabled),
+.reader-card__close:active:not(:disabled),
+.selection-toolbar__color:active:not(:disabled),
+.pdf-hl-popup__swatch:active:not(:disabled),
+.note-editor__delete:active:not(:disabled),
+.note-editor__cancel:active:not(:disabled),
+.note-editor__save:active:not(:disabled),
+.reader-assistant .assistant-btn:not(.assistant-btn--row):active:not(:disabled) {
+  scale: 0.97;
+}
+/* Here too, not only in `.v2-reader`: a sheet is outside it. No movement, but still an answer. */
+@media (prefers-reduced-motion: reduce) {
+  .reader-top-bar__back:active:not(:disabled),
+  .reader-top-bar__btn:not(.reader-footer__chevron):active:not(:disabled),
+  .reader-card__action:active:not(:disabled),
+  .reader-card__close:active:not(:disabled),
+  .selection-toolbar__color:active:not(:disabled),
+  .pdf-hl-popup__swatch:active:not(:disabled),
+  .note-editor__delete:active:not(:disabled),
+  .note-editor__cancel:active:not(:disabled),
+  .note-editor__save:active:not(:disabled),
+  .reader-assistant .assistant-btn:not(.assistant-btn--row):active:not(:disabled) {
+    scale: none;
+    opacity: 0.7;
+  }
 }

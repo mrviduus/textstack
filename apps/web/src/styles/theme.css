@@ -76,6 +76,14 @@
   --color-error-border: #fecaca;
   --color-overlay: rgba(0, 0, 0, 0.45); /* behind a modal */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  /* Motion (skill `motion`). An exit takes about 75% of the time of its entrance. */
+  --motion-instant: 80ms; /* press, hover colour */
+  --motion-fast: 140ms; /* icon swap, word card */
+  --motion-base: 200ms; /* highlight, menu, toast */
+  --motion-slow: 240ms; /* sheet, bars */
+  --ease-enter: cubic-bezier(0.2, 0.9, 0.3, 1); /* appears, answers a tap */
+  --ease-move: cubic-bezier(0.6, 0, 0.3, 1); /* moves from place to place */
 }
 
 html.dark,
