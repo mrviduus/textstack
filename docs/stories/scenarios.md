@@ -193,11 +193,12 @@ Area: library. Runs on: Android and web. Code: [specs/library/send-to.spec.ts](.
 1. Given a reader with an account on the page of a book
 2. When the reader opens Share
 3. Then the menu has Copy link and Send to Kindle, all on the screen
-4. And the menu stays on the screen in a small window and on a narrow phone
-5. When the reader chooses Send to Kindle, types the Kindle address and sends
-6. Then the app says the book is sent to the Kindle
-7. When the reader chooses Copy link
-8. Then the app says that the link is copied
+4. And Share via… opens the list of apps of the phone
+5. And the menu stays on the screen in a small window and on a narrow phone
+6. When the reader chooses Send to Kindle, types the Kindle address and sends
+7. Then the app says the book is sent to the Kindle
+8. When the reader chooses Copy link
+9. Then the app says that the link is copied
 
 Step by step:
 

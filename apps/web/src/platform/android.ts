@@ -18,6 +18,7 @@ import { startSyncProbe } from './android/syncClient'
 import { startSystemBars, statusBarHidden, systemTextMenu, underBars } from './android/systemBars'
 import { vocabReminder } from './android/vocabReminder'
 import { startPush } from './android/push'
+import { startShare } from './android/share'
 import { appBuild } from './android/appBuild'
 import { startLiveUpdate } from './android/liveUpdate'
 import { keepAwake } from './keepAwake'
@@ -68,6 +69,8 @@ setInterval(() => { if (active && online !== false) syncSoon() }, PULL_EVERY_MS)
 startBackButton()
 // The status and navigation bars take the page's colour, now and at every change of theme.
 startSystemBars()
+// The system's share for the screens that use `navigator.share`.
+startShare()
 
 /** The Android shell (ADR-035): a local SQLite library, device files, bearer tokens. */
 export const platform: Platform = {

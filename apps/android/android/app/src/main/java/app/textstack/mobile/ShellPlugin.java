@@ -1,5 +1,6 @@
 package app.textstack.mobile;
 
+import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
@@ -74,6 +75,21 @@ public class ShellPlugin extends Plugin {
     @PluginMethod
     public void setSystemTextMenu(PluginCall call) {
         ShellWebView.readerOpen = !Boolean.TRUE.equals(call.getBoolean("on"));
+        call.resolve();
+    }
+
+    /** The system's list of apps for `text`. `title` is the subject, for an app that has one (e-mail). */
+    @PluginMethod
+    public void share(PluginCall call) {
+        String text = call.getString("text");
+        if (text == null || text.isEmpty()) {
+            call.reject("text is needed");
+            return;
+        }
+        Intent send = new Intent(Intent.ACTION_SEND).setType("text/plain").putExtra(Intent.EXTRA_TEXT, text);
+        String title = call.getString("title");
+        if (title != null) send.putExtra(Intent.EXTRA_SUBJECT, title);
+        getActivity().startActivity(Intent.createChooser(send, null));
         call.resolve();
     }
 

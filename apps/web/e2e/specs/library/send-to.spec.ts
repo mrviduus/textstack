@@ -1,6 +1,7 @@
 import { test, expect, target } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { addBook, openBookPage } from '../../support/library'
+import { pressBack, systemShareShown } from '../../support/device'
 
 // "Share" on the page of a book: the system's share (Telegram where there is none), Copy link, and Kindle.
 test.describe('Book page', () => {
@@ -19,9 +20,17 @@ test.describe('Book page', () => {
       for (const name of ['Copy link', 'Send to Kindle']) await expect(item(name)).toBeInViewport({ ratio: 1 })
       // A bottom sheet on the phone, a menu on a wide screen.
       await expect(page.getByRole('dialog', { name: 'Share' })).toHaveCount(target(page) === 'android' ? 1 : 0)
-      // The WebView of the Android app has no system share: Telegram has a row there.
-      if (target(page) === 'android') await expect(item('Telegram')).toHaveAttribute('href', /^https:\/\/t\.me\/share\/url\?url=.*%2Fb%3Fk%3D/)
     })
+    if (target(page) === 'android') {
+      await step('And Share via… opens the list of apps of the phone', async () => {
+        await expect(item('Share via…')).not.toHaveAttribute('aria-disabled')
+        await item('Share via…').click()
+        await expect.poll(systemShareShown).toBe(true)
+        pressBack()
+        await expect.poll(systemShareShown).toBe(false)
+        await button.click()
+      })
+    }
     if (target(page) === 'web') {
       await step('And the menu stays on the screen in a small window and on a narrow phone', async () => {
         const full = page.viewportSize()!

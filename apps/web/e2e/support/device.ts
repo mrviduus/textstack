@@ -51,6 +51,9 @@ export function showAppAgain() {
 export const bookFilesOnDevice = () => adb('shell', 'run-as', PKG, 'ls', 'files/v2/books').split(/\s+/).filter(Boolean)
 
 /** The Back button of the device. */
+/** The system's list of apps to share with is on the top of the screen. */
+export const systemShareShown = () => /topResumedActivity=.*(chooser|intentresolver)/i.test(adb('shell', 'dumpsys', 'activity', 'activities'))
+
 export const pressBack = () => adb('shell', 'input', 'keyevent', 'BACK')
 
 /**
