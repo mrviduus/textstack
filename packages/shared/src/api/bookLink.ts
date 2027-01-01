@@ -14,10 +14,10 @@ export interface LinkedBook {
   senderAvatarUrl: string | null
 }
 
-/** The path of the link on the website. Account only. 404: a friend's book, or the server has no file. */
+/** The path of the link on the website. `v` changes with the book, so a chat reads its preview again. Account only. 404: a friend's book, or the server has no file. */
 export async function getBookLink(bookId: string): Promise<string> {
-  const { key } = await authFetch<{ key: string }>(`/me/v2/books/${encodeURIComponent(bookId)}/link`)
-  return `/b${buildQuery({ k: key })}`
+  const { key, version } = await authFetch<{ key: string; version: string }>(`/me/v2/books/${encodeURIComponent(bookId)}/link`)
+  return `/b${buildQuery({ k: key, v: version })}`
 }
 
 /** No sign-in is needed. 404: the link is wrong, or its book is gone. */

@@ -14,8 +14,10 @@ link gives the permission with it. The other person must not need an account, a 
 
 1. **Who opens the link can use the book.** They see the title, the author, the cover and the description. They can read
    the book, add it to their library, and download the file. They need no sign-in. To read, a visitor with no session gets a guest session.
-2. **The address is `/b?k=<key>`.** The key holds the id of the owner, the id of the book and a signature (HMAC-SHA256,
+2. **The address is `/b?k=<key>&v=<version>`.** The key holds the id of the owner, the id of the book and a signature (HMAC-SHA256,
    16 bytes, with a key made from the JWT secret). The ids alone open nothing. There is no table and no end date.
+   The version opens nothing, and a link without it works. It changes with the title, the author, the description, the cover
+   or the name of the sender. A chat keeps a preview by its address, so a new version makes the chat read the preview again.
 3. **Only the owner's own book has such a link.** A guest, a book from a friend and a book with no file on the server keep
    the link of the book's card. An assistant cannot get a link.
 4. **The chat gets a preview of the book**, made by the API (`GET /shared-book/page`). The robot of a chat runs no

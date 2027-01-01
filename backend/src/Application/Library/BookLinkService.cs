@@ -1,9 +1,11 @@
 using System.Buffers.Text;
 using System.Security.Cryptography;
 using System.Text;
+using System.Text.Json;
 using Application.Identity;
 using Application.Sync;
 using Contracts.Library;
+using Domain.Identity;
 using Domain.Library;
 using Microsoft.Extensions.Options;
 
@@ -28,7 +30,14 @@ public sealed class BookLinkService(ILibraryRepository library, LibraryContentSe
         if (book is null || book.IsGrant) return SyncResult.BookNotFound;
         if (book.RemovedAt is not null) return SyncResult.BookRemoved(book);
         if (book.CurrentFile?.ServerStorageKey is null) return SyncResult.Fail(SyncCodes.NoContent);
-        return SyncResult.Ok(new BookLinkDto(Key(userId, bookId)));
+        return SyncResult.Ok(new BookLinkDto(Key(userId, bookId), Version(book, await users.GetAsync(userId, ct))));
+    }
+
+    /// <summary>Changes when the preview does. The time of the cover, not its key: a new cover has the same key.</summary>
+    private static string Version(Book book, UserAccount? sender)
+    {
+        var shown = JsonSerializer.SerializeToUtf8Bytes(new object?[] { book.Title, book.Author, book.Description, book.CoverKey, book.CoverUpdatedAt, sender?.Name });
+        return Base64Url.EncodeToString(SHA256.HashData(shown).AsSpan(0, 6));
     }
 
     public string Key(Guid ownerId, Guid bookId)
