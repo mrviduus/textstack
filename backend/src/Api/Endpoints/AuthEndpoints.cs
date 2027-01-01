@@ -116,7 +116,7 @@ public static class AuthEndpoints
             LogGuestMergeSkipped(httpContext, skipped, "/auth/register", result.User!.Id);
         }
 
-        if (result.IsNewAccount) await telegram.SendNewAccountAsync("email");
+        if (result.IsNewAccount) await telegram.SendNewAccountAsync("email", result.User!.Name, result.User.Email);
 
         return ReturnAuthResult(result, httpContext, skipped);
     }
@@ -159,7 +159,7 @@ public static class AuthEndpoints
         var (skipped, merge) = await MergeOrExplainAsync(
             httpContext, authService, guest, result.User!.Id, "/auth/google", ct);
 
-        if (result.IsNewAccount) await telegram.SendNewAccountAsync("Google");
+        if (result.IsNewAccount) await telegram.SendNewAccountAsync("Google", result.User!.Name, result.User.Email);
 
         return ReturnAuthResult(result, httpContext, skipped, merge);
     }

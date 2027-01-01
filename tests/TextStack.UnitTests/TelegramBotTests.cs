@@ -71,17 +71,19 @@ public class TelegramBotTests
         Assert.DoesNotContain(Token, entry.Message);
     }
 
-    [Fact]
-    public async Task SendNewAccountAsync_OwnerChatSet_OwnerGetsTheMethodButNoNameOrEmail()
+    [Theory]
+    [InlineData("Anya", "New TextStack account (Google)\nName: Anya\nEmail: anya@example.com")]
+    [InlineData(null, "New TextStack account (Google)\nName: none\nEmail: anya@example.com")]
+    public async Task SendNewAccountAsync_OwnerChatSet_OwnerGetsTheMethodTheNameAndTheEmail(string? name, string text)
     {
         using var handler = new Recorder(() => new HttpResponseMessage(System.Net.HttpStatusCode.OK));
         var (bot, _, logger) = Bot(handler, adminChat: 7);
 
-        await bot.SendNewAccountAsync("Google");
+        await bot.SendNewAccountAsync("Google", name, "anya@example.com");
 
         Assert.Empty(logger.Entries);
         var json = JsonDocument.Parse(Assert.Single(handler.Requests).Body).RootElement;
-        Assert.Equal((7L, "New TextStack account (Google)."), (json.GetProperty("chat_id").GetInt64(), json.GetProperty("text").GetString()));
+        Assert.Equal((7L, text), (json.GetProperty("chat_id").GetInt64(), json.GetProperty("text").GetString()));
     }
 
     [Fact]
@@ -90,7 +92,7 @@ public class TelegramBotTests
         using var handler = new Recorder(() => new HttpResponseMessage(System.Net.HttpStatusCode.OK));
         var (bot, _, _) = Bot(handler);
 
-        await bot.SendNewAccountAsync("email");
+        await bot.SendNewAccountAsync("email", "Anya", "anya@example.com");
 
         Assert.Empty(handler.Requests);
     }
