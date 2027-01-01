@@ -1293,6 +1293,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   justify-content: space-between;
   gap: 16px;
   min-height: 48px;
+  flex-shrink: 0; /* the drawer is a column that scrolls: its rows keep their text's height */
   cursor: pointer;
 }
 .reader-settings-drawer__toggle-desc {
