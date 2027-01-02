@@ -2275,14 +2275,16 @@ async function placeMarks(request, list, shown) {
     const hits = new Map()
     for (const m of readMarkAsks(list)) {
       let at
-      try { at = m.cfi ? [v.resolveCFI(m.cfi).index] : chapterSections(v.tsChapters, m.chapterKey, sections.length) ?? (v.isFixedLayout ? [] : [...sections.keys()]) } catch { continue }
-      for (const i of at) if (sections[i]) bySection.set(i, [...(bySection.get(i) ?? []), m])
+      try { at = m.cfi ? [v.resolveCFI(m.cfi).index] : chapterSections(v.tsChapters, m.chapterKey, sections.length) ?? [...sections.keys()] } catch { continue }
+      for (const i of at) if (sections[i]?.createDocument) bySection.set(i, [...(bySection.get(i) ?? []), m])
       hits.set(m.id, [])
     }
     for (const [i, marks] of bySection) {
       // One section at a time, the reader's own work (a turn, a tap) between two.
       await new Promise((done) => setTimeout(done))
-      const doc = await sections[i].createDocument().catch(() => null)
+      let doc = null
+      // An FB2's and a saved page's give the document itself, not a promise.
+      try { doc = await sections[i].createDocument() } catch { /* not read: its marks have no place */ }
       if (mine !== viewSeq) return
       if (!doc) continue
       const nodes = textNodes(doc.body ?? doc)
@@ -2301,7 +2303,7 @@ async function placeMarks(request, list, shown) {
             const range = doc.createRange()
             range.setStart(nodes[r.startIndex], r.startOffset)
             range.setEnd(nodes[r.endIndex], r.endOffset)
-            hits.get(m.id).push(placeIn(v, i, range, nodes, annotatable ? v.getCFI(i, range) : null))
+            hits.get(m.id).push(placeIn(v, i, range, nodes, v.getCFI(i, range)))
             if (find(uncut(m.sentence), sentence.at + 1)) hits.get(m.id).push(null)
           }
         } catch (e) { log('warn', `a mark not placed: ${e?.message ?? e}`) }

@@ -15,12 +15,13 @@ describe('markPlaces: where the marks on the progress bar stand', () => {
   it('uncut_ASentenceCutInAWord_ThatWordGoes_AWholeOneStays', () => {
     expect(uncut('...dow of the wood by the po...')).toBe('of the wood by the')
     expect(uncut('By the pond.')).toBe('By the pond.')
+    expect(uncut('...我们今天去公园散步。他们也去了...')).toBe('我们今天去公园散步。他们也去了')
   })
 
   it('readMarkPlaces_Good_OrNull_AMalformedPlaceDropped', () => {
     const place = { id: ID, fraction: 0.5, index: 2, cfi: 'epubcfi(/6/4!/4/2)', chapter: 'The Pond', at: { x: 10, y: 20 } }
-    expect(readMarkPlaces({ type: 'mark-places', key: 'aa', request: 'r', places: [place, { ...place, fraction: 2 }, { ...place, cfi: 'javascript:1', at: { x: Infinity, y: 0 } }] }))
-      .toEqual({ key: 'aa', request: 'r', places: [place, { ...place, cfi: null, at: null }] })
+    expect(readMarkPlaces({ type: 'mark-places', key: 'aa', request: 'r', places: [place, { ...place, fraction: 2 }, { ...place, cfi: 'javascript:1' }, { ...place, at: { x: Infinity, y: 0 } }] }))
+      .toEqual({ key: 'aa', request: 'r', places: [place, { ...place, at: null }] })
     expect(readMarkPlaces({ type: 'mark-places', key: 'aa', places: [] })).toBeNull()
   })
 

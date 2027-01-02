@@ -982,6 +982,9 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 /* The bars are hidden: a thin line at the bottom edge for the dot. useMarkDots takes it away after 1.5 s. */
 .mark-line { position: fixed; left: 0; right: 0; bottom: calc(6px + var(--cookie-banner-height, 0px)); height: 3px; z-index: 45; pointer-events: none; background: linear-gradient(var(--reader-secondary), var(--reader-secondary)) left / calc(8px + var(--read) * (100% - 16px)) 100% no-repeat var(--reader-border); animation: mark-line 1.5s linear both; }
 @keyframes mark-line { 0%, 100% { opacity: 0; } 9%, 85% { opacity: 1; } }
+/* Started again for one more dot: no second fade in. */
+.mark-line--again { animation-delay: -135ms; }
+@media (prefers-reduced-motion: reduce) { .mark-line { animation: none; } }
 
 /* What a dot is. A hover only says it; opened by a press, its rows take one. */
 .mark-tip { position: absolute; bottom: calc(100% + 10px); left: 0; z-index: 60; width: max-content; max-width: min(300px, calc(100vw - 16px)); max-height: 240px; overflow: auto; box-sizing: border-box; padding: 4px; border: 1px solid var(--reader-border); border-radius: 10px; background: var(--reader-bg); color: var(--reader-text); font-size: 14px; line-height: 1.35; text-align: left; white-space: normal; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16); pointer-events: none; animation: reader-drawer-fade var(--motion-instant) var(--ease-enter); }

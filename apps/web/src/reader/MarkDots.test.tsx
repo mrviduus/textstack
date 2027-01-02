@@ -1,8 +1,9 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { act, fireEvent, render, screen } from '@testing-library/react'
 import { MemoryRouter } from 'react-router-dom'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { groupDots, onBar } from './MarkDots'
 import { PageBar } from './PageBar'
+import { platform } from '../platform'
 import type { Dot } from './hooks/useMarkDots'
 
 const dot = (id: string, fraction: number, extra: Partial<Dot> = {}): Dot => ({ id, fraction, index: 1, cfi: `epubcfi(/6/4!/4/${id})`, chapter: 'The Pond', at: null, color: 'green', text: `text ${id}`, ...extra })
@@ -12,10 +13,10 @@ beforeEach(() => {
   vi.spyOn(HTMLElement.prototype, 'offsetWidth', 'get').mockReturnValue(216)
   vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue({ left: 0, top: 0, width: 216, height: 24, right: 216, bottom: 24, x: 0, y: 0, toJSON: () => ({}) })
 })
-const press = (x: number, pointerType = 'mouse', to = x) => {
+const press = (x: number, pointerType = 'mouse', to = x, button = 0) => {
   const slider = screen.getByTestId('v2-slider')
   // jsdom has no PointerEvent fields of its own.
-  const send = (type: string, clientX: number) => fireEvent(slider, Object.assign(new MouseEvent(type, { bubbles: true, clientX }), { pointerType }))
+  const send = (type: string, clientX: number) => fireEvent(slider, Object.assign(new MouseEvent(type, { bubbles: true, clientX, button }), { pointerType }))
   send('pointerdown', x)
   if (to !== x) send('pointermove', to)
   fireEvent.change(slider, { target: { value: String(Math.max(1, Math.round((to / 216) * 101))) } })
@@ -24,8 +25,9 @@ const press = (x: number, pointerType = 'mouse', to = x) => {
 function bar(dots: Dot[]) {
   const onGo = vi.fn()
   const onMark = vi.fn()
-  render(<MemoryRouter><PageBar pages={{ page: 1, pages: 101 }} onGo={onGo} dots={dots} onMark={onMark} /></MemoryRouter>)
-  return { onGo, onMark }
+  const ui = (hidden: boolean) => <MemoryRouter><PageBar pages={{ page: 1, pages: 101 }} onGo={onGo} dots={dots} onMark={onMark} hidden={hidden} /></MemoryRouter>
+  const view = render(ui(false))
+  return { onGo, onMark, hide: () => view.rerender(ui(true)) }
 }
 
 describe('the dots of the progress bar', () => {
@@ -77,6 +79,25 @@ describe('the dots of the progress bar', () => {
     const { onGo, onMark } = bar([dot('a', 0.5)])
     press(108, 'mouse', 180)
     expect(onGo).toHaveBeenCalledWith(84)
+    expect(onMark).not.toHaveBeenCalled()
+  })
+
+  it('anOpenList_ClosesWhenTheBarsHide_AndWithTheAndroidBackKey', () => {
+    let back = () => {}
+    vi.spyOn(platform, 'onBackButton').mockImplementation((h) => { back = h; return () => {} })
+    const { hide } = bar([dot('a', 0.5), dot('b', 0.51)])
+    press(108)
+    act(() => back())
+    expect(screen.queryByTestId('mark-tip')).toBeNull()
+    press(108)
+    expect(screen.getByTestId('mark-tip')).toBeInTheDocument()
+    hide()
+    expect(screen.queryByTestId('mark-tip')).toBeNull()
+  })
+
+  it('anotherMouseButton_DoesNothing', () => {
+    const { onMark } = bar([dot('a', 0.5)])
+    press(108, 'mouse', 108, 2)
     expect(onMark).not.toHaveBeenCalled()
   })
 })

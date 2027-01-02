@@ -118,6 +118,7 @@ describe('getBookWords (#1958)', () => {
     const v = createVocabulary({ newId: () => 'id', fileIdOf: async () => null, cards: new Map(), epoch: () => 0 })
     const got = await v.getBookWords('b1')
     expect(got.map((w) => [w.word, w.chapterKeys])).toEqual([['pond', ['toc-0', 'toc-2']], ['woods', []]])
+    expect(got.map((w) => w.chapterKey)).toEqual(['toc-0', null])
   })
 
   it('theReviewOfABook_ItsWordsOnce_DueFirst_ThenTheNearest (#2113)', async () => {

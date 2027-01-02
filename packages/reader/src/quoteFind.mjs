@@ -3,7 +3,7 @@ import { foldText } from './store.mjs'
 
 const WORD = /[\p{L}\p{N}]/u
 /** Scripts written without spaces between words: no whole-word rule there. */
-const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
+export const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Script=Thai}\p{Script=Lao}\p{Script=Khmer}\p{Script=Myanmar}]/u
 
 /**
  * A finder over one section's text nodes (`strs`, their strings in order): `text` → the first place its words stand,

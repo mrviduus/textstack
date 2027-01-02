@@ -1618,13 +1618,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   // Another account (or none): no form or "saved" of the previous one.
   useEffect(() => { setNoteSheet(null); setNoteSaved(null) }, [accountId])
   const contentsShown = tocOpen && reading
-  /** #1958: the saved words of this book, read when the book opens, after a save or a removal, and each time the Contents panel opens. */
+  /** #1958: the saved words of this book, read when the book opens and each time the Contents panel opens; a save and a removal here change the list at once. */
   const [bookWords, setBookWords] = useState<{ bookId: string; words: BookWord[] | null; failed: boolean } | null>(null)
   const wordsBookId = vocabBook?.id ?? null
-  /** Counts the words saved and removed here. */
-  const [wordChanges, setWordChanges] = useState(0)
   useEffect(() => {
-    if (!wordsBookId) return
+    if (!wordsBookId || (!contentsShown && bookWords?.bookId === wordsBookId && bookWords.words)) return
     let live = true
     setBookWords((b) => (b?.bookId === wordsBookId ? { ...b, failed: false } : { bookId: wordsBookId, words: null, failed: false }))
     platform.vocabulary.getBookWords(wordsBookId).then(
@@ -1632,7 +1630,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       () => { if (live) setBookWords((b) => ({ bookId: wordsBookId, words: b?.bookId === wordsBookId ? b.words : null, failed: !(b?.bookId === wordsBookId && b.words) })) },
     )
     return () => { live = false }
-  }, [contentsShown, wordsBookId, wordChanges])
+  }, [contentsShown, wordsBookId])
   const markBar = useRef<HTMLSpanElement>(null)
   const markLine = useRef<HTMLDivElement>(null)
   const marked = useMarkDots({
@@ -1644,7 +1642,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     ask: (request, asks, shown) => call('placeMarks', [request, asks, shown]),
   })
   markDots.current = marked
-  const goMark = (d: Dot) => jumpTo(d.cfi ?? d.index)
+  const goMark = (d: Dot) => jumpTo(d.cfi)
   /** Where a dot lands now: on the slider, or on the thin line with the bars hidden. */
   const landing = (d: Dot) => {
     const box = (barsHiddenRef.current ? markLine : markBar).current?.getBoundingClientRect()
@@ -1809,7 +1807,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         </>
       )}
       <footer ref={footer} className="reader-footer" onFocus={showBars} inert={lightboxOpen}>
-        {phone && reading && pagesNow ? <PageBar phone pages={pagesNow} onGo={goToPage} dots={marked.dots} landed={marked.landed} onMark={goMark} track={markBar} />
+        {phone && reading && pagesNow ? <PageBar phone hidden={barsHidden} pages={pagesNow} onGo={goToPage} dots={marked.dots} landed={marked.landed} onMark={goMark} track={markBar} />
           : phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
         {/* A wide screen (#1930): « Back Forward | the page (a field on a click), the chapter, the slider | the time
             left ». The chapters before and after by their titles in their names (#1919). A right-to-left book: the
@@ -1844,7 +1842,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             <span className="reader-footer__counter v2-reader__place" data-testid="v2-status">
               {pagesNow && reading ? (
                 <>
-                  <PageBar pages={pagesNow} onGo={goToPage} dots={marked.dots} landed={marked.landed} onMark={goMark} track={markBar} />
+                  <PageBar hidden={barsHidden} pages={pagesNow} onGo={goToPage} dots={marked.dots} landed={marked.landed} onMark={goMark} track={markBar} />
                   {currentEntry && <span className="v2-reader__place-chapter">{currentEntry.label}</span>}
                 </>
               ) : statusLine}
@@ -1864,10 +1862,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         )}
       </footer>
       {/* A new mark with the bars hidden: a thin line takes its dot, then goes. */}
-      {reading && barsHidden && !lightboxOpen && pagesNow && marked.lineIds.size > 0 && (
-        <div ref={markLine} className="mark-line" aria-hidden="true" data-testid="mark-line" style={{ '--read': placeOnBar(timePlace?.fraction ?? 0, pagesNow.pages) } as CSSProperties}>
-          {marked.dots.filter((d) => marked.lineIds.has(d.id)).map((d) => (
-            <span key={d.id} className={`mark-dot mark-dot--landed${d.color ? '' : ' mark-dot--word'}`} style={{ '--at': placeOnBar(d.fraction, pagesNow.pages), background: d.color ? HIGHLIGHT_FILL[d.color] : undefined } as CSSProperties} />
+      {reading && barsHidden && !lightboxOpen && pagesNow && marked.line.round > 0 && (
+        <div key={marked.line.round} ref={markLine} className={`mark-line${marked.line.round > 1 ? ' mark-line--again' : ''}`} aria-hidden="true" data-testid="mark-line" style={{ '--read': placeOnBar(timePlace?.fraction ?? 0, pagesNow.pages) } as CSSProperties}>
+          {marked.dots.filter((d) => marked.line.ids.has(d.id)).map((d) => (
+            <span key={d.id} className={`mark-dot${d.id === marked.landed ? ' mark-dot--landed' : ''}${d.color ? '' : ' mark-dot--word'}`} style={{ '--at': placeOnBar(d.fraction, pagesNow.pages), background: d.color ? HIGHLIGHT_FILL[d.color] : undefined } as CSSProperties} />
           ))}
         </div>
       )}
@@ -1951,7 +1949,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             marks.current = { ...marks.current, words }
             sendMarks()
           }}
-          onWords={() => setWordChanges((n) => n + 1)}
+          onWordSaved={(inBook, word) => {
+            setBookWords((b) => (b?.bookId === inBook && b.words && !b.words.some((w) => w.id === word.id) ? { ...b, words: [...b.words, word] } : b))
+            if (inBook === wordsBookId) marked.made(word.id)
+          }}
+          onWordRemoved={(id) => setBookWords((b) => b && { ...b, words: b.words && b.words.filter((w) => w.id !== id) })}
           onClose={closePopup}
           lang={ttsLanguage}
           // Read aloud at the voice's own speed: this is a reader, not an audiobook (owner 2026-12-17).

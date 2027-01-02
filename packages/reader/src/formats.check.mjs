@@ -217,6 +217,10 @@ try {
     check(m.type === 'opened' && m.format === 'fb2' && m.textual && m.title === 'TS FB2', `${file} opens as fb2 and draws (${m.format}, ${m.title}${m.error ? `, ${m.error}` : ''})`)
     check(await showsText(m), `${file}: its text is rendered`)
   }
+  const fb2From = messages.length
+  await call(`window.__fol.placeMarks("bbbbbbbb-1111-4111-8111-111111111111", [{ id: "${markIds[0]}", word: 'Sphinx', sentence: 'Paragraph 1. Sphinx', chapterKey: 'section-0' }], false)`)
+  const inFb2 = (await waitFor(fb2From, (x) => x.type === 'mark-places', 'mark-places of an FB2').catch(() => null))?.places
+  check(inFb2?.length === 1 && inFb2[0].index === 0, `a word of an FB2 has a place: its section's document is no promise (${JSON.stringify(inFb2)})`)
   check(await loaded() === 'fb2,mobi', 'the FB2 reader ran once, for FB2, FBZ and UTF-16 FB2')
 
   // A fraction-only position (a transitional server locator, #1187): restored by fraction, nothing saved until the

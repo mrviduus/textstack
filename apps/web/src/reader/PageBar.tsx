@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent, type RefObject } from 'react'
 import { useTranslation } from '../hooks/useTranslation'
+import { platform } from '../platform'
 import { groupDots, MarkDots, MarkTip, THUMB_PX } from './MarkDots'
 import type { Dot } from './hooks/useMarkDots'
 
@@ -17,7 +18,7 @@ export interface Pages {
  * the page: with a mouse it goes there, with a finger the first one says what it is and the second one goes there.
  * `phone`: the slider only, the page number over the thumb while it is held.
  */
-export function PageBar({ pages, onGo, dots = [], landed = null, onMark, track, phone = false }: {
+export function PageBar({ pages, onGo, dots = [], landed = null, onMark, track, phone = false, hidden = false }: {
   pages: Pages
   onGo: (page: number) => void
   dots?: Dot[]
@@ -25,6 +26,8 @@ export function PageBar({ pages, onGo, dots = [], landed = null, onMark, track, 
   onMark?: (dot: Dot) => void
   track?: RefObject<HTMLSpanElement | null>
   phone?: boolean
+  /** The bars are hidden: no tip stays over the book. */
+  hidden?: boolean
 }) {
   const { t } = useTranslation()
   const own = useRef<HTMLSpanElement>(null)
@@ -55,7 +58,8 @@ export function PageBar({ pages, onGo, dots = [], landed = null, onMark, track, 
     setTip(null)
     onMark?.(dot)
   }
-  // An open tip closes with a press anywhere else (one in the book takes the focus from this window) and with Escape.
+  useEffect(() => { if (hidden) setTip(null) }, [hidden])
+  // An open tip closes with a press anywhere else (one in the book takes the focus from this window), with Escape and with Back.
   const isOpen = !!tip?.open
   useEffect(() => {
     if (!isOpen) return
@@ -69,7 +73,9 @@ export function PageBar({ pages, onGo, dots = [], landed = null, onMark, track, 
     addEventListener('pointerdown', away, true)
     addEventListener('keydown', key, true)
     addEventListener('blur', close)
+    const offBack = platform.onBackButton(close)
     return () => {
+      offBack()
       removeEventListener('pointerdown', away, true)
       removeEventListener('keydown', key, true)
       removeEventListener('blur', close)
@@ -88,6 +94,7 @@ export function PageBar({ pages, onGo, dots = [], landed = null, onMark, track, 
     setDragged(null)
   }
   const onDown = (e: PointerEvent) => {
+    if (e.button) return
     press.current = { x: e.clientX, id: groupAt(e)?.dots[0].id ?? null, moved: false }
   }
   const onMove = (e: PointerEvent) => {

@@ -8,7 +8,7 @@ const A = '11111111-1111-4111-8111-111111111111'
 const B = '22222222-2222-4222-8222-222222222222'
 const W = '33333333-3333-4333-8333-333333333333'
 const highlight = (id: string): HighlightItem => ({ id, cfi: 'epubcfi(/6/4!/4/2)', color: 'green', text: 'by the pond', at: 1 })
-const word = (id: string): BookWord => ({ id, word: 'pond', translation: null, definition: null, sentence: 'By the pond.', contextualTranslation: null, chapterKeys: ['toc-1'], retired: false })
+const word = (id: string): BookWord => ({ id, word: 'pond', translation: null, definition: null, sentence: 'By the pond.', contextualTranslation: null, chapterKey: 'toc-1', chapterKeys: ['toc-1'], retired: false })
 
 interface Props { book: string | null; highlights: HighlightItem[]; words: BookWord[] | null; busy: boolean }
 function setup(first: Partial<Props> = {}) {
@@ -55,6 +55,7 @@ describe('useMarkDots', () => {
 
   it('aWordSaved_TheFirstOneToo_JumpsWhenItsCardIsClosed', () => {
     const t = setup({ words: [] })
+    act(() => t.hook().made(W))
     t.give({ words: [word(W)], busy: true })
     expect(t.ask).not.toHaveBeenCalled()
     t.give({ busy: false })
@@ -62,8 +63,19 @@ describe('useMarkDots', () => {
     expect(t.hook().jumps).toHaveLength(1)
   })
 
+  it('aWordFromAnotherDevice_OnlyAppears', () => {
+    const t = setup({ words: [] })
+    t.give({ words: [word(W)] })
+    expect(t.ask.mock.calls[0][2]).toBe(false)
+    t.answer(0)
+    expect(t.hook().jumps).toEqual([])
+    expect(t.hook().line.round).toBe(0)
+    expect(t.hook().dots).toHaveLength(1)
+  })
+
   it('thePageTurnedBeforeTheJump_TheDotOnlyAppears', () => {
     const t = setup()
+    act(() => t.hook().made(W))
     t.give({ words: [word(W)] })
     t.answer(0, null)
     expect(t.hook().jumps).toEqual([])
@@ -73,6 +85,7 @@ describe('useMarkDots', () => {
   it('reducedMotion_TheDotOnlyAppears', () => {
     vi.stubGlobal('matchMedia', () => ({ matches: true }))
     const t = setup()
+    act(() => t.hook().made(W))
     t.give({ words: [word(W)] })
     t.answer(0)
     vi.unstubAllGlobals()
@@ -82,12 +95,13 @@ describe('useMarkDots', () => {
 
   it('aWordThatThePageCannotPlace_NoDot_NoLine_NotAskedAgain', () => {
     const t = setup()
+    act(() => t.hook().made(W))
     t.give({ words: [word(W)] })
     t.answer(0, null, [])
     t.give({ busy: true })
     t.give({ busy: false })
     expect(t.hook().dots).toEqual([])
-    expect(t.hook().lineIds.size).toBe(0)
+    expect(t.hook().line.round).toBe(0)
     expect(t.ask).toHaveBeenCalledTimes(1)
   })
 
