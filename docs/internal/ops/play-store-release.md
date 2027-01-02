@@ -110,6 +110,19 @@ The step "Native level" of the CI job `docs-links` ([`tools/checks/check-native-
 fails a pull request that changes the native code and keeps the level. After the merge, do a Play release. Until
 the phones install it, they get no new bundles, because the server has bundles of the new level only.
 
+## The update bar in the app
+
+When Play has a newer version, the library shows a bar with "Update" (`AppUpdateBar.tsx`). The reader can go on reading
+while Play downloads, then a restart installs the version. Play gives the answer (in-app updates, `ShellPlugin.java`), so:
+
+- The bar comes only after Google approved the release and offers it to that phone.
+- It works only in an app that came from Play. A debug build and the e2e app never show it.
+- "×" hides the bar for that version code. The next version asks again.
+- Only apps with `nativeLevel` 9 or higher have it.
+
+The e2e scenario puts its own answers in the place of Play's. To check the Java code, use `FakeAppUpdateManager` of the
+same library in a local build, and do not commit it.
+
 ## Permissions
 
 The allowlist and the reason for each permission live in `apps/android/scripts/check-android-permissions.mjs`.

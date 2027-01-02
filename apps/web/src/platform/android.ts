@@ -20,6 +20,7 @@ import { vocabReminder } from './android/vocabReminder'
 import { startPush } from './android/push'
 import { startShare } from './android/share'
 import { appBuild } from './android/appBuild'
+import { appUpdate } from './android/appUpdate'
 import { startLiveUpdate } from './android/liveUpdate'
 import { keepAwake } from './keepAwake'
 
@@ -127,6 +128,7 @@ export const platform: Platform = {
   vocabReminder,
   push: { ask: () => void startPush(true) },
   appBuild,
+  appUpdate,
   google,
   library,
   vocabulary,

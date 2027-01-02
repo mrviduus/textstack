@@ -2195,7 +2195,7 @@ details[open] > summary.book-map__row::after { transform: rotate(45deg); }
   #library-grid > * { order: 5; }
   #library-grid > .library-search-row { order: 1; margin: 0 48px 8px 0; }
   .library-main--empty #library-grid > .library-search-row { margin-right: 0; }
-  #library-grid > .library-signed-out { order: 2; margin-bottom: 8px; }
+  #library-grid > .library-signed-out, #library-grid > .app-update { order: 2; margin-bottom: 8px; }
   /* #1952: the book the reader reads now and the shelves come right after the search. */
   #library-grid > .library-resume, #library-grid > .library-shelves { order: 2; }
   #library-grid > .library-status-tabs { order: 3; margin-bottom: 8px; top: 56px; }

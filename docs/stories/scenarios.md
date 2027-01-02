@@ -1585,6 +1585,25 @@ pnpm e2e:web:debug specs/reading/read-the-highlights-of-a-friend
 
 [The Android app gets a new version with no store update](index.md#story-13-the-android-app-gets-a-new-version-with-no-store-update)
 
+### Reader updates the app from the library and reads while it downloads
+
+Area: library. Runs on: Android. Code: [specs/library/update-the-app.spec.ts](../../apps/web/e2e/specs/library/update-the-app.spec.ts).
+
+1. Given a guest with a book open
+2. And Play has a new version of the app
+3. Then the reading screen says nothing about it
+4. When the guest goes back to the library and taps Update
+5. And the download goes on
+6. Then the guest can go on reading
+7. When the new version is downloaded and the guest goes back to the library
+8. Then the library offers a restart
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/library/update-the-app
+```
+
 ### A broken bundle rolls back
 
 Area: reading. Runs on: Android. Code: [specs/reading/live-update-rollback.spec.ts](../../apps/web/e2e/specs/reading/live-update-rollback.spec.ts).

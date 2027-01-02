@@ -82,11 +82,11 @@ body:has(.v2-reader) .press-main:active:not(:disabled, [aria-disabled='true']) {
 
 /* Small and icon buttons: the press only. The reading screen has its own rules (reader.css). */
 :is(.site-header__icon-btn, .library-view-btn, .library-select-btn, .user-menu__trigger, .confirm-delete-modal__btn, .bulk-action-bar__btn, .speak-btn,
-  .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn):not(.press-main, .assistant-btn--row) {
+  .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn, .app-update__action, .app-update__close):not(.press-main, .assistant-btn--row) {
   transition: scale var(--motion-instant) var(--ease-enter), transform 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
 }
 :is(.site-header__icon-btn, .library-view-btn, .library-select-btn, .user-menu__trigger, .confirm-delete-modal__btn, .bulk-action-bar__btn, .speak-btn,
-  .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn):not(.press-main, .assistant-btn--row):active:not(:disabled, [aria-disabled='true']) {
+  .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn, .app-update__action, .app-update__close):not(.press-main, .assistant-btn--row):active:not(:disabled, [aria-disabled='true']) {
   scale: 0.97;
 }
 
@@ -147,5 +147,5 @@ body:has(.v2-reader) .press-main:active:not(:disabled, [aria-disabled='true']) {
   .press-main.press-main { transition: none; }
   :is(body, body:has(.v2-reader)) .press-main:active:not(:disabled, [aria-disabled='true']),
   :is(.site-header__icon-btn, .library-view-btn, .library-select-btn, .user-menu__trigger, .confirm-delete-modal__btn, .bulk-action-bar__btn, .speak-btn,
-    .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn):not(.press-main, .assistant-btn--row):active:not(:disabled, [aria-disabled='true']) { scale: none; opacity: 0.7; }
+    .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn, .app-update__action, .app-update__close):not(.press-main, .assistant-btn--row):active:not(:disabled, [aria-disabled='true']) { scale: none; opacity: 0.7; }
 }
