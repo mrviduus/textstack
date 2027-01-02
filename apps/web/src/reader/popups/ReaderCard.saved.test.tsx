@@ -10,8 +10,8 @@ const onClose = vi.fn()
 const before = { saved: false, busy: false, saving: false, onSave: () => {} }
 const during = { ...before, saving: true, busy: true }
 const after = { ...before, saved: true, onRemove: () => {} }
-const card = (save: TextCard['save'], over: Partial<TextCard> = {}, text = 'Teich') => (
-  <ReaderCard text={text} above={0} onClose={onClose} card={{ kind: 'text', text: {
+const card = (save: TextCard['save'], over: Partial<TextCard> = {}, text = 'Teich', away = false) => (
+  <ReaderCard text={text} above={0} away={away} onClose={onClose} card={{ kind: 'text', text: {
     tapped: false, translation: { text: 'pond', loading: false, failed: false }, explain: null, onCopy: () => {}, save,
     language: { native: 'uk', book: 'de', confirmed: true, onChange: () => {} }, ...over,
   } }} />
@@ -80,6 +80,16 @@ describe('the card after a save', () => {
     wait(5000)
     expect(onClose).not.toHaveBeenCalled()
     view.rerender(card(after, { speakState: 'idle' }))
+    wait(1750)
+    expect(onClose).toHaveBeenCalledTimes(1)
+  })
+
+  it('theReaderDragsAHandle_TheCardWaits', () => {
+    const view = render(card(during))
+    view.rerender(card(after, {}, 'Teich', true))
+    wait(20_000)
+    expect(onClose).not.toHaveBeenCalled()
+    view.rerender(card(after))
     wait(1750)
     expect(onClose).toHaveBeenCalledTimes(1)
   })

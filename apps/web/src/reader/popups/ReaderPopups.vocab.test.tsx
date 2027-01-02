@@ -214,11 +214,16 @@ describe('ReaderPopups vocabulary save', () => {
 
   it('aFailedSave_Said_ASecondSaveRetries', async () => {
     api.saveWord.mockRejectedValueOnce(new Error('503')).mockImplementation(async (r: { word: string }) => saved(r.word))
-    show('pond')
+    const view = show('pond')
     await settle()
     await tapSave()
     expect(await screen.findByText('Could not save. Try again.')).toBeInTheDocument()
     expect(screen.getByRole('dialog')).toContainElement(screen.getByRole('alert'))
+    // Another card, then this one again: the old error is gone.
+    view.next('reed')
+    view.next('pond')
+    await settle()
+    expect(screen.queryByRole('alert')).toBeNull()
     await tapSave()
     expect(api.saveWord.mock.calls.map((c) => c[0].word)).toEqual(['pond', 'pond'])
   })

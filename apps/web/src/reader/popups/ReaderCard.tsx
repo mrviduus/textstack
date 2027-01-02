@@ -86,7 +86,7 @@ const MIN_ROOM = 160
  */
 export function placeCard(anchor: Rect, size: { w: number; h: number }, view: { w: number; h: number }, side?: Side) {
   // A rect that runs past the view (a long highlight) counts only its visible part.
-  const top = Math.max(0, anchor.y)
+  const top = Math.min(view.h, Math.max(0, anchor.y))
   const bottom = Math.min(view.h, anchor.y + anchor.h)
   const below = view.h - bottom - GAP - MARGIN
   const above = top - GAP - MARGIN
@@ -291,7 +291,8 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
   const speaks = (content?.speakState ?? 'idle') !== 'idle'
   useEffect(() => { if (saving) setHeldFor(null) }, [saving])
   useEffect(() => {
-    if (!justSaved || speaks || heldFor === text) return
+    // `away`: the reader drags a handle of the selection, which a close would end.
+    if (!justSaved || away || speaks || heldFor === text) return
     if (explains) return setHeldFor(text)
     const leave = setTimeout(() => {
       const [el, b] = [root.current, boxNow.current]
@@ -299,7 +300,7 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
     }, SAVED_MS)
     const gone = setTimeout(() => close.current(), SAVED_MS + LEAVE_MS)
     return () => { clearTimeout(leave); clearTimeout(gone); setLeaving(null) }
-  }, [justSaved, speaks, explains, heldFor, text])
+  }, [justSaved, away, speaks, explains, heldFor, text])
   const touch = () => { use(); if (justSaved) setHeldFor(text) }
 
   // A mouse down on a button would move the focus out of the book and end its selection. The card's text stays
@@ -394,7 +395,8 @@ function TextBody({ card, text, saving, justSaved, held, picker, setPicker }: { 
         {/* Not while the tick draws: the row does not change under it. */}
         {save?.saved && !saving && (!justSaved || held) && save.onRemove && <Action icon="delete_outline" label={t('reader.wordPopup.ignore')} onClick={save.onRemove} text />}
         </div>
-        {save && <SaveButton state={saving ? 'saving' : save.saved ? 'saved' : 'idle'} now={justSaved} disabled={save.busy || !lang.confirmed} onSave={save.onSave} />}
+        {/* The live region is outside the button: a disabled one may not be read. */}
+        {save && <div aria-live="polite"><SaveButton state={saving ? 'saving' : save.saved ? 'saved' : 'idle'} now={justSaved} disabled={save.busy || !lang.confirmed} onSave={save.onSave} /></div>}
       </div>
 
       {(!translate || pickerOpen) && <div className="word-popup__lang-footer">
@@ -427,7 +429,7 @@ function SaveButton({ state, now, disabled, onSave }: { state: 'idle' | 'saving'
         <path className="save-icon__plus" d="M12 8v8M8 12h8" />
         <path className="save-icon__tick" d="M7.9 12.3l2.8 2.8 5.5-5.5" pathLength="1" />
       </svg>
-      <span aria-live="polite">{t(idle ? 'reader.card.save' : state === 'saving' ? 'reader.card.saving' : 'reader.wordPopup.savedStatus')}</span>
+      <span>{t(idle ? 'reader.card.save' : state === 'saving' ? 'reader.card.saving' : 'reader.wordPopup.savedStatus')}</span>
     </button>
   )
 }

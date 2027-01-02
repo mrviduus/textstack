@@ -193,6 +193,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   const [toast, setToast] = useState<string | null>(null)
   /** The card whose save failed: it says so and stays. */
   const [failedAt, setFailedAt] = useState<string | null>(null)
+  useEffect(() => setFailedAt(null), [place])
   const placeNow = useRef(place)
   placeNow.current = place
   const saveText = text.trim()
