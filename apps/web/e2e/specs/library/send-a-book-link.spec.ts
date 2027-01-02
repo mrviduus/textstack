@@ -25,11 +25,12 @@ test.describe('Book page', () => {
       return new URL(await page.evaluate(() => navigator.clipboard.readText())).searchParams.get('k')!
     })
     await step('Then the chat shows who sent the book, its title and its cover', async () => {
-      const preview = await (await page.request.get(`${API_URL}/shared-book/page?k=${key}`)).text()
+      // Not page.request: the WebView has no cookies for it. A chat has none too.
+      const preview = await (await fetch(`${API_URL}/shared-book/page?k=${key}`)).text()
       expect(preview).toContain(' shared a book with you')
       expect(preview).toContain('og:title" content="Frankenstein')
       expect(preview).toContain(`shared-book/cover?k=${key}`)
-      expect((await page.request.get(`${API_URL}/shared-book/cover?k=${key}`)).headers()['content-type']).toMatch(/^image\//)
+      expect((await fetch(`${API_URL}/shared-book/cover?k=${key}`)).headers.get('content-type')).toMatch(/^image\//)
     })
     await step('When the friend, with no account, opens the link', async () => {
       // The address that the reader sent: it goes on to the page of the book.
