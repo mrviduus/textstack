@@ -1,0 +1,197 @@
+---
+name: motion
+description: How TextStack moves — when to animate and when not to, the motion tokens, and recipes for highlights, the word card, saved words, loading, success ticks, icon swaps, sheets and the end of a book. Use when you add or review an animation, a transition, a loading state or press feedback in apps/web or packages/reader, or when someone asks to make the app feel more alive.
+---
+
+# Motion
+
+TextStack is a reading app. Motion answers the reader's action, then it stops. The text of the book never moves by itself.
+
+## How to use this skill
+
+1. Read the component and its CSS. Do not start from a recipe.
+2. Ask the four questions in "Decide first". If one answer is no, do not animate.
+3. For an audit, show a table first: place, problem, change, priority. Wait for the owner's choice.
+4. Change one interaction in one PR. Use the tokens.
+5. Do the checks in "Before you finish".
+
+## Decide first
+
+1. **Does it explain something?** Good reasons: "your tap worked", "this came from there", "this is done", "wait".
+2. **Is it rare enough?** See the table.
+3. **Is the action done at once?** The save, the page turn and the navigation never wait for an animation.
+4. **Can the reader interrupt it?** A second tap in the middle must work.
+
+| How often | Examples | Motion |
+|---|---|---|
+| All the time | page turn, scroll, keyboard shortcut, typing, command palette | none |
+| Often in one session | tap on a word, show the bars, change a tab | 80–150 ms, small |
+| Sometimes | new highlight, saved word, sheet, menu | 150–220 ms |
+| Rare | first upload done, book finished, review finished | up to 400 ms, one time |
+
+## Tokens
+
+The tokens are in `:root` of `apps/web/src/styles/theme.css`. Some old CSS still has its own values (0.15s, 0.3s). Move them to tokens only in the files that the PR touches.
+
+```css
+--motion-instant: 80ms;   /* press, hover colour */
+--motion-fast: 140ms;     /* icon swap, word card */
+--motion-base: 200ms;     /* highlight, menu, toast */
+--motion-slow: 240ms;     /* sheet, bars */
+--ease-enter: cubic-bezier(0.2, 0.9, 0.3, 1);   /* appears, answers a tap */
+--ease-move: cubic-bezier(0.6, 0, 0.3, 1);      /* moves from place to place */
+```
+
+- An exit takes about 75% of the time of its entrance.
+- Use `linear` only for spinners and progress.
+- Do not use `ease-in`: it starts slowly, so the app feels late.
+
+The page of the reading engine is a separate document in an iframe. It does not see these variables. Write the same numbers there and name this skill in a comment.
+
+## Hard rules
+
+- **No new library.** CSS and the Web Animations API are enough. Ask the owner before you add a dependency.
+- **Animate `transform`, `opacity` and SVG `stroke-dashoffset`.** Use `filter: blur()` only on an icon. Never animate `width`, `height`, `top`, `left` or `margin`.
+- **State changes use `transition`.** A transition can turn back in the middle; `@keyframes` cannot. Use `@keyframes` for one entrance.
+- **Reduced motion always works.** `reader.css` already stops all motion inside `.v2-reader`: it sets a duration of 0.01 ms, not `none`, so code that waits for the end still runs. Other screens and the iframe page need their own `prefers-reduced-motion` rule.
+- **Never show success before the save is real.** The tick, the filled icon and "Saved" come after the device or the server kept the data. While it waits, show the busy state. When it fails, show the error in the same place.
+- **No brand motion on the reading screen.** Stars, orbits and the turning mark belong to the landing page and the header.
+- **The reader never loses the place.** No animation moves the text or changes the page.
+- **Motion is never the only signal.** Keep the text, `role="status"` and `aria-live`.
+- **Nothing loops** on a screen where a person reads. A spinner is the exception, and only during a real wait.
+- **Test on the Android app.** It runs the same code in a WebView on slower devices.
+
+## Recipes: the reading screen
+
+**New highlight: the colour paints across the text.**
+Where: `paintFresh()` in `packages/reader/src/page.mjs`, the numbers in `paint.mjs`.
+- Only the highlight that the reader made now paints. `decorate()` runs again on each font change, on each resize and when a section loads, so a one-time `fresh` flag marks it. A restored or synced highlight appears with no motion.
+- Each line grows from its start edge in 200 ms. It starts 40 ms after the line before it. The total is 360 ms or less.
+- Right-to-left text starts from the right. Vertical text starts from the top.
+- After a change in `packages/reader/src`, run `pnpm -C packages/reader build`. Commit `readerPage.generated.ts` with it.
+
+**Word card: it grows out of the word.**
+Where: `.reader-card--anchored` in `styles/reader.css`, `placeCard()` in `reader/popups/ReaderCard.tsx`.
+- `scale(0.96 → 1)`, 140 ms, from the word. The card of a highlight does the same on a wide screen with a mouse.
+- The docked card on touch keeps its 8 px rise.
+- When the translation arrives, only its text fades in. Do not animate the card's height.
+- Save is the main action: the primary fill, at the end of the row. The tools wrap in their own box, so Save is never alone on a row.
+
+**Saved word: the save, then the underline.**
+Where: `SaveButton` and the timers in `ReaderCard.tsx`, `holdsMarks` in `ReaderPopups.tsx`, `.save-icon` in `styles/reader.css`. The order:
+
+| Step | Time |
+|---|---|
+| The plus becomes a ring that turns while the word saves | 600 ms or more, so it never flashes |
+| The ring closes | 200 ms |
+| The tick draws inside it | 200 ms |
+| The card stays | 1 s |
+| The card goes back into the word | 300 ms |
+| The line under the word draws from its start edge | 200 ms |
+
+- The tick comes only after the save succeeded. If the save fails, the plus comes back, the card shows the error and stays open.
+- Nothing waits for the motion. A tap in the book or a page turn closes the card at any moment. The card takes no taps while it leaves.
+- A word that was saved before shows its tick with no motion.
+- Only the word that the reader chose draws its line. Its other occurrences appear.
+- Do not send the word across the screen to Vocabulary. Readers save many words in one session.
+
+**Opening a book: a cover and a thin ring.**
+Where: `pages/ReaderPage.tsx`. It has the download percent; now the percent is text in the top bar.
+- Show the cover and a progress ring around a small circle. Keep the percent as text for screen readers.
+- Show them only after 300 ms. A book that is on the device opens before that, and a flash of a loader feels slower.
+- With no known percent, show a turning ring. Never invent progress.
+- When the page is ready, fade out in 140 ms.
+
+**Side panel on a wide screen** (contents, settings).
+Where: `reader/ReaderPanel.tsx`; `.reader-drawer-backdrop`, `.reader-toc-drawer`, `.reader-settings-drawer` in `styles/reader.css`.
+- A panel opens from the side where its button is: both open from the right. 200 ms, the backdrop fades in 140 ms.
+- It leaves at once. An exit needs a closing state that is not worth its code.
+- On a phone the same panel is a `Sheet`, and the sheet already moves.
+
+**The `⋯` menu.**
+Where: `.assistant-menu__list--end` in `styles/books.css`, `AssistantPanel.tsx`.
+- Now it appears in one frame. Readers open it often, so keep it short: `scale(0.97 → 1)` with a fade, 120 ms, `transform-origin: top right`. No motion when it closes.
+
+**Bookmark icon.**
+Where: the `v2-bookmark` button in `ReaderHost.tsx`, `.reader-bookmark--tapped`.
+- On a tap, the icon scales `0.85 → 1` and its fill fades, 140 ms. When a page turn changes the state, there is no motion: the class is there only after a tap.
+
+**Top and bottom bars.** They already slide and fade in 300 ms. Keep the motion and use the tokens.
+
+**End of a book: one quiet moment.**
+Where: `reader/FinishBook.tsx`. Keep it calm: a finished book is not a score.
+- Use the ring that becomes a tick, then show the text.
+- Play it when the book becomes finished now, not each time a finished book opens.
+- No confetti, no counters, no streaks.
+
+**Page turn, scroll, search results, contents list:** no added motion.
+
+## Recipes: shared parts
+
+**Ring that becomes a tick** (save, upload, finish). One icon everywhere: 26 px, stroke 1.75, round caps and joins, no fill, no bounce.
+
+```html
+<svg class="save-icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+  <circle class="save-icon__ring" cx="12" cy="12" r="10" pathLength="1" />
+  <path class="save-icon__tick" d="M7.9 12.3l2.8 2.8 5.5-5.5" pathLength="1" />
+</svg>
+```
+
+- The CSS is `.save-icon` in `styles/reader.css`. Both parts use `stroke-dasharray: 1 2`. A dash offset of 1.1 hides a part with its round cap, 0 shows all of it.
+- Keep one element from the first state to the last one. A new element starts again, and the ring jumps.
+- The turn pauses when the ring closes, so the ring closes where it is.
+
+**Icon swap** (play/pause, save/saved, copy/copied). Put both icons in one grid cell. The old one goes to `opacity: 0; scale(0.8); blur(2px)`. The new one comes from the same values. 140 ms. Change `aria-label` at once.
+
+**Press.** A button goes to `scale(0.97)` on `:active`, 80 ms. Text links and list rows change colour only. `dropzone.css` already does this.
+
+**Text change** ("Saving…" → "Saved"). Fade the old text out and the new text in, 140 ms. Keep the width of the button, or the row jumps. A morph letter by letter is not worth its code.
+
+**Menu or popover.** It opens from its button: `transform-origin` on the button's side, `scale(0.95 → 1)`, 200 ms or less.
+
+**Sheet and toast.** They already move. Give them the tokens. Do not add a bounce.
+
+**List.** Stagger only a list that appears for the first time: 30 ms for each item, 8 items at most. A sort or a filter changes at once.
+
+**Number.** Do not roll numbers. Reading statistics are quiet facts, not a reward.
+
+**Error.** Move the field 4 px left and right two times, 250 ms, together with the error text. Use it only when the reader sent something wrong, not for a network failure.
+
+**Cover → book.** An optional experiment: the cover in the library grows into the book page. Use `document.startViewTransition` with the same `view-transition-name` on both covers. Check that the function exists; without it, navigate as now. Do not hold the navigation while the book loads.
+
+## The landing page
+
+It already has much motion: the galaxy, the change from shelf to book, and the phone in "Never lose your thread". Do not add a second show. Only small answers are missing: a hover transition and a press on `.home-cta__primary`. Keep the "Pause motion" button working for all of it.
+
+## Not for TextStack
+
+- Glowing screen edges, moving gradients, 3D backgrounds: they compete with the text.
+- Buttons that fly out of one button: they hide actions, and they are hard to use with a screen reader.
+- Covers that tilt with the pointer, parallax, animation on scroll.
+- A toggle that stretches: it costs more than it gives.
+
+## UX rules that need no motion
+
+- A tap gets an answer in 100 ms. A wait longer than 400 ms shows what happens.
+- A target for a finger is at least 48 × 48 px. Make the hit area bigger, not the icon.
+- One main button on a screen. It uses the primary fill (dark on light, light on dark). Green marks what is selected, progress and focus, not every button.
+- Put rare options behind "More".
+- The action that the reader wants most is the biggest and the nearest one. On the library that is "Continue".
+- A dangerous action is far from the main one, and the reader can undo it or must confirm it.
+- The same thing has the same name, the same place and the same look on the web and on the phone.
+- Show the result next to the button that made it. Use a toast only when the button is gone.
+- The end of a flow says what the reader achieved and gives one next step.
+
+## Before you finish
+
+1. Tap two times fast, and tap in the middle of the motion. Nothing jumps or locks.
+2. Turn on reduced motion. The result is the same, with no movement.
+3. Change the font size and turn pages after a new highlight. Nothing plays again.
+4. Look at it in the light, sepia and dark themes that the screen has.
+5. Slow the CPU 4 times in DevTools, or use a real Android phone. The motion stays smooth.
+6. Run `pnpm -C apps/web test`. If you changed the engine page, also run `pnpm -C packages/reader test` and `pnpm -C packages/reader check`.
+7. In the PR, attach a short screen recording.
+
+## Where the ideas come from
+
+The ideas are common practice: Disney's 12 principles of animation, the "Laws of UX", and [Emil Kowalski's writing on UI animation](https://emilkowal.ski/ui/great-animations). The UX rules follow [Laws of UX](https://lawsofux.com/), [Nielsen's 10 heuristics](https://www.nngroup.com/articles/ten-usability-heuristics/) and the [Web Interface Guidelines](https://interfaces.rauno.me/). The choices and the numbers here are ours.

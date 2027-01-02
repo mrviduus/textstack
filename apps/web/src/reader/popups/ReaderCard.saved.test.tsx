@@ -28,12 +28,17 @@ describe('the card after a save', () => {
     fireEvent.pointerDown(root()) // the tap on Save itself does not hold the card
     view.rerender(card(during))
     view.rerender(card(after))
+    // A fast answer: the ring turns on for its time, then the tick.
+    wait(590)
+    expect(screen.queryByText('reader.wordPopup.savedStatus')).toBeNull()
+    wait(20)
     expect(screen.getByText('reader.wordPopup.savedStatus')).toBeTruthy()
-    wait(1100)
+    wait(1380)
     expect(root().className).not.toContain('leaving')
-    wait(150)
+    wait(30)
     expect(root().className).toContain('reader-card--leaving')
-    wait(100)
+    expect(onClose).not.toHaveBeenCalled()
+    wait(300)
     expect(onClose).toHaveBeenCalledTimes(1)
     wait(20_000)
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -55,7 +60,8 @@ describe('the card after a save', () => {
   it('theReaderTouchesTheCardAfterTheSave_ItStays_ASecondSaveClosesIt', () => {
     const view = render(card(during))
     view.rerender(card(after))
-    wait(1250)
+    wait(600)
+    wait(1450)
     fireEvent.pointerDown(root())
     expect(root().className).not.toContain('leaving')
     wait(20_000)
@@ -63,7 +69,8 @@ describe('the card after a save', () => {
     view.rerender(card(before)) // Remove
     view.rerender(card(during))
     view.rerender(card(after))
-    wait(1400)
+    wait(600)
+    wait(1750)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 
@@ -73,7 +80,7 @@ describe('the card after a save', () => {
     wait(5000)
     expect(onClose).not.toHaveBeenCalled()
     view.rerender(card(after, { speakState: 'idle' }))
-    wait(1400)
+    wait(1750)
     expect(onClose).toHaveBeenCalledTimes(1)
   })
 

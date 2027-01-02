@@ -252,7 +252,7 @@ The rate-limit windows are 1–5 minutes, so **two overlapping runs throttle eac
 
 ## Area guides and key files
 
-When you work in an area, its guide loads by itself: `backend/CLAUDE.md` (key files, every API route) and `apps/android/CLAUDE.md` (the Android shell, Play release). Procedures and topic guides are skills in `.claude/skills/` (`features`, `operations`, `add-entity`). Runbooks and postmortems: `docs/internal/ops/`, `docs/internal/incidents/`.
+When you work in an area, its guide loads by itself: `backend/CLAUDE.md` (key files, every API route) and `apps/android/CLAUDE.md` (the Android shell, Play release). Procedures and topic guides are skills in `.claude/skills/` (`features`, `operations`, `add-entity`, `motion`: when and how the app moves). Runbooks and postmortems: `docs/internal/ops/`, `docs/internal/incidents/`.
 
 | Area | Path |
 |------|------|

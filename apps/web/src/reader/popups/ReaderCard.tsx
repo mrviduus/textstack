@@ -33,7 +33,7 @@ export interface TextCard {
   onSpeak?: () => void
   speakState?: SpeakState
   /** Absent: no Save (no server book, a text over the vocabulary's limit). */
-  save?: { saved: boolean; busy: boolean; saving?: boolean; onSave: () => void; onRemove?: () => void }
+  save?: { saved: boolean; busy: boolean; saving?: boolean; failed?: boolean; onSave: () => void; onRemove?: () => void }
   /** Over the engine's limit: Translate, Explain and Listen are off, a notice says why. */
   tooLong?: boolean
   /** `confirmed`: nothing to choose before a save (the language is chosen, or translation is off). */
@@ -61,7 +61,7 @@ interface Props {
   above: number
   /** Distance from the top of the screen for a card at the top: the top bar's height when it shows. */
   below?: number
-  /** The word or the selection, in this document's coordinates. None (a highlight): the card is at the bottom. */
+  /** The word or the selection, in this document's coordinates. None (a highlight on touch): the card is at the bottom. */
   box?: Rect | null
   /** A wide screen with a mouse: next to `box`. Else at the bottom, or at the top when the bottom would cover `box`. */
   anchored?: boolean
@@ -131,9 +131,11 @@ export function dockCard(box: Rect, h: number, view: { top: number; bottom: numb
 const CLOSE_MS_MIN = 3000
 const CLOSE_MS_MAX = 8000
 const CLOSE_MS_PER_WORD = 350
-/** A card whose save succeeded: time to see the tick, then it leaves (`reader-card-leave*`, reader.css). */
-const SAVED_MS = 1200
-const LEAVE_MS = 105
+/** The ring turns at least this long: a fast save never flashes it. */
+const RING_MS = 600
+/** A card whose save succeeded: the ring closes and the tick draws (400 ms), about 1 s to see it, then the card goes back into the word (`reader-card-leave`, reader.css). */
+const SAVED_MS = 1400
+const LEAVE_MS = 300
 
 /**
  * #2041: when the card of a tapped word closes by itself: time to read what it shows. Null: it stays. A selection's card
@@ -143,7 +145,7 @@ export function closeAfter(card: TextCard): number | null {
   const { translation, explain, language } = card
   if (!card.tapped || !language.confirmed) return null
   if (translation?.loading || explain?.loading || explain?.text || explain?.error) return null
-  if (card.save?.busy || (card.speakState ?? 'idle') !== 'idle') return null
+  if (card.save?.busy || card.save?.failed || (card.speakState ?? 'idle') !== 'idle') return null
   const words = (translation?.text ?? '').split(/\s+/).filter(Boolean).length
   return Math.min(CLOSE_MS_MAX, Math.max(CLOSE_MS_MIN, words * CLOSE_MS_PER_WORD))
 }
@@ -263,22 +265,40 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
   // Save is the last step: the card says so, then it goes. A word saved before (no save seen here) keeps its card: the
   // reader opened it to read or to remove the word. To undo a save: a tap on the word opens its card, with Remove.
   const content = card.kind === 'text' ? card.text : null
-  const saving = !!content?.save?.saving
+  const sending = !!content?.save?.saving
+  // The ring of the text saved here turns on until its time is over, also when the server answered before.
+  const [ring, setRing] = useState<string | null>(null)
+  const ringFrom = useRef(0)
+  useLayoutEffect(() => {
+    if (sending) {
+      ringFrom.current = Date.now()
+      return setRing(text)
+    }
+    const timer = setTimeout(() => setRing(null), Math.max(0, ringFrom.current + RING_MS - Date.now()))
+    return () => clearTimeout(timer)
+  }, [sending])
+  const saving = sending || ring === text
   const savingText = useRef<string | null>(null)
   if (saving) savingText.current = text
-  const justSaved = !!content?.save?.saved && savingText.current === text
+  const justSaved = !saving && !!content?.save?.saved && savingText.current === text
   /** The reader touched the card after the save, or an explanation still comes: it stays. */
   const [heldFor, setHeldFor] = useState<string | null>(null)
-  const [leaving, setLeaving] = useState(false)
+  /** The card goes back into the word: the word's middle, from the card's own corner (its `transform` aside). Null: it does not leave. */
+  const [leaving, setLeaving] = useState<string | null>(null)
+  const boxNow = useRef(box)
+  boxNow.current = box
   const explains = !!content?.explain?.loading
   const speaks = (content?.speakState ?? 'idle') !== 'idle'
   useEffect(() => { if (saving) setHeldFor(null) }, [saving])
   useEffect(() => {
     if (!justSaved || speaks || heldFor === text) return
     if (explains) return setHeldFor(text)
-    const leave = setTimeout(() => setLeaving(true), SAVED_MS)
+    const leave = setTimeout(() => {
+      const [el, b] = [root.current, boxNow.current]
+      setLeaving(el && b ? `${b.x + b.w / 2 - el.offsetLeft}px ${b.y + b.h / 2 - el.offsetTop}px` : '50% 100%')
+    }, SAVED_MS)
     const gone = setTimeout(() => close.current(), SAVED_MS + LEAVE_MS)
-    return () => { clearTimeout(leave); clearTimeout(gone); setLeaving(false) }
+    return () => { clearTimeout(leave); clearTimeout(gone); setLeaving(null) }
   }, [justSaved, speaks, explains, heldFor, text])
   const touch = () => { use(); if (justSaved) setHeldFor(text) }
 
@@ -295,11 +315,11 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
       role="dialog"
       aria-label={text}
       style={anchor
-        // Hidden for the one frame before it is measured: it never shows at the wrong place.
+        // Unseen for the one frame before it is measured: it never shows at the wrong place. Not `visibility`: a note's field takes the focus in that frame.
         // It grows out of the word: from the word's middle, on the card's edge next to it.
-        ? { top: place?.top ?? 0, left: place?.left ?? 0, maxHeight: place?.maxHeight, visibility: place ? undefined : 'hidden',
-            transformOrigin: place ? `${anchor.x + anchor.w / 2 - place.left}px ${place.side === 'below' ? '0%' : '100%'}` : undefined }
-        : { '--reader-card-above': `${above}px`, '--reader-card-below': `${below}px`, maxHeight: dock?.maxHeight } as CSSProperties}
+        ? { top: place?.top ?? 0, left: place?.left ?? 0, maxHeight: place?.maxHeight, opacity: place ? undefined : 0,
+            transformOrigin: leaving ?? (place ? `${anchor.x + anchor.w / 2 - place.left}px ${place.side === 'below' ? '0%' : '100%'}` : undefined) }
+        : { '--reader-card-above': `${above}px`, '--reader-card-below': `${below}px`, maxHeight: dock?.maxHeight, transformOrigin: leaving ?? undefined } as CSSProperties}
       onMouseDown={keepSelection}
       onPointerDown={touch}
       onPointerEnter={use}
@@ -311,7 +331,7 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
         <button className="reader-card__close" onClick={onClose} aria-label={t('reader.wordPopup.close')}>×</button>
       </div>
       {card.kind === 'text'
-        ? <TextBody card={card.text} text={text} justSaved={justSaved} picker={picker} setPicker={setPicker} />
+        ? <TextBody card={card.text} text={text} saving={saving} justSaved={justSaved} held={heldFor === text} picker={picker} setPicker={setPicker} />
         : card.kind === 'highlight' ? <HighlightBody card={card.highlight} onClose={onClose} />
         : (<>
           {card.friend.note && <div className="reader-card__explain">{card.friend.note}</div>}
@@ -322,7 +342,7 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
   )
 }
 
-function TextBody({ card, text, justSaved, picker, setPicker }: { card: TextCard; text: string; justSaved: boolean; picker: boolean; setPicker: (v: boolean) => void }) {
+function TextBody({ card, text, saving, justSaved, held, picker, setPicker }: { card: TextCard; text: string; saving: boolean; justSaved: boolean; held: boolean; picker: boolean; setPicker: (v: boolean) => void }) {
   const { t } = useTranslation()
   const { translation, explain, save, translate, language: lang } = card
   // Not confirmed: the reader picks one first (Save waits for it). Otherwise the picker opens on Change.
@@ -349,7 +369,10 @@ function TextBody({ card, text, justSaved, picker, setPicker }: { card: TextCard
       )}
       {card.tooLong && <div className="reader-card__notice">{t('reader.selectionToolbar.tooLong')}</div>}
 
+      {save?.failed && !saving && <div className="reader-card__notice" role="alert">{t('reader.card.saveFailed')}</div>}
+
       <div className="reader-card__actions">
+        <div className="reader-card__tools">
         {card.onHighlight && (
           <div className="selection-toolbar__colors">
             {HIGHLIGHT_COLORS.map(({ color, labelKey, hex }) => (
@@ -368,15 +391,10 @@ function TextBody({ card, text, justSaved, picker, setPicker }: { card: TextCard
           </button>
         )}
         <Action icon="content_copy" label={t('reader.selectionToolbar.copy')} onClick={card.onCopy} />
-        {save && (save.saved
-          ? <>
-              <span className="reader-card__saved" aria-live="polite">
-                <span className={`material-icons-outlined${justSaved ? ' reader-card__tick' : ''}`} aria-hidden="true">check</span>
-                {t('reader.wordPopup.savedStatus')}
-              </span>
-              {save.onRemove && <Action icon="delete_outline" label={t('reader.wordPopup.ignore')} onClick={save.onRemove} text />}
-            </>
-          : <Action icon="add_circle_outline" label={t('reader.card.saveToVocabulary')} onClick={save.onSave} disabled={save.busy || !lang.confirmed} text={t(save.saving ? 'reader.card.saving' : 'reader.card.save')} />)}
+        {/* Not while the tick draws: the row does not change under it. */}
+        {save?.saved && !saving && (!justSaved || held) && save.onRemove && <Action icon="delete_outline" label={t('reader.wordPopup.ignore')} onClick={save.onRemove} text />}
+        </div>
+        {save && <SaveButton state={saving ? 'saving' : save.saved ? 'saved' : 'idle'} now={justSaved} disabled={save.busy || !lang.confirmed} onSave={save.onSave} />}
       </div>
 
       {(!translate || pickerOpen) && <div className="word-popup__lang-footer">
@@ -391,6 +409,26 @@ function TextBody({ card, text, justSaved, picker, setPicker }: { card: TextCard
         )}
       </div>}
     </>
+  )
+}
+
+/**
+ * The card's main action, one element from the plus to the tick, so the icon changes and never jumps: the ring turns while
+ * the word saves, closes, and the tick draws in it. `now`: saved in front of the reader; a word saved before only shows its tick.
+ */
+function SaveButton({ state, now, disabled, onSave }: { state: 'idle' | 'saving' | 'saved'; now: boolean; disabled: boolean; onSave: () => void }) {
+  const { t } = useTranslation()
+  const idle = state === 'idle'
+  return (
+    <button className={`reader-card__save reader-card__save--${state}${now ? ' reader-card__save--now' : ''}`} onClick={onSave} disabled={!idle || disabled}
+      title={idle ? t('reader.card.saveToVocabulary') : undefined} aria-label={idle ? t('reader.card.saveToVocabulary') : undefined}>
+      <svg className="save-icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+        <circle className="save-icon__ring" cx="12" cy="12" r="10" pathLength="1" />
+        <path className="save-icon__plus" d="M12 8v8M8 12h8" />
+        <path className="save-icon__tick" d="M7.9 12.3l2.8 2.8 5.5-5.5" pathLength="1" />
+      </svg>
+      <span aria-live="polite">{t(idle ? 'reader.card.save' : state === 'saving' ? 'reader.card.saving' : 'reader.wordPopup.savedStatus')}</span>
+    </button>
   )
 }
 

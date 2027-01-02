@@ -606,7 +606,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    */
   const editorDraft = useRef<{ id: string; text: string; from: string | null; session: ReaderSync | null } | null>(null)
   /** Note was pressed on a selection: the next `highlighted` opens its editor; then the highlight whose field takes the focus. */
-  const noteAsked = useRef(false)
+  /** Note on a selection was tapped: where the selection is, until its highlight is made. */
+  const noteAsked = useRef<{ x: number; y: number; w: number; h: number } | null>(null)
   const writingNote = useRef<string | null>(null)
   const writeNote = (id: string, note: string | null, session: ReaderSync | null, from: string | null) => {
     if (dev) devNotes.current.set(id, note)
@@ -733,7 +734,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     setTocIndex(null)
     setSectionIndex(null)
     setTocOpen(false)
-    noteAsked.current = false
+    noteAsked.current = null
     // The previous book's search ends with it: its hits go from the page (still showing that book if this open fails).
     setSearchBook((n) => n + 1)
     if (searchRef.current.query) call('search', [null])
@@ -1028,10 +1029,11 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         case 'highlighted': {
           platform.haptic('light')
           // Note on a selection: its highlight is made, its editor opens (the `highlight-list` with it comes next).
-          if (!noteAsked.current || !isId(m.id)) return
-          noteAsked.current = false
+          const rect = noteAsked.current
+          if (!rect || !isId(m.id)) return
+          noteAsked.current = null
           writingNote.current = m.id
-          if (offersRef.current) onPopupEvent({ type: 'highlight', highlight: { id: m.id, rect: { x: 0, y: 0, w: 0, h: 0 }, x: 0, y: 0 } })
+          if (offersRef.current) onPopupEvent({ type: 'highlight', highlight: { id: m.id, rect, x: 0, y: 0 } })
           return
         }
         case 'highlight-tap': {
@@ -1504,14 +1506,14 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     onDelete: () => call('removeHighlight', [tapped.id]),
     writing: writingNote.current === tapped.id,
   } : null
-  const highlightAs = (color: HighlightColor, note = false) => {
-    noteAsked.current = note
+  const highlightAs = (color: HighlightColor, noteAt: typeof noteAsked.current = null) => {
+    noteAsked.current = noteAt
     call('highlightSelection', [color])
   }
   /** One tap for a highlight with a note. A passage that is a highlight already keeps its colour. */
   const noteOnSelection = () => {
-    const at = popupRef.current?.kind === 'selection' ? popupRef.current.cfi : null
-    highlightAs((at && highlightList.find((h) => h.cfi === at)?.color) || 'yellow', true)
+    const at = popupRef.current?.kind === 'selection' ? popupRef.current : null
+    highlightAs((at?.cfi && highlightList.find((h) => h.cfi === at.cfi)?.color) || 'yellow', at?.rect ?? { x: 0, y: 0, w: 0, h: 0 })
   }
   /** A highlight or a bookmark chosen in its list, or a search result (#1315): the reader's choice, saved where it lands. */
   const goHighlight = (h: { cfi: string }) => jumpTo(h.cfi)
@@ -1527,7 +1529,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   // none can be made now (bookmarks being placed, nothing to keep on this screen): disabled, so the bars never shift.
   const offersBookmark = reading && offersMarks && (bookmarkable || !!bookmarks?.bookmarks.length)
   const bookmarkEnabled = !!bookmarks && (bookmarks.can || !!bookmarks.here)
-  const toggleBookmark = () => (bookmarkHere ? call('removeBookmark', [bookmarkHere]) : (platform.haptic('light'), call('addBookmark')))
+  /** The reader tapped the button: its icon answers once. A page turn changes the icon with no motion. */
+  const [bookmarkTapped, setBookmarkTapped] = useState(false)
+  const toggleBookmark = () => (setBookmarkTapped(true), bookmarkHere ? call('removeBookmark', [bookmarkHere]) : (platform.haptic('light'), call('addBookmark')))
   /** The Bookmarks tab: where the book can take one, or holds some already. */
   const bookmarksTab = offersMarks && (bookmarkable || !!bookmarks?.bookmarks.length)
     ? { items: bookmarks?.bookmarks ?? [], can: !!bookmarks?.can, placing: !bookmarks || bookmarks.placing, onGo: goHighlight, onRemove: (id: string) => call('removeBookmark', [id]) }
@@ -1702,7 +1706,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             // One name, its state in aria-pressed (#1314 review): a toggle's label never changes with its state.
             <button className="reader-top-bar__btn" data-testid="v2-bookmark" aria-pressed={!!bookmarkHere} aria-label={t('reader.chrome.bookmark')} title={t('reader.chrome.bookmark')} disabled={!bookmarkEnabled} onClick={toggleBookmark}>
               {/* Filled while a bookmark is on screen. */}
-              <svg width="20" height="20" viewBox="0 0 24 24" fill={bookmarkHere ? 'currentColor' : 'none'} stroke="currentColor" strokeWidth="2" aria-hidden="true">
+              <svg className={bookmarkTapped ? 'reader-bookmark--tapped' : undefined} onAnimationEnd={() => setBookmarkTapped(false)}
+                width="20" height="20" viewBox="0 0 24 24" fill="currentColor" fillOpacity={bookmarkHere ? 1 : 0} stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 012-2h10a2 2 0 012 2z" />
               </svg>
             </button>

@@ -742,7 +742,7 @@
   "reader.wordPopup.needsNativeLang": "Pick your native language to save words",
   "reader.wordPopup.noResults": "No results",
   "reader.wordPopup.popularLanguages": "Popular",
-  "reader.wordPopup.savedStatus": "Saved to vocabulary",
+  "reader.wordPopup.savedStatus": "Saved",
   "reader.wordPopup.searchLanguage": "Search language...",
   "reader.wordPopup.translateTo": "Translate to...",
   "reader.wordPopup.translatingTo": "Translating to",

@@ -111,7 +111,7 @@ describe('ReaderPopups vocabulary save', () => {
     expect(api.saveWord.mock.calls[0][0]).toMatchObject({
       word: 'pond', language: 'en', userBookId: 'book-1', sentence: 'By the pond.', bookTitle: 'Walden', nativeLanguage: 'uk', translation: 'ставок',
     })
-    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
     expect(saveButton()).toBeNull()
   })
 
@@ -150,7 +150,7 @@ describe('ReaderPopups vocabulary save', () => {
     v.next('Pond')
     await settle()
     expect(saveButton()).toBeNull()
-    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
     expect(api.saveWord).toHaveBeenCalledTimes(1)
   })
 
@@ -159,7 +159,7 @@ describe('ReaderPopups vocabulary save', () => {
     show('Pond')
     await settle()
     expect(saveButton()).toBeNull()
-    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
   })
 
   it('aLanguageSwitchedMidCard_ItsTranslationIsDisplayOnly', async () => {
@@ -217,7 +217,8 @@ describe('ReaderPopups vocabulary save', () => {
     show('pond')
     await settle()
     await tapSave()
-    expect(screen.getByText('Could not save. Try again.')).toBeInTheDocument()
+    expect(await screen.findByText('Could not save. Try again.')).toBeInTheDocument()
+    expect(screen.getByRole('dialog')).toContainElement(screen.getByRole('alert'))
     await tapSave()
     expect(api.saveWord.mock.calls.map((c) => c[0].word)).toEqual(['pond', 'pond'])
   })
@@ -286,9 +287,11 @@ describe('ReaderPopups card place', () => {
     const view = render(<ReaderPopups above={0} anchored frame={frame} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('pond')} />)
     await settle()
     expect(screen.getByRole('dialog')).toHaveClass('reader-card--anchored')
-    // A highlight's editor stays at the bottom: it stays open while the book scrolls, with no new rect.
+    // A highlight's editor too, when the page said where the highlight is.
     const editor = { item: { id: 'h1', text: 'pond', color: 'yellow' }, note: null, onRecolor: vi.fn(), onDraft: vi.fn(), onDelete: vi.fn() } as never
     view.rerender(<ReaderPopups above={0} anchored frame={frame} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} highlight={editor} popup={{ kind: 'highlight', id: 'h1', x: 0, rect: { x: 0, y: 0, w: 1, h: 1 } } as never} />)
+    expect(screen.getByRole('dialog')).toHaveClass('reader-card--anchored')
+    view.rerender(<ReaderPopups above={0} frame={frame} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} highlight={editor} popup={{ kind: 'highlight', id: 'h1', x: 0, rect: { x: 0, y: 0, w: 1, h: 1 } } as never} />)
     expect(screen.getByRole('dialog')).not.toHaveClass('reader-card--anchored')
     view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('pond')} />)
     expect(screen.getByRole('dialog')).not.toHaveClass('reader-card--anchored')
@@ -407,9 +410,9 @@ describe('ReaderPopups says what happened (#2109)', () => {
     show('pond')
     await settle()
     await tapSave()
-    expect(saveButton()).toHaveTextContent('Saving…')
+    expect(screen.getByRole('button', { name: 'Saving…' })).toBeDisabled()
     await act(async () => answer(saved('pond')))
-    expect(screen.getByText('Saved to vocabulary')).toBeInTheDocument()
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
   })
 })
 
@@ -452,6 +455,9 @@ describe('ReaderPopups saved-word marks (#1271)', () => {
     view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('heron')} onMarks={onMarks} />)
     await settle()
     await tapSave()
+    // Its line in the book draws only when its card is gone.
+    expect(onMarks.mock.lastCall![0]).not.toContainEqual(expect.objectContaining({ word: 'heron' }))
+    view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={null} onMarks={onMarks} />)
     expect(onMarks.mock.lastCall![0]).toContainEqual({ word: 'heron', stage: 0, gloss: null })
     expect(api.getReaderVocab).toHaveBeenCalledTimes(1)
   })
@@ -542,7 +548,7 @@ describe('ReaderPopups: a save that sent nothing (#1271 review)', () => {
     view.next('pond')
     flushed(saved('heron'))
     await settle()
-    await settle()
+    await vi.waitFor(() => expect(saveButton()).toBeEnabled())
     await tapSave()
     // The tap under the old identity sent nothing, and did not spend the word: it is saved once, for the new one.
     expect(api.saveWord.mock.calls.map((c) => (c[0] as { word: string }).word)).toEqual(['heron', 'pond'])
