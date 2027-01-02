@@ -825,6 +825,7 @@
   "v2Reader.bookStopped": "{{name}} stopped responding. Retry opens it again.",
   "v2Reader.noHighlights": "Highlights are not loaded yet: they are retried as you read, and highlighting comes back with them.",
   "v2Reader.opening": "Opening {{name}}",
+  "v2Reader.openingScene": "Opening {{title}}…",
   "v2Reader.paginated": "Paginated",
   "v2Reader.pick": "Pick a book",
   "v2Reader.readFailed": "Could not load your place in this book.",

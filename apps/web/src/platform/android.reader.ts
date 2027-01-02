@@ -4,7 +4,7 @@ import type { SyncTarget } from '../lib/readerSync'
 import { readItem, writeItem } from '../lib/safeLocalStorage'
 import { sessionEpoch } from './android/account'
 import { getAccessToken } from './android/api'
-import { retainBook, retainedFile } from './android/deviceDownload'
+import { retainBook, retainedFile, watchDownload } from './android/deviceDownload'
 import { deviceLocalLibrary } from './android/deviceLibrary'
 import { syncNow } from './android/library'
 import { deviceFileBlob, uuid } from './android/native'
@@ -26,11 +26,20 @@ export const reader: ReaderPlatform = {
    */
   async openBook(id, o) {
     o.onActivity()
+    // Not waited for: only the loading scene shows it.
+    void deviceLocalLibrary().book(id).then((row) => { if (row?.title) o.onTitle(row.title) }, () => {})
     let file = await retainedFile(id)
     if (!file) {
       // The writes of a closed book find it by its bytes, and the download can give those bytes to this book (#2086).
       await closedSaves()
-      if (!(await retainBook(id, syncNow))) return null
+      // Each chunk is a sign of life: with none, the route calls a long download stopped.
+      const unwatch = await watchDownload(id, (loaded, total) => {
+        o.onActivity()
+        if (total) o.onPercent(Math.min(99, Math.floor((loaded / total) * 100)))
+      })
+      try {
+        if (!(await retainBook(id, syncNow))) return null
+      } finally { unwatch() }
       if (o.signal.aborted) throw aborted()
       file = await retainedFile(id)
       if (!file) return null

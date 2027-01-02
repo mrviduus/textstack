@@ -2,6 +2,7 @@ import { defineConfig, type Connect, type Plugin } from 'vite'
 import react from '@vitejs/plugin-react'
 import fs from 'fs'
 import path from 'path'
+import { buildSync } from 'esbuild'
 import { fileURLToPath } from 'url'
 import { READER_DIR, READER_FRAME_PATH } from '../../packages/reader/src/framePath.mjs'
 
@@ -64,6 +65,29 @@ const androidHtml = (): Plugin => ({
   },
 })
 
+/**
+ * The start scene of the Android app (src/loading/boot.ts): its styles and its script are in the page itself, and the app's own
+ * stylesheet comes after them. So the scene shows before the app's files load. The website has no start scene, and its CSP
+ * allows no inline script.
+ */
+const startScene = (): Plugin => ({
+  name: 'start-scene',
+  transformIndexHtml: {
+    order: 'post',
+    handler: (html) => {
+      const dir = path.resolve(__dirname, 'src/loading')
+      const css = buildSync({ entryPoints: [`${dir}/scene.css`], minify: true, write: false }).outputFiles[0].text
+      const js = buildSync({ entryPoints: [`${dir}/boot.ts`], bundle: true, minify: true, format: 'iife', target: 'chrome89', write: false }).outputFiles[0].text
+      if (/<\/(script|style)/i.test(js + css)) throw new Error('the start scene cannot be inline')
+      const root = '<div id="root"></div>'
+      if (!html.includes(root)) throw new Error(`index.html has no ${root}: the start scene has no place`)
+      const sheets = html.match(/\s*<link rel="stylesheet"[^>]*>/g) ?? []
+      const out = sheets.reduce((h, s) => h.replace(s, ''), html)
+      return out.replace(root, () => `<style>${css}</style>\n    ${root}\n    <script>${js}</script>${sheets.join('')}`)
+    },
+  },
+})
+
 /** The demo video (public/media) is for the website: the Android app's bundle, sent as a live update, does not carry it. */
 const noMediaInApp = (): Plugin => {
   let outDir = 'dist'
@@ -76,7 +100,7 @@ const noMediaInApp = (): Plugin => {
 }
 
 export default defineConfig({
-  plugins: [react(), readerFrame(), ...(target === 'android' ? [androidHtml(), noMediaInApp()] : [])],
+  plugins: [react(), readerFrame(), ...(target === 'android' ? [androidHtml(), startScene(), noMediaInApp()] : [])],
   // When this bundle was built: the Android app's Profile tab shows it (#1756). BUILD_TIME from the environment:
   // the publish step of the live updates (#1762) gives the same time to the bundle and its manifest.
   define: { __BUILD_TIME__: JSON.stringify(process.env.BUILD_TIME || new Date().toISOString()) },

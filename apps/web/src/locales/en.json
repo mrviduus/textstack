@@ -588,6 +588,7 @@
     "pick": "Pick a book",
     "loading": "Loading the book…",
     "opening": "Opening {{name}}",
+    "openingScene": "Opening {{title}}…",
     "scrolled": "Scrolled",
     "paginated": "Paginated",
     "restore": "restore: {{state}}",

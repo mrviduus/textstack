@@ -108,7 +108,7 @@ export const downloadIo = {
     const staged = `staging/dl-${(lastStaged = Math.max(Date.now(), lastStaged + 1))}.epub`
     // ponytail: `downloadFile` is deprecated for @capacitor/file-transfer (not installed); move to its
     // `downloadFile` when this plugin drops it.
-    await Filesystem.downloadFile({ url, ...hostFile(staged), recursive: true, headers: { ...APP_HEADERS, ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
+    await Filesystem.downloadFile({ url, ...hostFile(staged), recursive: true, progress: true, headers: { ...APP_HEADERS, ...(token ? { Authorization: `Bearer ${token}` } : {}) } })
       .catch(async (e: unknown) => {
         // A failed download (a full disk) leaves no partial file, like a failed pick.
         await removeHostFile(staged).catch(() => { /* swept on a later start */ })
@@ -129,6 +129,14 @@ export const downloadIo = {
   },
   dropUnheld: (sha256: string) => readerStorage().dropUnheld(sha256),
   intact: bookFileIntact,
+}
+
+/** The progress of the book's download, from now until the returned function runs. `total`: 0 when the server does not say it. */
+export async function watchDownload(bookId: string, onProgress: (loaded: number, total: number) => void): Promise<() => void> {
+  const listener = await Filesystem.addListener('progress', ({ url, bytes, contentLength }) => {
+    if (url.includes(bookId)) onProgress(bytes, Math.max(0, contentLength))
+  })
+  return () => void listener.remove()
 }
 
 /** The ids of the books whose file is on this device. */

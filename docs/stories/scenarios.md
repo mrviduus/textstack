@@ -358,6 +358,25 @@ Step by step:
 pnpm e2e:web:debug specs/reading/light-the-stars-of-the-landing-page
 ```
 
+### Reader sees which book opens, sees the error when the connection breaks, and tries again
+
+Area: reading. Runs on: web. Code: [specs/reading/open-a-slow-book.spec.ts](../../apps/web/e2e/specs/reading/open-a-slow-book.spec.ts).
+
+1. Given a reader with a book in the library
+2. When the reader opens the book on a slow connection
+3. Then the screen says which book opens, and the reader can go back
+4. When the connection breaks
+5. Then the screen shows the error in its place
+6. When the reader tries again
+7. And the file of the book arrives
+8. Then the reader reads the book
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/open-a-slow-book
+```
+
 ### Reader turns pages, closes TextStack and continues from the same reading position
 
 Area: reading. Runs on: Android and web. Code: [specs/reading/reading-position.spec.ts](../../apps/web/e2e/specs/reading/reading-position.spec.ts).
