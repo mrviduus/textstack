@@ -16,7 +16,7 @@ To run a scenario and see each step in the app, read [the tests guide](../guides
 
 Area: account. Runs on: Android and web. Code: [specs/account/change-the-theme.spec.ts](../../apps/web/e2e/specs/account/change-the-theme.spec.ts).
 
-1. Given a reader with an account on the profile page, in the light theme
+1. Given a reader with an account, in the light theme
 2. When the reader chooses the dark theme
 3. Then the app is dark
 4. When the reader chooses the light theme, and the dark one again at once

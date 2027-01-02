@@ -5,6 +5,21 @@ const doc = document as { startViewTransition?: unknown }
 const button = document.createElement('button')
 
 describe('themeWave', () => {
+  it('aSecondTap_BeforeTheFirstChangeRan_TheLastTapWins', () => {
+    let late = () => {}
+    let end = () => {}
+    doc.startViewTransition = (change: () => void) => {
+      late = change
+      return { ready: new Promise(() => {}), finished: new Promise<void>((r) => { end = r }), skipTransition: () => {} }
+    }
+    let theme = 'dark'
+    themeWave(button, () => { theme = 'light' })
+    themeWave(button, () => { theme = 'dark' })
+    late()
+    expect(theme).toBe('dark')
+    end()
+  })
+
   afterEach(() => {
     delete doc.startViewTransition
     vi.unstubAllGlobals()

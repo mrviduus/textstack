@@ -16,7 +16,8 @@ function edge(x: number, y: number, r: number, p: number) {
   }).join(', ')
 }
 
-let running: ViewTransition | null = null
+let running: { wave: ViewTransition; apply: () => void } | null = null
+export const themeWaveRuns = () => running !== null
 
 /**
  * `change` sets the new theme. It spreads from `from` over the screen: the new theme inside the edge, the old one outside
@@ -25,7 +26,9 @@ let running: ViewTransition | null = null
  */
 export function themeWave(from: Element, change: () => void) {
   if (running || !document.startViewTransition || still()) {
-    running?.skipTransition()
+    // The browser may not have made the first change yet. It comes first, so the last tap wins.
+    running?.apply()
+    running?.wave.skipTransition()
     change()
     return
   }
@@ -35,8 +38,15 @@ export function themeWave(from: Element, change: () => void) {
   const w = innerWidth
   const h = innerHeight
   const far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 40
-  const wave = running = document.startViewTransition(change)
-  const done = () => { if (running === wave) running = null }
+  let applied = false
+  const apply = () => {
+    if (applied) return
+    applied = true
+    change()
+  }
+  const wave = document.startViewTransition(apply)
+  running = { wave, apply }
+  const done = () => { if (running?.wave === wave) running = null }
   wave.finished.then(done, done)
   wave.ready.then(() => {
     const steps = Array.from({ length: STEPS }, (_, i) => i / (STEPS - 1))
