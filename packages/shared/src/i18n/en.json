@@ -263,6 +263,15 @@
       "never": "Not synced yet. Tap to sync.",
       "off": "Sync is off on the server for now."
     },
+    "update": {
+      "available": "A new version of TextStack is out.",
+      "downloading": "Downloading the new version. You can go on reading.",
+      "failed": "The update did not work. Try again.",
+      "later": "Not now",
+      "ready": "The new version is downloaded.",
+      "restart": "Restart",
+      "start": "Update"
+    },
     "friendMaterials": {
       "about": "{{name}} shares these with you. You cannot change them.",
       "empty": "{{name}} has no highlights, notes or flashcards in this book yet."

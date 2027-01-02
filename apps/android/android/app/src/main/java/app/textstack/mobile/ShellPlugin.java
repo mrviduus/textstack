@@ -17,6 +17,14 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+import com.google.android.play.core.appupdate.AppUpdateInfo;
+import com.google.android.play.core.appupdate.AppUpdateManager;
+import com.google.android.play.core.appupdate.AppUpdateManagerFactory;
+import com.google.android.play.core.appupdate.AppUpdateOptions;
+import com.google.android.play.core.install.InstallStateUpdatedListener;
+import com.google.android.play.core.install.model.AppUpdateType;
+import com.google.android.play.core.install.model.InstallStatus;
+import com.google.android.play.core.install.model.UpdateAvailability;
 
 import java.util.Collections;
 
@@ -32,6 +40,9 @@ public class ShellPlugin extends Plugin {
     private boolean underBars;
     /** The window draws under the bars (MainActivity.edgeToEdge): the reader may take the whole screen. */
     static boolean edgeToEdge;
+    private AppUpdateManager updates;
+    private final InstallStateUpdatedListener onInstall = (s) ->
+        notifyListeners("appUpdate", new JSObject().put("state", updateState(s.installStatus(), true)));
 
     /**
      * The WebView's place in the window. Capacitor's own handling is off (capacitor.config.json,
@@ -40,6 +51,8 @@ public class ShellPlugin extends Plugin {
      */
     @Override
     public void load() {
+        updates = AppUpdateManagerFactory.create(getContext());
+        updates.registerListener(onInstall);
         View decor = getActivity().getWindow().getDecorView();
         // Not the padding of the window: that one also moves the start icon (MainActivity) when it leaves.
         View page = decor.findViewById(android.R.id.content);
@@ -51,6 +64,63 @@ public class ShellPlugin extends Plugin {
             else page.setPadding(bars.left, bars.top, bars.right, keyboard ? ime : bars.bottom);
             return new WindowInsetsCompat.Builder(insets).setInsets(BARS, Insets.NONE).build();
         });
+    }
+
+    @Override
+    protected void handleOnDestroy() {
+        updates.unregisterListener(onInstall);
+    }
+
+    /** What the library's update bar shows. `offered`: Play has a newer version that the app may download. */
+    private static String updateState(int install, boolean offered) {
+        switch (install) {
+            case InstallStatus.DOWNLOADED: return "ready";
+            case InstallStatus.PENDING:
+            case InstallStatus.DOWNLOADING:
+            case InstallStatus.INSTALLING: return "downloading";
+            case InstallStatus.FAILED: return "failed";
+            case InstallStatus.INSTALLED: return "none";
+            default: return offered ? "available" : "none";
+        }
+    }
+
+    private static boolean offered(AppUpdateInfo info) {
+        return info.updateAvailability() == UpdateAvailability.UPDATE_AVAILABLE && info.isUpdateTypeAllowed(AppUpdateType.FLEXIBLE);
+    }
+
+    /**
+     * Play's answer about a newer version of the app: `state` (`updateState`) and its version code. Rejects with no
+     * network, with no Play store, or in an app that did not come from Play.
+     */
+    @PluginMethod
+    public void appUpdate(PluginCall call) {
+        updates.getAppUpdateInfo()
+            .addOnSuccessListener((info) -> {
+                // An old failed download is not news: the version is offered again.
+                int install = info.installStatus() == InstallStatus.FAILED ? InstallStatus.UNKNOWN : info.installStatus();
+                call.resolve(new JSObject().put("state", updateState(install, offered(info))).put("version", info.availableVersionCode()));
+            })
+            .addOnFailureListener((e) -> call.reject("Play gave no answer: " + e.getMessage(), e));
+    }
+
+    /**
+     * Play asks the reader, then downloads while the app stays open. The `appUpdate` events tell how it goes. Resolves
+     * when the reader answered. An `AppUpdateInfo` starts one update only, so this asks for a new one.
+     */
+    @PluginMethod
+    public void startAppUpdate(PluginCall call) {
+        updates.getAppUpdateInfo()
+            .onSuccessTask((info) -> updates.startUpdateFlow(info, getActivity(), AppUpdateOptions.defaultOptions(AppUpdateType.FLEXIBLE)))
+            .addOnSuccessListener((answer) -> call.resolve())
+            .addOnFailureListener((e) -> call.reject("the update did not start: " + e.getMessage(), e));
+    }
+
+    /** Installs the version that is ready. Play closes the app and opens it again. */
+    @PluginMethod
+    public void finishAppUpdate(PluginCall call) {
+        updates.completeUpdate()
+            .addOnSuccessListener((done) -> call.resolve())
+            .addOnFailureListener((e) -> call.reject("the update was not installed: " + e.getMessage(), e));
     }
 
     /**

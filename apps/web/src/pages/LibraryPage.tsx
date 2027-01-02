@@ -31,6 +31,7 @@ import { appReady } from '../loading/scene'
 import { platform } from '../platform'
 import { Toast } from '../components/Toast'
 import { SyncStatus } from '../components/SyncStatus'
+import { AppUpdateBar } from '../components/AppUpdateBar'
 import { LibraryToolbar } from '../components/library/LibraryToolbar'
 import { UploadBookListItem } from '../components/library/UploadBookListItem'
 import { emitDataChanges, useDataChange } from '../lib/dataEvents'
@@ -276,6 +277,8 @@ export function LibraryPage() {
           return (
             <div id="library-grid" style={{ scrollMarginTop: '90px' }}>
               <LibrarySearch value={query} onChange={setQuery} onSubmit={find.searchCatalog} />
+
+              <AppUpdateBar />
 
               {!isAuthenticated && totalRaw > 0 && (
                 <div className="library-signed-out" role="status">

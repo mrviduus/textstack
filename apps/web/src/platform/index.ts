@@ -20,6 +20,9 @@ import type * as vocabulary from '../api/vocabulary'
  * account's. `running`: a pass runs now. `failed`: the last pass ended with an error. `off`: the server has the sync off. */
 export interface SyncStatus { last: number | null; pending: number; refused: boolean; running: boolean; /** The last pass stopped early; the app tries again in some seconds (#2077). */ retrying: boolean; failed: boolean; off: boolean }
 
+/** Android: a newer version of the app in Play. `version`: its version code. `ready`: downloaded, a restart installs it. */
+export interface AppUpdate { state: 'none' | 'available' | 'downloading' | 'ready' | 'failed'; version: number }
+
 export interface VocabReminderSettings { enabled: boolean; hour: number; minute: number }
 export interface VocabReminder {
   /** The stored choice (off until the reader turns it on). */
@@ -143,6 +146,12 @@ export interface Platform {
    * id of the live update bundle that runs (null: the APK's own bundle). The Profile tab shows them. Absent on the website.
    */
   appBuild?(): Promise<{ version: string; build: string; builtAt: string; bundle: string | null }>
+  /**
+   * Android: the update of the app itself, from Play (a live update needs none of this). `watch` tells the state now, at
+   * each change, and when the app shows again; the returned function stops it. `start`: Play asks the reader and
+   * downloads. `restart`: installs what is ready. Absent on the website.
+   */
+  appUpdate?: { watch(handler: (update: AppUpdate) => void): () => void; start(): Promise<void>; restart(): Promise<void> }
   /** Google sign-in. Web: Google Identity Services. Android: the native account chooser. */
   google: {
     /** Sets up the sign-in once. `onIdToken` gets the Google id token of each sign-in. False: not offered. */

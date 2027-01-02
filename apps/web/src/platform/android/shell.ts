@@ -1,5 +1,6 @@
 // The shell's own plugin (apps/android `ShellPlugin.java`): what no Capacitor plugin does. Registered once, here.
-import { registerPlugin } from '@capacitor/core'
+import { registerPlugin, type PluginListenerHandle } from '@capacitor/core'
+import type { AppUpdate } from '..'
 
 export const Shell = registerPlugin<{
   setBarsBackground(rgb: { r: number; g: number; b: number }): Promise<void>
@@ -20,4 +21,12 @@ export const Shell = registerPlugin<{
   share(options: { title?: string; text: string }): Promise<void>
   /** The live updates: the APK's native level, and `signed`: the APK has the key that checks a bundle. */
   nativeLevel(): Promise<{ level: number; signed: boolean }>
+  /** What Play says of a newer version of the app. Rejects when Play gives no answer. */
+  appUpdate(): Promise<AppUpdate>
+  /** Play asks the reader, then downloads. Resolves at the answer, also a "no". */
+  startAppUpdate(): Promise<void>
+  /** Installs the version that is ready; the app restarts. */
+  finishAppUpdate(): Promise<void>
+  /** The download goes on. The event has no version. */
+  addListener(event: 'appUpdate', handler: (e: Pick<AppUpdate, 'state'>) => void): Promise<PluginListenerHandle>
 }>('Shell')
