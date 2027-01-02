@@ -142,7 +142,7 @@ jobs:
           if-no-files-found: error
           retention-days: 30
 
-      - uses: expo/expo-github-action@5273c2136bd09c2a341fe3340d3e767ce5a13015 # v9.0.2
+      - uses: expo/expo-github-action@fff17c9d151baaa36bea7a3c408ba2345fd38b7e # v9.0.3
         if: ${{ inputs.upload }}
         with:
           eas-version: latest
