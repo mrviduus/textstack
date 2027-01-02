@@ -81,6 +81,14 @@ describe('the loading scene', () => {
     expect(scene()).toBeNull()
   })
 
+  it('the copy of the system icon is gone before the content appears', () => {
+    showScene({ splash: true })
+    wait(1000)
+    appReady()
+    expect(scene()).not.toBeNull()
+    expect(document.querySelector('.loading-scene__splash')).toBeNull()
+  })
+
   it('a book takes the scene of the start, and the start does not end it', () => {
     showScene({ splash: true })
     const start = scene()

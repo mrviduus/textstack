@@ -75,12 +75,17 @@ public class ShellPlugin extends Plugin {
     /** The loading scene is in the page (apps/web loading/boot.ts): when it is drawn, the start icon leaves. Resolves then. */
     @PluginMethod
     public void sceneShown(PluginCall call) {
-        getActivity().runOnUiThread(() -> getBridge().getWebView().postVisualStateCallback(0, new WebView.VisualStateCallback() {
-            @Override
-            public void onComplete(long id) {
-                ((MainActivity) getActivity()).sceneDrawn(call::resolve);
-            }
-        }));
+        MainActivity activity = (MainActivity) getActivity();
+        activity.runOnUiThread(() -> {
+            // The WebView is gone with its activity.
+            if (activity.isDestroyed()) return;
+            getBridge().getWebView().postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                @Override
+                public void onComplete(long id) {
+                    activity.sceneDrawn(call::resolve);
+                }
+            });
+        });
     }
 
     /**

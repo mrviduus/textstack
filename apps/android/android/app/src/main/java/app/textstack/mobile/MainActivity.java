@@ -16,6 +16,8 @@ import com.getcapacitor.BridgeActivity;
 public class MainActivity extends BridgeActivity {
     /** The start icon leaves after this time, also if the page did not say that its loading scene is drawn. */
     private static final long ICON_MAX_MS = 2000;
+    /** Android sometimes starts the activity with no start icon (a new font size, for example), so nothing says that it left. */
+    private static final long ICON_LEAVES_MS = 300;
     private boolean sceneDrawn;
     private boolean iconLeft;
     private Runnable whenIconLeft;
@@ -26,11 +28,9 @@ public class MainActivity extends BridgeActivity {
         long start = SystemClock.uptimeMillis();
         SplashScreen icon = SplashScreen.installSplashScreen(this);
         icon.setKeepOnScreenCondition(() -> !sceneDrawn && SystemClock.uptimeMillis() - start < ICON_MAX_MS);
-        icon.setOnExitAnimationListener((view) -> {
-            view.remove();
-            iconLeft = true;
-            if (whenIconLeft != null) whenIconLeft.run();
-        });
+        // Android 12 has its own call. There the library's call also sets the bars' icons to white, on a light page too.
+        if (Build.VERSION.SDK_INT >= 31) getSplashScreen().setOnExitAnimationListener((view) -> { view.remove(); iconLeft(); });
+        else icon.setOnExitAnimationListener((view) -> { view.remove(); iconLeft(); });
         // Before the bridge starts: it takes the list of plugins then.
         registerPlugin(ShellPlugin.class);
         // Android starts the app again from Recents with the intent of the first start. A password reset link
@@ -42,13 +42,22 @@ public class MainActivity extends BridgeActivity {
         ShellPlugin.edgeToEdge = edgeToEdge(getWindow());
         // No bridge: the device has no WebView and Capacitor shows its own screen for that.
         if (bridge != null) bridge.setWebViewClient(new ReaderFrameClient(bridge));
+        else sceneDrawn = true;
     }
 
     /** The page's loading scene is drawn under the start icon: the icon leaves, then `then` runs (`ShellPlugin.sceneShown`). */
     void sceneDrawn(Runnable then) {
         sceneDrawn = true;
-        if (iconLeft) then.run();
-        else whenIconLeft = then;
+        whenIconLeft = then;
+        if (iconLeft) iconLeft();
+        else getWindow().getDecorView().postDelayed(this::iconLeft, ICON_LEAVES_MS);
+    }
+
+    private void iconLeft() {
+        iconLeft = true;
+        Runnable then = whenIconLeft;
+        whenIconLeft = null;
+        if (then != null) then.run();
     }
 
     /**
