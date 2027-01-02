@@ -4,16 +4,33 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.os.Build;
 import android.os.Bundle;
+import android.os.SystemClock;
 import android.view.Window;
 import android.view.WindowManager;
 
+import androidx.core.splashscreen.SplashScreen;
 import androidx.core.view.WindowCompat;
 
 import com.getcapacitor.BridgeActivity;
 
 public class MainActivity extends BridgeActivity {
+    /** The start icon leaves after this time, also if the page did not say that its loading scene is drawn. */
+    private static final long ICON_MAX_MS = 2000;
+    private boolean sceneDrawn;
+    private boolean iconLeft;
+    private Runnable whenIconLeft;
+
     @Override
     protected void onCreate(Bundle savedInstanceState) {
+        // The start icon stays until the loading scene is under it, in the same place, and then leaves with no fade.
+        long start = SystemClock.uptimeMillis();
+        SplashScreen icon = SplashScreen.installSplashScreen(this);
+        icon.setKeepOnScreenCondition(() -> !sceneDrawn && SystemClock.uptimeMillis() - start < ICON_MAX_MS);
+        icon.setOnExitAnimationListener((view) -> {
+            view.remove();
+            iconLeft = true;
+            if (whenIconLeft != null) whenIconLeft.run();
+        });
         // Before the bridge starts: it takes the list of plugins then.
         registerPlugin(ShellPlugin.class);
         // Android starts the app again from Recents with the intent of the first start. A password reset link
@@ -25,6 +42,13 @@ public class MainActivity extends BridgeActivity {
         ShellPlugin.edgeToEdge = edgeToEdge(getWindow());
         // No bridge: the device has no WebView and Capacitor shows its own screen for that.
         if (bridge != null) bridge.setWebViewClient(new ReaderFrameClient(bridge));
+    }
+
+    /** The page's loading scene is drawn under the start icon: the icon leaves, then `then` runs (`ShellPlugin.sceneShown`). */
+    void sceneDrawn(Runnable then) {
+        sceneDrawn = true;
+        if (iconLeft) then.run();
+        else whenIconLeft = then;
     }
 
     /**
