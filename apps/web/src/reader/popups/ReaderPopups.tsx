@@ -187,6 +187,8 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   // The word saved in this card: its line in the book draws when the card is gone, or has changed to another text.
   const [savedHere, setSavedHere] = useState<string | null>(null)
   const holdsMarks = !!place && savedHere === place
+  // The card is gone or is about another text: the next card at this place holds nothing.
+  useEffect(() => setSavedHere((s) => (s === place ? s : null)), [place])
   useEffect(() => {
     if (holdsMarks) return
     onMarks?.(markWordsOf([...vocabMap].map(([word, v]) => ({ word, stage: v.stage, translation: v.translation }))))
@@ -285,7 +287,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   const spoken = spokenOf(popup)
 
   const close = () => onClose(popup?.kind === 'selection')
-  // Copied: time to see the tick, then the card goes. Another card, or a selection that changes, is not closed.
+  // Copied: time to see the tick, then the card goes. Another card, a selection that changes, or a card the reader uses again is not closed.
   const [copiedAt, setCopiedAt] = useState<string | null>(null)
   const closeNow = useRef(close)
   closeNow.current = close
@@ -318,6 +320,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
           box={box}
           anchored={anchored}
           away={changing}
+          onUse={() => setCopiedAt(null)}
           onClose={close}
           card={{ kind: 'text', text: {
             tapped: popup?.kind === 'word',
@@ -342,7 +345,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
               onSave: save,
               onRemove: removable ? () => {
                 removedHere.current.add(normalizeVocabKey(saveText))
-                void vocab.removeWord(removable, saveText).catch(() => setToast(t('reader.vocab.removeFailed')))
+                void vocab.removeWord(removable, saveText).then(() => setSavedHere(null)).catch(() => setToast(t('reader.vocab.removeFailed')))
               } : undefined,
             } : undefined,
             language: { native: nativeLanguage, book: bookLanguage, confirmed: hasConfirmedLanguage || !translates, onChange: setNativeLanguage },

@@ -431,6 +431,13 @@ describe('ReaderPopups says what happened (#2109)', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 
+  it('copyThenAnotherButton_TheCardStays', async () => {
+    await copy(async () => {})
+    fireEvent.click(screen.getByRole('button', { name: 'Explain in context' }))
+    await new Promise((r) => setTimeout(r, 800))
+    expect(onClose).not.toHaveBeenCalled()
+  })
+
   it('save_SaysSaving_UntilTheServerAnswers', async () => {
     let answer: (v: unknown) => void = () => {}
     api.saveWord.mockReturnValue(new Promise((r) => { answer = r }))
@@ -487,6 +494,10 @@ describe('ReaderPopups saved-word marks (#1271)', () => {
     view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={null} onMarks={onMarks} />)
     expect(onMarks.mock.lastCall![0]).toContainEqual({ word: 'heron', stage: 0, gloss: null })
     expect(api.getReaderVocab).toHaveBeenCalledTimes(1)
+    // Opened again and removed: its line goes at once, with the card open.
+    view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('heron')} onMarks={onMarks} />)
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from vocabulary' }))
+    await vi.waitFor(() => expect(onMarks.mock.lastCall![0]).not.toContainEqual(expect.objectContaining({ word: 'heron' })))
   })
 
   it('missingTranslations_BackfilledOnce_ThenMarkedWithThem', async () => {

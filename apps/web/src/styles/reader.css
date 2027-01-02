@@ -1169,8 +1169,8 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .reader-card__save--now .save-icon__tick { transition: stroke-dashoffset var(--motion-base) var(--ease-enter) var(--motion-base); }
 @keyframes save-icon-turn { to { transform: rotate(360deg); } }
 
-/* The word is removed: the tick goes back, the plus returns, the button fills again. */
-.reader-card__save--idle { transition: background-color var(--motion-fast) var(--ease-enter), color var(--motion-fast) var(--ease-enter), scale var(--motion-instant) var(--ease-enter); }
+/* The word is removed: the tick goes back, the plus returns, the button fills again. The press (`scale`) is here too, not in the shared list below: a later rule there would replace this one. */
+.reader-card__save { transition: background-color var(--motion-fast) var(--ease-enter), color var(--motion-fast) var(--ease-enter), scale var(--motion-instant) var(--ease-enter); }
 
 /* The other buttons of the card: an icon that changed comes in, one that waits for its answer breathes. */
 .reader-card__icon { display: inline-flex; }
@@ -1802,11 +1802,10 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 
 /* A press: the button answers the finger. The `scale` property, not `transform`: some of these are centred or grown by
    `transform`. Not the page turns (the page is the answer) and not the rows of a menu (they change colour).
-   `.selection-toolbar__color` has this transition in its own rule. */
+   `.selection-toolbar__color` and `.reader-card__save` have this transition in their own rules. */
 .reader-top-bar__back,
 .reader-top-bar__btn:not(.reader-footer__chevron),
 .reader-card__action,
-.reader-card__save,
 .reader-card__close,
 .pdf-hl-popup__swatch,
 .note-editor__delete,

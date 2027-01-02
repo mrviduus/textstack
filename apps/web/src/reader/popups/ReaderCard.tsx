@@ -69,6 +69,8 @@ interface Props {
   anchored?: boolean
   /** #2127: the selection changes (a handle moves): the card is hidden and lets touches pass. */
   away?: boolean
+  /** The reader pressed something in the card. */
+  onUse?: () => void
   onClose: () => void
   card: { kind: 'text'; text: TextCard } | { kind: 'highlight'; highlight: HighlightCard } | { kind: 'friend'; friend: FriendCard }
 }
@@ -229,7 +231,7 @@ function usePlace(anchor: Rect | null | undefined, bottomBar: number, card: Reac
  * Closes on ×, Escape and a tap in the book (the host's `popupStep`), and by itself after a save, or for a tapped word
  * the reader does not use the card of (`closeAfter`).
  */
-export function ReaderCard({ text, above, below = 0, box = null, anchored = false, away = false, onClose, card }: Props) {
+export function ReaderCard({ text, above, below = 0, box = null, anchored = false, away = false, onClose, onUse, card }: Props) {
   const { t } = useTranslation()
   const root = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
@@ -327,6 +329,7 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
       onPointerDown={touch}
       onPointerEnter={use}
       onFocus={touch}
+      onClickCapture={onUse}
     >
       <div ref={body}>
       <div className="reader-card__header">

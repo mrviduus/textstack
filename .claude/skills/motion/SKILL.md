@@ -99,7 +99,7 @@ Where: `SaveButton` and the timers in `ReaderCard.tsx`, `holdsMarks` in `ReaderP
 **The other buttons of the word card: each one shows its own result.**
 Where: `Action` in `ReaderCard.tsx`, `.reader-card__icon--new` and `.reader-card__action--waiting` in `styles/reader.css`.
 - Remove: the save in reverse. The tick goes back and the plus returns, 140 ms.
-- Copy: the icon becomes a tick, 140 ms. After 700 ms the card closes. If the copy fails, the card stays.
+- Copy: the icon becomes a tick, 140 ms. After 700 ms the card closes. If the reader uses the card again in that time, or the copy fails, the card stays.
 - Explain: the lamp breathes only while the answer is on its way. Then the text fades in.
 - Listen: the icon changes from the speaker to the spinner to the stop square, 140 ms each.
 - A colour or Note: no motion of its own. The highlight that paints in the book is the answer.
