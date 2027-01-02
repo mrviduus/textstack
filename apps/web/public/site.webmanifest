@@ -1,7 +1,7 @@
 {
   "name": "TextStack Reader",
   "short_name": "TextStack",
-  "description": "Read your own books with Claude or ChatGPT. Select a word for an explanation, save words to review, and discuss each chapter with your AI assistant.",
+  "description": "TextStack Reader is a free reader for your own EPUB and PDF books, on the web and Android. It works with your own ChatGPT or Claude.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#FAFAF9",

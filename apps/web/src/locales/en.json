@@ -35,8 +35,8 @@
       "startReading": "Start reading",
       "pauseMotion": "Pause motion",
       "resumeMotion": "Resume motion",
-      "seoTitle": "TextStack: read your books with Claude or ChatGPT",
-      "seoDescription": "Add your e-books, select a word to understand it, and talk chapters through with Claude or ChatGPT. Web and Android. EPUB, MOBI, AZW3, FB2, CBZ, PDF.",
+      "seoTitle": "TextStack Reader: read EPUBs with ChatGPT and Claude",
+      "seoDescription": "TextStack Reader is a free reader for your own EPUB and PDF books, on the web and Android. It works with your own ChatGPT or Claude.",
       "free": "Free. No card. Your first book needs no account."
     },
     "galaxy": {

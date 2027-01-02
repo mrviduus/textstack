@@ -53,7 +53,7 @@ BrowserRouter → AuthProvider → GuestLimitsProvider → NativeLanguageProvide
 
 ## Routing
 
-`/` → `/en`. Unprefixed `/library`, `/vocabulary`, legal pages … redirect to `/en/…`. Retired catalog URLs answer `410 Gone` from nginx (M6 D1). `sitemap.xml` (`apps/web/public/`) lists the indexable pages: a new public page needs a line there, and a test fails without it. `tools/checks/check-sitemaps.mjs` checks both sitemaps.
+`/` → `/en`. Unprefixed `/library`, `/vocabulary`, legal pages … redirect to `/en/…`. Retired catalog URLs answer `410 Gone` from nginx (M6 D1). `sitemap.xml` (`apps/web/public/`) lists the indexable pages: a new public page needs a line there, and a test fails without it. `tools/checks/check-sitemaps.mjs` checks both sitemaps. The landing page, About, Privacy and Terms have their text in the HTML before JavaScript runs (`scripts/prerender-pages.mjs`); `tools/checks/check-static-pages.mjs` checks it.
 
 ## API client
 
