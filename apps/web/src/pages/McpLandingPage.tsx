@@ -93,6 +93,7 @@ export function McpLandingPage() {
     { name: 'set_book_progress', desc: t('mcp.tools.setBookProgress') },
     { name: 'share_chapter', desc: t('mcp.tools.shareChapter') },
     { name: 'get_shared_chapter', desc: t('mcp.tools.getSharedChapter') },
+    { name: 'get_my_chapter', desc: t('mcp.tools.getMyChapter') },
     { name: 'save_checkpoint', desc: t('mcp.tools.saveCheckpoint') },
     { name: 'list_checkpoints', desc: t('mcp.tools.listCheckpoints') },
     { name: 'delete_checkpoint', desc: t('mcp.tools.deleteCheckpoint') },

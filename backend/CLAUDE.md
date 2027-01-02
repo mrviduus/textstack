@@ -45,6 +45,7 @@ The source of truth is `backend/src/Api/Endpoints/` (`Map*Endpoints()` in `Progr
 - library: `GET /library/changes`, `GET /books/by-sha256/{sha256}`, `PUT/PATCH/DELETE /books/{id}`
 - bytes: `PUT|GET /books/{id}/files/{fileId}/parts[/{index}]` (GET lists the stored parts: resume), `POST|GET /books/{id}/files/{fileId}/content`, `PUT|GET /books/{id}/cover`
 - TOC (ADR-033 P3): `PUT /books/{id}/files/{fileId}/toc`; chapters: `GET /books/{id}/files/{fileId}/chapters` (the synced `toc`; empty until a reading screen writes it; no chapter text, ADR-033)
+- chapter text for the assistant (ADR-043): `GET /books/{id}/chapters/{chapterKey}/text?ahead=` (read from the EPUB now, kept nowhere; 409 `chapter_ahead`, 422 `chapter_unreadable`)
 - reading: `GET /reading/changes`, `GET/PUT /books/{id}/reading-state`, `POST /books/{id}/reading-state/reset`, `PUT /reading/sessions/{clientSessionId}`, `GET /stats?period=&tz=` (#1366)
 - annotations (highlights, notes, bookmarks): `GET /annotations/changes`, `PUT/DELETE /annotations/{id}`
 - vocabulary: `GET /vocabulary/changes`, `GET /vocabulary/due`, `PUT /vocabulary/words`, `GET/PATCH/DELETE /vocabulary/words/{id}`, `POST /vocabulary/words/{id}/restore`, `POST /vocabulary/reviews`

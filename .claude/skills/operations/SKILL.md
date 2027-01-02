@@ -49,7 +49,7 @@ Rate limiting zones in nginx: API, uploads, translation, MCP (`infra/nginx/texts
 
 ## MCP Server (`backend/src/Ai/TextStack.Ai.Mcp/`)
 
-The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 34 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
+The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call becomes an HTTP request to the V2 sync API (`/me/v2/*`; no DB/EF/OpenAI). The bridge answers in the shapes that the tool catalog maps (`Http/TextStackApiClient.V2*.cs`). There are 35 tools. Every tool is Bearer-scoped and keyed by the book's `bookId`.
 
 - **The reader's books**:
   - `search_my_library`: title/author + tags; V2 has no full-text search.
@@ -69,11 +69,12 @@ The server is a thin, stateless MCP↔HTTP bridge (Phase 8). Every tool call bec
   - `get_my_reading`: the shelf, with **no arguments**. It is the only way in when the model holds no id.
   - `get_book_progress`.
   - `set_book_progress`: records a chapter finished ANYWHERE (audiobook, paper), and the reading screen resumes at the next chapter.
+- **Chapter text** (ADR-043): `get_my_chapter` reads one chapter from the stored EPUB (`EpubText`), and nothing keeps the text. The server stops it after the next chapter, unless `readAhead` is true.
 - **Discussion** (#1316): `share_chapter`, `save_checkpoint`, `list_checkpoints`, `delete_checkpoint`, `get_shared_chapter`. `get_shared_chapter` reads one of the caller's own shares in parts of 40,000 characters. It takes the id that Discuss on the V2 reading screen hands over as `(TextStack: book <bookId>, share <shareId>)`, named in `McpBridgeCore.Instructions`.
 - **Deleted**: `get_my_chapter` went with server-side extraction (ADR-033 P4). The catalog, edition-highlight and chapter-review tools (`search_books`, `get_book`, `get_chapter`, `list_my_highlights`, `save_highlight`, `get_chapter_review`, `save_chapter_review`) were deleted at M6 (D6, NuGet 2.0.0).
 - **Tool count**: four tests assert it (`McpManifestDriftTests`, `McpStdioSmokeTests`, `McpOverTheWireTests`, `McpManifestEndpointTests`). The manifest's names equal the bridge's registered names. The descriptions live once, in `Contracts/Mcp/McpManifest.cs`, which the runtime catalog reads.
 
-**There is no question-answering tool.** `ask_book` and the retrieval spine behind it were deleted 2026-09-10. Only 7 books of 1498 were ever indexed. The vision PDF transcription that fed the index was 94% of the project's lifetime LLM spend. Now an assistant reads a chapter that the reader shares from the reading screen (`get_shared_chapter`). The assistant reasons over it on the reader's own subscription.
+**There is no question-answering tool.** `ask_book` and the retrieval spine behind it were deleted 2026-09-10. Only 7 books of 1498 were ever indexed. The vision PDF transcription that fed the index was 94% of the project's lifetime LLM spend. Now an assistant reads a chapter of an EPUB (`get_my_chapter`) or a chapter that the reader shares (`get_shared_chapter`). The assistant reasons over it on the reader's own subscription.
 
 **Assistant writes**: an MCP highlight is a V2 highlight (an `annotations` row). Its `locator` (scheme `textstack-anchor-v1`) carries `source: "mcp"`. V2 has no per-book ceiling. The assistant writes are rate limited per reader (`assistant-write`).
 

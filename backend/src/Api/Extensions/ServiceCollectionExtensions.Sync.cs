@@ -31,6 +31,7 @@ public static partial class ServiceCollectionExtensions
             .AddSingleton<Application.Transitional.ChapterReadService>()
             .AddSingleton<Application.Transitional.IChapterLookup>(sp => sp.GetRequiredService<Application.Transitional.ChapterReadService>())
             .AddSingleton<ReadingSyncService>()
+            .AddSingleton<ChapterTextService>()
             .AddSingleton<AnnotationSyncService>()
             .AddSingleton<VocabularySyncService>()
             .AddSingleton<QuestionCardService>()

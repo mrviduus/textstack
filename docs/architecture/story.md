@@ -52,9 +52,8 @@ flowchart LR
 
 You pick a book file. The desk puts the file in the stacks and writes a card for it in the
 catalogue. You can read at once: the reading room opens the file itself. The reading room is the
-only place that opens a book. It sends the book's list of chapters to the desk, and the desk adds
-the list to the card. Your assistant sees only the chapter titles until you share a chapter
-(Scene 5).
+only place that opens a whole book. It sends the book's list of chapters to the desk, and the desk adds
+the list to the card. Your assistant can also get a chapter (Scene 5).
 
 This is [story 1](../stories/index.md).
 
@@ -124,8 +123,9 @@ flowchart LR
 Your assistant never walks into the building. It knocks at its own door with the key you gave it.
 The door only passes requests on. The desk checks the key and decides what the assistant can see.
 That is your own books, the chapters you shared, and what you worked out before.
-The reading room sends a chapter's text only when you share that chapter. The building keeps no
-other text of your books.
+The reading room sends a chapter's text only when you share that chapter. For an EPUB, the desk can
+also take one chapter from the book in the stacks and give it to your assistant. It keeps no copy, and it stops
+after the next chapter, so the assistant does not spoil the book. You can permit more.
 
 What you and the assistant conclude is saved back the same way, through the desk.
 

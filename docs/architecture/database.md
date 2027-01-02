@@ -532,15 +532,16 @@ The assistant then reads and writes some of the reader's data with the MCP tools
 | review the words that are due | `list_due_words`, `record_word_reviews` | `vocabulary_words` |
 | see the flashcards of a book, add, review, change or delete them | `list_my_flashcards`, `add_flashcards`, `record_flashcard_reviews`, `update_flashcard`, `delete_flashcards` | `question_cards` |
 | read a chapter that the reader shared, or save one that the reader gave it | `get_shared_chapter`, `share_chapter` | `shared_chapters` |
+| read a chapter of an EPUB, from its file | `get_my_chapter` | `book_files`, `reading_state` |
 | save, list and delete stages of the talk | `save_checkpoint`, `list_checkpoints`, `delete_checkpoint` | `discussion_checkpoints` |
 | save and read conclusions | `save_insight`, `get_my_insights` | `book_insight` |
 | send feedback: a GitHub issue in a private repository | `send_feedback` | none |
 | find a book in Open Library, and see, add or remove books of "Want to read" | `find_book`, `list_want_to_read`, `add_to_want_to_read`, `remove_from_want_to_read` | `users.wishlist` (`find_book`: none) |
 
-These are all 34 tools (`McpManifest.cs`).
+These are all 35 tools (`McpManifest.cs`).
 
-The server never sends the text of a book to the assistant. The assistant gets the text of a chapter only as a
-shared chapter: a copy that the reader chose to give.
+The server keeps the text of a chapter only as a shared chapter: a copy that the reader chose to give.
+`get_my_chapter` reads a chapter from the file of an EPUB, and no table keeps it (ADR-043).
 
 ```mermaid
 flowchart LR

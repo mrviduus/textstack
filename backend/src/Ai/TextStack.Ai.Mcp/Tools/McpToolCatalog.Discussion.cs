@@ -153,6 +153,71 @@ public sealed partial class McpToolCatalog
         },
     };
 
+    private static readonly JsonElement GetMyChapterSchema = JsonDocument.Parse(
+        $$"""
+        {
+          "type": "object",
+          "properties": {
+            "bookId": { "type": "string", "format": "uuid" },
+            "chapterSlug": { "type": "string", "minLength": 1, "maxLength": {{MaxChapterKey}} },
+            "part": { "type": "integer", "minimum": 1 },
+            "readAhead": { "type": "boolean" }
+          },
+          "required": ["bookId", "chapterSlug"],
+          "additionalProperties": false
+        }
+        """).RootElement;
+
+    private McpToolDescriptor BuildGetMyChapter(TextStackApiClient api) => new()
+    {
+        Name = "get_my_chapter",
+        Title = "Read a chapter of a book",
+        ReadOnly = true,
+        Description = global::Contracts.Mcp.McpManifestCatalog.Describe("get_my_chapter"),
+        InputSchema = GetMyChapterSchema,
+        Handler = (args, ct) =>
+        {
+            if (!ArgReader.TryObject(args, out var obj, out var err, "bookId", "chapterSlug", "part", "readAhead")
+                || !ArgReader.TryRequiredGuid(obj, "bookId", out var bookId, out err)
+                || !ArgReader.TryRequiredString(obj, "chapterSlug", 1, MaxChapterKey, out var chapterSlug, out err)
+                || !ArgReader.TryOptionalInt(obj, "part", 1, int.MaxValue, out var part, out err))
+                return Task.FromResult(Error(err));
+            var readAhead = false;
+            if (obj.TryGetProperty("readAhead", out var sent) && sent.ValueKind != JsonValueKind.Null)
+            {
+                if (sent.ValueKind is not (JsonValueKind.True or JsonValueKind.False)) return Task.FromResult(Error("'readAhead' must be true or false."));
+                readAhead = sent.GetBoolean();
+            }
+
+            return InvokeAsync("get_my_chapter", ct, async () =>
+            {
+                var read = await api.GetChapterTextAsync(bookId, chapterSlug, readAhead, ct);
+                if (read.Code == "chapter_ahead")
+                    return Error("get_my_chapter: the reader has not reached this part of the book, and the next chapter is the last one you can read. "
+                        + "Ask them if you may read further ahead; only on yes, call again with readAhead: true.");
+                if (read.Code is "chapter_unreadable" or "no_content")
+                    return Error("get_my_chapter: TextStack can read the text of an EPUB that is stored on the server, and not of this chapter. "
+                        + "Ask the user to share the chapter from the TextStack reader (\"Discuss this chapter\").");
+                if (Refused("get_my_chapter", read, bookId) is { } refused) return refused;
+                var chapter = read.Value;
+                if (PartOf(chapter.GetProperty("text").GetString() ?? "", part ?? 1) is not var (text, partCount))
+                    return Error($"get_my_chapter: this chapter has no part {part}");
+                return Text(JsonSerializer.Serialize(new
+                {
+                    bookId,
+                    chapterSlug,
+                    title = chapter.GetProperty("title"),
+                    notReadYet = chapter.GetProperty("ahead"),
+                    stopsAtReadersPlace = chapter.GetProperty("stopsAtPlace"),
+                    part = part ?? 1,
+                    partCount,
+                    truncated = (part ?? 1) < partCount,
+                    text,
+                }, UnescapedJson));
+            });
+        },
+    };
+
     private static readonly JsonElement SaveCheckpointSchema = JsonDocument.Parse(
         $$"""
         {

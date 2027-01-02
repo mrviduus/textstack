@@ -20,7 +20,7 @@ The client code is `packages/shared/src/api/upload.ts`.
 
 The bytes land under `data/library` (`LibraryFileStore.cs`). The browser extension clips a page through `POST /me/books/clip`.
 
-**Chapters = the TOC from the reading screen** (ADR-033). The reading screen parses the file and syncs its TOC (`PUT …/files/{fileId}/toc`, `book_files.toc`). `GET …/chapters` serves the TOC. The TOC is empty until a client sends it: at the import, or when a reader opens the book. The server parses nothing.
+**Chapters = the TOC from the reading screen** (ADR-033). The reading screen parses the file and syncs its TOC (`PUT …/files/{fileId}/toc`, `book_files.toc`). `GET …/chapters` serves the TOC. The TOC is empty until a client sends it: at the import, or when a reader opens the book. The server parses a book in one case only: one chapter of an EPUB for the assistant (`GET /me/v2/books/{id}/chapters/{chapterKey}/text`, `EpubText`, ADR-043). It follows the chapter rule of `packages/reader/src/chapters.mjs`, so change the two together.
 
 **`chapter_number` is an ordering key, not a display ordinal.** Some books start at 0, some at 1 or 2. Show a chapter's **title** and use the number only to sort.
 

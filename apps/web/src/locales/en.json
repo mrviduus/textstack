@@ -486,7 +486,7 @@
       "toolInstallLabel": "terminal"
     },
     "tools": {
-      "heading": "The 34 tools",
+      "heading": "The 35 tools",
       "lead": "What your AI assistant can do once connected:",
       "searchMyLibrary": "Search the books you uploaded — your own library, not the public catalog (requires sign-in).",
       "getMyBook": "Fetch one of your uploaded books: metadata and chapter list; to discuss a chapter, share it from the reader (requires sign-in).",
@@ -512,6 +512,7 @@
       "setBookProgress": "Record a chapter you finished elsewhere — audiobook, paper — so the reader resumes at the next one (requires sign-in).",
       "shareChapter": "Share one chapter of a book you uploaded into the discussion (requires sign-in).",
       "getSharedChapter": "Read a chapter you shared from the reader (requires sign-in).",
+      "getMyChapter": "Read a chapter of your EPUB, with no spoilers: up to the next chapter, unless you permit more (requires sign-in).",
       "saveCheckpoint": "Save a checkpoint of a discussion about a book you uploaded (requires sign-in).",
       "listCheckpoints": "List the checkpoints saved about a book you uploaded, oldest first (requires sign-in).",
       "deleteCheckpoint": "Delete one saved discussion checkpoint (requires sign-in).",
