@@ -43,6 +43,10 @@ export function Drop({ line }: { line?: number }) {
     let run: Animation | null = null
     const radius = line === undefined ? 'var(--drop-radius, 8px)' : '1px'
     const clip = (b: Box) => `inset(${b.t}px calc(100% - ${b.r}px) calc(100% - ${b.b}px) ${b.l}px round ${radius})`
+    const size = (b: Box) => {
+      el.style.width = `${b.r}px`
+      el.style.height = `${b.b}px`
+    }
     const place = () => {
       const next = group.querySelector(CHOSEN)
       const box = next?.getBoundingClientRect()
@@ -53,7 +57,9 @@ export function Drop({ line }: { line?: number }) {
         return
       }
       const zero = el.getBoundingClientRect()
-      const b = { l: box.left - zero.left, r: box.right - zero.left, t: box.top - zero.top, b: box.bottom - zero.top }
+      // A dialog can still grow when this mounts: the boxes on the screen are smaller then.
+      const k = group.getBoundingClientRect().width / group.offsetWidth || 1
+      const b = { l: (box.left - zero.left) / k, r: (box.right - zero.left) / k, t: (box.top - zero.top) / k, b: (box.bottom - zero.top) / k }
       const target = line === undefined ? b : { ...b, t: b.b + line - 2, b: b.b + line }
       if (to && next === chosen && (Object.keys(b) as (keyof Box)[]).every((k) => Math.abs(target[k] - to![k]) < 0.5)) return
       // Where it is now, in the middle of its way too.
@@ -65,8 +71,7 @@ export function Drop({ line }: { line?: number }) {
       from = at
       to = target
       chosen = next
-      el.style.width = `${Math.max(target.r, at?.r ?? 0)}px`
-      el.style.height = `${Math.max(target.b, at?.b ?? 0)}px`
+      size(target)
       el.style.clipPath = clip(target)
       el.style.opacity = '1'
       if (!moved || !el.animate || still()) return
@@ -77,7 +82,10 @@ export function Drop({ line }: { line?: number }) {
         from = target
         return
       }
+      // Wide enough for both ends while it moves, and no longer: the layer must not make a narrow group scroll.
+      size({ ...target, r: Math.max(target.r, at.r), b: Math.max(target.b, at.b) })
       run = el.animate(Array.from({ length: 24 }, (_, i) => ({ clipPath: clip(dropAt(at, target, i / 23)) })), { duration: MS })
+      run.onfinish = () => size(target)
     }
     let ready = false
     place()

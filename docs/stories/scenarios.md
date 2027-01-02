@@ -17,11 +17,13 @@ To run a scenario and see each step in the app, read [the tests guide](../guides
 Area: account. Runs on: Android and web. Code: [specs/account/change-the-theme.spec.ts](../../apps/web/e2e/specs/account/change-the-theme.spec.ts).
 
 1. Given a reader with an account, in the light theme
-2. When the reader chooses the dark theme
-3. Then the app is dark
-4. When the reader chooses the light theme, and the dark one again at once
-5. And closes TextStack and opens it again
-6. Then the app is dark
+2. When the reader chooses the dark theme, and the light one again while the dark one spreads
+3. Then the app is light
+4. When the reader chooses the dark theme
+5. Then the app is dark
+6. When the reader chooses the light theme, and the dark one again at once
+7. And closes TextStack and opens it again
+8. Then the app is dark
 
 Step by step:
 

@@ -1,6 +1,6 @@
 import { test, expect, openTextStackAgain } from '../../support/test'
 import { signedInReader } from '../../support/account'
-import { changeThemeTwoTimesFast, chooseDarkTheme, openThemeChoice, startInLightTheme } from '../../support/theme'
+import { changeThemeInTheMiddle, changeThemeTwoTimesFast, chooseDarkTheme, openThemeChoice, startInLightTheme } from '../../support/theme'
 
 // The new theme spreads over the screen as a wave. Nothing waits for it: a second tap in the middle works.
 test.describe('Theme', () => {
@@ -11,6 +11,13 @@ test.describe('Theme', () => {
       await openThemeChoice(page)
       await startInLightTheme(page)
       await expect(page.locator('html')).not.toHaveClass(dark)
+    })
+    await step('When the reader chooses the dark theme, and the light one again while the dark one spreads', async () => {
+      await changeThemeInTheMiddle(page)
+    })
+    await step('Then the app is light', async () => {
+      // Less than the wave takes: the second tap did not wait for it.
+      await expect(page.locator('html')).not.toHaveClass(dark, { timeout: 500 })
     })
     await step('When the reader chooses the dark theme', async () => {
       await chooseDarkTheme(page)

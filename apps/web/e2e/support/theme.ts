@@ -1,4 +1,4 @@
-import type { Page } from '@playwright/test'
+import type { Locator, Page } from '@playwright/test'
 import { openProfile } from './telegram'
 import { target } from './test'
 
@@ -20,7 +20,23 @@ export async function chooseDarkTheme(page: Page) {
   await (target(page) === 'android' ? chip(page, 'Dark') : headerButton(page)).click()
 }
 
-/** From the dark theme to the light one and back, the second tap before the first wave ends. */
+/**
+ * From the light theme to the dark one and back, the second tap while the new theme still spreads. The mouse taps the point:
+ * a click on the button waits until the wave ends.
+ */
+export async function changeThemeInTheMiddle(page: Page) {
+  const android = target(page) === 'android'
+  const point = async (place: Locator) => {
+    const box = (await place.boundingBox())!
+    return [box.x + box.width / 2, box.y + box.height / 2] as const
+  }
+  const back = await point(android ? chip(page, 'Light') : headerButton(page))
+  await chooseDarkTheme(page)
+  await page.waitForFunction(() => document.getAnimations().some((a) => (a.effect as KeyframeEffect).pseudoElement === '::view-transition-new(root)'), null, { polling: 20 })
+  await page.mouse.click(...back)
+}
+
+/** Two taps in a row, before the first wave starts: from the dark theme to the light one and back. */
 export async function changeThemeTwoTimesFast(page: Page) {
   if (target(page) === 'android') {
     await chip(page, 'Light').click()

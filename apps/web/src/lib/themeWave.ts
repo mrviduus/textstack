@@ -18,14 +18,32 @@ function edge(x: number, y: number, r: number, p: number) {
 
 let running: { wave: ViewTransition; apply: () => void } | null = null
 export const themeWaveRuns = () => running !== null
+/** A tap that ended a wave is at work: no second wave. */
+let passing = false
+
+/** While a wave runs, the page is a picture and `<html>` takes every tap. The tap ends the wave and goes to what is under it. */
+function passTap(e: MouseEvent) {
+  if (!running || e.target !== document.documentElement) return
+  const { clientX, clientY } = e
+  const { wave } = running
+  wave.skipTransition()
+  const pass = () => {
+    const hit = document.elementFromPoint(clientX, clientY)?.closest<HTMLElement>('a, button, input, select, textarea, label, summary')
+    passing = true
+    hit?.focus({ preventScroll: true })
+    hit?.click()
+    passing = false
+  }
+  wave.finished.then(pass, pass)
+}
 
 /**
  * `change` sets the new theme. It spreads from `from` over the screen: the new theme inside the edge, the old one outside
  * the crest, and the crest is the green behind both (controls.css). No View Transitions, reduced motion, or a second tap
- * while a wave runs: the theme changes at once.
+ * while a wave runs: the theme changes at once. Any other tap ends the wave too, and does its work.
  */
 export function themeWave(from: Element, change: () => void) {
-  if (running || !document.startViewTransition || still()) {
+  if (running || passing || !document.startViewTransition || still()) {
     // The browser may not have made the first change yet. It comes first, so the last tap wins.
     running?.apply()
     running?.wave.skipTransition()
@@ -35,9 +53,7 @@ export function themeWave(from: Element, change: () => void) {
   const box = from.getBoundingClientRect()
   const x = box.left + box.width / 2
   const y = box.top + box.height / 2
-  const w = innerWidth
-  const h = innerHeight
-  const far = Math.hypot(Math.max(x, w - x), Math.max(y, h - y)) + 40
+  const far = Math.hypot(Math.max(x, innerWidth - x), Math.max(y, innerHeight - y)) + 40
   let applied = false
   const apply = () => {
     if (applied) return
@@ -46,7 +62,12 @@ export function themeWave(from: Element, change: () => void) {
   }
   const wave = document.startViewTransition(apply)
   running = { wave, apply }
-  const done = () => { if (running?.wave === wave) running = null }
+  addEventListener('click', passTap, true)
+  const done = () => {
+    if (running?.wave !== wave) return
+    running = null
+    removeEventListener('click', passTap, true)
+  }
   wave.finished.then(done, done)
   wave.ready.then(() => {
     const steps = Array.from({ length: STEPS }, (_, i) => i / (STEPS - 1))
@@ -55,6 +76,6 @@ export function themeWave(from: Element, change: () => void) {
       { duration: MS, easing: 'cubic-bezier(0.4, 0.1, 0.5, 0.95)', fill: 'both', pseudoElement: `::view-transition-${layer}(root)` },
     )
     play('new', (p) => `polygon(${edge(x, y, p * far, p)})`)
-    play('old', (p) => `polygon(evenodd, 0 0, ${w}px 0, ${w}px ${h}px, 0 ${h}px, 0 0, ${edge(x, y, p * far + Math.min(CREST, p * 400), p)}, 0 0)`)
+    play('old', (p) => `polygon(evenodd, 0 0, 100% 0, 100% 100%, 0 100%, 0 0, ${edge(x, y, p * far + Math.min(CREST, p * 400), p)}, 0 0)`)
   }, () => { /* skipped: the theme is there already */ })
 }

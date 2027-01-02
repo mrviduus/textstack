@@ -34,7 +34,8 @@
   background: var(--switch-thumb, var(--color-bg-card));
   /* Against the wall it goes to. */
   transform-origin: left center;
-  transition: translate var(--motion-stretch) var(--switch-way);
+  /* The origin moves too: a second tap in the middle does not jump. */
+  transition: translate var(--motion-stretch) var(--switch-way), transform-origin var(--motion-fast) linear;
 }
 .switch-track--on .switch-track__thumb { translate: 20px 0; transform-origin: right center; }
 
@@ -51,7 +52,7 @@
 
 .site-header__nav-links { --drop: var(--color-accent); }
 .vocab-tabs { --drop: var(--color-primary); }
-.reading-stats__switch { --drop: var(--color-bg); --drop-radius: 6px; }
+.reading-stats__switch { --drop: color-mix(in srgb, var(--color-brand) 14%, var(--color-bg)); --drop-radius: 6px; }
 .profile-page__chips,
 .profile-page__row--chips { --drop: color-mix(in srgb, var(--color-brand) 14%, transparent); --drop-radius: 12px; }
 .changelog__switch,
@@ -62,7 +63,8 @@
 
 /* Main buttons: a press, a spring back, and the wave (pressWave.ts) behind the words. */
 :where(.press-main) { position: relative; isolation: isolate; }
-.press-main {
+/* Two times: the CSS of a lazy page comes later, with its own `transition`. */
+.press-main.press-main {
   transition: scale 380ms linear(0, 0.55 14%, 1.14 34%, 1.04 50%, 0.97 66%, 1.01 82%, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease, filter 150ms ease;
 }
 .press-main::after {
@@ -76,12 +78,12 @@
   pointer-events: none;
 }
 .press-main:active:not(:disabled, [aria-disabled='true']) { scale: 0.95 0.9; transition-duration: var(--motion-instant); }
-:is(.v2-reader, .reader-sheet) .press-main:active:not(:disabled, [aria-disabled='true']) { scale: 0.97; }
+body:has(.v2-reader) .press-main:active:not(:disabled, [aria-disabled='true']) { scale: 0.97; }
 
 /* Small and icon buttons: the press only. The reading screen has its own rules (reader.css). */
 :is(.site-header__icon-btn, .library-view-btn, .library-select-btn, .user-menu__trigger, .confirm-delete-modal__btn, .bulk-action-bar__btn, .speak-btn,
   .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn):not(.press-main, .assistant-btn--row) {
-  transition: scale var(--motion-instant) var(--ease-enter), background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+  transition: scale var(--motion-instant) var(--ease-enter), transform 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
 }
 :is(.site-header__icon-btn, .library-view-btn, .library-select-btn, .user-menu__trigger, .confirm-delete-modal__btn, .bulk-action-bar__btn, .speak-btn,
   .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn):not(.press-main, .assistant-btn--row):active:not(:disabled, [aria-disabled='true']) {
@@ -142,8 +144,8 @@
   .site-header__upload-btn:hover .material-icons-outlined { rotate: none; }
   .upload-wave--on .upload-wave__crest { animation: none; }
   /* No movement, but still an answer. */
-  .press-main { transition: none; }
-  :is(.v2-reader, .reader-sheet, body) .press-main:active:not(:disabled, [aria-disabled='true']),
+  .press-main.press-main { transition: none; }
+  :is(body, body:has(.v2-reader)) .press-main:active:not(:disabled, [aria-disabled='true']),
   :is(.site-header__icon-btn, .library-view-btn, .library-select-btn, .user-menu__trigger, .confirm-delete-modal__btn, .bulk-action-bar__btn, .speak-btn,
     .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn):not(.press-main, .assistant-btn--row):active:not(:disabled, [aria-disabled='true']) { scale: none; opacity: 0.7; }
 }

@@ -194,7 +194,8 @@ Where: `reader/FinishBook.tsx`. Keep it calm: a finished book is not a score.
 
 **Theme.** `lib/themeWave.ts`. The moon turns into the sun. The new theme spreads from the button over the screen: an uneven edge, a green crest of 34 px in front, 900 ms.
 - It uses View Transitions. Without them, the theme changes at once.
-- A tap during the wave goes through. A second change of the theme ends the wave and happens at once.
+- A tap during the wave ends it and does its work. A second change of the theme happens at once, with no second wave.
+- While a wave runs, `<html>` takes every tap: `passTap()` gives it to what is under the finger.
 - The colours on the reading screen change with no wave.
 
 **Upload.** `components/library/UploadWave.tsx`. Water fills the drop area. Its level is the real percent. Never invent progress.

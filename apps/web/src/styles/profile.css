@@ -495,6 +495,8 @@ div.profile-page__row {
 .profile-page__chip.active {
   color: var(--color-brand);
 }
+/* An action that waits for an answer (Accept, the second Remove): no group, so no Drop. */
+.profile-page__chip.active:not([aria-pressed]) { background: color-mix(in srgb, var(--color-brand) 14%, transparent); }
 
 .profile-page__row--danger {
   margin-top: 1.5rem;
