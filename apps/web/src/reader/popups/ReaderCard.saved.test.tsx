@@ -23,7 +23,7 @@ describe('the card after a save', () => {
   beforeEach(() => { vi.useFakeTimers(); onClose.mockClear() })
   afterEach(() => { cleanup(); vi.useRealTimers() })
 
-  it('saved_ShowsTheTick_LeavesAndCloses_Once', () => {
+  it('saved_ShowsTheTick_ThenCloses_Once', () => {
     const view = render(card(before))
     fireEvent.pointerDown(root()) // the tap on Save itself does not hold the card
     view.rerender(card(during))
@@ -34,11 +34,8 @@ describe('the card after a save', () => {
     wait(20)
     expect(screen.getByText('reader.wordPopup.savedStatus')).toBeTruthy()
     wait(1380)
-    expect(root().className).not.toContain('leaving')
-    wait(30)
-    expect(root().className).toContain('reader-card--leaving')
     expect(onClose).not.toHaveBeenCalled()
-    wait(300)
+    wait(30)
     expect(onClose).toHaveBeenCalledTimes(1)
     wait(20_000)
     expect(onClose).toHaveBeenCalledTimes(1)
@@ -61,9 +58,8 @@ describe('the card after a save', () => {
     const view = render(card(during))
     view.rerender(card(after))
     wait(600)
-    wait(1450)
+    wait(1300)
     fireEvent.pointerDown(root())
-    expect(root().className).not.toContain('leaving')
     wait(20_000)
     expect(onClose).not.toHaveBeenCalled()
     view.rerender(card(before)) // Remove

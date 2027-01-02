@@ -997,6 +997,24 @@ Step by step:
 pnpm e2e:android:debug specs/reading/select-text-page-stays
 ```
 
+### Reader sees every button of the card in two even rows, and Save stays there under a long explanation
+
+Area: reading. Runs on: web. Code: [specs/reading/the-word-card-on-a-narrow-phone.spec.ts](../../apps/web/e2e/specs/reading/the-word-card-on-a-narrow-phone.spec.ts).
+
+1. Given a reader with an account and a book open on a phone 360 px wide
+2. When the reader selects a word
+3. Then the colours and Note are in one row, and the tools and Save in the next one
+4. When the reader asks for an explanation, and it is longer than the card
+5. Then Save is on the screen with no scroll
+6. When the reader closes the card
+7. Then the card is gone
+
+Step by step:
+
+```bash
+pnpm e2e:web:debug specs/reading/the-word-card-on-a-narrow-phone
+```
+
 ## Story 5
 
 [A reader talks about a chapter with their assistant](index.md#story-5-a-reader-talks-about-a-chapter-with-their-assistant)

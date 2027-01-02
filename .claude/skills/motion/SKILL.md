@@ -74,26 +74,29 @@ Where: `paintFresh()` in `packages/reader/src/page.mjs`, the numbers in `paint.m
 - Right-to-left text starts from the right. Vertical text starts from the top.
 - After a change in `packages/reader/src`, run `pnpm -C packages/reader build`. Commit `readerPage.generated.ts` with it.
 
-**Word card: it grows out of the word.**
-Where: `.reader-card--anchored` in `styles/reader.css`, `placeCard()` in `reader/popups/ReaderCard.tsx`.
-- `scale(0.96 → 1)`, 140 ms, from the word. The card of a highlight does the same on a wide screen with a mouse.
-- The docked card on touch keeps its 8 px rise.
+**Word card: it grows out of the word, and goes back into it.**
+Where: `reader/popups/cardMotion.ts`, called by `ReaderCard.tsx`. Every card: a word, a selection, a highlight, a friend's highlight. Videos: `docs/internal/design/reading-screen-phone/`.
+- It opens and closes the same way: `scale(0.1 → 1)` with a fade, 240 ms, from the middle of the word. Closing plays it in reverse. The reader sees where the card came from and where it went.
+- Every close does this: ×, a tap in the book, Back, Escape, the timer, a save. The one exception: the word left its place (a page turn, a scroll). Then the card only fades, 140 ms.
+- The card closes at once. What the reader sees is a copy that takes no taps, so the book never waits.
+- Another word replaces the card at once: no old card leaves while a new one opens.
+- Closed while it opens, it goes back from the shape that is on the screen.
 - When the translation arrives, only its text fades in. Do not animate the card's height.
-- Save is the main action: the primary fill, at the end of the row. The tools wrap in their own box, so Save is never alone on a row.
+- Save is a small pale green pill at the end of the tools row. The word is the main thing in the card, not the button. The pill is 30 px high, its touch area 48 px. The tools never wrap. The rows stay at the bottom edge while a long explanation scrolls above them.
 
 **Saved word: the save, then the underline.**
 Where: `SaveButton` and the timers in `ReaderCard.tsx`, `holdsMarks` in `ReaderPopups.tsx`, `.save-icon` in `styles/reader.css`. The order:
 
 | Step | Time |
 |---|---|
-| The plus becomes a ring that turns while the word saves | 600 ms or more, so it never flashes |
+| The pill closes into a circle (`clip-path`), and a ring turns in it while the word saves | 600 ms or more, so it never flashes |
 | The ring closes | 200 ms |
-| The tick draws inside it | 200 ms |
+| The circle fills with the brand colour and gives one small pop. The tick draws in it | 420 ms |
 | The card stays | 1 s |
-| The card goes back into the word | 300 ms |
+| The card goes back into the word | 240 ms |
 | The line under the word draws from its start edge | 200 ms |
 
-- The tick comes only after the save succeeded. If the save fails, the plus comes back, the card shows the error and stays open.
+- The tick comes only after the save succeeded. If the save fails, the pill comes back, the card shows the error and stays open.
 - Nothing waits for the motion. A tap in the book or a page turn closes the card at any moment. The card takes no taps while it leaves.
 - Remove shows with the tick: the reader may change their mind. A tap on the card keeps it open.
 - A word that was saved before shows its tick with no motion.
@@ -118,7 +121,7 @@ Where: `reader/hooks/useMarkDots.ts`, `reader/MarkDots.tsx`, `.mark-dot`, `.mark
 
 **The other buttons of the word card: each one shows its own result.**
 Where: `Action` in `ReaderCard.tsx`, `.reader-card__icon--new` and `.reader-card__action--waiting` in `styles/reader.css`.
-- Remove: the save in reverse. The tick goes back and the plus returns, 140 ms.
+- Remove: the save in reverse. The circle opens into the pill, 240 ms, and the word "Save" returns.
 - Copy: the icon becomes a tick, 140 ms. After 700 ms the card closes. If the reader uses the card again in that time, or the copy fails, the card stays.
 - Explain: the lamp breathes only while the answer is on its way. Then the text fades in.
 - Listen: the icon changes from the speaker to the spinner to the stop square, 140 ms each.
@@ -160,10 +163,10 @@ Where: `reader/FinishBook.tsx`. Keep it calm: a finished book is not a score.
 
 ## Recipes: shared parts
 
-**Ring that becomes a tick** (save, upload, finish). One icon everywhere: 26 px, stroke 1.75, round caps and joins, no fill, no bounce.
+**Ring that becomes a tick** (save, upload, finish). One icon everywhere: 26 to 28 px, stroke 1.75, round caps and joins. The icon has no fill and no bounce. On the word card, the circle behind it fills (see "Saved word").
 
 ```html
-<svg class="save-icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+<svg class="save-icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
   <circle class="save-icon__ring" cx="12" cy="12" r="10" pathLength="1" />
   <path class="save-icon__tick" d="M7.9 12.3l2.8 2.8 5.5-5.5" pathLength="1" />
 </svg>
@@ -237,7 +240,7 @@ It already has much motion: the galaxy, the change from shelf to book, and the p
 
 - A tap gets an answer in 100 ms. A wait longer than 400 ms shows what happens.
 - A target for a finger is at least 48 × 48 px. Make the hit area bigger, not the icon.
-- One main button on a screen. It uses the primary fill (dark on light, light on dark). Green marks what is selected, progress and focus, not every button.
+- One main button on a screen. It uses the brand fill (`--color-brand`, on the reading screen `--reader-accent`). Green marks the main action, what is selected, progress and focus, not every button. The word card is the exception: its Save is a pale pill, and "Saved" is a small filled circle with a tick.
 - Put rare options behind "More".
 - The action that the reader wants most is the biggest and the nearest one. On the library that is "Continue".
 - A dangerous action is far from the main one, and the reader can undo it or must confirm it.
