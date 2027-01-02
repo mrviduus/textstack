@@ -12,6 +12,24 @@ To run a scenario and see each step in the app, read [the tests guide](../guides
 
 [A reader brings a book and starts reading](index.md#story-1-a-reader-brings-a-book-and-starts-reading)
 
+### Reader changes the theme, changes it again before the wave ends, and the app keeps the last choice
+
+Area: account. Runs on: Android and web. Code: [specs/account/change-the-theme.spec.ts](../../apps/web/e2e/specs/account/change-the-theme.spec.ts).
+
+1. Given a reader with an account on the profile page, in the light theme
+2. When the reader chooses the dark theme
+3. Then the app is dark
+4. When the reader chooses the light theme, and the dark one again at once
+5. And closes TextStack and opens it again
+6. Then the app is dark
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/account/change-the-theme
+pnpm e2e:web:debug specs/account/change-the-theme
+```
+
 ### Reader opens a book page from far down the library, goes back, and is at the same place
 
 Area: library. Runs on: Android and web. Code: [specs/library/back-to-the-same-place.spec.ts](../../apps/web/e2e/specs/library/back-to-the-same-place.spec.ts).

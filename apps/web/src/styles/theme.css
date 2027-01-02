@@ -92,6 +92,7 @@
 
 html.dark,
 .theme-dark {
+  --press-wave: #EAFBF1; /* the main button is mint here */
   --color-brand: #A5DFBC;
   --color-brand-hover: #BDE9CE;
   --color-on-accent: #101211;
