@@ -15,7 +15,7 @@ vi.mock('../lib/readerSync', () => ({
     sync.onHighlights = o.onHighlights
     return {
       target, restore: async () => null, loadHighlights: async () => {}, store: sync.writes, setNote: sync.writes, remove: sync.writes, draft: sync.writes,
-      flush: async () => {}, flushKeepalive: () => {}, close: async () => {}, note: () => null, real: (id: string) => id, deleted: () => false, resolveNote: () => {},
+      flush: async () => {}, flushKeepalive: () => {}, close: async () => {}, note: () => null, real: (id: string) => id, deleted: () => false, kept: () => true, resolveNote: () => {},
     }
   },
 }))

@@ -693,6 +693,25 @@ pnpm e2e:web:debug specs/vocabulary/words-in-the-reader
 
 [A reader marks a passage](index.md#story-4-a-reader-marks-a-passage)
 
+### Reader highlights a passage, and its dot on the progress bar leads back to it until the highlight is deleted
+
+Area: highlights. Runs on: Android and web. Code: [specs/highlights/a-highlight-has-its-place-on-the-bar.spec.ts](../../apps/web/e2e/specs/highlights/a-highlight-has-its-place-on-the-bar.spec.ts).
+
+1. Given a reader with an account and a book open on the reading screen
+2. When the reader marks a passage green
+3. Then the progress bar shows one dot
+4. When the reader reads some pages on and clicks the dot
+5. Then the page with the passage is on the screen again
+6. When the reader deletes the highlight
+7. Then its dot is gone
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/highlights/a-highlight-has-its-place-on-the-bar
+pnpm e2e:web:debug specs/highlights/a-highlight-has-its-place-on-the-bar
+```
+
 ### Reader finds the highlight of their assistant in the book
 
 Area: highlights. Runs on: Android and web. Code: [specs/highlights/assistant-highlight-in-the-book.spec.ts](../../apps/web/e2e/specs/highlights/assistant-highlight-in-the-book.spec.ts).

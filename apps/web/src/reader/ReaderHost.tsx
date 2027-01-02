@@ -13,7 +13,7 @@ import { popupStep, readLang, readWord, type Popup, type PopupEvent } from '../.
 import { savesWords } from '../../../../packages/reader/src/vocabSave.mjs'
 import { ttsLang } from '../../../../packages/reader/src/listen.mjs'
 import { ReaderPopups, type HighlightEditor } from './popups/ReaderPopups'
-import { isId, noteChange, readHighlightList, readHighlightRemoved, readHighlightTap, type HighlightColor, type HighlightItem } from '../../../../packages/reader/src/highlights.mjs'
+import { HIGHLIGHT_FILL, isId, noteChange, readHighlightList, readHighlightRemoved, readHighlightTap, type HighlightColor, type HighlightItem } from '../../../../packages/reader/src/highlights.mjs'
 import { showsFinishBook } from '../../../../packages/reader/src/finishBook.mjs'
 import { FinishBook } from './FinishBook'
 import { Companions } from './Companions'
@@ -44,6 +44,8 @@ import { useCheckpoints } from '../components/library/CheckpointItem'
 import { trackReadingSessionEnd } from '../lib/analytics'
 import { TocDrawer, type TocMarks } from './ReaderToc'
 import { PageBar, type Pages } from './PageBar'
+import { MarkJump, onBar as placeOnBar, THUMB_PX } from './MarkDots'
+import { useMarkDots, type Dot } from './hooks/useMarkDots'
 import { usePhone } from '../hooks/usePhone'
 import { platform } from '../platform'
 import { NO_SEARCH, createSearchRenders, readSearchResults, searchOpened, searchReset, searchStart, searchTake, type Search } from '../../../../packages/reader/src/search.mjs'
@@ -568,6 +570,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * and the deep link's highlight still to jump to (once per open).
    */
   const [highlightList, setHighlightList] = useState<HighlightItem[]>([])
+  /** The dots of the progress bar (`useMarkDots`, below), for the message handler; the book they are for, once its place is restored. */
+  const markDots = useRef<ReturnType<typeof useMarkDots> | null>(null)
+  const [marksBook, setMarksBook] = useState<string | null>(null)
   /** #1314: the open book's bookmarks, the one on screen and whether one can be made here (the page's `bookmark-list`); null until it comes. */
   const [bookmarks, setBookmarks] = useState<BookmarkList | null>(null)
   /** `opened.bookmarkable`: a bookmark can be made somewhere in the open book (#1350: a PDF, a CBZ, a pre-paginated EPUB too, by page). */
@@ -829,6 +834,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       setFinish(null)
       // The previous book's list goes; this one's comes with its `restored`.
       openedSha.current = m.book.sha256
+      setMarksBook(null)
       setHighlightList([])
       setBookmarks(null)
       setBookmarkable(m.bookmarkable === true)
@@ -861,7 +867,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         call('restore', [null])
       } else {
         const s = reader.createSync(target, {
-          onStatus: setSaveStatus,
+          onStatus: (s) => { setSaveStatus(s); markDots.current?.saved() },
           account: account.current,
           onNoteConflicts: setNoteConflicts,
           // Drawn without moving the reader; highlighting is offered from now on.
@@ -1028,6 +1034,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         }
         case 'highlighted': {
           platform.haptic('light')
+          if (isId(m.id)) markDots.current?.made(m.id)
           // Note on a selection: its highlight is made, its editor opens (the `highlight-list` with it comes next).
           const rect = noteAsked.current
           if (!rect || !isId(m.id)) return
@@ -1036,6 +1043,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           if (offersRef.current) onPopupEvent({ type: 'highlight', highlight: { id: m.id, rect, x: 0, y: 0 } })
           return
         }
+        case 'mark-places':
+          // Untrusted: only what readMarkPlaces takes.
+          markDots.current?.take(m)
+          return
         case 'highlight-tap': {
           // A tap on a drawn highlight: its editor where the toolbar would be, on an edge too (#2125).
           // Where no highlight is offered yet (the server's not in), nothing: never a page turn.
@@ -1069,6 +1080,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           // Only for the book taken last: a stale answer must not show another book as restored.
           if (!tracker.restored(m)) return
           setRestored(t('v2Reader.restore', { state: String(m.position) }))
+          setMarksBook(openedSha.current)
           if (pendingChapter.current) {
             pendingChapter.current.restored = true
             chapterJump()
@@ -1606,11 +1618,13 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   // Another account (or none): no form or "saved" of the previous one.
   useEffect(() => { setNoteSheet(null); setNoteSaved(null) }, [accountId])
   const contentsShown = tocOpen && reading
-  /** #1958: the saved words of this book, read each time the Contents panel opens (a word saved since shows). */
+  /** #1958: the saved words of this book, read when the book opens, after a save or a removal, and each time the Contents panel opens. */
   const [bookWords, setBookWords] = useState<{ bookId: string; words: BookWord[] | null; failed: boolean } | null>(null)
   const wordsBookId = vocabBook?.id ?? null
+  /** Counts the words saved and removed here. */
+  const [wordChanges, setWordChanges] = useState(0)
   useEffect(() => {
-    if (!contentsShown || !wordsBookId) return
+    if (!wordsBookId) return
     let live = true
     setBookWords((b) => (b?.bookId === wordsBookId ? { ...b, failed: false } : { bookId: wordsBookId, words: null, failed: false }))
     platform.vocabulary.getBookWords(wordsBookId).then(
@@ -1618,7 +1632,24 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
       () => { if (live) setBookWords((b) => ({ bookId: wordsBookId, words: b?.bookId === wordsBookId ? b.words : null, failed: !(b?.bookId === wordsBookId && b.words) })) },
     )
     return () => { live = false }
-  }, [contentsShown, wordsBookId])
+  }, [contentsShown, wordsBookId, wordChanges])
+  const markBar = useRef<HTMLSpanElement>(null)
+  const markLine = useRef<HTMLDivElement>(null)
+  const marked = useMarkDots({
+    book: marksBook,
+    highlights: highlightList,
+    words: wordsBookId && bookWords?.bookId === wordsBookId ? bookWords.words : null,
+    busy: !!popup,
+    kept: (id) => dev || !!sync.current?.kept(id),
+    ask: (request, asks, shown) => call('placeMarks', [request, asks, shown]),
+  })
+  markDots.current = marked
+  const goMark = (d: Dot) => jumpTo(d.cfi ?? d.index)
+  /** Where a dot lands now: on the slider, or on the thin line with the bars hidden. */
+  const landing = (d: Dot) => {
+    const box = (barsHiddenRef.current ? markLine : markBar).current?.getBoundingClientRect()
+    return box && pagesNow ? { x: box.left + THUMB_PX + placeOnBar(d.fraction, pagesNow.pages) * (box.width - 2 * THUMB_PX), y: box.top + box.height / 2 } : null
+  }
   useEffect(() => {
     const describe = marksDescribe.current
     if (!contentsShown || !describe) return
@@ -1778,7 +1809,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         </>
       )}
       <footer ref={footer} className="reader-footer" onFocus={showBars} inert={lightboxOpen}>
-        {phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
+        {phone && reading && pagesNow ? <PageBar phone pages={pagesNow} onGo={goToPage} dots={marked.dots} landed={marked.landed} onMark={goMark} track={markBar} />
+          : phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
         {/* A wide screen (#1930): « Back Forward | the page (a field on a click), the chapter, the slider | the time
             left ». The chapters before and after by their titles in their names (#1919). A right-to-left book: the
             chapter before is on the right, as its side arrows go. The phone's bar stays small: ‹ place › (Contents
@@ -1812,7 +1844,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             <span className="reader-footer__counter v2-reader__place" data-testid="v2-status">
               {pagesNow && reading ? (
                 <>
-                  <PageBar pages={pagesNow} onGo={goToPage} />
+                  <PageBar pages={pagesNow} onGo={goToPage} dots={marked.dots} landed={marked.landed} onMark={goMark} track={markBar} />
                   {currentEntry && <span className="v2-reader__place-chapter">{currentEntry.label}</span>}
                 </>
               ) : statusLine}
@@ -1831,6 +1863,15 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           </div>
         )}
       </footer>
+      {/* A new mark with the bars hidden: a thin line takes its dot, then goes. */}
+      {reading && barsHidden && !lightboxOpen && pagesNow && marked.lineIds.size > 0 && (
+        <div ref={markLine} className="mark-line" aria-hidden="true" data-testid="mark-line" style={{ '--read': placeOnBar(timePlace?.fraction ?? 0, pagesNow.pages) } as CSSProperties}>
+          {marked.dots.filter((d) => marked.lineIds.has(d.id)).map((d) => (
+            <span key={d.id} className={`mark-dot mark-dot--landed${d.color ? '' : ' mark-dot--word'}`} style={{ '--at': placeOnBar(d.fraction, pagesNow.pages), background: d.color ? HIGHLIGHT_FILL[d.color] : undefined } as CSSProperties} />
+          ))}
+        </div>
+      )}
+      {reading && marked.jumps.map((j) => <MarkJump key={j.dot.id} jump={j} to={() => landing(j.dot)} onLand={() => marked.land(j.dot.id)} />)}
       {/* #1930: after a jump, the way back to the chapter it left: the notice goes with a turn, its close button, or
           after a while. */}
       {reading && goBack && !lightboxOpen && (
@@ -1910,6 +1951,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             marks.current = { ...marks.current, words }
             sendMarks()
           }}
+          onWords={() => setWordChanges((n) => n + 1)}
           onClose={closePopup}
           lang={ttsLanguage}
           // Read aloud at the voice's own speed: this is a reader, not an audiobook (owner 2026-12-17).

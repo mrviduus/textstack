@@ -149,6 +149,8 @@ export interface ReaderSync {
   real(id: string): string
   /** #1312 review: the server's row for this page id is a tombstone (deleted elsewhere): not editable. */
   deleted(id: string): boolean
+  /** The highlight of this page id is saved (on the web: the server has it; in the Android app: the device). */
+  kept(id: string): boolean
   /** Another open, or the host unmounted: one last pass of what is unsaved (`last` too, as above), then nothing more is written. */
   close(last?: string): Promise<void>
 }
@@ -673,6 +675,7 @@ export function createReaderSync(t: SyncTarget, o: {
     },
     real,
     deleted: (pageId) => !!held.get(real(pageId))?.deleted,
+    kept: (pageId) => !!held.get(real(pageId))?.highlight,
     remove(pageId) {
       const id = real(pageId)
       // A tombstone already (deleted elsewhere, or by this tab): nothing to send.

@@ -66,6 +66,8 @@ interface Props {
    * backfilled): `useReaderVocabulary` reads them once per mount, keeps them in memory and fills missing translations once.
    */
   onMarks?: (words: MarkWord[]) => void
+  /** A word was saved (its card is closed) or removed. */
+  onWords?: () => void
   /** The word popup or the toolbar closed (`selectionDone` false), or the selection's actions are done (true): the page's selection goes, and the toolbar if it is still what is open (never a newer word popup). */
   onClose: (selectionDone: boolean) => void
   /** #1272: the language the book is spoken in (listen.mjs `ttsLang`); null: no Listen (Ukrainian, no language). */
@@ -93,7 +95,7 @@ const placeOf = (p: Extract<Popup, { kind: 'word' | 'selection' }>, bookId?: str
  * to the vocabulary only on Save. Listen (#1272): the legacy `useTts`, the page marking the range spoken. The vocabulary
  * is `useReaderVocabulary` (guests' words, the session minted on the third, nudges at 3 and 10).
  */
-export function ReaderPopups({ popup, above, below, frame, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, onNote, highlight, friend, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
+export function ReaderPopups({ popup, above, below, frame, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, onNote, highlight, friend, onMarks, onWords, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
   const { t } = useTranslation()
   const { openAuthModal } = useAuth()
   const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage, translates } = useNativeLanguage()
@@ -193,6 +195,14 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     if (holdsMarks) return
     onMarks?.(markWordsOf([...vocabMap].map(([word, v]) => ({ word, stage: v.stage, translation: v.translation }))))
   }, [vocabMap, holdsMarks])
+  /** The words of the last look, null before they are loaded: a change after that is the reader's save or removal. */
+  const wordsSeen = useRef<string | null>(null)
+  useEffect(() => {
+    if (holdsMarks || !loaded) return
+    const now = [...vocabMap.keys()].join('\n')
+    if (wordsSeen.current !== null && wordsSeen.current !== now) onWords?.()
+    wordsSeen.current = now
+  }, [vocabMap, holdsMarks, loaded])
   const [saving, setSaving] = useState<string | null>(null)
   const [deleted, setDeleted] = useState<{ id: string; word: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)

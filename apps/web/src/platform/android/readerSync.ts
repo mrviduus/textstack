@@ -429,6 +429,7 @@ export function createDeviceReaderSync(t: SyncTarget, o: Options, deps: { storag
     },
     real,
     deleted: isDeleted,
+    kept: (id) => !!saved?.includes(id),
     close(last) {
       if (closing) return closing
       if (last !== undefined) take(last)

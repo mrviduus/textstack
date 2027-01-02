@@ -9,7 +9,8 @@ const NO_SPACES = /[\p{Script=Han}\p{Script=Hiragana}\p{Script=Katakana}\p{Scrip
  * A finder over one section's text nodes (`strs`, their strings in order): `text` → the first place its words stand,
  * as text-node indexes and offsets, or null. Compared folded (`foldText`): no whitespace, one kind of quote mark and
  * dash, so "Amazon's" finds "Amazon’s" and one quotation can span paragraphs. A match starts and ends on whole words
- * ("art" is not in "heart") and on whole characters (never on one dot of a "…").
+ * ("art" is not in "heart") and on whole characters (never on one dot of a "…"). `from`: a place in the folded text to
+ * search from; the answer's `at` and `end` are such places (the match's start and end).
  */
 export function quoteFinder(strs) {
   const text = strs.join('')
@@ -40,17 +41,17 @@ export function quoteFinder(strs) {
     while (p > strs[i].length || (!end && p === strs[i].length && i < strs.length - 1)) p -= strs[i++].length
     return [i, p]
   }
-  return (quote) => {
+  return (quote, from = 0) => {
     const want = foldText(quote ?? '')
     if (!want) return null
-    for (let k = folded.indexOf(want); k >= 0; k = folded.indexOf(want, k + 1)) {
+    for (let k = folded.indexOf(want, from); k >= 0; k = folded.indexOf(want, k + 1)) {
       const a = at[k]
       const b = at[k + want.length - 1]
       if (!a.first || !b.last) continue
       if (!wordEdge(want[0], a.p, -1) || !wordEdge(want[want.length - 1], b.p, 1)) continue
       const [startIndex, startOffset] = nodeAt(a.p, false)
       const [endIndex, endOffset] = nodeAt(b.p + 1, true)
-      return { startIndex, startOffset, endIndex, endOffset }
+      return { startIndex, startOffset, endIndex, endOffset, at: k, end: k + want.length }
     }
     return null
   }

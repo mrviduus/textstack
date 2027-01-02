@@ -130,6 +130,7 @@ html.has-tab-bar .android-app-banner { margin-bottom: 56px; }
    --bars-top and --bars-bottom are the system bars' sizes: what sits at an edge keeps clear of them. */
 html.under-bars .reader-top-bar { height: calc(56px + var(--bars-top)); padding-top: var(--bars-top); }
 html.under-bars .reader-footer { padding-bottom: var(--bars-bottom); }
+html.under-bars .mark-line { bottom: calc(6px + var(--bars-bottom)); }
 html.under-bars .v2-reader__notices { margin-top: calc(56px + var(--bars-top)); }
 html.under-bars .v2-reader__reveal--top { height: calc(56px + var(--bars-top)); }
 @media (max-width: 640px) {
