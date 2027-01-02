@@ -36,6 +36,8 @@ import { useAuth } from '../context/AuthContext'
 import { useNativeLanguage } from '../context/NativeLanguageContext'
 import { FeedbackDialog } from '../components/FeedbackDialog'
 import { ReaderMore } from './ReaderMore'
+import { ReaderSide } from './ReaderSide'
+import { SideIcon } from './SideIcons'
 import { holdReload } from '../lib/lazyPage'
 import { AssistantMenu } from '../components/library/AssistantMenu'
 import { READER_SHEET } from '../components/library/AssistantPanel'
@@ -44,10 +46,11 @@ import { useOnline } from '../hooks/useOnline'
 import { useBookReviews } from '../hooks/useBookReviews'
 import { useCheckpoints } from '../components/library/CheckpointItem'
 import { trackReadingSessionEnd } from '../lib/analytics'
-import { TocDrawer, type TocMarks } from './ReaderToc'
+import { TocDrawer, type TocMarks, type TocProps } from './ReaderToc'
 import { PageBar, type Pages } from './PageBar'
 import { MarkJump, onBar as placeOnBar, THUMB_PX } from './MarkDots'
 import { useMarkDots, type Dot } from './hooks/useMarkDots'
+import { useUnseen } from './hooks/useUnseen'
 import { usePhone } from '../hooks/usePhone'
 import { platform } from '../platform'
 import { NO_SEARCH, createSearchRenders, readSearchResults, searchOpened, searchReset, searchStart, searchTake, type Search } from '../../../../packages/reader/src/search.mjs'
@@ -57,7 +60,7 @@ import { useUnderBars, type BarInsets } from './hooks/useUnderBars'
 import { TimeLeft, percentText, type TimePlace } from './TimeLeft'
 import { useTranslation } from '../hooks/useTranslation'
 import { readItem, writeItem } from '../lib/safeLocalStorage'
-import { useGlosses, usePageSettings, ReaderSettingsDrawer } from './ReaderSettings'
+import { useGlosses, usePageSettings, ReaderSettingsDrawer, type SettingsRows } from './ReaderSettings'
 import type { MarkWord } from '../../../../packages/reader/src/wordMarks.mjs'
 import type { NoteConflict, ReaderSync, SaveStatus, SyncTarget } from '../lib/readerSync'
 
@@ -1653,6 +1656,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     const timer = setTimeout(() => setCardLeaves(false), still() ? 0 : GROW_MS)
     return () => clearTimeout(timer)
   }, [popup])
+  const { unseen, add: addUnseen, seen } = useUnseen(marksBook)
+  const sideHandle = useRef<HTMLButtonElement>(null)
+  /** Counts the marks that arrived at the side menu's handle. */
+  const [arrived, setArrived] = useState(0)
   const marked = useMarkDots({
     book: marksBook,
     highlights: highlightList,
@@ -1660,11 +1667,21 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     busy: !!popup || cardLeaves,
     kept: (id) => dev || !!sync.current?.kept(id),
     ask: (request, asks, shown) => call('placeMarks', [request, asks, shown]),
+    onKept: (m) => {
+      // A wide screen shows its dots on the bar: nothing waits there.
+      if (!phoneRef.current) return
+      addUnseen(m.color ? 'highlights' : 'words', m.id)
+      setArrived((n) => n + 1)
+    },
   })
   markDots.current = marked
   const goMark = (d: Dot) => jumpTo(d.cfi)
-  /** Where a dot lands now: on the slider, or on the thin line with the bars hidden. */
+  /** Where a dot lands now: on the slider, or on the thin line with the bars hidden. On a phone: in the side menu's handle. */
   const landing = (d: Dot) => {
+    if (phone) {
+      const at = sideHandle.current?.getBoundingClientRect()
+      return at ? { x: at.right - 11, y: at.top + at.height / 2 } : null
+    }
     const box = (barsHiddenRef.current ? markLine : markBar).current?.getBoundingClientRect()
     return box && pagesNow ? { x: box.left + THUMB_PX + placeOnBar(d.fraction, pagesNow.pages) * (box.width - 2 * THUMB_PX), y: box.top + box.height / 2 } : null
   }
@@ -1701,6 +1718,53 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     })
   }, [overBook])
 
+  // #1885: a talk with the assistant at any moment, any format. Online only: the chat and the grants need the network
+  // (Android reads offline). A reflowable book shares the chapter the reader is in, as at a chapter's end (the same rule:
+  // not a cover or contents page). Anything else (a fixed layout: PDF, CBZ; front matter) opens a chat about the book, no
+  // text shared. On a phone its button is in the side menu.
+  const discussLook = phone ? { className: 'reader-side__btn', icon: barAssistant ? <AssistantLogo assistant={barAssistant} size={26} /> : <SideIcon name="discuss" /> } : undefined
+  const discussButton = !reading || !discussBook ? null : !offersBarDiscuss ? (
+    <AssistantMenu
+      iconLabel={discussLabel}
+      icon={<AssistantLogo assistant={barAssistant} />}
+      {...discussLook}
+      onOpenChange={(o) => { if (o) showBars() }}
+      book={{ title: discussBook.title, author: discussBook.author, bookId: discussBook.bookId }}
+      current={currentEntry ? { slug: chapterKey({ tocIndex: currentEntry.index, section: 0 }), title: currentEntry.label, reviewed: false } : null}
+    />
+  ) : currentChapter && (
+    <BarDiscuss
+      label={discussLabel}
+      assistant={barAssistant}
+      {...discussLook}
+      title={currentChapter.title ?? discussBook.title}
+      state={discussStates[chapterKey(currentChapter)]}
+      onShare={() => discussChapter(currentChapter, currentChapter.title)}
+      onPick={setChosen}
+      onOpenChange={(o) => { barDiscussOpen.current = o; if (o) showBars() }}
+    />
+  )
+  const onReport = capabilitiesFor(user ?? null).isAccount ? () => setFeedbackOpen(true) : undefined
+  const settingsRows: SettingsRows = {
+    settings, onUpdate: updateSettings, typography: reflowable,
+    zoom: !reflowable && zoom ? { ...zoom, onChange: (z) => call('zoom', [z]) } : undefined,
+    translation: { on: translates, onChange: setTranslates },
+    glosses: annotatable ? { on: glosses, onChange: setGlosses } : undefined,
+    friend: friendName && friendNotes.materials && ((annotatable && friendNotes.materials.highlights.some((h) => h.cfi)) || friendNotes.materials.notes.length > 0) ? { name: friendName, on: friendNotes.on, onChange: friendNotes.choose } : undefined,
+    flow: { value: flow, onChange: chooseFlow },
+  }
+  const lists: Omit<TocProps, 'onClose'> = {
+    toc, tocIndex, marks: tocMarks, onGo: jumpToc,
+    highlights: offersHighlights ? { items: highlightList, noteOf: noteFor, onGo: goHighlight } : null,
+    bookmarks: bookmarksTab,
+    // #1956: a synced book's notes, read-only; the chapter the reader is in is the one the bar names (a book with no
+    // contents: the section on screen, its `section-N` key).
+    words: wordsBookId ? { toc: chapterStarts, currentKey: notesKey, words: bookWords?.bookId === wordsBookId ? bookWords.words : null, failed: bookWords?.bookId === wordsBookId && bookWords.failed } : null,
+    notes: discussBook ? { toc: chapterStarts, currentKey: notesKey, insights, checkpoints, online, friend: friendShown && friendName ? { name: friendName, notes: friendShown.notes } : null } : null,
+    search: reading && search.searchable ? { search, onQuery: askSearch, onGo: goHighlight } : null,
+    searchKey: searchBook,
+  }
+
   return (
     <main ref={main} tabIndex={-1} className={`reader-page v2-reader${barsHidden ? ' immersive-mode' : ''}`} data-bars={barsHidden ? 'hidden' : 'shown'} onMouseMove={onMouseMove}>
       {/* #1267: past the bars to the book (the legacy reader's skip link); the frame takes focus, its keys turn pages. */}
@@ -1720,37 +1784,14 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         <div className="reader-top-bar__right">
           {toolbar}
           {/* #1936: icons only, a tooltip each. The Contents panel: the contents, highlights, bookmarks and the search. */}
-          {reading && (toc.length > 0 || offersHighlights || !!bookmarksTab || search.searchable) && (
+          {!phone && reading && (toc.length > 0 || offersHighlights || !!bookmarksTab || search.searchable) && (
             <button className="reader-top-bar__btn" onClick={() => setTocOpen(true)} aria-label={t('v2Reader.contents')} title={t('v2Reader.contents')}>
               <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true">
                 <path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01" />
               </svg>
             </button>
           )}
-          {/* #1885: a talk with the assistant at any moment, any format: the book and the chapter, no text shared. */}
-          {/* Online only: the chat and the grants need the network (Android reads offline). A reflowable book shares the
-              chapter the reader is in, as at a chapter's end (the same rule: not a cover or contents page). Anything else
-              (a fixed layout: PDF, CBZ; front matter) opens a chat about the book, no text shared. */}
-          {reading && discussBook && online && offersBarDiscuss && currentChapter && (
-            <BarDiscuss
-              label={discussLabel}
-              assistant={barAssistant}
-              title={currentChapter.title ?? discussBook.title}
-              state={discussStates[chapterKey(currentChapter)]}
-              onShare={() => discussChapter(currentChapter, currentChapter.title)}
-              onPick={setChosen}
-              onOpenChange={(o) => { barDiscussOpen.current = o; if (o) showBars() }}
-            />
-          )}
-          {reading && discussBook && online && !offersBarDiscuss && (
-            <AssistantMenu
-              iconLabel={discussLabel}
-              icon={<AssistantLogo assistant={barAssistant} />}
-              onOpenChange={(o) => { if (o) showBars() }}
-              book={{ title: discussBook.title, author: discussBook.author, bookId: discussBook.bookId }}
-              current={currentEntry ? { slug: chapterKey({ tocIndex: currentEntry.index, section: 0 }), title: currentEntry.label, reviewed: false } : null}
-            />
-          )}
+          {!phone && online && discussButton}
           {offersBookmark && (
             // One name, its state in aria-pressed (#1314 review): a toggle's label never changes with its state.
             <button className="reader-top-bar__btn" data-testid="v2-bookmark" aria-pressed={!!bookmarkHere} aria-label={t('reader.chrome.bookmark')} title={t('reader.chrome.bookmark')} disabled={!bookmarkEnabled} onClick={toggleBookmark}>
@@ -1762,8 +1803,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
             </button>
           )}
           {/* #1859, #2103: a problem found while reading is reported from the book; the sheet opens over it. */}
-          <ReaderMore onOpen={showBars} onSettings={() => setSettingsOpen(true)}
-            onReport={capabilitiesFor(user ?? null).isAccount ? () => setFeedbackOpen(true) : undefined} />
+          {!phone && <ReaderMore onOpen={showBars} onSettings={() => setSettingsOpen(true)} onReport={onReport} />}
         </div>
       </header>
       {/* The states: in layout above the frame (never over the book), never hidden with the bars. */}
@@ -1827,7 +1867,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         </>
       )}
       <footer ref={footer} className="reader-footer" onFocus={showBars} inert={lightboxOpen}>
-        {phone && reading && pagesNow ? <PageBar phone hidden={barsHidden} pages={pagesNow} onGo={goToPage} dots={marked.dots} landed={marked.landed} onMark={goMark} track={markBar} />
+        {phone && reading && pagesNow ? <PageBar phone hidden={barsHidden} pages={pagesNow} onGo={goToPage} />
           : phone && <div className="reader-footer__progress" aria-hidden="true"><div style={{ width: `${Math.round((timePlace?.fraction ?? 0) * 100)}%` }} /></div>}
         {/* A wide screen (#1930): « Back Forward | the page (a field on a click), the chapter, the slider | the time
             left ». The chapters before and after by their titles in their names (#1919). A right-to-left book: the
@@ -1881,8 +1921,8 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           </div>
         )}
       </footer>
-      {/* A new mark with the bars hidden: a thin line takes its dot, then goes. */}
-      {reading && barsHidden && !lightboxOpen && pagesNow && marked.line.round > 0 && (
+      {/* A new mark with the bars hidden: a thin line takes its dot, then goes. On a phone the side menu's handle takes it. */}
+      {!phone && reading && barsHidden && !lightboxOpen && pagesNow && marked.line.round > 0 && (
         <div key={marked.line.round} ref={markLine} className={`mark-line${marked.line.round > 1 ? ' mark-line--again' : ''}`} aria-hidden="true" data-testid="mark-line" style={{ '--read': placeOnBar(timePlace?.fraction ?? 0, pagesNow.pages) } as CSSProperties}>
           {marked.dots.filter((d) => marked.line.ids.has(d.id)).map((d) => (
             <span key={d.id} className={`mark-dot${d.id === marked.landed ? ' mark-dot--landed' : ''}${d.color ? '' : ' mark-dot--word'}`} style={{ '--at': placeOnBar(d.fraction, pagesNow.pages), background: d.color ? HIGHLIGHT_FILL[d.color] : undefined } as CSSProperties} />
@@ -1931,6 +1971,33 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           )}
           {finishShown && finish && <FinishBook finished={!!finish.completedAt} onFinish={finishBook} library={backUrl} />}
         </div>
+      )}
+      {/* Before the dialogs: a sheet of the side menu gives the focus back first, then the dialog that follows it takes it. */}
+      {phone ? (
+        <ReaderSide
+          live={tocOpen}
+          onLive={setTocOpen}
+          reading={reading}
+          rest={barsHidden}
+          hidden={overBook || cardLeaves}
+          pulse={arrived}
+          handle={sideHandle}
+          title={heading ?? idleHeading}
+          // No book on the screen yet: the settings and the report only.
+          lists={reading ? lists : { toc: [], tocIndex: null, onGo: jumpToc }}
+          settings={settingsRows}
+          discuss={discussButton && !online ? 'offline' : discussButton}
+          discussLabel={discussLabel}
+          onFeedback={onReport}
+          unseen={unseen}
+          onSeen={seen}
+          searchAsked={searchAsked}
+        />
+      ) : (
+        <>
+          <ReaderSettingsDrawer open={settingsOpen} {...settingsRows} onClose={() => setSettingsOpen(false)} />
+          <TocDrawer open={contentsShown} {...lists} onClose={() => setTocOpen(false)} searchAsked={searchAsked} />
+        </>
       )}
       {connectFor && <ConnectAssistantDialog className={READER_SHEET} onClose={() => dismissDiscuss(connectFor)} />}
       {/* #1960: out of the end-of-chapter block, so the draft outlives it; only for the open book. */}
@@ -1983,29 +2050,6 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
         />
       )}
       {feedbackOpen && <FeedbackDialog from="reading screen" onClose={() => setFeedbackOpen(false)} />}
-      <ReaderSettingsDrawer open={settingsOpen} settings={settings} onUpdate={updateSettings} onClose={() => setSettingsOpen(false)} typography={reflowable}
-        zoom={!reflowable && zoom ? { ...zoom, onChange: (z) => call('zoom', [z]) } : undefined}
-        translation={{ on: translates, onChange: setTranslates }}
-        glosses={annotatable ? { on: glosses, onChange: setGlosses } : undefined}
-        friend={friendName && friendNotes.materials && ((annotatable && friendNotes.materials.highlights.some((h) => h.cfi)) || friendNotes.materials.notes.length > 0) ? { name: friendName, on: friendNotes.on, onChange: friendNotes.choose } : undefined}
-        flow={{ value: flow, onChange: chooseFlow }} />
-      <TocDrawer
-        open={contentsShown}
-        toc={toc}
-        tocIndex={tocIndex}
-        marks={tocMarks}
-        onGo={jumpToc}
-        onClose={() => setTocOpen(false)}
-        highlights={offersHighlights ? { items: highlightList, noteOf: noteFor, onGo: goHighlight } : null}
-        bookmarks={bookmarksTab}
-        // #1956: a synced book's notes, read-only; the chapter the reader is in is the one the bar names (a book with no
-        // contents: the section on screen, its `section-N` key).
-        words={wordsBookId ? { toc: chapterStarts, currentKey: notesKey, words: bookWords?.bookId === wordsBookId ? bookWords.words : null, failed: bookWords?.bookId === wordsBookId && bookWords.failed } : null}
-        notes={discussBook ? { toc: chapterStarts, currentKey: notesKey, insights, checkpoints, online, friend: friendShown && friendName ? { name: friendName, notes: friendShown.notes } : null } : null}
-        search={reading && search.searchable ? { search, onQuery: askSearch, onGo: goHighlight } : null}
-        searchKey={searchBook}
-        searchAsked={searchAsked}
-      />
     </main>
   )
 }

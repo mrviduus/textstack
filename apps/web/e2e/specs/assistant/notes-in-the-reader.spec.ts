@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/test'
 import { assistantSavesCheckpoint, expectBookInAccount, signedInReader } from '../../support/account'
 import { BOOK, backToLibrary, openBook, openNewBook } from '../../support/library'
-import { expectBookOpen, openContents, pageText, turnPage } from '../../support/readingScreen'
+import { expectBookOpen, openContents, pageText, readerPanel, turnPage } from '../../support/readingScreen'
 
 // #1956: the reading screen shows the notes of the chapter the reader is in, in the Contents panel, read-only.
 test.describe('Discuss a chapter', () => {
@@ -21,7 +21,7 @@ test.describe('Discuss a chapter', () => {
       await turnPage(page)
       return pageText(page)
     })
-    const panel = page.getByRole('dialog', { name: 'Contents' })
+    const panel = readerPanel(page)
     await step('When the reader opens the Notes tab of the Contents panel', async () => {
       await openContents(page)
       await panel.getByRole('tab', { name: 'Notes' }).click()

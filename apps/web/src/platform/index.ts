@@ -111,6 +111,11 @@ export interface Platform {
    */
   systemTextMenu?(on: boolean): void
   /**
+   * Android, the reader: a swipe that starts in this area at the right edge (CSS pixels) goes to the page, not to the
+   * system's Back: the handle of the side menu is there. Null: no area. Absent on the website. Never throws.
+   */
+  edgeHandle?(area: { top: number; width: number; height: number } | null): void
+  /**
    * Android: `handler` runs when the app goes to the background, before the push of the changes. This WebView never
    * sends `visibilitychange`, so the reader saves its last page here. Returns the unsubscribe. Absent on the website:
    * `visibilitychange` and `pagehide` work there.

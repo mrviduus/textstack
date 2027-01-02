@@ -460,6 +460,41 @@ Step by step:
 pnpm e2e:web:debug specs/reading/stop-the-galaxy-of-the-landing-page
 ```
 
+### Guest has the menu with no report of a problem
+
+Area: reading. Runs on: Android and web. Code: [specs/reading/the-side-menu-of-a-guest.spec.ts](../../apps/web/e2e/specs/reading/the-side-menu-of-a-guest.spec.ts).
+
+1. Given a guest with a book open on a phone
+2. When the guest opens the menu
+3. Then it has the contents and the settings, and no Report a problem
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/the-side-menu-of-a-guest
+pnpm e2e:web:debug specs/reading/the-side-menu-of-a-guest
+```
+
+### Reader pulls the menu out by its handle, opens its sections, and goes back to the same page
+
+Area: reading. Runs on: Android and web. Code: [specs/reading/the-side-menu.spec.ts](../../apps/web/e2e/specs/reading/the-side-menu.spec.ts).
+
+1. Given a reader with an account and a book open on a phone
+2. When the reader pulls the handle from the right edge
+3. Then the menu shows the contents, with the chapter the reader is in
+4. And each icon opens its own section
+5. When the reader goes back
+6. Then only the menu closes: the book is open on the same page
+7. When the reader opens the menu with a tap and pushes it back to the right
+8. Then the menu closes, and the page is the same
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/reading/the-side-menu
+pnpm e2e:web:debug specs/reading/the-side-menu
+```
+
 ### Reader turns the pages with the arrows at the edges of the screen
 
 Area: reading. Runs on: web. Code: [specs/reading/turn-pages-with-the-side-arrows.spec.ts](../../apps/web/e2e/specs/reading/turn-pages-with-the-side-arrows.spec.ts).
@@ -588,6 +623,25 @@ Step by step:
 ```bash
 pnpm e2e:android:debug specs/reading/explanation-stays-while-scrolling
 pnpm e2e:web:debug specs/reading/explanation-stays-while-scrolling
+```
+
+### Reader saves a word, and the menu says that it is new until the reader looks at it
+
+Area: vocabulary. Runs on: Android and web. Code: [specs/vocabulary/a-new-word-waits-in-the-side-menu.spec.ts](../../apps/web/e2e/specs/vocabulary/a-new-word-waits-in-the-side-menu.spec.ts).
+
+1. Given a reader with an account and a book open on a phone
+2. When the reader saves a word
+3. Then the handle of the menu has one new thing
+4. When the reader leaves the book and opens it again
+5. Then the new word still waits in the menu
+6. When the reader opens the words
+7. Then the word is there, and nothing is new
+
+Step by step:
+
+```bash
+pnpm e2e:android:debug specs/vocabulary/a-new-word-waits-in-the-side-menu
+pnpm e2e:web:debug specs/vocabulary/a-new-word-waits-in-the-side-menu
 ```
 
 ### Reader who turned translation off selects a word, reads its explanation, and asks for the translation
@@ -734,7 +788,7 @@ pnpm e2e:web:debug specs/vocabulary/words-in-the-reader
 
 ### Reader highlights a passage, and its dot on the progress bar leads back to it until the highlight is deleted
 
-Area: highlights. Runs on: Android and web. Code: [specs/highlights/a-highlight-has-its-place-on-the-bar.spec.ts](../../apps/web/e2e/specs/highlights/a-highlight-has-its-place-on-the-bar.spec.ts).
+Area: highlights. Runs on: web. Code: [specs/highlights/a-highlight-has-its-place-on-the-bar.spec.ts](../../apps/web/e2e/specs/highlights/a-highlight-has-its-place-on-the-bar.spec.ts).
 
 1. Given a reader with an account and a book open on the reading screen
 2. When the reader marks a passage green
@@ -747,7 +801,6 @@ Area: highlights. Runs on: Android and web. Code: [specs/highlights/a-highlight-
 Step by step:
 
 ```bash
-pnpm e2e:android:debug specs/highlights/a-highlight-has-its-place-on-the-bar
 pnpm e2e:web:debug specs/highlights/a-highlight-has-its-place-on-the-bar
 ```
 
@@ -1639,7 +1692,7 @@ pnpm e2e:web:debug specs/library/suggestions
 Area: account. Runs on: Android and web. Code: [specs/account/send-feedback-from-the-book.spec.ts](../../apps/web/e2e/specs/account/send-feedback-from-the-book.spec.ts).
 
 1. Given a reader with an account and a book open on the reading screen
-2. When the reader opens More options in the bar of the reading screen and taps Report a problem
+2. When the reader opens the menu of the reading screen and taps Report a problem
 3. Then the sheet says the assistant can write it too
 4. When the reader writes what is wrong and sends it
 5. Then the app thanks the reader, and the book is still open behind the sheet

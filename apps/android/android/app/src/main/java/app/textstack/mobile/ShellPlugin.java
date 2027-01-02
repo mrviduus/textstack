@@ -2,6 +2,7 @@ package app.textstack.mobile;
 
 import android.content.Intent;
 import android.graphics.Color;
+import android.graphics.Rect;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
 import android.webkit.WebView;
@@ -16,6 +17,8 @@ import com.getcapacitor.Plugin;
 import com.getcapacitor.PluginCall;
 import com.getcapacitor.PluginMethod;
 import com.getcapacitor.annotation.CapacitorPlugin;
+
+import java.util.Collections;
 
 /**
  * What the web app asks of the shell that no Capacitor plugin does. The WebView sits inside the status and
@@ -96,6 +99,23 @@ public class ShellPlugin extends Plugin {
     public void setSystemTextMenu(PluginCall call) {
         ShellWebView.readerOpen = !Boolean.TRUE.equals(call.getBoolean("on"));
         call.resolve();
+    }
+
+    /**
+     * The handle of the reader's side menu is at the right edge, where Android takes a swipe for Back. In this area
+     * (CSS pixels, from the right edge) the swipe goes to the page. `height` 0: no area. Before Android 10 there is no such Back.
+     */
+    @PluginMethod
+    public void setEdgeHandle(PluginCall call) {
+        double top = call.getDouble("top", 0.0), width = call.getDouble("width", 0.0), height = call.getDouble("height", 0.0);
+        getActivity().runOnUiThread(() -> {
+            WebView page = getBridge().getWebView();
+            float density = getContext().getResources().getDisplayMetrics().density;
+            Rect area = new Rect(page.getWidth() - (int) Math.ceil(width * density), (int) Math.floor(top * density),
+                page.getWidth(), (int) Math.ceil((top + height) * density));
+            ViewCompat.setSystemGestureExclusionRects(page, height > 0 ? Collections.singletonList(area) : Collections.emptyList());
+            call.resolve();
+        });
     }
 
     /** The system's list of apps for `text`. `title` is the subject, for an app that has one (e-mail). */

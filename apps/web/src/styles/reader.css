@@ -1564,7 +1564,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   background: var(--color-bg-secondary);
   color: var(--color-text);
 }
-/* `.sheet` (sheet.css, loaded later) takes the app's theme. A reader panel takes the reader's theme, so this rule
+/* `.sheet` (sheet.css, loaded later) takes the app's theme. A sheet of the reader takes the reader's theme, so this rule
    needs both classes: else an app in dark mode draws a light-theme panel's dark text on a dark sheet. */
 .sheet.reader-sheet {
   background: var(--reader-bg);
@@ -1575,37 +1575,137 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   color: var(--reader-secondary);
 }
 
-/* The panel's own rows have their side padding. */
-.reader-sheet__body {
-  margin: 0 -16px;
+/* The side menu of a phone (ReaderSide.tsx). Its handle: the edge of the page swells like a wave. The script writes
+   `transform`, `opacity` and `transition` to the moving parts, so the looks below are on the parts inside them. */
+html:has(.reader-side__handle) { touch-action: pan-y pinch-zoom; }
+.reader-side__handle {
+  position: fixed;
+  right: 0;
+  top: 54%;
+  z-index: 150;
+  width: 44px;
+  height: 132px;
+  padding: 0;
+  border: 0;
+  background: none;
+  touch-action: none;
+  cursor: pointer;
+  transition: opacity var(--motion-fast) linear;
 }
+.reader-side__handle--hidden { opacity: 0; pointer-events: none; }
+.reader-side__handle--off { visibility: hidden; }
+.reader-side__handle svg { position: absolute; display: block; }
+.reader-side__wave { right: 0; top: 12px; overflow: visible; transform-origin: 100% 50%; filter: drop-shadow(-1px 0 3px rgba(0, 0, 0, 0.1)); }
+.reader-side__wave path {
+  fill: color-mix(in srgb, var(--reader-text) 5%, var(--reader-bg));
+  stroke: color-mix(in srgb, var(--reader-text) 20%, transparent);
+  stroke-width: 1;
+  vector-effect: non-scaling-stroke;
+  transform-origin: 100% 50%;
+  transition: opacity 400ms, scale 400ms var(--ease-enter), fill 400ms;
+}
+.reader-side__sign { right: 3px; top: 58px; color: var(--reader-secondary); transition: translate 400ms var(--ease-enter); }
+.reader-side__sign path,
+.reader-side__sign circle { transform-origin: 8px 8px; transition: opacity 400ms, scale 400ms var(--ease-enter); }
+.reader-side__sign circle { fill: var(--reader-accent); stroke: none; opacity: 0; scale: 0.3; }
+.reader-side__handle--new .reader-side__sign path { opacity: 0; }
+.reader-side__handle--new .reader-side__sign circle { opacity: 1; scale: 1; }
+/* While the reader reads, the handle is only a trace. It wakes for a touch, for the bars and for a new mark. */
+.reader-side__handle--rest .reader-side__wave { filter: none; }
+.reader-side__handle--rest .reader-side__wave path { opacity: 0.5; scale: 0.72 1; fill: transparent; }
+.reader-side__handle--rest .reader-side__sign { translate: 3px 0; }
+.reader-side__handle--rest .reader-side__sign path { opacity: 0.32; scale: 0.8; }
+.reader-side__handle--rest.reader-side__handle--new .reader-side__sign path { opacity: 0; }
+.reader-side__handle--rest.reader-side__handle--new .reader-side__sign circle { opacity: 0.6; scale: 0.62; }
 
+.reader-side__shade { position: fixed; inset: 0; z-index: 148; background: #000; opacity: 0; pointer-events: none; }
+.reader-side {
+  position: fixed;
+  inset: 0;
+  z-index: 149;
+  display: flex;
+  flex-direction: column;
+  box-sizing: border-box;
+  padding: var(--bars-top, 0px) 0 max(var(--bars-bottom, 0px), var(--cookie-banner-height, 0px));
+  background: var(--reader-bg);
+  color: var(--reader-text);
+  box-shadow: -1px 0 color-mix(in srgb, var(--reader-text) 20%, transparent);
+  /* The start, before the script has the element. */
+  transform: translateX(100%);
+  touch-action: pan-y;
+}
+/* On its way out: the book takes the taps already. */
+.reader-side[aria-hidden] { pointer-events: none; }
+.reader-side__head { flex: none; display: flex; align-items: center; padding: 4px 4px 0 20px; }
+.reader-side__book { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-weight: 600; }
+.reader-side__close { flex: none; display: grid; place-items: center; width: 48px; height: 48px; padding: 0; border: 0; border-radius: 12px; background: none; color: inherit; cursor: pointer; }
+.reader-side__tabs { display: flex; justify-content: space-around; --drop: var(--reader-accent-bg); --drop-radius: 16px; }
+.reader-side > .reader-side__tabs { flex: none; padding: 6px 10px; }
+.reader-side__tools { flex: none; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-items: center; padding: 6px 10px 10px; border-top: 1px solid var(--reader-border); }
+.reader-side__tools > .reader-side__tabs { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; justify-items: center; justify-self: stretch; }
+/* Search and the settings: two places. A PDF has the settings only. */
+.reader-side__tools > .reader-side__tabs:has(> :nth-child(3)) { grid-column: span 2; }
+.reader-side__btn { position: relative; flex: none; display: grid; place-items: center; width: 56px; height: 52px; padding: 0; border: 0; border-radius: 16px; background: none; color: var(--reader-text); cursor: pointer; transition: color var(--motion-fast), scale var(--motion-instant); }
+.reader-side__btn:active { scale: 0.95; }
+.reader-side__btn[aria-selected='true'] { color: var(--reader-accent); }
+.reader-side__btn--grey { color: var(--reader-secondary); opacity: 0.55; }
+.reader-side__name { flex: none; margin: 0; padding: 6px 20px 8px; font-size: 26px; line-height: 1.15; font-weight: 600; color: inherit; }
+.reader-side__say:not(:empty) { flex: none; padding: 10px 20px; border-top: 1px solid var(--reader-border); color: var(--reader-secondary); text-align: center; }
+.reader-side__count { position: absolute; right: 4px; top: 3px; min-width: 19px; height: 19px; padding: 0 5px; box-sizing: border-box; border-radius: 10px; background: var(--reader-accent); color: var(--reader-on-accent); font-size: 12px; line-height: 19px; font-weight: 700; text-align: center; transition: opacity var(--motion-base), scale var(--motion-base); }
+.reader-side__count--gone { opacity: 0; scale: 0.4; }
+
+/* The icons (SideIcons.tsx): the open section's is filled. */
+.side-icon { display: block; flex: none; }
+.side-icon .knob { fill: var(--reader-bg); }
+[aria-selected='true'] > .side-icon .f { fill: color-mix(in srgb, currentColor 20%, transparent); }
+[aria-selected='true'] > .side-icon .knob { fill: color-mix(in srgb, currentColor 20%, var(--reader-accent-bg)); }
+.side-icon--contents .m { transform-origin: 12px 12px; }
+.side-icon--words .m { transform-origin: 12px 19px; }
+.side-icon--feedback .m { transform-origin: 12px 10.5px; }
+
+/* The lists of the Contents panel, with room for a finger. */
+.reader-side__body { flex: 1; min-height: 0; display: flex; flex-direction: column; overflow-y: auto; overscroll-behavior: contain; touch-action: pan-y; border-top: 1px solid var(--reader-border); }
+.reader-side__body--settings { display: block; }
+.reader-side .reader-toc-drawer__list { padding: 0; overscroll-behavior: contain; touch-action: pan-y; }
+.reader-side .reader-toc-drawer__item { min-height: 52px; box-sizing: border-box; align-items: center; padding-top: 10px; padding-bottom: 10px; padding-right: 20px; border-left-width: 4px; }
+.reader-side .reader-toc-drawer__item.active { border-left-color: var(--reader-accent); background: var(--reader-accent-bg); font-weight: 600; }
+.reader-side .reader-toc-drawer__title,
+.reader-side .reader-toc-drawer__hl-text { font-size: 16px; }
+.reader-side .reader-toc-drawer__hl-note { font-size: 14px; }
+.reader-side .reader-toc-drawer__hl-swatch { align-self: stretch; width: 6px; height: auto; margin: 0; }
+.reader-side .reader-toc-drawer__count { display: inline-flex; align-items: center; gap: 4px; font-size: 14px; font-weight: 400; }
+.reader-side .reader-toc-drawer__read { width: 20px; height: 20px; color: var(--reader-accent); }
+.reader-side .reader-toc-drawer__remove { width: 48px; height: 48px; }
+.reader-side .reader-toc-drawer__empty { padding: 28px 20px; font-size: 16px; text-align: left; }
+.reader-side .reader-notes { padding: 8px 20px 20px; }
+.reader-side .reader-notes__scope-btn { min-height: 44px; font-size: 16px; }
+.reader-side .reader-notes__scope { --drop: var(--reader-accent-bg); }
+.reader-side .reader-words__item { margin: 0 -20px; padding: 10px 20px; }
+.reader-side .reader-words__sentence { font-size: 15px; }
+.reader-side .reader-search-drawer__header { padding: 12px 20px; border: 0; }
+.reader-side .reader-search-drawer__input-wrapper { min-height: 32px; border: 2px solid transparent; }
+.reader-side .reader-search-drawer__input-wrapper:focus-within { border-color: var(--reader-accent); }
+.reader-side .reader-search-drawer__input:focus-visible { outline: none; }
+.reader-side .reader-search-drawer__nav:not(:has([role='status']:not(:empty))) { display: none; }
+.reader-side .reader-search-drawer__result,
+.reader-side .reader-search-drawer__nav { padding-left: 20px; padding-right: 20px; }
 /* As in the Android app: a search hit is tinted with the accent colour. */
-.reader-sheet .reader-search-drawer__context mark,
-html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
-  background: color-mix(in srgb, var(--reader-accent) 22%, transparent);
-  color: var(--reader-accent);
+.reader-side .reader-search-drawer__context mark,
+html[data-theme="dark"] .reader-side .reader-search-drawer__context mark { background: color-mix(in srgb, var(--reader-accent) 22%, transparent); color: var(--reader-accent); }
+.reader-settings-drawer__sample { margin: 0; padding: 18px 20px; border-bottom: 1px solid var(--reader-border); color: var(--reader-text); }
+.reader-side .reader-settings-drawer__section { padding-left: 20px; padding-right: 20px; }
+/* A touch has no hover: the row would stay grey after the tap. */
+@media (hover: none) {
+  .reader-side .reader-toc-drawer__item:not(.active):hover,
+  .reader-side .reader-search-drawer__result:hover { background: none; }
 }
-
-/* The contents sheet with tabs: the tabs name what the sheet shows, so the title is for a screen reader only. */
-.reader-sheet:has([role="tablist"]) .sheet__title {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-}
-
-.reader-sheet:has([role="tablist"]) .reader-toc-drawer__tabs {
-  padding-right: 40px;
-}
-
-/* The sheet has the title and the close button. */
-.reader-sheet .reader-toc-drawer__close,
-.reader-sheet .reader-settings-drawer__header,
-.reader-sheet .reader-toc-drawer__header h3,
-.reader-sheet .reader-toc-drawer__header:not(:has([role="tablist"])) {
-  display: none;
+.reader-side .reader-toc-drawer__item:not(.active):active,
+.reader-side .reader-search-drawer__result:active { background: color-mix(in srgb, var(--reader-text) 6%, transparent); }
+/* What the reader sees here for the first time. */
+.reader-side [data-new] { animation: reader-side-seen 1600ms 500ms ease-out backwards; }
+@keyframes reader-side-seen { from { background-color: var(--reader-accent-bg); } }
+@media (prefers-reduced-motion: reduce) {
+  .reader-side__handle *, .reader-side__btn, .reader-side__count { transition: none; }
 }
 
 /* The chapter under the book's title. */

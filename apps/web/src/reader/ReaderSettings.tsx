@@ -58,11 +58,9 @@ const FAMILY_PREVIEW: Record<FontFamily, string | undefined> = {
 }
 const THEME_LABEL: Record<Theme, string> = { light: 'v2Reader.themeLight', sepia: 'v2Reader.themeSepia', dark: 'v2Reader.themeDark' }
 
-interface Props {
-  open: boolean
+export interface SettingsRows {
   settings: Settings
   onUpdate: (patch: Partial<Settings>) => void
-  onClose: () => void
   /** False for a fixed-layout book (PDF, CBZ, a pre-paginated EPUB): only the theme applies, the rest is disabled. */
   typography: boolean
   /** #2107: the card translates by itself, and its switch. */
@@ -78,10 +76,8 @@ interface Props {
 }
 
 /** The settings panel: the legacy reader's drawer (reader.css) with the five V2 settings. */
-export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typography, translation, glosses, friend, flow, zoom }: Props) {
+export function ReaderSettingsDrawer({ open, onClose, ...rows }: SettingsRows & { open: boolean; onClose: () => void }) {
   const { t } = useTranslation()
-  const [fontsOpen, setFontsOpen] = useState(false)
-  const fontRow = useRef<HTMLButtonElement>(null)
   return (
     <ReaderPanel open={open} onClose={onClose} label={t('v2Reader.settings')} className="reader-settings-drawer" testId="v2-settings">
       {() => (<>
@@ -94,94 +90,112 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
           </button>
         </div>
 
+        <SettingsBody {...rows} />
+      </>)}
+    </ReaderPanel>
+  )
+}
+
+/** The settings themselves: in the drawer, and in the phone's side menu. `sample`: a line of text that shows each choice (the menu covers the book). */
+export function SettingsBody({ settings, onUpdate, typography, translation, glosses, friend, flow, zoom, sample = false }: SettingsRows & { sample?: boolean }) {
+  const { t } = useTranslation()
+  const [fontsOpen, setFontsOpen] = useState(false)
+  const fontRow = useRef<HTMLButtonElement>(null)
+  return (
+    <>
+      {sample && typography && (
+        <p className="reader-settings-drawer__sample" aria-hidden="true" style={{
+          fontFamily: FAMILY_PREVIEW[settings.fontFamily], fontSize: settings.fontSize, lineHeight: settings.lineHeight,
+          textAlign: settings.textAlign === 'book' ? undefined : settings.textAlign,
+        }}>{t('v2Reader.sample')}</p>
+      )}
+      <div className="reader-settings-drawer__section reader-settings-drawer__section--row">
+        <label>{t('v2Reader.theme')}</label>
+        <div className="reader-settings-drawer__themes">
+          {(Object.keys(THEMES) as Theme[]).map((theme) => (
+            <button
+              key={theme}
+              className={`reader-settings-drawer__theme ${settings.theme === theme ? 'active' : ''}`}
+              style={{ backgroundColor: THEMES[theme].bg }}
+              onClick={() => onUpdate({ theme })}
+              aria-label={t(THEME_LABEL[theme])}
+              aria-pressed={settings.theme === theme}
+              title={t(THEME_LABEL[theme])}
+            />
+          ))}
+        </div>
+      </div>
+
+      {zoom && (
+        // #1921: the page's size on screen. − and + step from the scale shown; a fit follows the window.
+        <div className="reader-settings-drawer__section" data-testid="v2-zoom">
+          <label>{t('v2Reader.pageSize')}</label>
+          <Choice label={t('v2Reader.pageSize')} options={['fit-page', 'fit-width'] as const} value={zoom.zoom} onChoose={zoom.onChange}
+            name={(fit) => t(fit === 'fit-page' ? 'v2Reader.fitPage' : 'v2Reader.fitWidth')} />
+          <div className="reader-settings-drawer__font-size">
+            <button onClick={() => zoom.onChange('out')} disabled={zoom.percent <= ZOOM_MIN * 100} aria-label={t('v2Reader.zoomOut')} className="v2-reader__font-step" data-glyph="−" />
+            <span data-testid="v2-zoom-percent">{zoom.percent}%</span>
+            <button onClick={() => zoom.onChange('in')} disabled={zoom.percent >= ZOOM_MAX * 100} aria-label={t('v2Reader.zoomIn')} className="v2-reader__font-step" data-glyph="+" />
+          </div>
+        </div>
+      )}
+
+      {/* A fieldset disables every control in it at once. */}
+      <fieldset className="v2-reader__typography" disabled={!typography} data-testid="v2-settings-typography">
+        {!typography && <p className="v2-reader__fixed-note">{t('v2Reader.fixedLayout')}</p>}
         <div className="reader-settings-drawer__section reader-settings-drawer__section--row">
-          <label>{t('v2Reader.theme')}</label>
-          <div className="reader-settings-drawer__themes">
-            {(Object.keys(THEMES) as Theme[]).map((theme) => (
-              <button
-                key={theme}
-                className={`reader-settings-drawer__theme ${settings.theme === theme ? 'active' : ''}`}
-                style={{ backgroundColor: THEMES[theme].bg }}
-                onClick={() => onUpdate({ theme })}
-                aria-label={t(THEME_LABEL[theme])}
-                aria-pressed={settings.theme === theme}
-                title={t(THEME_LABEL[theme])}
-              />
-            ))}
+          <label>{t('v2Reader.fontSize')}</label>
+          {/* The glyphs are CSS (`data-glyph`): the buttons' names are their labels, nothing else is text (#1267, axe
+              label-content-name-mismatch). */}
+          <div className="reader-settings-drawer__font-size">
+            <button onClick={() => onUpdate({ fontSize: settings.fontSize - FONT_STEP })} disabled={settings.fontSize <= FONT_MIN} aria-label={t('v2Reader.fontSmaller')} className="v2-reader__font-step" data-glyph="A-" />
+            <span data-testid="v2-font-size">{settings.fontSize}px</span>
+            <button onClick={() => onUpdate({ fontSize: settings.fontSize + FONT_STEP })} disabled={settings.fontSize >= FONT_MAX} aria-label={t('v2Reader.fontLarger')} className="v2-reader__font-step" data-glyph="A+" />
           </div>
         </div>
 
-        {zoom && (
-          // #1921: the page's size on screen. − and + step from the scale shown; a fit follows the window.
-          <div className="reader-settings-drawer__section" data-testid="v2-zoom">
-            <label>{t('v2Reader.pageSize')}</label>
-            <Choice label={t('v2Reader.pageSize')} options={['fit-page', 'fit-width'] as const} value={zoom.zoom} onChoose={zoom.onChange}
-              name={(fit) => t(fit === 'fit-page' ? 'v2Reader.fitPage' : 'v2Reader.fitWidth')} />
-            <div className="reader-settings-drawer__font-size">
-              <button onClick={() => zoom.onChange('out')} disabled={zoom.percent <= ZOOM_MIN * 100} aria-label={t('v2Reader.zoomOut')} className="v2-reader__font-step" data-glyph="−" />
-              <span data-testid="v2-zoom-percent">{zoom.percent}%</span>
-              <button onClick={() => zoom.onChange('in')} disabled={zoom.percent >= ZOOM_MAX * 100} aria-label={t('v2Reader.zoomIn')} className="v2-reader__font-step" data-glyph="+" />
+        <div className="reader-settings-drawer__section">
+          {/* A row that opens the list (owner 2026-12-17): not the system dropdown, which cannot draw each name in its font. */}
+          <button ref={fontRow} type="button" className="reader-settings-drawer__font-row" aria-expanded={fontsOpen} aria-controls="reader-font-list" onClick={() => setFontsOpen((o) => !o)}>
+            <span className="reader-settings-drawer__font-label">{t('v2Reader.font')}</span>
+            <span style={{ fontFamily: FAMILY_PREVIEW[settings.fontFamily] }}>{t(FAMILY_LABEL[settings.fontFamily])}</span>
+            <span aria-hidden="true">{fontsOpen ? '⌃' : '›'}</span>
+          </button>
+          {fontsOpen && (
+            <div id="reader-font-list" className="reader-settings-drawer__font-list" role="group" aria-label={t('v2Reader.font')}>
+              {FAMILIES.map((fontFamily) => (
+                <button key={fontFamily} type="button" className={settings.fontFamily === fontFamily ? 'active' : ''} aria-pressed={settings.fontFamily === fontFamily}
+                  style={{ fontFamily: FAMILY_PREVIEW[fontFamily] }} onClick={() => { onUpdate({ fontFamily }); setFontsOpen(false); fontRow.current?.focus() }}>
+                  {t(FAMILY_LABEL[fontFamily])}
+                </button>
+              ))}
             </div>
-          </div>
-        )}
+          )}
+        </div>
 
-        {/* A fieldset disables every control in it at once. */}
-        <fieldset className="v2-reader__typography" disabled={!typography} data-testid="v2-settings-typography">
-          {!typography && <p className="v2-reader__fixed-note">{t('v2Reader.fixedLayout')}</p>}
-          <div className="reader-settings-drawer__section reader-settings-drawer__section--row">
-            <label>{t('v2Reader.fontSize')}</label>
-            {/* The glyphs are CSS (`data-glyph`): the buttons' names are their labels, nothing else is text (#1267, axe
-                label-content-name-mismatch). */}
-            <div className="reader-settings-drawer__font-size">
-              <button onClick={() => onUpdate({ fontSize: settings.fontSize - FONT_STEP })} disabled={settings.fontSize <= FONT_MIN} aria-label={t('v2Reader.fontSmaller')} className="v2-reader__font-step" data-glyph="A-" />
-              <span data-testid="v2-font-size">{settings.fontSize}px</span>
-              <button onClick={() => onUpdate({ fontSize: settings.fontSize + FONT_STEP })} disabled={settings.fontSize >= FONT_MAX} aria-label={t('v2Reader.fontLarger')} className="v2-reader__font-step" data-glyph="A+" />
-            </div>
-          </div>
+        <div className="reader-settings-drawer__section">
+          <label>{t('v2Reader.lineHeight')}</label>
+          <Choice label={t('v2Reader.lineHeight')} options={LINE_HEIGHTS} value={settings.lineHeight} onChoose={(lineHeight) => onUpdate({ lineHeight })} name={String} />
+        </div>
 
-          <div className="reader-settings-drawer__section">
-            {/* A row that opens the list (owner 2026-12-17): not the system dropdown, which cannot draw each name in its font. */}
-            <button ref={fontRow} type="button" className="reader-settings-drawer__font-row" aria-expanded={fontsOpen} aria-controls="reader-font-list" onClick={() => setFontsOpen((o) => !o)}>
-              <span className="reader-settings-drawer__font-label">{t('v2Reader.font')}</span>
-              <span style={{ fontFamily: FAMILY_PREVIEW[settings.fontFamily] }}>{t(FAMILY_LABEL[settings.fontFamily])}</span>
-              <span aria-hidden="true">{fontsOpen ? '⌃' : '›'}</span>
-            </button>
-            {fontsOpen && (
-              <div id="reader-font-list" className="reader-settings-drawer__font-list" role="group" aria-label={t('v2Reader.font')}>
-                {FAMILIES.map((fontFamily) => (
-                  <button key={fontFamily} type="button" className={settings.fontFamily === fontFamily ? 'active' : ''} aria-pressed={settings.fontFamily === fontFamily}
-                    style={{ fontFamily: FAMILY_PREVIEW[fontFamily] }} onClick={() => { onUpdate({ fontFamily }); setFontsOpen(false); fontRow.current?.focus() }}>
-                    {t(FAMILY_LABEL[fontFamily])}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
+        <div className="reader-settings-drawer__section">
+          <label>{t('v2Reader.textAlign')}</label>
+          <Choice label={t('v2Reader.textAlign')} options={ALIGNS} value={settings.textAlign} onChoose={(textAlign) => onUpdate({ textAlign })} name={(textAlign) => t(ALIGN_LABEL[textAlign])} />
+        </div>
+      </fieldset>
 
-          <div className="reader-settings-drawer__section">
-            <label>{t('v2Reader.lineHeight')}</label>
-            <Choice label={t('v2Reader.lineHeight')} options={LINE_HEIGHTS} value={settings.lineHeight} onChoose={(lineHeight) => onUpdate({ lineHeight })} name={String} />
-          </div>
+      {flow && (
+        <div className="reader-settings-drawer__section">
+          <label>{t('reader.v2Settings.readingMode')}</label>
+          <Choice label={t('reader.v2Settings.readingMode')} options={['paginated', 'scrolled'] as const} value={flow.value} onChoose={flow.onChange} disabled={!typography}
+            name={(mode) => t(mode === 'paginated' ? 'v2Reader.paginated' : 'v2Reader.scrolled')} />
+        </div>
+      )}
 
-          <div className="reader-settings-drawer__section">
-            <label>{t('v2Reader.textAlign')}</label>
-            <Choice label={t('v2Reader.textAlign')} options={ALIGNS} value={settings.textAlign} onChoose={(textAlign) => onUpdate({ textAlign })} name={(textAlign) => t(ALIGN_LABEL[textAlign])} />
-          </div>
-        </fieldset>
-
-        {flow && (
-          <div className="reader-settings-drawer__section">
-            <label>{t('reader.v2Settings.readingMode')}</label>
-            <Choice label={t('reader.v2Settings.readingMode')} options={['paginated', 'scrolled'] as const} value={flow.value} onChoose={flow.onChange} disabled={!typography}
-              name={(mode) => t(mode === 'paginated' ? 'v2Reader.paginated' : 'v2Reader.scrolled')} />
-          </div>
-        )}
-
-        {translation && <Switch label={t('v2Reader.translate')} about={t('v2Reader.translateDesc')} testId="v2-translate" {...translation} />}
-        {glosses && <Switch label={t('v2Reader.inlineTranslations')} about={t('v2Reader.inlineTranslationsDesc')} testId="v2-glosses" {...glosses} />}
-        {friend && <Switch label={t('v2Reader.friendNotes', { name: friend.name })} about={t('v2Reader.friendNotesDesc')} testId="v2-friend-notes" on={friend.on} onChange={friend.onChange} />}
-      </>)}
-    </ReaderPanel>
+      {translation && <Switch label={t('v2Reader.translate')} about={t('v2Reader.translateDesc')} testId="v2-translate" {...translation} />}
+      {glosses && <Switch label={t('v2Reader.inlineTranslations')} about={t('v2Reader.inlineTranslationsDesc')} testId="v2-glosses" {...glosses} />}
+      {friend && <Switch label={t('v2Reader.friendNotes', { name: friend.name })} about={t('v2Reader.friendNotesDesc')} testId="v2-friend-notes" on={friend.on} onChange={friend.onChange} />}
+    </>
   )
 }
 

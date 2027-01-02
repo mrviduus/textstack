@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { fakeTranslation, TRANSLATION } from '../../support/fakes'
 import { openNewBook } from '../../support/library'
-import { expectBookOpen, openContents, openWordCard, saveFromCard } from '../../support/readingScreen'
+import { expectBookOpen, openContents, openWordCard, readerPanel, saveFromCard } from '../../support/readingScreen'
 
 // #1958: the reading screen lists the words the reader saved from the chapter they are in, in the Contents panel.
 test.describe('Save a word', () => {
@@ -18,7 +18,7 @@ test.describe('Save a word', () => {
       await saveFromCard(page)
       return selected
     })
-    const panel = page.getByRole('dialog', { name: 'Contents' })
+    const panel = readerPanel(page)
     await step('And the reader opens the Words tab of the Contents panel', async () => {
       await openContents(page)
       await panel.getByRole('tab', { name: 'Words' }).click()

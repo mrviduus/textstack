@@ -4,8 +4,9 @@ import { fakeTranslation } from '../../support/fakes'
 import { openNewBook } from '../../support/library'
 import { expectBookOpen, highlightEditor, highlightSelection, pageText, selectPassage, showReadingBars, turnPage } from '../../support/readingScreen'
 
+// A wide screen: a phone keeps its new marks in the side menu (the-side-menu.spec.ts).
 test.describe('The marks of a book on its progress bar', () => {
-  test('Reader highlights a passage, and its dot on the progress bar leads back to it until the highlight is deleted', { tag: ['@story-4'] }, async ({ page, step }) => {
+  test('Reader highlights a passage, and its dot on the progress bar leads back to it until the highlight is deleted', { tag: ['@story-4', '@web'] }, async ({ page, step }) => {
     const dots = page.getByTestId('mark-dot')
     let firstPage = ''
     await step('Given a reader with an account and a book open on the reading screen', async () => {

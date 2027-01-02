@@ -348,15 +348,18 @@ describe('ReaderHost discuss chapter (#1316)', () => {
     listOAuthGrants.mockResolvedValue([])
     const { relocate } = await reader()
     await relocate({ tocIndex: 1 })
+    // On a phone the button is in the side menu.
+    await act(async () => { screen.getByRole('button', { name: 'Menu' }).click() })
     await act(async () => {
       // A tap in a browser gives the button the focus; jsdom does not.
       screen.getByRole('button', { name: 'Discuss with your assistant' }).focus()
       screen.getByRole('button', { name: 'Discuss with your assistant' }).click()
       await new Promise((r) => setTimeout(r, 0))
     })
-    expect(screen.getByRole('dialog')).toContainElement(document.activeElement as HTMLElement)
-    await act(async () => { screen.getByRole('button', { name: 'Close' }).click() })
-    expect(screen.queryByRole('dialog')).toBeNull()
+    const connect = screen.getByRole('dialog', { name: /^Connect/ })
+    expect(connect).toContainElement(document.activeElement as HTMLElement)
+    await act(async () => { within(connect).getByRole('button', { name: 'Close' }).click() })
+    expect(screen.queryByRole('dialog', { name: /^Connect/ })).toBeNull()
     expect(document.body.style.overflow).toBe('')
     expect(screen.getByRole('button', { name: 'Discuss with your assistant' })).toHaveFocus()
     vi.unstubAllGlobals()

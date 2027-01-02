@@ -43,6 +43,11 @@ export function systemTextMenu(on: boolean) {
   void Shell.setSystemTextMenu({ on }).catch((e: unknown) => console.warn('[shell] system text menu not set:', e))
 }
 
+/** Android's Back leaves a swipe in this area to the page (the handle of the reader's side menu). Never throws. */
+export function edgeHandle(area: { top: number; width: number; height: number } | null) {
+  void Shell.setEdgeHandle(area ?? { top: 0, width: 0, height: 0 }).catch((e: unknown) => console.warn('[shell] edge handle not set:', e))
+}
+
 /** The status bar hides while a book is read. Never throws. */
 export function statusBarHidden(hidden: boolean) {
   void import('@capacitor/core')

@@ -118,6 +118,27 @@ Where: `reader/hooks/useMarkDots.ts`, `reader/MarkDots.tsx`, `.mark-dot`, `.mark
 - No jump when the page of the mark is not on the screen, or with reduced motion. The dot appears in its place.
 - Never guess a place. A word whose sentence is not there, or is there two times, has no dot.
 - Dots that are too close are one dot. It says how many it holds. The thumb stays the clearest thing on the bar.
+- On a phone there are no dots on the bar. The dot flies into the handle of the side menu (see the next recipe).
+
+**The side menu on a phone.** "Everything about this book is here, behind the page."
+Where: `reader/ReaderSide.tsx`, `reader/SideIcons.tsx`, `reader/hooks/useUnseen.ts`, `.reader-side` in `styles/reader.css`.
+
+| Step | Time |
+|---|---|
+| A finger has the handle: the menu is under it, 1:1, with no easing | as long as the finger |
+| The finger leaves: the menu goes on at the finger's speed | 170–380 ms |
+| A new dot lands: the handle springs one time and stays bright, then it is a trace again | 440 ms, then 1.8 s |
+| The menu opens with something new: that icon squats, jumps, squashes and settles. The next one starts 80 ms later | 420 ms |
+| The reader taps an icon: a small move of its own. The pill goes to it like a drop | 200 ms, 460 ms |
+| The section opens: the new rows are on a pale green background that fades | 1.6 s |
+
+- A flick opens or closes, however short. Else the menu opens after a quarter of the screen. It can be caught on its way.
+- It closes the way it came: a push to the right, anywhere. The list still scrolls.
+- The hop is one time for each opening, until the reader looked. Nothing loops.
+- The section opens at once. It never waits for the move of its icon.
+- The logo of an assistant does not move: it is not our drawing.
+- Reduced motion: the menu still follows the finger. No flight and no hop, but the dot and the number are there.
+- While the reader reads, the handle is only an outline. It looks out one time, in the first book on the device.
 
 **The other buttons of the word card: each one shows its own result.**
 Where: `Action` in `ReaderCard.tsx`, `.reader-card__icon--new` and `.reader-card__action--waiting` in `styles/reader.css`.
@@ -141,9 +162,9 @@ Where: `loading/scene.ts`, `loading/scene.css`; `loading/boot.ts` (the Android s
 Where: `reader/ReaderPanel.tsx`; `.reader-drawer-backdrop`, `.reader-toc-drawer`, `.reader-settings-drawer` in `styles/reader.css`.
 - A panel opens from the side where its button is: both open from the right. 200 ms, the backdrop fades in 140 ms.
 - It leaves at once. An exit needs a closing state that is not worth its code.
-- On a phone the same panel is a `Sheet`, and the sheet already moves.
+- A phone has the side menu in place of it.
 
-**The `⋯` menu.**
+**The `⋯` menu** (a wide screen).
 Where: `.assistant-menu__list--end` in `styles/books.css`, `AssistantPanel.tsx`.
 - Now it appears in one frame. Readers open it often, so keep it short: `scale(0.97 → 1)` with a fade, 120 ms, `transform-origin: top right`. No motion when it closes.
 

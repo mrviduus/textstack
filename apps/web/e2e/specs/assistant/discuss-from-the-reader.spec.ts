@@ -1,8 +1,8 @@
-import { test, expect } from '../../support/test'
+import { test, expect, target } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { expectTheChatOpens, fakeAssistant } from '../../support/fakes'
 import { BOOK, openNewBook } from '../../support/library'
-import { expectBookOpen } from '../../support/readingScreen'
+import { expectBookOpen, openSideMenu } from '../../support/readingScreen'
 
 test.describe('Discuss from the reader', () => {
   test('Reader shares the chapter they are in from the bar of the reading screen and opens the chat', { tag: ['@story-5'] }, async ({ page, step }) => {
@@ -15,6 +15,7 @@ test.describe('Discuss from the reader', () => {
     const shared = await step('When the reader taps the logo of their assistant in the bar, in the middle of the first chapter', async () => {
       const sent = page.waitForRequest((r) => r.method() === 'POST' && /\/me\/v2\/books\/[0-9a-f-]{36}\/shares$/.test(r.url()))
       // #1938: the button names the connected assistant (its logo is drawn).
+      if (target(page) === 'android') await openSideMenu(page)
       await page.getByRole('button', { name: /^Discuss with (Claude|ChatGPT)$/ }).click()
       return (await sent).postDataJSON() as { chapterTitle: string; chapterKey: string }
     })

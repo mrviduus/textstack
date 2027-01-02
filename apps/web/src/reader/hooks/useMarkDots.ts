@@ -5,7 +5,7 @@ import type { HighlightColor, HighlightItem } from '../../../../../packages/read
 import { readMarkPlaces, type MarkPlace } from '../../../../../packages/reader/src/markPlaces.mjs'
 
 /** A mark of the reader's in the book: a highlight (its colour) or a saved word (null). */
-interface Mark { id: string; color: HighlightColor | null; text: string }
+export interface Mark { id: string; color: HighlightColor | null; text: string }
 /** A mark with its place: a dot on the progress bar. */
 export type Dot = Mark & MarkPlace
 /** A dot on its way from its place on the page to the bar. */
@@ -27,6 +27,8 @@ interface Options {
   kept: (id: string) => boolean
   /** Asks the page where marks stand (`placeMarks`). */
   ask: (request: string, asks: object[], shown: boolean) => void
+  /** A mark made now is kept and its dot has landed (or does not jump at all: no place for it on the screen). */
+  onKept?: (mark: Mark) => void
 }
 
 /**
@@ -34,7 +36,7 @@ interface Options {
  * (`mark-places`); a word that it cannot place has no dot. A mark made now jumps to its place, once it is saved and its
  * card is closed; every other one only appears.
  */
-export function useMarkDots({ book, highlights, words, busy, kept, ask }: Options) {
+export function useMarkDots({ book, highlights, words, busy, kept, ask, onKept }: Options) {
   const [places, setPlaces] = useState<Map<string, MarkPlace>>(new Map())
   const [jumps, setJumps] = useState<Jump[]>([])
   const [landed, setLanded] = useState<string | null>(null)
@@ -44,8 +46,8 @@ export function useMarkDots({ book, highlights, words, busy, kept, ask }: Option
   const [fresh, setFresh] = useState<ReadonlySet<string>>(new Set())
   const [, setSaves] = useState(0)
   const asked = useRef(new Set<string>())
-  /** The requests for marks made now. */
-  const jumping = useRef(new Set<string>())
+  /** The requests for marks made now, with those marks. */
+  const jumping = useRef(new Map<string, Mark[]>())
   const lineTimer = useRef<ReturnType<typeof setTimeout>>(undefined)
   useEffect(() => () => clearTimeout(lineTimer.current), [])
 
@@ -58,7 +60,7 @@ export function useMarkDots({ book, highlights, words, busy, kept, ask }: Option
   // Another book: nothing of the last one's.
   useEffect(() => {
     asked.current = new Set()
-    jumping.current = new Set()
+    jumping.current = new Map()
     setPlaces(new Map())
     setJumps([])
     setFresh(new Set())
@@ -71,7 +73,7 @@ export function useMarkDots({ book, highlights, words, busy, kept, ask }: Option
     const send = (ids: string[], now: boolean) => {
       if (!ids.length) return
       const request = crypto.randomUUID()
-      if (now) jumping.current.add(request)
+      if (now) jumping.current.set(request, ids.map((id) => marks.get(id)!))
       for (const id of ids) asked.current.add(id)
       ask(request, ids.map((id) => marks.get(id)!.ask), now)
     }
@@ -100,8 +102,10 @@ export function useMarkDots({ book, highlights, words, busy, kept, ask }: Option
       const r = readMarkPlaces(m)
       if (!r || r.key !== book) return
       setPlaces((p) => new Map([...p, ...r.places.map((x) => [x.id, x] as const)]))
-      if (!jumping.current.delete(r.request) || !r.places.length) return
-      setLine((l) => ({ ids: new Set([...l.ids, ...r.places.map((x) => x.id)]), round: l.round + 1 }))
+      const now = jumping.current.get(r.request)
+      if (!now) return
+      jumping.current.delete(r.request)
+      if (r.places.length) setLine((l) => ({ ids: new Set([...l.ids, ...r.places.map((x) => x.id)]), round: l.round + 1 }))
       clearTimeout(lineTimer.current)
       lineTimer.current = setTimeout(() => setLine(NO_LINE), LINE_MS)
       const off = r.places.flatMap((x): Jump[] => {
@@ -110,12 +114,15 @@ export function useMarkDots({ book, highlights, words, busy, kept, ask }: Option
         return m && x.at && !still() ? [{ dot: { ...x, id: m.id, color: m.color, text: m.text }, from: x.at }] : []
       })
       if (off.length) setJumps((j) => [...j, ...off])
+      for (const m of now) if (!off.some((j) => j.dot.id === m.id)) onKept?.(m)
     },
     /** The reader made this mark now: it jumps when it is saved. */
     made: (id: string) => { if (!asked.current.has(id)) setFresh((f) => new Set([...f, id])) },
     /** A save ended: a mark that waits for it is looked at again. */
     saved: () => setSaves((n) => n + 1),
     land: (id: string) => {
+      const jump = jumps.find((j) => j.dot.id === id)
+      if (jump) onKept?.(jump.dot)
       setJumps((j) => j.filter((x) => x.dot.id !== id))
       setLanded(id)
     },

@@ -36,12 +36,14 @@ The captions in the prototype videos are in Russian. The book in them is *Franke
 
 ## The side menu
 
-**Status on 2027-01-02:** the design is chosen. The menu is not in the app yet.
-
 **Problem.** The top bar and the contents panel hold too many controls, and a reader gets lost in them.
 
 **Chosen.** Variant 1: a full-screen menu that opens on the chapters, with the other sections as icons at the top and the bottom.
 A quiet wave at the right edge opens it. While the reader reads, only a trace of the wave is visible.
+
+**The edge of the screen.** With gesture navigation, Android takes a swipe from the right edge for its Back. The app asks Android to leave
+the area of the handle to the page (`setEdgeHandle` in `ShellPlugin.java`, native level 8). An older app keeps working:
+the Back that comes right after a touch of the handle opens the menu.
 
 | File | What it shows |
 |---|---|
@@ -49,4 +51,6 @@ A quiet wave at the right edge opens it. While the reader reads, only a trace of
 | [menu-variant-1.mp4](menu-variant-1.mp4) | Icons at the top and the bottom. **Chosen** |
 | [menu-variant-2.mp4](menu-variant-2.mp4) | All icons at the bottom |
 | [menu-variant-3.mp4](menu-variant-3.mp4) | Icons at the side |
+| [menu-app.png](menu-app.png) | The menu in the app, in three themes |
+| [menu-app.mp4](menu-app.mp4) | The menu in the app on an emulator (Pixel 7 Pro) |
 | [menu-handle-wave.mp4](menu-handle-wave.mp4) | The chosen handle: the wave, and how a saved word flies into it |

@@ -21,14 +21,17 @@ export interface WordsTab {
  * row, as the Notes tab). "Whole book": all of them; a word saved before words kept their chapter has none and shows
  * only here.
  */
-export function ReaderWords({ toc, currentKey, words, failed }: WordsTab) {
+export function ReaderWords({ toc, currentKey, words, failed, fresh }: WordsTab & { /** The words that are new here (`TocPane`). */ fresh?: ReadonlySet<string> }) {
   const { t } = useTranslation()
-  const [scope, setScope] = useState<'chapter' | 'book'>('chapter')
+  const [chosen, setScope] = useState<'chapter' | 'book' | null>(null)
   if (failed) return <p className="reader-toc-drawer__empty">{t('reader.words.failed')}</p>
   if (!words) return <p className="reader-toc-drawer__empty">{t('reader.words.loading')}</p>
   const { rowOf } = chapterRows(toc)
   const row = currentKey ? rowOf.get(currentKey) ?? currentKey : null
-  const shown = scope === 'book' ? words : words.filter((w) => w.chapterKeys.some((k) => (rowOf.get(k) ?? k) === row))
+  const here = words.filter((w) => w.chapterKeys.some((k) => (rowOf.get(k) ?? k) === row))
+  // A new word of another chapter: the whole book, or the reader would not see it.
+  const scope = chosen ?? (words.some((w) => fresh?.has(w.id) && !here.includes(w)) ? 'book' : 'chapter')
+  const shown = scope === 'book' ? words : here
   return (
     <div className="reader-notes">
       <div className="reader-notes__scope" role="group" aria-label={t('reader.words.scope')}><Drop />
@@ -44,7 +47,7 @@ export function ReaderWords({ toc, currentKey, words, failed }: WordsTab) {
         <ul className="reader-words">
           {shown.map((w) => (
             // The book's text and the reader's words: React text only.
-            <li key={w.id} className="reader-words__item">
+            <li key={w.id} className="reader-words__item" data-new={fresh?.has(w.id) || undefined}>
               <span className="reader-words__word">{w.word}</span>
               {(w.translation || w.definition) && <span className="reader-words__meaning">{w.translation || w.definition}</span>}
               {w.sentence && <span className="reader-words__sentence">{w.sentence}</span>}

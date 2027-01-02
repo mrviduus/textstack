@@ -380,7 +380,7 @@ describe('ReaderHost image lightbox (#1265)', () => {
       expect(bars()).toBe('shown')
       fromPage(selection(60))
       expect(bars()).toBe('shown')
-      act(() => { screen.getByRole('button', { name: 'Contents' }).click() })
+      fireEvent.click(screen.getByRole('button', { name: 'Menu' }))
       act(() => { screen.getByRole('button', { name: /The Pond/ }).click() })
       expect(calls('goTo')).toHaveLength(1)
       expect(bars()).toBe('hidden')
