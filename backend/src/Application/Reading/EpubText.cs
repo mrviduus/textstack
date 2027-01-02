@@ -1,3 +1,4 @@
+using System.Buffers.Binary;
 using System.Globalization;
 using System.IO.Compression;
 using System.Net;
@@ -16,11 +17,15 @@ public sealed record EpubChapter(string Text, int Offset, int SpanLength);
 /// (<c>packages/reader/src/chapters.mjs</c>: <c>startsIn</c>, <c>textBetween</c>, <c>tocEntries</c>), by the same rule: this file
 /// changes with that one. An entry that is not the one the reader synced gives no text, never another chapter's.
 /// </summary>
-/// <remarks>The book is untrusted: no DTD is read, and the size of a file, of a request and the nesting have caps.</remarks>
+/// <remarks>The book is untrusted: no DTD is read, and every size, count and depth it controls has a cap.</remarks>
 public sealed class EpubText : IDisposable
 {
-    private const long MaxFileBytes = 16 * 1024 * 1024;
-    private const long MaxReadBytes = 64 * 1024 * 1024;
+    private const int MaxFileBytes = 8 * 1024 * 1024;
+    private const int MaxReadBytes = 32 * 1024 * 1024;
+    // The package document, the contents and the archive's own list: each becomes many objects in memory.
+    private const int MaxListBytes = 2 * 1024 * 1024;
+    private const int MaxItems = 10_000;
+    private const int MaxPath = 1000;
     private const int MaxDepth = 256;
     private const int MaxTocEntries = 5000;
     private const int MaxTocTitle = 200;
@@ -67,12 +72,16 @@ public sealed class EpubText : IDisposable
     private readonly ZipArchive _zip;
     private readonly Dictionary<string, ZipArchiveEntry> _files = [];
     private readonly List<SpineFile> _spine = [];
+    private readonly Dictionary<string, int> _spineAt = [];
     private readonly List<Entry> _toc = [];
+    private readonly CancellationToken _ct;
     private long _read;
 
     /// <exception cref="InvalidDataException">Not an EPUB this class can read.</exception>
-    public EpubText(Stream book)
+    public EpubText(Stream book, CancellationToken ct = default)
     {
+        _ct = ct;
+        CheckArchiveList(book);
         _zip = new ZipArchive(book, ZipArchiveMode.Read);
         foreach (var e in _zip.Entries) _files[e.FullName] = e;
 
@@ -80,16 +89,19 @@ public sealed class EpubText : IDisposable
             ?? throw new InvalidDataException("no package document");
         var opf = Xml(opfPath).Root!;
         var spine = opf.Element(Opf + "spine") ?? throw new InvalidDataException("no spine");
-        var items = (opf.Element(Opf + "manifest")?.Elements(Opf + "item") ?? [])
+        var items = Capped(opf.Element(Opf + "manifest")?.Elements(Opf + "item") ?? [])
             .Select(e => (Id: (string?)e.Attribute("id"), Href: Resolve((string?)e.Attribute("href"), opfPath),
                 Type: (string?)e.Attribute("media-type"), Nav: Words((string?)e.Attribute("properties")).Contains("nav")))
             .Where(i => i is { Id: not null, Href: not null })
             .ToList();
         var byId = new Dictionary<string, string>();
         foreach (var i in items) byId[i.Id!] = i.Href!;
-        foreach (var r in spine.Elements(Opf + "itemref"))
+        foreach (var r in Capped(spine.Elements(Opf + "itemref")))
             if ((string?)r.Attribute("idref") is { } id && byId.TryGetValue(id, out var href))
+            {
+                _spineAt.TryAdd(href, _spine.Count);
                 _spine.Add(new SpineFile(href, (string?)r.Attribute("linear") != "no"));
+            }
 
         var nav = items.FirstOrDefault(i => i.Nav).Href;
         var ncx = (string?)spine.Attribute("toc") is { } ncxId && byId.TryGetValue(ncxId, out var named)
@@ -296,45 +308,72 @@ public sealed class EpubText : IDisposable
         if (_toc.Count >= MaxTocEntries) throw new InvalidDataException("too many chapters");
         var href = Resolve(src, path);
         var parts = href?.Split('#', 2);
-        _toc.Add(new Entry(title, href, parts is null ? -1 : _spine.FindIndex(s => s.Href == parts[0]), parts is { Length: 2 } ? parts[1] : null));
+        _toc.Add(new Entry(title, href, parts is null ? -1 : _spineAt.GetValueOrDefault(parts[0], -1), parts is { Length: 2 } ? parts[1] : null));
+    }
+
+    private static List<XElement> Capped(IEnumerable<XElement> items)
+    {
+        var list = items.Take(MaxItems + 1).ToList();
+        return list.Count <= MaxItems ? list : throw new InvalidDataException("too many files");
+    }
+
+    /// <summary>
+    /// <see cref="ZipArchive"/> makes an object for every file in the archive's list, before anyone can count them: the list's
+    /// size is read from the record at the archive's end. A ZIP64 archive is refused: no book of ours is that large.
+    /// </summary>
+    private static void CheckArchiveList(Stream book)
+    {
+        const int record = 22;
+        var tail = new byte[(int)Math.Min(book.Length, record + ushort.MaxValue)];
+        book.Seek(-tail.Length, SeekOrigin.End);
+        book.ReadExactly(tail);
+        book.Position = 0;
+        var at = tail.Length < record ? -1 : tail.AsSpan(0, tail.Length - record + 4).LastIndexOf("PK\u0005\u0006"u8);
+        if (at < 0) throw new InvalidDataException("not an archive");
+        var end = tail.AsSpan(at);
+        var listAt = BinaryPrimitives.ReadUInt32LittleEndian(end[16..]);
+        if (BinaryPrimitives.ReadUInt16LittleEndian(end[4..]) == ushort.MaxValue || BinaryPrimitives.ReadUInt16LittleEndian(end[10..]) == ushort.MaxValue
+            || listAt == uint.MaxValue || book.Length - tail.Length + at - listAt > MaxListBytes)
+            throw new InvalidDataException("too many files");
     }
 
     private static string[] Words(string? s) => (s ?? "").Split((char[]?)null, StringSplitOptions.RemoveEmptyEntries);
 
     /// <summary>A link in <paramref name="from"/> as a name in the archive, its fragment kept; null when it leads out of the book.</summary>
     private static string? Resolve(string? href, string from) =>
-        !string.IsNullOrEmpty(href) && Uri.TryCreate(Root, Uri.EscapeDataString(from).Replace("%2F", "/"), out var at)
+        !string.IsNullOrEmpty(href) && href.Length <= MaxPath && from.Length <= MaxPath && Uri.TryCreate(Root, Uri.EscapeDataString(from).Replace("%2F", "/"), out var at)
         && Uri.TryCreate(at, href, out var to) && to.Host == Root.Host
             ? Uri.UnescapeDataString(to.AbsolutePath.TrimStart('/')) + Uri.UnescapeDataString(to.Fragment) : null;
 
     private XDocument Xml(string path)
     {
         // XDocument is walked by recursion below: the nesting is checked first.
-        using (var check = Open(path))
+        using (var check = Open(path, MaxListBytes))
             while (check.Read())
                 if (check.Depth > MaxDepth) throw new InvalidDataException("nested too deep");
-        using var xml = Open(path);
+        using var xml = Open(path, MaxListBytes);
         return XDocument.Load(xml, LoadOptions.PreserveWhitespace);
     }
 
-    private XmlReader Open(string path)
+    private XmlReader Open(string path, int maxBytes = MaxFileBytes)
     {
         if (!_files.TryGetValue(path, out var file)) throw new InvalidDataException("a file of the book is missing");
         // XML knows five named entities and no DTD is read: the rest (&nbsp;) become characters here.
-        var text = NamedEntity.Replace(Text(file), m => m.Groups[1].Value is "amp" or "lt" or "gt" or "quot" or "apos" ? m.Value : WebUtility.HtmlDecode(m.Value));
+        var text = NamedEntity.Replace(Text(file, maxBytes), m => m.Groups[1].Value is "amp" or "lt" or "gt" or "quot" or "apos" ? m.Value : WebUtility.HtmlDecode(m.Value));
         return XmlReader.Create(new StringReader(text), new XmlReaderSettings { DtdProcessing = DtdProcessing.Ignore, XmlResolver = null });
     }
 
     /// <summary>The file, as it unpacks and not as its header says: a small archive can hold a huge file.</summary>
-    private string Text(ZipArchiveEntry file)
+    private string Text(ZipArchiveEntry file, int maxBytes)
     {
+        _ct.ThrowIfCancellationRequested();
         using var packed = file.Open();
         using var bytes = new MemoryStream();
         var buffer = new byte[81920];
         int n;
         while ((n = packed.Read(buffer)) > 0)
         {
-            if (bytes.Length + n > MaxFileBytes || (_read += n) > MaxReadBytes) throw new InvalidDataException("too large");
+            if (bytes.Length + n > maxBytes || (_read += n) > MaxReadBytes) throw new InvalidDataException("too large");
             bytes.Write(buffer, 0, n);
         }
         bytes.Position = 0;

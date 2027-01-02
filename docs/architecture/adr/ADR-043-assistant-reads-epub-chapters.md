@@ -20,7 +20,7 @@ The file of the book is on the server already. The reading screen sends the tabl
    the entry of the book has the title and the file that the reading screen sent. If not, it gives no text, never the text of another chapter.
    A change of one file must go with a change of the other.
 3. **No spoilers by default, and the server holds the limit.** The assistant gets what the reader has read, the chapter they
-   are in and the next one. Chapters that start in the same file count as one step. When a chapter is more than a quarter of the
+   are in and the next one. Chapters that start in the same file count as one step; a chapter that starts after the reader's place is marked as not read. When a chapter is more than a quarter of the
    book, the text stops a little after the reader's place (5% of the book). A finished book has no limit.
 4. **The reader can permit more in the conversation.** The assistant then sends `readAhead: true`.
 5. **The other formats, and an EPUB that does not parse, keep the old way**: the reader shares the chapter.
@@ -31,7 +31,8 @@ The file of the book is on the server already. The reading screen sends the tabl
 - **Two places hold the chapter rule.** We compared them on 51 EPUB files of the owner: 2,286 chapters had the same text and none had other
   text. One book had pages that are not valid XML: the server gave no text for those chapters.
 - The server cannot check that the reader said yes to `readAhead`. The assistant can also know a famous book without us.
-- A book is untrusted. The server reads no DTD, and it limits the size of a file (16 MB), of a request (64 MB) and the nesting (256).
+- A book is untrusted. The server reads no DTD. It limits the size of a file (8 MB; 2 MB for the package
+  document and the contents), of a request (32 MB), the number of files (10,000), the paths and the nesting. It reads one book at a time.
 - "Discuss this chapter" still stores a copy of the chapter. To stop that for EPUB is the next step.
 
 ## Alternatives considered

@@ -88,4 +88,17 @@ public class EpubTextTests
         Assert.Throws<InvalidDataException>(() => Read(Epub(Link("p0.xhtml", "One"), bomb), "toc-0", "One"));
         Assert.Throws<InvalidDataException>(() => Read([1, 2, 3], "toc-0", "One"));
     }
+
+    // Small archives that became gigabytes of objects: each list has a cap of its own.
+    [Fact]
+    public void Read_ListsThatAreTooLong_Throw()
+    {
+        Assert.Throws<InvalidDataException>(() => Read(Epub(Link("p0.xhtml", "One"), [.. Enumerable.Repeat("", 10_001)]), "toc-0", "One"));
+        Assert.Null(Read(Epub(Link("p0.xhtml", "One") + string.Concat(Enumerable.Repeat("<li/>", 500_000)), Page("<p>1</p>")), "toc-0", "One"));
+
+        using var bytes = new MemoryStream();
+        using (var zip = new ZipArchive(bytes, ZipArchiveMode.Create))
+            for (var i = 0; i < 40; i++) zip.CreateEntry(new string('a', 60_000) + i);
+        Assert.Equal("too many files", Assert.Throws<InvalidDataException>(() => Read(bytes.ToArray(), "toc-0", "One")).Message);
+    }
 }

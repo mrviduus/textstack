@@ -26,6 +26,9 @@ public sealed class ChapterTextService(
     /// <summary>A position at a chapter's first page can be a rounding before the chapter's start.</summary>
     private const decimal Rounding = 0.0005m;
 
+    // ponytail: one book at a time, so that hostile books cannot add up in memory. A real chapter takes some 30 ms; allow more when readers wait.
+    private readonly SemaphoreSlim _oneBook = new(1);
+
     public async Task<SyncResult> GetAsync(Guid userId, Guid bookId, string chapterKey, bool ahead, CancellationToken ct)
     {
         if (await library.GetAsync(userId, bookId, ct) is not { } book) return SyncResult.BookNotFound;
@@ -46,10 +49,11 @@ public sealed class ChapterTextService(
 
         if (file.ServerStorageKey is not { } key || files.Locate(key) is not { } path) return SyncResult.Fail(SyncCodes.NoContent);
         EpubChapter? read;
+        await _oneBook.WaitAsync(ct);
         try
         {
             await using var bytes = File.OpenRead(path);
-            using var epub = new EpubText(bytes);
+            using var epub = new EpubText(bytes, ct);
             read = epub.Read(chapter.ChapterKey, chapter.Title, chapter.Section, MaxChars);
         }
         catch (Exception e) when (e is InvalidDataException or XmlException or NotSupportedException)
@@ -57,6 +61,10 @@ public sealed class ChapterTextService(
             // No text of the book in the log: the type and the ids only.
             logger.LogInformation("The EPUB {FileId} gave no text for {ChapterKey}: {Error}", file.Id, chapterKey, e.GetType().Name);
             read = null;
+        }
+        finally
+        {
+            _oneBook.Release();
         }
         if (read is null) return SyncResult.Fail(SyncCodes.ChapterUnreadable);
 
@@ -68,8 +76,10 @@ public sealed class ChapterTextService(
             if (end <= 0) return SyncResult.Fail(SyncCodes.ChapterAhead);
             if (end < text.Length) text = text[..WholeParagraphs(text, (int)end)];
         }
+        // Chapters of one file have one fraction: where this one starts comes from the text.
+        var start = chapter.Fraction + (read.SpanLength > 0 ? size * read.Offset / read.SpanLength : 0);
         return SyncResult.Ok(new ChapterTextDto(bookId, file.Id, chapterKey, chapter.Title, text,
-            Ahead: chapter.Fraction > reached + Rounding, StopsAtPlace: text.Length < read.Text.Length));
+            Ahead: start > reached + Rounding, StopsAtPlace: text.Length < read.Text.Length));
     }
 
     /// <summary>The end of the last whole paragraph before <paramref name="end"/>; in a first paragraph that long, <paramref name="end"/> itself.</summary>

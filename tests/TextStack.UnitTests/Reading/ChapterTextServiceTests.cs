@@ -103,6 +103,21 @@ public sealed class ChapterTextServiceTests : IDisposable
 
         Assert.StartsWith("A", Chapter(await GetAsync(epub, [0m, 0m], "toc-0")).Text);
         Assert.Equal(SyncCodes.ChapterAhead, SyncFakes.Error(await GetAsync(epub, [0m, 0m], "toc-1")).Code);
+        Assert.True(Chapter(await GetAsync(epub, [0m, 0m], "toc-1", ahead: true)).Ahead);
+    }
+
+    [Fact]
+    public async Task Get_ALaterChapterOfTheFileInReading_IsGivenAndSaidToBeAhead()
+    {
+        var text = new string('x', 1000);
+        var epub = EpubTextTests.Epub(Nav("p0.xhtml#a", "p0.xhtml#b", "p1.xhtml"),
+            EpubTextTests.Page($"""<h1 id="a">A</h1><p>{text}</p><h1 id="b">B</h1><p>{text}</p>"""), EpubTextTests.Page("<p>End</p>"));
+        _state = new ReadingState { BookFraction = 0.01m };
+
+        Assert.False(Chapter(await GetAsync(epub, [0m, 0m, 0.2m], "toc-0")).Ahead);
+        Assert.True(Chapter(await GetAsync(epub, [0m, 0m, 0.2m], "toc-1")).Ahead);
+        _state.BookFraction = 0.15m;
+        Assert.False(Chapter(await GetAsync(epub, [0m, 0m, 0.2m], "toc-1")).Ahead);
     }
 
     [Fact]
