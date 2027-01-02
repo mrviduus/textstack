@@ -24,6 +24,12 @@ export function AppUpdateBar() {
   const offer = state === 'available' || state === 'failed'
   if (offer && version === later) return null
 
+  const text = {
+    available: t('library.update.available'),
+    downloading: t('library.update.downloading'),
+    ready: t('library.update.ready'),
+    failed: t('library.update.failed'),
+  }[broke === state ? 'failed' : state]
   // After a failure the bar says so and keeps its button. One call at a time: a second tap would start a second update.
   const run = async (call: () => Promise<void> | undefined) => {
     setBusy(state)
@@ -32,7 +38,7 @@ export function AppUpdateBar() {
   }
   return (
     <div className="app-update">
-      <span className="app-update__text" role="status">{t(`library.update.${broke === state ? 'failed' : state}`)}</span>
+      <span className="app-update__text" role="status">{text}</span>
       {offer && (
         <button type="button" className="app-update__action" disabled={busy === state} onClick={() => void run(() => platform.appUpdate?.start())}>
           {t('library.update.start')}
