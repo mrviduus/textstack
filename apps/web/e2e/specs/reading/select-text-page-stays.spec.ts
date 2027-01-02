@@ -2,7 +2,7 @@ import { test, expect } from '../../support/test'
 import { signedInReader } from '../../support/account'
 import { openNewBook } from '../../support/library'
 import { swipe } from '../../support/device'
-import { expectBookOpen, highlightSelection, longPressWord, moveFinger, openHighlightsList, pageText, selectedText, wordOnScreen } from '../../support/readingScreen'
+import { closeReaderPanel, expectBookOpen, highlightSelection, longPressWord, moveFinger, openHighlightsList, pageText, selectedText, wordOnScreen } from '../../support/readingScreen'
 
 // #2040: the page moved away under a finger that selects text. Android only: a real finger, the system's handles.
 test.describe('Select text in a book', () => {
@@ -46,7 +46,7 @@ test.describe('Select text in a book', () => {
       const list = await openHighlightsList(page)
       const shown = (await list.innerText()).replace(/\s+/g, ' ')
       expect(shown).toContain(selected.replace(/\s+/g, ' ').trim().slice(0, 40))
-      await page.getByRole('dialog', { name: 'Contents' }).getByRole('button', { name: 'Close' }).click()
+      await closeReaderPanel(page)
     })
     await step('And a swipe still turns the page', async () => {
       const [w, h, scale] = await page.evaluate(() => [innerWidth, innerHeight, devicePixelRatio])

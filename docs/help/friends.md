@@ -179,7 +179,8 @@ notes and flashcards of your friend. You can read them, but not change them. The
 You can see them while you read too. They are off until you turn them on.
 
 1. Open the book.
-2. Open **More options**, then **Reading settings**.
+2. On a computer, open **More options**, then **Reading settings**. On a phone, pull the handle on the right edge, then tap the
+   **Reading settings** icon.
 3. Turn on **Highlights and notes of** your friend.
 
 What your friend marked now has a frame in the text. Tap it to read the note. The other notes of your friend are in the

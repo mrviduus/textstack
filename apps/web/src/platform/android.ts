@@ -15,7 +15,7 @@ import { NetInfo } from './android/native'
 import { withDeadline } from './android/deadline'
 import { highlights, vocabulary } from './android/vocabulary'
 import { startSyncProbe } from './android/syncClient'
-import { startSystemBars, statusBarHidden, systemTextMenu, underBars } from './android/systemBars'
+import { edgeHandle, startSystemBars, statusBarHidden, systemTextMenu, underBars } from './android/systemBars'
 import { vocabReminder } from './android/vocabReminder'
 import { startPush } from './android/push'
 import { startShare } from './android/share'
@@ -117,6 +117,7 @@ export const platform: Platform = {
   underBars,
   statusBarHidden,
   systemTextMenu,
+  edgeHandle,
   onAppHidden: (h) => {
     onHidden.add(h)
     return () => { onHidden.delete(h) }

@@ -15,7 +15,7 @@ test.describe('Account', () => {
         await openNewBook(page)
         await expectBookOpen(page)
       })
-      await step('When the reader opens More options in the bar of the reading screen and taps Report a problem', async () => {
+      await step('When the reader opens the menu of the reading screen and taps Report a problem', async () => {
         await readerOption(page, 'Report a problem')
       })
       await step('Then the sheet says the assistant can write it too', async () => {
@@ -23,7 +23,7 @@ test.describe('Account', () => {
       })
       await step('When the reader writes what is wrong and sends it', async () => {
         await page.getByRole('textbox', { name: 'Tell us what\'s on your mind' }).fill(text)
-        await page.getByRole('dialog').getByRole('button', { name: 'Send feedback' }).click()
+        await page.getByRole('button', { name: 'Send feedback' }).click()
       })
       await step('Then the app thanks the reader, and the book is still open behind the sheet', async () => {
         await expect(page.getByText('Thank you! We got it.')).toBeVisible()

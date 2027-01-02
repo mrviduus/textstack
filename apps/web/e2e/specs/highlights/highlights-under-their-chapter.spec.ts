@@ -17,8 +17,8 @@ test.describe('Highlight with a note', () => {
     })
     const contents = await step('When the reader opens the Contents panel', async () => openContents(page))
     await step('Then the first chapter there says that it has one highlight, and the second chapter has none', async () => {
-      await expect(contents.getByRole('button', { name: /^The Pond/ })).toContainText('1 highlight')
-      await expect(contents.getByRole('button', { name: /^The Woods/ })).not.toContainText('highlight')
+      await expect(contents.getByRole('button', { name: /^The Pond/ })).toHaveAccessibleName(/1 highlight/)
+      await expect(contents.getByRole('button', { name: /^The Woods/ })).not.toHaveAccessibleName(/highlight/)
       await page.keyboard.press('Escape')
       await expect(contents).toBeHidden()
     })

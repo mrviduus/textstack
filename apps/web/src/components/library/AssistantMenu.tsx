@@ -21,11 +21,13 @@ interface Props {
   iconLabel?: string
   /** #1938: the bar button's icon (the connected assistant's logo); else the ✦ of the book page's button. */
   icon?: ReactNode
+  /** The class of the icon button (the reader's bar has its own). */
+  className?: string
   /** The menu opened or closed (the reader keeps its bars shown while it is open). */
   onOpenChange?: (open: boolean) => void
 }
 
-export function AssistantMenu({ book, current, iconLabel, icon, onOpenChange }: Props) {
+export function AssistantMenu({ book, current, iconLabel, icon, className = 'reader-top-bar__btn', onOpenChange }: Props) {
   const { t } = useTranslation()
   const launcher = useAssistantLauncher({ eager: false })
   const [open, setOpenState] = useState(false)
@@ -58,7 +60,7 @@ export function AssistantMenu({ book, current, iconLabel, icon, onOpenChange }: 
 
   const label = iconLabel ?? t('library.assistant.button')
   const button = iconLabel ? (
-    <button type="button" className="reader-top-bar__btn" onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={iconLabel} title={iconLabel}>
+    <button type="button" className={className} onClick={toggle} aria-haspopup="menu" aria-expanded={open} aria-label={iconLabel} title={iconLabel}>
       {icon ?? (
         // The ✦ of the book page's button, drawn inline as the other bar icons: the icon font does not load offline.
         <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinejoin="round" aria-hidden="true">

@@ -398,14 +398,58 @@ export async function translationsOnThePage(page: Page): Promise<{ text: string;
 /** The editor of a highlight, by its note field. */
 export const highlightEditor = (page: Page) => page.getByPlaceholder('Add a note...')
 
-/** The reading screen's top bar, by its ⋯ menu (a guest has the settings button there). Hidden bars move out of the screen. */
-export const topBar = (page: Page) => page.getByRole('button', { name: /^(More options|Reading settings)$/ })
+/** The reading screen's top bar. A hidden one moves out of the screen. */
+export const topBar = (page: Page) => page.locator('.reader-top-bar')
 
-/** The reader opens the ⋯ menu of the top bar and taps one of its items (#2103). A guest's button opens the settings at once. */
+/** The handle of the side menu, on the right edge of a phone. A wide screen has none: its bar has the buttons. */
+export const sideHandle = (page: Page) => page.getByRole('button', { name: /^Menu(,|$)/ })
+
+/** What the reader opened over the book: the side menu on a phone, the Contents panel or the settings on a wide screen. */
+export const readerPanel = (page: Page) => page.getByRole('dialog', { name: /^(Menu|Contents|Reading settings)$/ })
+
+const isPhone = (page: Page) => page.evaluate(() => matchMedia('(max-width: 640px)').matches)
+
+/** A phone: the reader taps the handle, and the side menu is open. */
+export async function openSideMenu(page: Page) {
+  await sideHandle(page).click()
+  await expect(readerPanel(page)).toBeVisible()
+  return readerPanel(page)
+}
+
+/** The web run has a wide screen: the scenarios of the side menu make it a phone's. */
+export const onAPhone = async (page: Page) => { if (target(page) === 'web') await page.setViewportSize({ width: 393, height: 852 }) }
+
+/** The reader drags from the handle to the left (`open`), or from the left part of the menu to the right. */
+export async function dragSideMenu(page: Page, way: 'open' | 'close') {
+  const handle = (await page.getByTestId('side-handle').boundingBox())!
+  const width = await page.evaluate(() => innerWidth)
+  const y = way === 'open' ? handle.y + handle.height / 2 : 400
+  const [from, to] = way === 'open' ? [width - 12, width * 0.3] : [width * 0.3, width * 0.9]
+  if (target(page) === 'android') {
+    const k = await page.evaluate(() => devicePixelRatio)
+    return swipe(from * k, y * k, to * k, y * k)
+  }
+  await page.mouse.move(from, y)
+  await page.mouse.down()
+  await page.mouse.move(to, y, { steps: 10 })
+  await page.mouse.up()
+}
+
+export async function closeReaderPanel(page: Page) {
+  await readerPanel(page).getByRole('button', { name: /^Close/ }).click()
+  await expect(readerPanel(page)).toHaveCount(0)
+}
+
+/** The reader opens the settings or the report: in the side menu on a phone, in the ⋯ menu of a wide screen (#2103; a guest's button opens the settings at once). */
 export async function readerOption(page: Page, option: 'Reading settings' | 'Report a problem') {
+  if (await isPhone(page)) {
+    const menu = await openSideMenu(page)
+    return menu.getByRole(option === 'Reading settings' ? 'tab' : 'button', { name: option }).click()
+  }
   await showReadingBars(page)
-  const menu = (await topBar(page).getAttribute('aria-haspopup')) === 'menu'
-  await topBar(page).click()
+  const more = page.getByRole('button', { name: /^(More options|Reading settings)$/ })
+  const menu = (await more.getAttribute('aria-haspopup')) === 'menu'
+  await more.click()
   if (menu) await page.getByRole('menuitem', { name: option }).click()
 }
 
@@ -426,8 +470,7 @@ export async function showReadingBars(page: Page) {
 export async function chooseScrolledMode(page: Page) {
   await readerOption(page, 'Reading settings')
   await page.getByRole('button', { name: 'Scrolled', exact: true }).click()
-  const close = page.getByRole('dialog', { name: 'Reading settings' }).getByRole('button', { name: 'Close' })
-  if (await close.isVisible()) await close.click()
+  await closeReaderPanel(page)
 }
 
 /** The reader turns off Translation in the reading settings: a tap on a word explains it. */
@@ -436,7 +479,7 @@ export async function turnOffTranslation(page: Page) {
   const translation = page.getByRole('switch', { name: 'Translation', exact: true })
   await translation.click()
   await expect(translation).not.toBeChecked()
-  await page.getByRole('dialog', { name: 'Reading settings' }).getByRole('button', { name: 'Close' }).click()
+  await closeReaderPanel(page)
 }
 
 /** Android: the reader drags a finger on the book: `down` reads on, `up` goes back. */
@@ -523,15 +566,15 @@ export async function closeWordPopup(page: Page) {
 }
 
 /**
- * The reader opens the Contents panel from the bars: the panel. #2003: the tab row has no hidden sideways scroll.
+ * The reader opens the Contents panel from the bars (a phone: the side menu, which opens on the contents): the panel. #2003: the tab row has no hidden sideways scroll.
  * (A click scrolls a hidden tab into view by itself, so only this check sees one.)
  */
 export async function openContents(page: Page) {
+  if (await isPhone(page)) return openSideMenu(page)
   await showReadingBars(page)
   await page.getByRole('button', { name: 'Contents' }).click()
-  const panel = page.getByRole('dialog', { name: 'Contents' })
+  const panel = readerPanel(page)
   await expect(panel).toBeVisible()
-  // No sideways overflow, not "in the viewport": on a phone the sheet can scroll its header away to the current chapter.
   const tabs = panel.getByRole('tablist')
   if (await tabs.count()) expect(await tabs.evaluate((e) => e.scrollWidth <= e.clientWidth), 'every tab shows').toBe(true)
   return panel

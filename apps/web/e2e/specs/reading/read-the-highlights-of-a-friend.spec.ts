@@ -1,7 +1,7 @@
 import { test, expect } from '../../support/test'
 import { expectBookInAccount, makeFriends, shareBook, signedInReader } from '../../support/account'
 import { backToLibrary, BOOK, expectBookAfterSync, openBook, openLibrary, openNewBook } from '../../support/library'
-import { closeWordPopup, expectBookOpen, highlightEditor, highlightSelection, readerOption, selectPassage, wordIn, writeNoteOnHighlight } from '../../support/readingScreen'
+import { closeReaderPanel, closeWordPopup, expectBookOpen, highlightEditor, highlightSelection, readerOption, selectPassage, wordIn, writeNoteOnHighlight } from '../../support/readingScreen'
 
 // ADR-036 section 5.
 test.describe('Reading', () => {
@@ -36,7 +36,7 @@ test.describe('Reading', () => {
     }
     const theirNote = page.getByText(note)
     const theirHighlights = page.getByRole('switch', { name: `Highlights and notes of ${vasyl.name}` })
-    const closeSettings = () => page.getByRole('dialog', { name: 'Reading settings' }).getByRole('button', { name: 'Close' }).click()
+    const closeSettings = () => closeReaderPanel(page)
 
     await step('When Anya opens the book', async () => {
       await openBook(page)
