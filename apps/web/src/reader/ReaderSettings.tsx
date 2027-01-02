@@ -1,4 +1,4 @@
-import { useEffect, useId, useMemo, useRef, useState, type CSSProperties } from 'react'
+import { useEffect, useId, useMemo, useRef, useState } from 'react'
 // A deep import of packages/reader source, as ReaderHost.tsx's.
 import {
   ALIGNS, FAMILIES, FONT_MAX, FONT_MIN, FONT_STEP, LINE_HEIGHTS, SETTINGS_KEY, THEMES, choose, parseChosen, readSettings,
@@ -10,6 +10,8 @@ import { readItem, writeItem } from '../lib/safeLocalStorage'
 import { readGlosses, withGlosses } from '../../../../packages/reader/src/wordMarks.mjs'
 import { STORAGE_KEY as LEGACY_SETTINGS_KEY } from './hooks/useReaderSettings'
 import { ReaderPanel } from './ReaderPanel'
+import { Drop } from '../components/Drop'
+import { SwitchTrack } from '../components/SwitchTrack'
 
 /**
  * The V2 reader's settings on this device (#1260): the reader's choices in localStorage (settings.mjs reads them:
@@ -183,19 +185,18 @@ export function ReaderSettingsDrawer({ open, settings, onUpdate, onClose, typogr
   )
 }
 
-/** One of a few options, as one control: the pill under the chosen one slides to the next (reader.css, `--at`). None chosen: no pill. */
+/** One of a few options, as one control: the pill under the chosen one stretches to the next (`Drop`). None chosen: no pill. */
 function Choice<T extends string | number>({ label, options, value, name, onChoose, disabled }: {
   label: string; options: readonly T[]; value: unknown; name: (option: T) => string; onChoose: (option: T) => void; disabled?: boolean
 }) {
-  const at = options.findIndex((o) => o === value)
   return (
-    <div className={`reader-settings-drawer__options${at < 0 ? ' reader-settings-drawer__options--none' : ''}`} role="group" aria-label={label}
-      style={{ '--count': options.length, '--at': Math.max(0, at) } as CSSProperties}>
+    <div className={`reader-settings-drawer__options`} role="group" aria-label={label}>
       {options.map((o) => (
         <button key={o} type="button" className={o === value ? 'active' : ''} aria-pressed={o === value} disabled={disabled} onClick={() => onChoose(o)}>
           {name(o)}
         </button>
       ))}
+      <Drop />
     </div>
   )
 }
@@ -209,8 +210,8 @@ function Switch({ label, about, testId, on, onChange }: { label: string; about: 
         <span id={`${id}-name`}>{label}</span>
         <span id={`${id}-about`} className="reader-settings-drawer__toggle-desc">{about}</span>
       </span>
-      <button type="button" className={`reader-settings-drawer__toggle ${on ? 'active' : ''}`} onClick={() => onChange(!on)} role="switch" aria-checked={on} aria-labelledby={`${id}-name`} aria-describedby={`${id}-about`} data-testid={testId}>
-        <span className="reader-settings-drawer__toggle-thumb" />
+      <button type="button" className="reader-settings-drawer__toggle" onClick={() => onChange(!on)} role="switch" aria-checked={on} aria-labelledby={`${id}-name`} aria-describedby={`${id}-about`} data-testid={testId}>
+        <SwitchTrack on={on} />
       </button>
     </label>
   )

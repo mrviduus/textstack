@@ -1,5 +1,6 @@
 import { useTranslation } from '../../hooks/useTranslation'
 import type { LibraryStatus } from '../../hooks/useLibraryStatus'
+import { Drop } from '../Drop'
 
 const PRIMARY: LibraryStatus[] = ['reading', 'finished', 'notStarted']
 
@@ -33,7 +34,7 @@ export function LibraryStatusTabs({ value, onChange, counts, showWantToRead }: P
   }
 
   return (
-    <div className="library-status-tabs" role="tablist" aria-label={t('library.status.ariaLabel')}>
+    <div className="library-status-tabs" role="tablist" aria-label={t('library.status.ariaLabel')}><Drop line={0} />
       <div className="library-status-tabs__primary">
         {PRIMARY.map((k) => renderTab(k, 'primary'))}
         {showWantToRead && renderTab('wantToRead', 'primary')}

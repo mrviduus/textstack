@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { chapterRows, type BookWord, type MapChapter } from '@textstack/shared'
 import { useTranslation } from '../hooks/useTranslation'
+import { Drop } from '../components/Drop'
 
 /** #1958: what the Words tab of the Contents panel reads. */
 export interface WordsTab {
@@ -30,7 +31,7 @@ export function ReaderWords({ toc, currentKey, words, failed }: WordsTab) {
   const shown = scope === 'book' ? words : words.filter((w) => w.chapterKeys.some((k) => (rowOf.get(k) ?? k) === row))
   return (
     <div className="reader-notes">
-      <div className="reader-notes__scope" role="group" aria-label={t('reader.words.scope')}>
+      <div className="reader-notes__scope" role="group" aria-label={t('reader.words.scope')}><Drop />
         {(['chapter', 'book'] as const).map((s) => (
           <button key={s} type="button" aria-pressed={scope === s} className={`reader-notes__scope-btn${scope === s ? ' active' : ''}`} onClick={() => setScope(s)}>
             {t(s === 'chapter' ? 'reader.notes.thisChapter' : 'reader.notes.wholeBook')}

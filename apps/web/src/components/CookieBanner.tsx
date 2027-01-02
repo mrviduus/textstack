@@ -88,7 +88,7 @@ export function CookieBanner() {
           <button type="button" className="cookie-banner__btn cookie-banner__btn--secondary" onClick={reject}>
             {t('cookieBanner.reject')}
           </button>
-          <button type="button" className="cookie-banner__btn cookie-banner__btn--primary" onClick={accept}>
+          <button type="button" className="cookie-banner__btn cookie-banner__btn--primary press-main" onClick={accept}>
             {t('cookieBanner.accept')}
           </button>
         </div>

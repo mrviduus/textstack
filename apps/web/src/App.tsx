@@ -56,6 +56,7 @@ import './styles/friends.css'
 import './styles/dropzone.css'
 import './styles/app-shell.css'
 import './styles/sheet.css'
+import './styles/controls.css'
 
 function AuthSuccessToast() {
   const { authSuccessToast, dismissAuthSuccessToast } = useAuth()

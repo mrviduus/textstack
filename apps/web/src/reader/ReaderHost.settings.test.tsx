@@ -91,9 +91,9 @@ describe('ReaderHost settings', () => {
   it('choice_OneControl_ThePillIsUnderTheChosenOption', () => {
     opened()
     const align = openPanel().getByRole('group', { name: 'Text align' })
-    expect(align.style.getPropertyValue('--at')).toBe('0')
+    expect(align.querySelectorAll('.drop')).toHaveLength(1)
+    expect(within(align).getAllByRole('button', { pressed: true })).toHaveLength(1)
     fireEvent.click(within(align).getByRole('button', { name: 'Justify' }))
-    expect(align.style.getPropertyValue('--at')).toBe('3')
     expect(within(align).getAllByRole('button', { pressed: true }).map((b) => b.textContent)).toEqual(['Justify'])
   })
 

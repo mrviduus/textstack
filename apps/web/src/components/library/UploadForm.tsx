@@ -5,6 +5,7 @@ import { pdfFilePassesSanityCheck } from '../../lib/pdfUploadSanity'
 import { ACCEPT_ATTR, isUploadableFile } from '../../lib/uploadFileValidation'
 import { useTranslation } from '../../hooks/useTranslation'
 import { uploadErrorMessage } from '../../api/sync'
+import { UploadWave } from './UploadWave'
 
 interface UploadFormProps {
   onUploadComplete: (newBookId?: string) => void
@@ -98,6 +99,7 @@ export function UploadForm({ onUploadComplete, initialFile, queueLabel }: Upload
         onDragOver={handleDragOver}
         onDragLeave={handleDragLeave}
       >
+        <UploadWave percent={isUploading ? uploadProgress : null} />
         <input
           type="file"
           aria-label={t('upload.dropzone.pick')}
@@ -108,11 +110,9 @@ export function UploadForm({ onUploadComplete, initialFile, queueLabel }: Upload
         />
 
         {isUploading ? (
-          <div className="upload-section__progress">
-            <div className="upload-section__progress-bar">
-              <div className="upload-section__progress-fill" style={{ width: `${uploadProgress}%` }} />
-            </div>
-            <span>{Math.round(uploadProgress)}% {t('upload.status.uploading')}</span>
+          <div className="upload-section__progress" role="progressbar" aria-label={t('upload.status.uploading')} aria-valuemin={0} aria-valuemax={100} aria-valuenow={Math.round(uploadProgress)}>
+            <span className="upload-section__percent">{Math.round(uploadProgress)}%</span>
+            <span>{t('upload.status.uploading')}</span>
           </div>
         ) : (
           <>

@@ -50,7 +50,7 @@ function ResetPasswordForm({ token }: { token: string }) {
           <>
             <h2 className="auth-modal__title">Password reset</h2>
             <p className="auth-modal__text">Your password has been updated. You can now sign in.</p>
-            <button className="auth-modal__btn" onClick={openAuthModal}>Sign in</button>
+            <button className="auth-modal__btn press-main" onClick={openAuthModal}>Sign in</button>
           </>
         ) : (
           <>
@@ -67,7 +67,7 @@ function ResetPasswordForm({ token }: { token: string }) {
                 autoFocus
               />
               {error && <p className="auth-modal__error">{error}</p>}
-              <button className="auth-modal__btn" type="submit" disabled={loading}>
+              <button className="auth-modal__btn press-main" type="submit" disabled={loading}>
                 {loading ? 'Resetting...' : 'Reset password'}
               </button>
             </form>

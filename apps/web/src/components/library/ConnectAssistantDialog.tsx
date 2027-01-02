@@ -22,7 +22,7 @@ export function ConnectAssistantDialog({ onClose, className }: { onClose: () => 
       <p className="review-connect__lead">{t('chapterReview.connect.lead')}</p>
       <div className="review-connect__url">
         <code>{MCP_ENDPOINT}</code>
-        <button type="button" className="assistant-btn assistant-btn--primary" onClick={copy}>
+        <button type="button" className="assistant-btn assistant-btn--primary press-main" onClick={copy}>
           {copied ? t('chapterReview.connect.copied') : t('chapterReview.connect.copy')}
         </button>
       </div>

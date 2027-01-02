@@ -6,6 +6,7 @@ import { BookNotes } from '../components/library/BookNotes'
 import { friendInsights } from '../components/library/FriendMaterials'
 import { InsightItem } from '../components/library/InsightItem'
 import { CheckpointItem } from '../components/library/CheckpointItem'
+import { Drop } from '../components/Drop'
 
 /** #1956: what the Notes tab of the Contents panel reads. */
 export interface NotesTab {
@@ -38,7 +39,7 @@ export function ReaderNotes({ toc, currentKey, insights: own, checkpoints, onlin
   const source = (i: BookInsight) => sourceOf(i) ?? t(i.source === 'reader' ? 'library.notes.yours' : 'library.notes.assistant')
   return (
     <div className="reader-notes">
-      <div className="reader-notes__scope" role="group" aria-label={t('reader.notes.scope')}>
+      <div className="reader-notes__scope" role="group" aria-label={t('reader.notes.scope')}><Drop />
         {(['chapter', 'book'] as const).map((s) => (
           <button key={s} type="button" aria-pressed={scope === s} className={`reader-notes__scope-btn${scope === s ? ' active' : ''}`} onClick={() => setScope(s)}>
             {t(s === 'chapter' ? 'reader.notes.thisChapter' : 'reader.notes.wholeBook')}

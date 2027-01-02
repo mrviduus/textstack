@@ -1,4 +1,5 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { themeWave, themeWaveRuns } from '../lib/themeWave'
 
 /** The reader's choice: follow the system, or one theme. */
 export type ThemeMode = 'system' | 'light' | 'dark'
@@ -49,14 +50,30 @@ export function useDarkMode() {
     document.documentElement.classList.toggle('dark', isDark)
   }, [isDark])
 
-  const setMode = (next: ThemeMode) => {
+  /** `from`: the button the reader tapped. A theme that changes spreads from it over the screen. */
+  const setMode = (next: ThemeMode, from?: Element) => {
+    const dark = next === 'system' ? systemDark() : next === 'dark'
+    if (from && (dark !== isDark || themeWaveRuns())) themeWave(from, () => store(next, dark))
+    else store(next, dark)
+  }
+  const store = (next: ThemeMode, dark: boolean) => {
     try {
       if (next === 'system') localStorage.removeItem(STORAGE_KEY)
       else localStorage.setItem(STORAGE_KEY, next)
     } catch { /* no storage: the system's theme stays */ }
+    // At once, not with the next render: the picture of the new theme is taken now.
+    document.documentElement.classList.toggle('dark', dark)
     dispatchEvent(new Event(CHANGED))
   }
-  const toggleTheme = () => setMode(isDark ? 'light' : 'dark')
+  // The theme is read when the change runs: a second fast tap sees the result of the first one.
+  const toggleTheme = (from?: Element) => {
+    const change = () => {
+      const dark = !snapshot().endsWith(':dark')
+      store(dark ? 'dark' : 'light', dark)
+    }
+    if (from) themeWave(from, change)
+    else change()
+  }
 
   return { mode, theme, isDark, setMode, toggleTheme }
 }

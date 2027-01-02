@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import type { BookWord } from '@textstack/shared'
+import { still } from '../../lib/motion'
 import type { HighlightColor, HighlightItem } from '../../../../../packages/reader/src/highlights.mjs'
 import { readMarkPlaces, type MarkPlace } from '../../../../../packages/reader/src/markPlaces.mjs'
 
@@ -13,8 +14,6 @@ export interface Jump { dot: Dot; from: { x: number; y: number } }
 /** How long the thin line shows for a dot, when the bars are hidden. */
 const LINE_MS = 1500
 const NO_LINE = { ids: new Set<string>(), round: 0 }
-
-const still = () => typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches
 
 interface Options {
   /** The open book's file (its marks' places are this file's), null before its place is restored. */

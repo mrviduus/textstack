@@ -68,7 +68,7 @@ export function UploadDropZone({ hidden = false }: { hidden?: boolean }) {
         <p className="upload-dropzone__subtitle">{t(phone ? 'library.firstBook.copy' : 'upload.dropzone.subtitle')}</p>
         <button
           type="button"
-          className="upload-dropzone__cta"
+          className="upload-dropzone__cta press-main"
           onClick={handleBrowse}
         >
           {t(phone ? 'library.firstBook.upload' : 'library.empty.uploads.cta')}

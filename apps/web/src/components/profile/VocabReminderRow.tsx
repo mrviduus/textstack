@@ -3,6 +3,7 @@ import type { VocabReminderSettings } from '../../platform'
 import { platform } from '../../platform'
 import { useTranslation } from '../../hooks/useTranslation'
 import { SwitchRow } from './SwitchRow'
+import { Drop } from '../Drop'
 
 /** The three times of day the reminder can come at: [name, hour, minute]. */
 const TIMES: [string, number, number][] = [['morning', 8, 0], ['afternoon', 12, 30], ['evening', 19, 0]]
@@ -50,7 +51,7 @@ export function VocabReminderRow() {
         onToggle={() => void apply({ ...settings, enabled: !settings.enabled })}
       />
       {settings.enabled && (
-        <div className="profile-page__row profile-page__row--chips" role="group" aria-label={t('profile.vocabReminder.label')}>
+        <div className="profile-page__row profile-page__row--chips" role="group" aria-label={t('profile.vocabReminder.label')}><Drop />
           {TIMES.map(([name, hour, minute]) => {
             const chosen = settings.hour === hour && settings.minute === minute
             return (

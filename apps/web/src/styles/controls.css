@@ -1,0 +1,151 @@
+/* Controls that answer the reader (skill `motion`): switches, the mark of a group, presses, the theme wave, the upload
+   wave. Loaded after the screens' own styles. Reduced motion: the last block. */
+
+/* Switch. The thumb's way is a transition, its shape an animation (SwitchTrack.tsx). */
+.switch-track {
+  position: relative;
+  flex: none;
+  display: block;
+  width: 48px;
+  height: 28px;
+  border-radius: 14px;
+  background: var(--switch-off, var(--color-border-hover));
+  overflow: hidden;
+  /* The thumb is at the wall at 60%. */
+  --switch-way: linear(0, 0.5 28%, 0.92 45%, 1 60%, 1);
+}
+/* The colour pours in from the left, and back. */
+.switch-track::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: var(--switch-on, var(--color-brand));
+  clip-path: inset(0 100% 0 0 round 14px);
+  transition: clip-path var(--motion-stretch) var(--switch-way);
+}
+.switch-track--on::before { clip-path: inset(0 0 0 0 round 14px); }
+.switch-track__thumb {
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: 50%;
+  background: var(--switch-thumb, var(--color-bg-card));
+  /* Against the wall it goes to. */
+  transform-origin: left center;
+  /* The origin moves too: a second tap in the middle does not jump. */
+  transition: translate var(--motion-stretch) var(--switch-way), transform-origin var(--motion-fast) linear;
+}
+.switch-track--on .switch-track__thumb { translate: 20px 0; transform-origin: right center; }
+
+/* The mark of a group (Drop.tsx). `:where`: a sticky group stays sticky. */
+:where(:has(> .drop)) { position: relative; isolation: isolate; }
+.drop {
+  position: absolute;
+  top: 0;
+  left: 0;
+  z-index: -1;
+  background: var(--drop, var(--color-text));
+  pointer-events: none;
+}
+
+.site-header__nav-links { --drop: var(--color-accent); }
+.vocab-tabs { --drop: var(--color-primary); }
+.reading-stats__switch { --drop: color-mix(in srgb, var(--color-brand) 14%, var(--color-bg)); --drop-radius: 6px; }
+.profile-page__chips,
+.profile-page__row--chips { --drop: color-mix(in srgb, var(--color-brand) 14%, transparent); --drop-radius: 12px; }
+.changelog__switch,
+.changelog__filters { --drop: var(--color-text); --drop-radius: 999px; }
+.reader-settings-drawer__options { --drop: var(--reader-accent); --drop-radius: 9px; }
+.reader-toc-drawer__tabs { --drop: var(--reader-border); --drop-radius: 4px; }
+.reader-notes__scope { --drop: var(--reader-border); --drop-radius: 8px; }
+
+/* Main buttons: a press, a spring back, and the wave (pressWave.ts) behind the words. */
+:where(.press-main) { position: relative; isolation: isolate; }
+/* Two times: the CSS of a lazy page comes later, with its own `transition`. */
+.press-main.press-main {
+  transition: scale 380ms linear(0, 0.55 14%, 1.14 34%, 1.04 50%, 0.97 66%, 1.01 82%, 1), background-color 150ms ease, border-color 150ms ease, color 150ms ease, filter 150ms ease;
+}
+.press-main::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--press-wave);
+  opacity: 0;
+  pointer-events: none;
+}
+.press-main:active:not(:disabled, [aria-disabled='true']) { scale: 0.95 0.9; transition-duration: var(--motion-instant); }
+body:has(.v2-reader) .press-main:active:not(:disabled, [aria-disabled='true']) { scale: 0.97; }
+
+/* Small and icon buttons: the press only. The reading screen has its own rules (reader.css). */
+:is(.site-header__icon-btn, .library-view-btn, .library-select-btn, .user-menu__trigger, .confirm-delete-modal__btn, .bulk-action-bar__btn, .speak-btn,
+  .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn):not(.press-main, .assistant-btn--row) {
+  transition: scale var(--motion-instant) var(--ease-enter), transform 150ms ease, background-color 150ms ease, border-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+:is(.site-header__icon-btn, .library-view-btn, .library-select-btn, .user-menu__trigger, .confirm-delete-modal__btn, .bulk-action-bar__btn, .speak-btn,
+  .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn):not(.press-main, .assistant-btn--row):active:not(:disabled, [aria-disabled='true']) {
+  scale: 0.97;
+}
+
+/* The plus of the header's Upload button. A finger has no hover. */
+.site-header__upload-btn .material-icons-outlined { transition: rotate var(--motion-slow) var(--ease-enter); }
+@media (hover: hover) {
+  .site-header__upload-btn:hover .material-icons-outlined { rotate: 90deg; }
+}
+
+/* The moon turns into the sun (ThemeIcon.tsx). */
+.theme-icon * { transform-box: view-box; transform-origin: 12px 12px; transition: transform var(--motion-stretch) var(--ease-enter), opacity var(--motion-base) ease; }
+.theme-icon__rays { opacity: 0; transform: rotate(-60deg) scale(0.4); }
+.theme-icon--sun .theme-icon__disc { transform: scale(0.52); }
+.theme-icon--sun .theme-icon__shadow { transform: translate(14px, -14px); }
+.theme-icon--sun .theme-icon__rays { opacity: 1; transform: none; }
+
+/* The new theme spreads (themeWave.ts). The crest is the green behind the two pictures of the page. */
+::view-transition { pointer-events: none; }
+::view-transition-group(root) { animation: none; }
+::view-transition-image-pair(root) { background: var(--theme-crest); }
+::view-transition-old(root),
+::view-transition-new(root) { animation: none; mix-blend-mode: normal; }
+/* Before the first step of the wave: the old theme only. */
+::view-transition-new(root) { clip-path: circle(0); }
+
+/* The water of an upload (UploadWave.tsx). */
+.upload-wave { position: absolute; inset: 0; overflow: hidden; border-radius: 10px; pointer-events: none; }
+.upload-wave__water {
+  position: absolute;
+  inset: 0;
+  background: var(--upload-water);
+  transform: translateY(calc(100% + 16px));
+  transition: transform 400ms ease-out;
+}
+.upload-wave__crest {
+  position: absolute;
+  /* 1px over the water: no light line between them. */
+  bottom: calc(100% - 1px);
+  left: 0;
+  width: 200%;
+  height: 14px;
+  fill: var(--upload-water);
+}
+.upload-wave__crest--back { opacity: 0.5; }
+.upload-wave--on .upload-wave__crest { animation: upload-wave 2.4s linear infinite; }
+.upload-wave--on .upload-wave__crest--back { animation-duration: 3.6s; animation-direction: reverse; }
+@keyframes upload-wave { to { transform: translateX(-50%); } }
+
+@media (prefers-reduced-motion: reduce) {
+  .switch-track::before,
+  .switch-track__thumb,
+  .theme-icon *,
+  .upload-wave__water,
+  .site-header__upload-btn .material-icons-outlined { transition: none; }
+  .site-header__upload-btn:hover .material-icons-outlined { rotate: none; }
+  .upload-wave--on .upload-wave__crest { animation: none; }
+  /* No movement, but still an answer. */
+  .press-main.press-main { transition: none; }
+  :is(body, body:has(.v2-reader)) .press-main:active:not(:disabled, [aria-disabled='true']),
+  :is(.site-header__icon-btn, .library-view-btn, .library-select-btn, .user-menu__trigger, .confirm-delete-modal__btn, .bulk-action-bar__btn, .speak-btn,
+    .assistant-btn, .profile-modal__btn, .auth-modal__btn, .empty-state__btn, .cookie-banner__btn, .review-summary__btn):not(.press-main, .assistant-btn--row):active:not(:disabled, [aria-disabled='true']) { scale: none; opacity: 0.7; }
+}

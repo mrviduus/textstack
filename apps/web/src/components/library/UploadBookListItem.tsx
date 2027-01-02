@@ -122,7 +122,7 @@ export function UploadBookListItem({
       </div>
       <div className="library-list-item__actions">
         {showContinue && (
-          <Link to={continueHref!} className="library-continue">{t('library.continue')}</Link>
+          <Link to={continueHref!} className="library-continue press-main">{t('library.continue')}</Link>
         )}
         <BookActionMenu book={book} onChange={onChange} />
       </div>

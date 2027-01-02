@@ -61,7 +61,7 @@ export function BookDescription({ text, canEdit, onSave }: Props) {
           />
           {failed && <p className="book-description__error" role="alert">{t('library.bookDescription.failed')}</p>}
           <div className="book-description__buttons">
-            <button type="submit" className="book-description__save" disabled={saving}>{t('library.bookDescription.save')}</button>
+            <button type="submit" className="book-description__save press-main" disabled={saving}>{t('library.bookDescription.save')}</button>
             <button type="button" className="book-description__cancel" disabled={saving} onClick={() => { setDraft(null); setFailed(false) }}>
               {t('library.bookDescription.cancel')}
             </button>

@@ -81,7 +81,7 @@ export function SendToKindle({ bookId, open, onClose, onSent }: {
           onChange={(e) => setAddress(e.target.value)}
         />
         <p className="profile-modal__hint">{t('library.kindle.guide')}</p>
-        <button type="submit" className="profile-modal__btn" disabled={busy || !address.trim()}>{t('library.kindle.submit')}</button>
+        <button type="submit" className="profile-modal__btn press-main" disabled={busy || !address.trim()}>{t('library.kindle.submit')}</button>
         {error && <p className="profile-modal__error" role="alert">{t(`library.kindle.errors.${error}`)}</p>}
       </form>
     </Sheet>

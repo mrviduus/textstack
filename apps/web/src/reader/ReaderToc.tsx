@@ -9,6 +9,7 @@ import { ReaderPanel } from './ReaderPanel'
 import { SearchPane, type SearchTab } from './ReaderSearch'
 import { ReaderNotes, type NotesTab } from './ReaderNotes'
 import { ReaderWords, type WordsTab } from './ReaderWords'
+import { Drop } from '../components/Drop'
 
 /** `toc` through `readToc`, `tocIndex` through `readRelocate` (toc.mjs: the book is untrusted); `onGo`: the entry the reader chose. */
 interface Props {
@@ -90,7 +91,7 @@ export function TocDrawer({ open, toc, tocIndex, marks, onGo, onClose, highlight
         }}>
         <div className="reader-toc-drawer__header">
           {highlights || bookmarks || notes || words || search ? (
-            <div className="reader-toc-drawer__tabs" role="tablist">
+            <div className="reader-toc-drawer__tabs" role="tablist"><Drop />
               {toc.length > 0 && (
                 <button role="tab" aria-selected={tab === 'contents'} className={`reader-toc-drawer__tab${tab === 'contents' ? ' active' : ''}`} onClick={() => setTab('contents')}>
                   {t('v2Reader.contents')}

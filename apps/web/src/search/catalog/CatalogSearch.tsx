@@ -78,7 +78,7 @@ export function CatalogSearch() {
           enterKeyHint="search"
           autoFocus
         />
-        <button type="submit" className="catalog-search__button">{t('catalog.search')}</button>
+        <button type="submit" className="catalog-search__button press-main">{t('catalog.search')}</button>
       </form>
       <p className="catalog-page__source">{t('catalog.source')}</p>
       {result && !result.books && !result.failed && <p className="catalog-page__status">{t('catalog.searching')}</p>}
