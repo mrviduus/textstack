@@ -65,6 +65,9 @@ public static class SyncEndpoints
         // The file's TOC: the reader's (above) once written, else the server-extracted chapters (transitional). No chapter text (ADR-033 P4).
         v2.MapGet("/books/{bookId:guid}/files/{fileId:guid}/chapters", (HttpContext h, IAuthService a, ChapterReadService s, Guid bookId, Guid fileId, CancellationToken ct) =>
             Send(s.ListAsync(User(h, a), bookId, fileId, ct)));
+        // ADR-043: one chapter's text for the assistant, read from the EPUB now and kept nowhere.
+        v2.MapGet("/books/{bookId:guid}/chapters/{chapterKey}/text", (HttpContext h, IAuthService a, ChapterTextService s, Guid bookId, string chapterKey, bool? ahead, CancellationToken ct) =>
+            Send(s.GetAsync(User(h, a), bookId, chapterKey, ahead ?? false, ct))).RequireRateLimiting("chapter-text");
 
         v2.MapGet("/reading/changes", (HttpContext h, IAuthService a, ReadingSyncService s, string? cursor, string? limit, CancellationToken ct) =>
             Send(s.ChangesAsync(User(h, a), cursor, limit, ct)));

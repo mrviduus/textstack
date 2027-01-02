@@ -5,7 +5,7 @@ library to Claude Desktop, Cursor, or any [Model Context Protocol](https://model
 client. Search your books, discuss the chapters you share, and manage your highlights and
 vocabulary straight from your AI assistant.
 
-It exposes **34 tools**:
+It exposes **35 tools**:
 
 | Tool | What it does |
 |------|--------------|
@@ -36,6 +36,7 @@ It exposes **34 tools**:
 | `list_checkpoints` | Read a book's discussion checkpoints (requires sign-in) |
 | `delete_checkpoint` | Delete one discussion checkpoint by id (requires sign-in) |
 | `get_shared_chapter` | Read a chapter shared from the reader's Discuss (requires sign-in) |
+| `get_my_chapter` | Read one chapter of an EPUB, up to the next chapter unless you permit more (requires sign-in) |
 | `send_feedback` | Send a bug or an idea to the maintainers: a GitHub issue in a private repository (requires an account) |
 | `find_book` | Search Open Library for a book, to get its work key (requires sign-in) |
 | `add_to_want_to_read` | Put a book on your "Want to read" list (requires sign-in) |

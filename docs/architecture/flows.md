@@ -24,7 +24,7 @@ flowchart LR
     subgraph home["Home server · ports on 127.0.0.1"]
         nginx["nginx :80 · only ingress<br/>SPA + reader frame"]
         api["api :8080<br/>ASP.NET Core · .NET 11<br/>REST · OAuth 2.1 · hosted jobs"]
-        mcp["mcp-server :8090<br/>34 tools · HTTP bridge"]
+        mcp["mcp-server :8090<br/>35 tools · HTTP bridge"]
         worker["worker<br/>retention · file sweeps"]
         db[("Postgres 16 · textstack_v2")]
         fs[("data/library · data/storage<br/>book files · covers<br/>+ tts/translate/explain caches")]
@@ -73,7 +73,7 @@ sequenceDiagram
     api->>db: book_files.toc
 ```
 
-- The server parses nothing (ADR-033): the reader opens the file itself and syncs its TOC, which
+- The server parses nothing here (ADR-033; ADR-043 has the one exception, a chapter for the assistant): the reader opens the file itself and syncs its TOC, which
   `GET …/chapters` and the assistant read.
 - Sync protocol (revisions, `operation_id`, parts): [v2-sync-protocol.md](../internal/v2-sync-protocol.md).
 

@@ -70,6 +70,12 @@ public sealed record ChapterHeadingDto(
 /// <summary>A file version's chapters: the reader's TOC, empty until a reader syncs it.</summary>
 public sealed record FileChaptersDto(IReadOnlyList<ChapterHeadingDto> Items);
 
+/// <summary>
+/// One chapter's text for the reader's assistant (ADR-043). <see cref="Ahead"/>: the reader has not reached it.
+/// <see cref="StopsAtPlace"/>: the chapter goes on, and the text stops a little after the reader's place.
+/// </summary>
+public sealed record ChapterTextDto(Guid BookId, Guid FileId, string ChapterKey, string Title, string Text, bool Ahead, bool StopsAtPlace);
+
 /// <summary>A file version as a client sends it: on import (with <see cref="Id"/>) and on replace (the path's id wins).</summary>
 public sealed record BookFileRequest(
     Guid? Id, string? Sha256, long? ByteSize, string? OriginalName, string? Format, int? PageCount, [property: JsonConverter(typeof(RawJsonConverter))] string? Toc);

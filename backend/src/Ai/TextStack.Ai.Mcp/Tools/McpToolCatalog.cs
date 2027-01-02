@@ -58,6 +58,7 @@ public sealed partial class McpToolCatalog
             BuildListCheckpoints(api),
             BuildDeleteTool("delete_checkpoint", "Delete a discussion checkpoint", "checkpoint", "list_checkpoints", api.DeleteCheckpointAsync),
             BuildGetSharedChapter(api),
+            BuildGetMyChapter(api),
             BuildSendFeedback(api),
             BuildFindBook(api),
             BuildAddToWantToRead(api),
@@ -264,8 +265,7 @@ public sealed partial class McpToolCatalog
 
     private const string ShareToRead =
         "Chapter text is not in this result. If the user's message has an id line with \"share <shareId>\", the "
-        + "chapter is already shared: read it now with get_shared_chapter. Otherwise ask the user to share it from the "
-        + "TextStack reader (\"Discuss this chapter\").";
+        + "chapter is already shared: read it now with get_shared_chapter. Otherwise read it with get_my_chapter.";
 
     private const string NoTocYet =
         "No chapters yet: ask the user to open the book once in the TextStack reader, which lists its chapters.";

@@ -37,7 +37,7 @@ An ADR records one decision that the design depends on: the context, the decisio
 | 030 | [Two databases, one cutover](ADR-030-two-databases-one-cutover.md) | Done | 2026-10-30 |
 | 031 | [V2 schema: textstack_v2](ADR-031-v2-schema.md) | Accepted | 2026-10-30 |
 | 032 | [One reader engine: a fork of foliate-js](ADR-032-one-engine-foliate-fork.md) | Accepted | 2026-11-07 |
-| 033 | [The client is the only parser](ADR-033-client-is-the-only-parser.md) | Accepted | 2026-11-17 |
+| 033 | [The client is the only parser](ADR-033-client-is-the-only-parser.md) | Accepted, amended by ADR-043 | 2026-11-17 |
 | 034 | [Modular monolith, enforced by architecture tests](ADR-034-architecture-tests.md) | Accepted | 2026-11-22 |
 | 035 | [One UI codebase: the web app in an Android shell](ADR-035-one-ui-web-app-in-android-shell.md) | Accepted | 2026-11-27 |
 | 036 | [Friends and book grants](ADR-036-friends-and-book-grants.md) | Accepted | 2026-12-03 |
@@ -47,6 +47,7 @@ An ADR records one decision that the design depends on: the context, the decisio
 | 040 | [Question cards of the reader](ADR-040-question-cards.md) | Accepted | 2026-12-24 |
 | 041 | [Public profiles by link](ADR-041-public-profiles.md) | Accepted | 2026-12-30 |
 | 042 | [A link that opens the book](ADR-042-book-links.md) | Accepted | 2027-01-01 |
+| 043 | [The assistant reads a chapter from the stored EPUB](ADR-043-assistant-reads-epub-chapters.md) | Accepted | 2027-01-01 |
 
 The date is the date of the decision, from the file. "—" means that the file gives no date.
 
@@ -69,4 +70,4 @@ The numbers are not clean, and the file names stay as they are. Code comments, i
 - No ADR has the number 008 or 009.
 - Older names start with `NNN-`; newer names start with `ADR-NNN-`.
 
-The next number is 042. A new file is named `ADR-NNN-short-name.md`. Add a row for the new ADR to the table in this file. `node tools/checks/check-adr-index.mjs` fails when an ADR is not in this index or has no status line.
+The next number is 044. A new file is named `ADR-NNN-short-name.md`. Add a row for the new ADR to the table in this file. `node tools/checks/check-adr-index.mjs` fails when an ADR is not in this index or has no status line.

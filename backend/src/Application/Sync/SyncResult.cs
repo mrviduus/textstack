@@ -77,6 +77,8 @@ public static class SyncCodes
     public const string FileReplaced = "file_replaced";
     public const string UnknownFile = "unknown_file";
     public const string ChapterNotFound = "chapter_not_found";
+    public const string ChapterAhead = "chapter_ahead";
+    public const string ChapterUnreadable = "chapter_unreadable";
     public const string Deleted = "deleted";
     public const string OperationConflict = "operation_conflict";
     public const string DuplicateFile = "duplicate_file";
@@ -107,6 +109,8 @@ public static class SyncCodes
         FileReplaced => (409, "This book's file was replaced."),
         UnknownFile => (409, "Push the file version first."),
         ChapterNotFound => (409, "The file has no such chapter."),
+        ChapterAhead => (409, "The reader has not reached this part of the book."),
+        ChapterUnreadable => (422, "The server cannot read this chapter's text."),
         Deleted => (409, "This item was deleted."),
         OperationConflict => (409, "This operation id was used with a different payload."),
         DuplicateFile => (409, "A book with these bytes is already in the library."),

@@ -137,7 +137,7 @@ API → Application → Domain ← Infrastructure
 - **Application**: Business logic, repository interfaces
 - **Contracts**: Shared DTOs (request/response models) for API and Application
 - **Infrastructure**: Dapper repositories over one `AppDataSource` (`Infrastructure/Persistence/`, ADR-028), file stores. No EF Core.
-- **API/Worker**: Orchestration, DI. The Worker runs `RetentionCleanupWorker` (retention rules and the byte sweeps of the library) and `DescriptionFillWorker` (#1877: a description from Open Library for a book whose file has none). The Worker parses no books: the reading screen (`packages/reader`) is the only parser (ADR-033).
+- **API/Worker**: Orchestration, DI. The Worker runs `RetentionCleanupWorker` (retention rules and the byte sweeps of the library) and `DescriptionFillWorker` (#1877: a description from Open Library for a book whose file has none). The Worker parses no books: the reading screen (`packages/reader`) is the only parser (ADR-033). One exception: the Api reads one chapter of an EPUB for the assistant (`Application/Reading/EpubText.cs`, ADR-043).
 
 **Backend class libraries** (`backend/src/`, in addition to the layers in the diagram): `Tts` (Edge TTS), `Vocabulary` (SRS, distractors), `Search` (`TextStack.Search`: the catalog search and the book card, Open Library behind the port `ICatalogSource`; it references none of our layers, ASP.NET Core or data access, and an architecture test keeps it so), `Observability` (Sentry scrubber), `Ai/` (`TextStack.Ai.*`: LLM client, evals, MCP server).
 
@@ -245,7 +245,7 @@ The rate-limit windows are 1–5 minutes, so **two overlapping runs throttle eac
 - **`chapter_number` is an ordering key, not a display ordinal.** Some books start at 0, some at 1 or 2. Show a chapter's **title**; use the number only to sort.
 - **Android reading needs no token and no network.** In the Android shell, the reading screen opens the book file that stays on the device (`apps/web/src/platform/android/hostStorage.ts`) and the local library (`localLibrary.ts`, `readerSync.ts`). Sync runs beside it. The reading path must not need an account.
 - **Guest = a real session.** `isAuthenticated` is `user !== null`. Send account-only questions through `capabilitiesFor(user)` (`packages/shared/src/lib/capabilities.ts`). Never inline `user?.isGuest` (ADR-014).
-- **MCP has 34 tools; four tests assert the count** (`McpManifestDriftTests`, `McpStdioSmokeTests`, `McpOverTheWireTests`, `McpManifestEndpointTests`). The descriptions are in one place: `backend/src/Contracts/Mcp/McpManifest.cs`. Change all of them together.
+- **MCP has 35 tools; four tests assert the count** (`McpManifestDriftTests`, `McpStdioSmokeTests`, `McpOverTheWireTests`, `McpManifestEndpointTests`). The descriptions are in one place: `backend/src/Contracts/Mcp/McpManifest.cs`. Change all of them together.
 - **ARM64: compiled `Regex`, never `[GeneratedRegex]`** (SIGILL bug).
 - **Docs, comments, ADRs, commits, PRs: English only.** The English follows [`docs/writing.md`](docs/writing.md) (simple technical English) and uses the words of [`docs/glossary.md`](docs/glossary.md). Cyrillic is allowed only as real input data (tests, fixtures, seed migrations, translation examples).
 - **Never deploy by SSH.** Deploy = merge to `main`; break-glass `gh workflow run deploy.yml`.

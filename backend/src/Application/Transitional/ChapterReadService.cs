@@ -8,8 +8,8 @@ using static Application.Sync.SyncValidation;
 namespace Application.Transitional;
 
 /// <summary>
-/// A file version's table of contents, as the reader synced it (<c>book_files.toc</c>, ADR-033). The server
-/// extracts nothing and holds no chapter text: the assistant reads what the reader shares.
+/// A file version's table of contents, as the reader synced it (<c>book_files.toc</c>, ADR-033). No chapter
+/// text here: <see cref="Application.Reading.ChapterTextService"/> reads it from an EPUB (ADR-043).
 /// </summary>
 public sealed class ChapterReadService(IBookAccess library) : IChapterLookup
 {

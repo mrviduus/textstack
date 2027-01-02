@@ -11,13 +11,13 @@ and the [landing page](https://textstack.app/en/mcp) point here.
 
 ## The tools
 
-The server exposes 34 tools, every one on your own account: sign in first (see
+The server exposes 35 tools, every one on your own account: sign in first (see
 [Authentication](#authentication)). A book is addressed by its `bookId`.
 
 | Tool | What it does | Auth |
 |------|--------------|------|
 | `search_my_library` | Search your books by title or author (and tags). Returns one hit per book with its `bookId`. | User |
-| `get_my_book` | Fetch one of your books by `bookId`: metadata + its table of contents, each chapter carrying its `chapterId` and slug. No chapter text. | User |
+| `get_my_book` | Fetch one of your books by `bookId`: metadata + its table of contents, each chapter carrying its `chapterId` and slug. No chapter text: `get_my_chapter` reads it. | User |
 | `tag_my_books` | Add and remove tags on up to 50 of your books in one call. A tag the library has keeps its spelling; other tags stay. | User |
 | `update_my_book` | Change the title, author, description, genre or year of one of your books. Fields you leave out stay. Returns the old values too. | User |
 | `save_my_highlight` | Highlight a passage in one of your books. Matched against the chapter text, so the quote must be verbatim. | User |
@@ -45,6 +45,7 @@ The server exposes 34 tools, every one on your own account: sign in first (see
 | `list_checkpoints` | Read a book's checkpoints, oldest first, paged. | User |
 | `delete_checkpoint` | Delete one checkpoint by `id` (from `list_checkpoints`); an id with no checkpoint answers `deleted: false`, not an error. | User |
 | `get_shared_chapter` | Read a chapter the reader shared from the reader's Discuss, in parts when long. | User |
+| `get_my_chapter` | Read one chapter of an EPUB by `bookId` and `chapterSlug`, in parts when long. You get what the reader has read, the chapter they are in and the next one; more needs `readAhead: true`, after the reader says yes. | User |
 | `send_feedback` | Send a bug or an idea to the maintainers. It becomes a GitHub issue in a private repository; 10 a day. | User |
 | `find_book` | Search Open Library (outside TextStack) by title or author. Returns up to 20 works, each with its `workKey`. | User |
 | `add_to_want_to_read` | Put a book on your "Want to read" list by `workKey` (from `find_book`) and title. The list keeps one item per work: a second add answers `already_on_list`. | User |
@@ -67,9 +68,14 @@ so it acts only when you say you finished something.
 A typical chain is `search_my_library → get_my_book` (to get the chapter ids)
 `→ save_my_highlight`.
 
-**The server keeps no book text** (ADR-033): your device parses the book, and the server
+**The server makes no copy of a chapter for `get_my_chapter`** ([ADR-043](../architecture/adr/ADR-043-assistant-reads-epub-chapters.md)). It reads the chapter from the
+stored EPUB when the assistant asks for it, and the text goes to your assistant. By default the
+assistant cannot read past the chapter after the one you are in, so it cannot tell you from
+the text what happens later. Say that it may read ahead if you want more.
+
+Your device parses the book (ADR-033), and the server
 holds its table of contents, which the reader sends the first time you open the book. So
-`get_my_book` lists chapters but cannot read them; to discuss one, share it from the reader
+`get_my_book` lists the chapters. For a book that is not an EPUB, share the chapter from the reader
 ("Discuss this chapter") and the assistant reads it with `get_shared_chapter`. A book you
 have not opened in the reader yet has no chapters listed.
 
@@ -121,7 +127,7 @@ the next conversation repeating the last one.
 Both transports send `instructions` at `initialize` (`McpBridgeCore.Instructions`,
 wired as `McpServerOptions.ServerInstructions` in both hosts). They tell the model:
 find the book (from the id line, else `search_my_library` / `get_my_reading`),
-check `get_my_insights` first, list chapters with `get_my_book` (and ask the reader to share one to read it), save
+check `get_my_insights` first, list chapters with `get_my_book` (and read one with `get_my_chapter`), save
 conclusions with `save_insight`, read a shared chapter with `get_shared_chapter` and
 save the discussion with `save_checkpoint`, never run ahead of the reader's position, and — since #687 — remember words it explained, offer them once
 when the topic winds down, and call `add_vocabulary_words` only on a yes.
@@ -337,7 +343,7 @@ Before wiring up a client, confirm the tool speaks MCP. This sends
 ```
 
 Expect a response with `serverInfo` naming `textstack` and a `tools/list`
-result containing all 34 tools.
+result containing all 35 tools.
 
 ## Troubleshooting
 

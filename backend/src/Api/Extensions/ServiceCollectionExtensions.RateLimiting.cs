@@ -162,19 +162,23 @@ public static partial class ServiceCollectionExtensions
             // Partitioned by user, like assistant-write and for the same reason: every MCP write
             // arrives from the bridge's one container address, so an IP key made 60/min a budget
             // shared by every MCP user in the deployment.
-            options.AddPolicy("insights", httpContext =>
-            {
-                var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
-                var key = httpContext.GetUserId(auth)?.ToString()
-                    ?? IpPartitionKey(httpContext.Connection.RemoteIpAddress)
-                    ?? "unknown";
-                return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+            //
+            // Chapter text (GET /me/v2/books/{id}/chapters/{key}/text, ADR-043): each call unpacks a part of an EPUB.
+            // The same key and limit, a count of its own.
+            foreach (var policy in (string[])["insights", "chapter-text"])
+                options.AddPolicy(policy, httpContext =>
                 {
-                    Window = TimeSpan.FromMinutes(1),
-                    PermitLimit = 60,
-                    QueueLimit = 0,
+                    var auth = httpContext.RequestServices.GetRequiredService<Application.Identity.IAuthService>();
+                    var key = httpContext.GetUserId(auth)?.ToString()
+                        ?? IpPartitionKey(httpContext.Connection.RemoteIpAddress)
+                        ?? "unknown";
+                    return RateLimitPartition.GetFixedWindowLimiter(key, _ => new FixedWindowRateLimiterOptions
+                    {
+                        Window = TimeSpan.FromMinutes(1),
+                        PermitLimit = 60,
+                        QueueLimit = 0,
+                    });
                 });
-            });
             // Catalog (GET /me/v2/catalog/search and /catalog/works/{key}, #1752; also the readers of a work, #1758):
             // each search goes to Open Library, a free service. Per user, as insights. 30/min is a reader typing
             // searches and opening cards; a loop stops here, not at Open Library. Reader counts have their own policy.

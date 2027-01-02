@@ -69,6 +69,39 @@ public class McpReadToolsTests
 
     private const string Book = "33333333-3333-3333-3333-333333333333";
 
+    // ── get_my_chapter (ADR-043) ────────────────────────────────────────────────
+
+    private static string ChapterText(string text) =>
+        $$"""{ "bookId": "{{Book}}", "fileId": "{{Book}}", "chapterKey": "toc-3", "title": "III", "text": "{{text}}", "ahead": true, "stopsAtPlace": false }""";
+
+    [Fact]
+    public async Task GetMyChapter_ALongChapterAhead_ComesInPartsAndSaysItIsNotRead()
+    {
+        var (catalog, handler) = BuildCatalog(Json(ChapterText(new string('a', 50_000))));
+
+        var result = await catalog.CallAsync("get_my_chapter", Args($$"""{ "bookId": "{{Book}}", "chapterSlug": "toc-3", "part": 2, "readAhead": true }"""), CancellationToken.None);
+
+        Assert.Equal($"/me/v2/books/{Book}/chapters/toc-3/text?ahead=true", handler.LastRequest!.RequestUri!.PathAndQuery);
+        var chapter = JsonDocument.Parse(TextOf(result)).RootElement;
+        Assert.Equal((10_000, 2, false), (chapter.GetProperty("text").GetString()!.Length, chapter.GetProperty("partCount").GetInt32(), chapter.GetProperty("truncated").GetBoolean()));
+        Assert.True(chapter.GetProperty("notReadYet").GetBoolean());
+    }
+
+    [Theory]
+    [InlineData("chapter_ahead", HttpStatusCode.Conflict, "only on yes")]
+    [InlineData("chapter_unreadable", HttpStatusCode.UnprocessableEntity, "Discuss this chapter")]
+    [InlineData("no_content", HttpStatusCode.NotFound, "Discuss this chapter")]
+    public async Task GetMyChapter_Refused_SaysWhatToAskTheReader(string code, HttpStatusCode status, string says)
+    {
+        var (catalog, handler) = BuildCatalog(Json($$"""{ "code": "{{code}}", "message": "m" }""", status));
+
+        var result = await catalog.CallAsync("get_my_chapter", Args($$"""{ "bookId": "{{Book}}", "chapterSlug": "toc-3" }"""), CancellationToken.None);
+
+        Assert.True(result.IsError);
+        Assert.Contains(says, TextOf(result));
+        Assert.Equal("", handler.LastRequest!.RequestUri!.Query);
+    }
+
     // ── send_feedback (#1790) ───────────────────────────────────────────────────
 
     [Fact]
@@ -96,7 +129,7 @@ public class McpReadToolsTests
         var names = catalog.ListTools().Select(t => t.Name).OrderBy(n => n).ToArray();
 
         Assert.Equal(
-            ["add_flashcards", "add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_flashcards", "delete_my_highlight", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_due_words", "list_my_book_highlights", "list_my_flashcards", "list_my_vocabulary", "list_want_to_read", "record_flashcard_reviews", "record_word_reviews", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_flashcard", "update_my_book", "update_my_highlight", "update_vocabulary_word"],
+            ["add_flashcards", "add_to_want_to_read", "add_vocabulary_words", "delete_checkpoint", "delete_flashcards", "delete_my_highlight", "delete_vocabulary_word", "find_book", "get_book_progress", "get_my_book", "get_my_chapter", "get_my_insights", "get_my_reading", "get_shared_chapter", "list_checkpoints", "list_due_words", "list_my_book_highlights", "list_my_flashcards", "list_my_vocabulary", "list_want_to_read", "record_flashcard_reviews", "record_word_reviews", "remove_from_want_to_read", "save_checkpoint", "save_insight", "save_my_highlight", "search_my_library", "send_feedback", "set_book_progress", "share_chapter", "tag_my_books", "update_flashcard", "update_my_book", "update_my_highlight", "update_vocabulary_word"],
             names);
     }
 
