@@ -13,7 +13,13 @@ let token: string | null = 't'
 const syncNow = vi.fn(async (_retry?: boolean) => 'done')
 const syncAfterSave = vi.fn()
 let serverFile: { id: string; hasToc: boolean } | null = { id: 'f1', hasToc: false }
-vi.mock('./android/deviceDownload', () => ({ retainedFile: async () => retained, retainBook }))
+let progress: (loaded: number, total: number) => void = () => {}
+const unwatch = vi.fn()
+vi.mock('./android/deviceDownload', () => ({
+  retainedFile: async () => retained,
+  retainBook,
+  watchDownload: async (_id: string, on: typeof progress) => { progress = on; return unwatch },
+}))
 vi.mock('./android/deviceLibrary', () => ({ deviceLocalLibrary: () => ({ book: async () => row, addSession, session: async (id: string) => (kept.has(id) ? { id } : null) }) }))
 vi.mock('./android/library', () => ({ syncNow }))
 vi.mock('./android/native', () => ({ deviceFileBlob: async () => new Blob([bytes]), uuid: { v4: () => 'u' } }))
@@ -27,7 +33,7 @@ vi.mock('@textstack/shared', async (original) => ({
 }))
 
 const { reader } = await import('./android.reader')
-const open = () => reader.openBook('b1', { signal: new AbortController().signal, onActivity: () => {}, onPercent: () => {} })
+const open = () => reader.openBook('b1', { signal: new AbortController().signal, onActivity: () => {}, onPercent: () => {}, onTitle: () => {} })
 
 describe('the Android reader (the retained file)', () => {
   it('openBook_FileOnTheDevice_ItsBytesAndTheLocalSyncTarget_NoDownload', async () => {
@@ -117,6 +123,22 @@ describe('the Android reader (the retained file)', () => {
     landed()
     await opening
     expect(retainBook).toHaveBeenCalledTimes(1)
+  })
+
+  it('openBook_LongDownload_EachChunkIsASignOfLifeAndAPercent', async () => {
+    retained = null
+    const [onActivity, onPercent] = [vi.fn(), vi.fn()]
+    retainBook.mockImplementationOnce(async () => {
+      onActivity.mockClear()
+      progress(50, 200)
+      progress(200, 200)
+      progress(10, 0) // the server does not say the size
+      expect(onActivity).toHaveBeenCalledTimes(3)
+      return false
+    })
+    await reader.openBook('b1', { signal: new AbortController().signal, onActivity, onPercent, onTitle: () => {} })
+    expect(onPercent.mock.calls).toEqual([[25], [99]])
+    expect(unwatch).toHaveBeenCalled()
   })
 
   it('openBook_NoReadableFile_Null', async () => {

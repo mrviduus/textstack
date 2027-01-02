@@ -27,6 +27,7 @@ import { useLibrarySelection } from '../hooks/useLibrarySelection'
 import { EmptyState } from '../components/EmptyState'
 import { openUpload } from '../lib/openUpload'
 import type { UserBook } from '../api/userBooks'
+import { appReady } from '../loading/scene'
 import { platform } from '../platform'
 import { Toast } from '../components/Toast'
 import { SyncStatus } from '../components/SyncStatus'
@@ -50,6 +51,8 @@ export function LibraryPage() {
   const highlightedBookId = useHighlightedBook()
   const [userBooks, setUserBooks] = useState<UserBook[]>([])
   const [userBooksLoading, setUserBooksLoading] = useState(false)
+  /** The first answer came, or failed. */
+  const [listed, setListed] = useState(false)
   const [viewMode, setViewMode] = useState<ViewMode>(() => {
     return (localStorage.getItem('library-view') as ViewMode) || 'list'
   })
@@ -84,13 +87,21 @@ export function LibraryPage() {
     } catch {
       // Ignore errors
     } finally {
-      if (call === lastFetch.current) setUserBooksLoading(false)
+      if (call === lastFetch.current) {
+        setUserBooksLoading(false)
+        setListed(true)
+      }
     }
   }, [canList, isAuthenticated])
 
   useEffect(() => {
     fetchUserBooks()
   }, [fetchUserBooks])
+
+  // The start scene of the Android app ends on the library with its books.
+  useEffect(() => {
+    if (listed && !authLoading) appReady()
+  }, [listed, authLoading])
 
   // Back from a book page comes back to the same place. The list loads after the mount, so the browser's own
   // restore lands on a short page (Android: always at the top). The place is saved on each tap: when a lazy page

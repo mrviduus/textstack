@@ -33,14 +33,21 @@ export async function paragraphsOnScreen(page: Page): Promise<string[]> {
 /** The first paragraph on the page that the reader sees: the reading position, in the reader's terms. */
 export const pageText = async (page: Page): Promise<string> => (await paragraphsOnScreen(page))[0] ?? ''
 
+/** The loading scene covers the book until it ends, and it takes the taps. It has no role: it is a picture. */
+export const expectNoLoadingScene = (page: Page) => expect(page.locator('.loading-scene')).toHaveCount(0)
+
 export async function expectBookOpen(page: Page) {
   await expect(page.getByText(BOOK.title, { exact: true }).first()).toBeVisible({ timeout: 30_000 })
   await expect.poll(() => bookText(page), { timeout: 30_000 }).toContain(BOOK.firstPage)
+  await expectNoLoadingScene(page)
   await expect(page.getByRole('alert')).toHaveCount(0)
 }
 
 /** The reading screen is open, with any book. */
-export const expectReadingScreen = (page: Page) => expect(page.getByTitle('Book text')).toBeVisible({ timeout: 30_000 })
+export async function expectReadingScreen(page: Page) {
+  await expect(page.getByTitle('Book text')).toBeVisible({ timeout: 30_000 })
+  await expectNoLoadingScene(page)
+}
 
 /** Turns one page and waits for the new page. */
 export async function turnPage(page: Page) {
@@ -543,4 +550,15 @@ export async function openHighlightsList(page: Page) {
   await openContents(page)
   await page.getByRole('tab', { name: /^Highlights/ }).click()
   return page.getByTestId('v2-highlights-list')
+}
+
+/** The file of the book stays on its way until it `arrives` or is `lost` (the connection breaks). */
+export async function holdTheBookFile(page: Page): Promise<{ arrives(): void; lost(): void }> {
+  let end: (how: 'arrives' | 'lost') => void = () => {}
+  const ended = new Promise<'arrives' | 'lost'>((done) => { end = done })
+  await page.context().route(/\/me\/v2\/books\/[^/]+\/files\/[^/]+\/content/, async (route) => {
+    if (await ended === 'lost') await route.abort()
+    else await route.continue()
+  })
+  return { arrives: () => end('arrives'), lost: () => end('lost') }
 }

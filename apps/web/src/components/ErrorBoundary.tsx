@@ -1,4 +1,5 @@
 import { Component, ReactNode } from 'react'
+import { stopScene } from '../loading/scene'
 
 interface Props {
   children: ReactNode
@@ -16,6 +17,10 @@ export class ErrorBoundary extends Component<Props, State> {
 
   static getDerivedStateFromError(): State {
     return { hasError: true }
+  }
+
+  componentDidCatch() {
+    stopScene()
   }
 
   render() {

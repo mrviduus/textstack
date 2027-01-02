@@ -1,29 +1,16 @@
 import { useEffect, useSyncExternalStore } from 'react'
+import { darkNow, storedMode, systemDark, THEME_KEY, type ThemeMode } from '../lib/themeMode'
 import { themeWave, themeWaveRuns } from '../lib/themeWave'
 
-/** The reader's choice: follow the system, or one theme. */
-export type ThemeMode = 'system' | 'light' | 'dark'
+export type { ThemeMode }
 
-const STORAGE_KEY = 'textstack-theme'
 /** Sent on `window` when the choice changes: every user of the hook on the page follows. */
 const CHANGED = 'textstack:theme'
-
-const systemDark = () => typeof matchMedia === 'function' && matchMedia('(prefers-color-scheme: dark)').matches
-
-/** The stored choice. No stored value (or no storage): the system's theme. */
-function storedMode(): ThemeMode {
-  try {
-    const stored = localStorage.getItem(STORAGE_KEY)
-    return stored === 'dark' || stored === 'light' ? stored : 'system'
-  } catch {
-    return 'system'
-  }
-}
 
 /** `mode:theme`, one string so the snapshot is stable. */
 const snapshot = () => {
   const mode = storedMode()
-  return `${mode}:${mode === 'system' ? (systemDark() ? 'dark' : 'light') : mode}`
+  return `${mode}:${darkNow(mode) ? 'dark' : 'light'}`
 }
 
 function subscribe(changed: () => void) {
@@ -58,8 +45,8 @@ export function useDarkMode() {
   }
   const store = (next: ThemeMode, dark: boolean) => {
     try {
-      if (next === 'system') localStorage.removeItem(STORAGE_KEY)
-      else localStorage.setItem(STORAGE_KEY, next)
+      if (next === 'system') localStorage.removeItem(THEME_KEY)
+      else localStorage.setItem(THEME_KEY, next)
     } catch { /* no storage: the system's theme stays */ }
     // At once, not with the next render: the picture of the new theme is taken now.
     document.documentElement.classList.toggle('dark', dark)

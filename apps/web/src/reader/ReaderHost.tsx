@@ -93,6 +93,8 @@ export interface HostOpenedMessage {
   book: { sha256: string; size: number; name?: string }
 }
 
+export type OpenState = 'opening' | 'open' | 'failed'
+
 const storeKey = (sha256: string) => `v2reader:store:${sha256}`
 /** The reader's layout, a per-user setting (#1128): paginated unless the reader chose scrolled. */
 const FLOW_KEY = 'v2reader:flow'
@@ -230,6 +232,8 @@ interface Props {
   onReload?: () => void
   /** The dev route: reader data in localStorage, the `restore:` line and a stub translation label on a tapped word. */
   dev?: boolean
+  /** `opening`: no book on the screen yet; `failed`: an error shows in its place. */
+  onOpenState?: (state: OpenState) => void
   /** The top bar's back link (none without it: the dev route). */
   backUrl?: string
   /** #1312: `?highlight=<id>`: the open book jumps to that highlight once the page lists it (drawn). */
@@ -266,7 +270,7 @@ export function textInsets(systemBars: BarInsets | null, phone: boolean): BarIns
   }
 }
 
-export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = '', readyDeadlineMs = READY_DEADLINE_MS, onReload, dev = false, backUrl, highlightId, onHighlightShown, openContents = false, onContentsShown, chapter, onChapterShown }: Props) {
+export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = '', readyDeadlineMs = READY_DEADLINE_MS, onReload, onOpenState, dev = false, backUrl, highlightId, onHighlightShown, openContents = false, onContentsShown, chapter, onChapterShown }: Props) {
   const { t } = useTranslation()
   /** The latest `t`, for the message handler (made once). */
   const tRef = useRef(t)
@@ -477,6 +481,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
    * until `opened`. The states box above the frame never hides.
    */
   const [reading, setReadingState] = useState(false)
+  const openState: OpenState = overdue || stopped || (error && !reading) ? 'failed' : reading ? 'open' : 'opening'
+  const onOpenStateRef = useRef(onOpenState)
+  onOpenStateRef.current = onOpenState
+  useEffect(() => { onOpenStateRef.current?.(openState) }, [openState])
   /**
    * A book is on screen and no open is in flight: only then do taps and keys turn pages or hide the bars. Set at
    * once with the state: the page's next message may come before the re-render.

@@ -4,7 +4,9 @@ import { ApiError, isOfflineError, OPENED_AT_KEY, serverNow, syncApi, withOpened
 import { readItem, writeItem } from '../lib/safeLocalStorage'
 import { reader } from '../platform/reader'
 import { SeoHead } from '../components/SeoHead'
-import { ReaderHost, type HostBook } from '../reader/ReaderHost'
+import { ReaderHost, type HostBook, type OpenState } from '../reader/ReaderHost'
+import { stopScene } from '../loading/scene'
+import { useOpeningScene } from '../loading/useOpeningScene'
 import { DOWNLOAD_STALL_MS, READY_DEADLINE_NETWORK_MS } from '../../../../packages/reader/src/deadlines.mjs'
 import { useLanguage } from '../context/LanguageContext'
 import { useTranslation } from '../hooks/useTranslation'
@@ -53,6 +55,9 @@ export function ReaderPage() {
   const [load, setLoad] = useState<Load>(null)
   /** Retry (a failed load, or the host's reload after its bytes went into a frame that never answered). */
   const [attempt, setAttempt] = useState(0)
+  const [openState, setOpenState] = useState<OpenState>('opening')
+  /** Known before the book's bytes. */
+  const [title, setTitle] = useState('')
 
   useEffect(() => {
     let live = true
@@ -73,9 +78,11 @@ export function ReaderPage() {
       stall = setTimeout(() => { stall = setTimeout(() => { stalled = true; abort.abort() }, STALL_GRACE_MS) }, DOWNLOAD_STALL_MS)
     }
     setLoad({ percent: null })
+    setTitle('')
     reader.openBook(id, {
       signal: abort.signal,
       onActivity: armStall,
+      onTitle: (title) => { if (!abort.signal.aborted) setTitle(title) },
       onPercent: (percent) => setLoad((l) => (l && 'percent' in l && l.percent === percent ? l : { percent })),
     }).then((b) => {
       if (abort.signal.aborted) return
@@ -94,14 +101,18 @@ export function ReaderPage() {
     }
   }, [ready, id, t, attempt])
 
-  if (!ready) return null
   const failed = load && 'error' in load ? load : null
+  const name = book?.title || title
+  // Not before `ready`: the top bar with the way back comes then. The Contents panel (`onContentsShown`) is over the scene: no finish.
+  useOpeningScene(!ready ? null : failed ? 'failed' : openState, name ? t('v2Reader.openingScene', { title: name }) : t('v2Reader.loading'), load && 'percent' in load ? load.percent : null)
+
+  if (!ready) return null
   const idleHeading = failed ? '' : load && 'percent' in load && load.percent !== null ? t('v2Reader.downloading', { percent: load.percent }) : t('v2Reader.loading')
   return (
     <>
       {/* Never indexed; a title before the book's name is known (#1267). */}
       <SeoHead title={book?.name ?? t('v2Reader.title')} noindex />
-      <ReaderHost book={book} highlightId={search.get('highlight')} onHighlightShown={highlightShown} openContents={search.get('contents') === '1'} onContentsShown={() => dropParam('contents')} chapter={search.get('chapter')} onChapterShown={() => dropParam('chapter')} idleHeading={idleHeading} readyDeadlineMs={PROD_READY_DEADLINE_MS} backUrl={`/${language}/library`} onReload={() => setAttempt((a) => a + 1)}>
+      <ReaderHost book={book} highlightId={search.get('highlight')} onHighlightShown={highlightShown} openContents={search.get('contents') === '1'} onContentsShown={() => { stopScene(); dropParam('contents') }} chapter={search.get('chapter')} onChapterShown={() => dropParam('chapter')} idleHeading={idleHeading} readyDeadlineMs={PROD_READY_DEADLINE_MS} backUrl={`/${language}/library`} onReload={() => setAttempt((a) => a + 1)} onOpenState={setOpenState}>
         {failed && (
           <span role="alert" data-testid="v2-load-error">
             {failed.error} {failed.retry && <button onClick={() => setAttempt((a) => a + 1)}>{t('v2Reader.retry')}</button>}

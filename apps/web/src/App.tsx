@@ -57,6 +57,7 @@ import './styles/dropzone.css'
 import './styles/app-shell.css'
 import './styles/sheet.css'
 import './styles/controls.css'
+import './loading/scene.css'
 
 function AuthSuccessToast() {
   const { authSuccessToast, dismissAuthSuccessToast } = useAuth()

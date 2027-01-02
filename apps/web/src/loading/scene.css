@@ -1,0 +1,105 @@
+/* The loading scene (loading/scene.ts). The Android build also writes this file into index.html, so the parts of the start use no variable of
+   theme.css. Only transform and opacity move: the scene stays smooth while the app's code loads. */
+.loading-scene {
+  --scene-bg: #FAFAF9;
+  --scene-ink: #236447;
+  position: fixed;
+  inset: 0;
+  z-index: 2000;
+  overflow: hidden;
+  color: var(--scene-ink);
+  -webkit-tap-highlight-color: transparent;
+}
+html.dark .loading-scene { --scene-bg: #101211; --scene-ink: #A5DFBC; }
+/* A book: the colours of the page that comes, under the top bar (Back works). */
+/* The reader takes the whole screen, so its middle is the middle of the scene. */
+.loading-scene.loading-scene--book { --scene-middle: 50% !important; z-index: 99; }
+html[data-theme] .loading-scene.loading-scene--book { --scene-bg: var(--reader-bg); --scene-ink: var(--reader-accent); }
+html.loading-book .reader-top-bar { background: none; backdrop-filter: none; border-color: transparent; }
+html.loading-book .reader-top-bar__title,
+html.loading-book .reader-top-bar__right { visibility: hidden; }
+
+.loading-scene__bg { position: absolute; inset: 0; background: var(--scene-bg); visibility: visible; }
+
+/* --scene-middle: the middle of the whole screen, where the system's start icon is (boot.ts). */
+.loading-scene__mark,
+.loading-scene__splash {
+  position: absolute;
+  top: var(--scene-middle, 50%);
+  left: 50%;
+  width: 0;
+  height: 0;
+}
+.loading-scene svg { position: absolute; top: -52px; left: -52px; overflow: visible; }
+.loading-scene__satellite {
+  position: absolute;
+  top: -5.333px;
+  left: -5.333px;
+  width: 10.667px;
+  height: 10.667px;
+  border-radius: 50%;
+  background: currentColor;
+  transform: translate(44px, -30.667px);
+}
+/* The system's start icon: the mark in mint on its dark circle. It fades, and the scene's own mark stays. */
+.loading-scene__splash { color: #A5DFBC; opacity: 0; animation: loading-scene-out 260ms linear; }
+.loading-scene__splash::before { content: ''; position: absolute; inset: -80px; border-radius: 50%; background: #101412; }
+.loading-scene--book .loading-scene__splash { display: none; }
+
+.loading-scene__text {
+  position: absolute;
+  top: calc(50% + 84px);
+  left: 24px;
+  right: 24px;
+  margin: 0 auto;
+  max-width: 420px;
+  display: -webkit-box;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow: hidden;
+  color: var(--reader-secondary);
+  font: 400 15px/1.45 var(--font-sans);
+  text-align: center;
+  overflow-wrap: anywhere;
+  font-variant-numeric: tabular-nums;
+}
+.loading-scene--late .loading-scene__mark,
+.loading-scene--late .loading-scene__text { animation: loading-scene-in 140ms linear; }
+
+/* The light: a 2px line and a glow 30px deep, one strip for each edge. */
+.loading-scene__edge { position: absolute; overflow: hidden; }
+.loading-scene__edge--top, .loading-scene__edge--bottom { left: 0; right: 0; height: 30px; }
+.loading-scene__edge--left, .loading-scene__edge--right { top: 0; bottom: 0; width: 30px; }
+.loading-scene__edge--top { top: 0; }
+.loading-scene__edge--bottom { bottom: 0; }
+.loading-scene__edge--left { left: 0; }
+.loading-scene__edge--right { right: 0; }
+.loading-scene__light, .loading-scene__bar { position: absolute; }
+.loading-scene__light { --length: max(260px, 38vmax); opacity: 0; }
+.loading-scene__edge--top .loading-scene__light, .loading-scene__edge--bottom .loading-scene__light { left: calc(50% - var(--length) / 2); width: var(--length); height: 30px; }
+.loading-scene__edge--left .loading-scene__light, .loading-scene__edge--right .loading-scene__light { top: calc(50% - var(--length) / 2); height: var(--length); width: 30px; }
+.loading-scene__edge--top { --at: 50% 0; --to: to bottom; }
+.loading-scene__edge--bottom { --at: 50% 100%; --to: to top; }
+.loading-scene__edge--left { --at: 0 50%; --to: to right; }
+.loading-scene__edge--right { --at: 100% 50%; --to: to left; }
+.loading-scene__light {
+  background:
+    linear-gradient(var(--along), transparent, currentColor 35% 65%, transparent) var(--at) / var(--line) no-repeat,
+    radial-gradient(farthest-side at var(--at), color-mix(in srgb, currentColor 42%, transparent), color-mix(in srgb, currentColor 14%, transparent) 45%, transparent);
+}
+.loading-scene__edge--top, .loading-scene__edge--bottom { --line: 100% 2px; --along: to right; }
+.loading-scene__edge--left, .loading-scene__edge--right { --line: 2px 100%; --along: to bottom; }
+.loading-scene__bar {
+  inset: 0;
+  background:
+    linear-gradient(var(--to), currentColor 2px, transparent 2px),
+    linear-gradient(var(--to), color-mix(in srgb, currentColor 36%, transparent), color-mix(in srgb, currentColor 12%, transparent) 45%, transparent);
+}
+
+@keyframes loading-scene-in { from { opacity: 0; } }
+@keyframes loading-scene-out { from { opacity: 1; } to { opacity: 0; } }
+
+@media (prefers-reduced-motion: reduce) {
+  .loading-scene * { animation: none !important; }
+  .loading-scene__edge { display: none; }
+}

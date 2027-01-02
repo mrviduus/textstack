@@ -1,5 +1,9 @@
 import { useEffect } from 'react'
 import { platform } from '../platform'
+import { appReady } from '../loading/scene'
+
+/** The library ends the start scene when its books are there. A slow answer does not hold the scene longer than this. */
+const LIBRARY_WAIT_MS = 1000
 
 /**
  * `platform.appStarted` after the first real screen committed (#1762): then the Android app's live update bundle
@@ -9,6 +13,11 @@ import { platform } from '../platform'
  * bundle rolls back. `platform.appStarted` runs its work once per app start.
  */
 export function AppStarted() {
-  useEffect(() => { platform.appStarted?.() }, [])
+  useEffect(() => {
+    platform.appStarted?.()
+    if (!/\/library\/?$/.test(location.pathname)) return appReady()
+    const timer = setTimeout(appReady, LIBRARY_WAIT_MS)
+    return () => clearTimeout(timer)
+  }, [])
   return null
 }

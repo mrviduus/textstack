@@ -30,6 +30,7 @@ TextStack is a reading app. Motion answers the reader's action, then it stops. T
 | Sometimes | new highlight, saved word, sheet, menu | 150–220 ms |
 | Rare | first upload done, book finished, review finished | up to 400 ms, one time |
 | The theme | the theme button, the theme chips | 900 ms, one time |
+| A real wait | the start of the Android app, a slow book | the loading scene, until the content is ready |
 
 ## Tokens
 
@@ -58,10 +59,10 @@ The page of the reading engine is a separate document in an iframe. It does not 
 - **State changes use `transition`.** A transition can turn back in the middle; `@keyframes` cannot. Use `@keyframes` for one entrance. A shape with several steps uses the Web Animations API, and a second tap starts from the shape that is on the screen.
 - **Reduced motion always works.** `reader.css` already stops all motion inside `.v2-reader`: it sets a duration of 0.01 ms, not `none`, so code that waits for the end still runs. Other screens and the iframe page need their own `prefers-reduced-motion` rule.
 - **Never show success before the save is real.** The tick, the filled icon and "Saved" come after the device or the server kept the data. While it waits, show the busy state. When it fails, show the error in the same place.
-- **No brand motion on the reading screen.** Stars, orbits and the turning mark belong to the landing page and the header.
+- **No brand motion on the reading screen.** Stars, orbits and the turning mark belong to the landing page and the header. The one exception is the loading scene, before the book shows.
 - **The reader never loses the place.** No animation moves the text or changes the page.
 - **Motion is never the only signal.** Keep the text, `role="status"` and `aria-live`.
-- **Nothing loops** on a screen where a person reads. The exceptions are a spinner during a real wait and the wave during a real upload.
+- **Nothing loops** on a screen where a person reads. The exceptions are a spinner or the loading scene during a real wait, and the wave during a real upload.
 - **Test on the Android app.** It runs the same code in a WebView on slower devices.
 
 ## Recipes: the reading screen
@@ -123,12 +124,15 @@ Where: `Action` in `ReaderCard.tsx`, `.reader-card__icon--new` and `.reader-card
 - Listen: the icon changes from the speaker to the spinner to the stop square, 140 ms each.
 - A colour or Note: no motion of its own. The highlight that paints in the book is the answer.
 
-**Opening a book: a cover and a thin ring.**
-Where: `pages/ReaderPage.tsx`. It has the download percent; now the percent is text in the top bar.
-- Show the cover and a progress ring around a small circle. Keep the percent as text for screen readers.
-- Show them only after 300 ms. A book that is on the device opens before that, and a flash of a loader feels slower.
-- With no known percent, show a turning ring. Never invent progress.
-- When the page is ready, fade out in 140 ms.
+**Loading scene: the mark and a light on the edge.** The start of the Android app, and a book that opens slowly.
+Where: `loading/scene.ts`, `loading/scene.css`; `loading/boot.ts` (the Android start, inline in index.html); `loading/useOpeningScene.ts` (a book).
+- The satellite makes one turn in 1.5 s, bigger in front and smaller behind. It lights the edge of the screen: a 2 px line and a glow 30 px deep.
+- Ready: in 0.7 s the light closes into a ring, the mark fades, then the ring fades and the content appears. The mark and the content are never visible together. A scene that showed for less than 0.5 s only fades.
+- A book gets the scene only after 0.3 s. The text says "Opening <title>…", with the percent of a download. Never invent progress.
+- One scene at a time: a book that opens at the start takes the scene of the start.
+- The work never waits for the scene. A tap ends the finish, and the whole turn of the first start. An error ends the scene at once.
+- Only `transform` and `opacity`, in the Web Animations API: the scene stays smooth while the main thread loads the app.
+- When it ends, the element leaves the page. Reduced motion: a still mark, no light.
 
 **Side panel on a wide screen** (contents, settings).
 Where: `reader/ReaderPanel.tsx`; `.reader-drawer-backdrop`, `.reader-toc-drawer`, `.reader-settings-drawer` in `styles/reader.css`.
@@ -225,7 +229,7 @@ It already has much motion: the galaxy, the change from shelf to book, and the p
 
 ## Not for TextStack
 
-- Glowing screen edges, moving gradients, 3D backgrounds: they compete with the text.
+- Glowing screen edges, moving gradients, 3D backgrounds: they compete with the text. The loading scene can light the edge, because no text is on the screen then.
 - Buttons that fly out of one button: they hide actions, and they are hard to use with a screen reader.
 - Covers that tilt with the pointer, parallax, animation on scroll.
 

@@ -15,8 +15,9 @@ export interface ReaderPlatform {
   /**
    * The book's bytes and what the reader syncs. Null: the book has no readable file.
    * `onActivity` runs at each step and chunk (the route's stall timer). `onPercent` is the download, 0–99.
+   * `onTitle`: the book's title, when it is known before the bytes.
    */
-  openBook(id: string, o: { signal: AbortSignal; onActivity(): void; onPercent(percent: number): void }): Promise<HostBook | null>
+  openBook(id: string, o: { signal: AbortSignal; onActivity(): void; onPercent(percent: number): void; onTitle(title: string): void }): Promise<HostBook | null>
   /** The sync session of one open book. Web: `lib/readerSync.ts`, the server. Android: the local store and its outbox. */
   createSync: typeof createReaderSync
   /** Keeps a finished reading session until it is sent. Web: a queue in `localStorage`, sent to the server. */
