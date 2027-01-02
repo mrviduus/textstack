@@ -489,10 +489,10 @@ describe('ReaderPopups saved-word marks (#1271)', () => {
     view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('heron')} onMarks={onMarks} />)
     await settle()
     await tapSave()
-    // Its line in the book draws only when its card is gone.
+    // Its line in the book draws only when its card is gone, back in the word.
     expect(onMarks.mock.lastCall![0]).not.toContainEqual(expect.objectContaining({ word: 'heron' }))
     view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={null} onMarks={onMarks} />)
-    expect(onMarks.mock.lastCall![0]).toContainEqual({ word: 'heron', stage: 0, gloss: null })
+    await vi.waitFor(() => expect(onMarks.mock.lastCall![0]).toContainEqual({ word: 'heron', stage: 0, gloss: null }))
     expect(api.getReaderVocab).toHaveBeenCalledTimes(1)
     // Opened again and removed: its line goes at once, with the card open.
     view.rerender(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={() => {}} popup={popup('heron')} onMarks={onMarks} />)

@@ -1,15 +1,17 @@
-import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type ReactNode } from 'react'
+import { useEffect, useLayoutEffect, useMemo, useRef, useState, type CSSProperties, type RefObject } from 'react'
 import { LANGUAGES, POPULAR_LANGUAGES, OTHER_LANGUAGES, getLanguage, type LanguageEntry } from '@textstack/shared'
 import type { HighlightColor } from '../../../../../packages/reader/src/highlights.mjs'
 import { SpeakStateIcon } from '../../components/vocabulary/SpeakButton'
 import { getFlagUrl } from '../../data/flags'
 import { useTranslation } from '../../hooks/useTranslation'
+import { COLOR_MAP } from '../decorationColors'
+import { goBack, growOut } from './cardMotion'
 
-export const HIGHLIGHT_COLORS: { color: HighlightColor; labelKey: string; hex: string }[] = [
-  { color: 'yellow', labelKey: 'reader.selectionToolbar.highlightYellow', hex: '#fef08a' },
-  { color: 'green', labelKey: 'reader.selectionToolbar.highlightGreen', hex: '#bbf7d0' },
-  { color: 'pink', labelKey: 'reader.selectionToolbar.highlightPink', hex: '#fbcfe8' },
-  { color: 'blue', labelKey: 'reader.selectionToolbar.highlightBlue', hex: '#bfdbfe' },
+export const HIGHLIGHT_COLORS: { color: HighlightColor; labelKey: string }[] = [
+  { color: 'yellow', labelKey: 'reader.selectionToolbar.highlightYellow' },
+  { color: 'green', labelKey: 'reader.selectionToolbar.highlightGreen' },
+  { color: 'pink', labelKey: 'reader.selectionToolbar.highlightPink' },
+  { color: 'blue', labelKey: 'reader.selectionToolbar.highlightBlue' },
 ]
 
 type SpeakState = 'idle' | 'loading' | 'playing'
@@ -65,6 +67,10 @@ interface Props {
   below?: number
   /** The word or the selection, in this document's coordinates. None (a highlight on touch): the card is at the bottom. */
   box?: Rect | null
+  /** Where the card grows from and goes back to: `box`, also for a highlight on touch. */
+  word?: Rect | null
+  /** The word left its place (a page turn, a scroll), read when the card closes: it only fades. */
+  wordGone?: RefObject<boolean>
   /** A wide screen with a mouse: next to `box`. Else at the bottom, or at the top when the bottom would cover `box`. */
   anchored?: boolean
   /** #2127: the selection changes (a handle moves): the card is hidden and lets touches pass. */
@@ -137,9 +143,8 @@ const CLOSE_MS_MAX = 8000
 const CLOSE_MS_PER_WORD = 350
 /** The ring turns at least this long: a fast save never flashes it. */
 const RING_MS = 600
-/** A card whose save succeeded: the ring closes and the tick draws (400 ms), about 1 s to see it, then the card goes back into the word (`reader-card-leave`, reader.css). */
+/** A card whose save succeeded: the ring closes, the circle fills and the tick draws (about 0.5 s), about 1 s to see it, then the card closes. */
 const SAVED_MS = 1400
-const LEAVE_MS = 300
 
 /**
  * #2041: when the card of a tapped word closes by itself: time to read what it shows. Null: it stays. A selection's card
@@ -226,12 +231,12 @@ function usePlace(anchor: Rect | null | undefined, bottomBar: number, card: Reac
 
 /**
  * One card for the reading screen for a tapped word, a selection and a tapped highlight: the translation
- * at once, Explain inside it, and every action in one row. At the bottom or the top of the screen, never over the word
+ * at once, Explain inside it, then two even rows: mark it (colours, Note), and understand and keep it (the tools, Save). At the bottom or the top of the screen, never over the word
  * (`dockCard`), or next to the word on a wide screen with a mouse (`anchored`). Non-modal: the book stays readable and a new tap replaces what the card shows.
  * Closes on ×, Escape and a tap in the book (the host's `popupStep`), and by itself after a save, or for a tapped word
  * the reader does not use the card of (`closeAfter`).
  */
-export function ReaderCard({ text, above, below = 0, box = null, anchored = false, away = false, onClose, onUse, card }: Props) {
+export function ReaderCard({ text, above, below = 0, box = null, word = box, wordGone, anchored = false, away = false, onClose, onUse, card }: Props) {
   const { t } = useTranslation()
   const root = useRef<HTMLDivElement>(null)
   const body = useRef<HTMLDivElement>(null)
@@ -287,10 +292,6 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
   const justSaved = !saving && !!content?.save?.saved && savingText.current === text
   /** The reader touched the card after the save, or an explanation still comes: it stays. */
   const [heldFor, setHeldFor] = useState<string | null>(null)
-  /** The card goes back into the word: the word's middle, from the card's own corner (its `transform` aside). Null: it does not leave. */
-  const [leaving, setLeaving] = useState<string | null>(null)
-  const boxNow = useRef(box)
-  boxNow.current = box
   const explains = !!content?.explain?.loading
   const speaks = (content?.speakState ?? 'idle') !== 'idle'
   useEffect(() => { if (saving) setHeldFor(null) }, [saving])
@@ -298,14 +299,22 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
     // `away`: the reader drags a handle of the selection, which a close would end.
     if (!justSaved || away || speaks || heldFor === text) return
     if (explains) return setHeldFor(text)
-    const leave = setTimeout(() => {
-      const [el, b] = [root.current, boxNow.current]
-      setLeaving(el && b ? `${b.x + b.w / 2 - el.offsetLeft}px ${b.y + b.h / 2 - el.offsetTop}px` : '50% 100%')
-    }, SAVED_MS)
-    const gone = setTimeout(() => close.current(), SAVED_MS + LEAVE_MS)
-    return () => { clearTimeout(leave); clearTimeout(gone); setLeaving(null) }
+    const gone = setTimeout(() => close.current(), SAVED_MS)
+    return () => clearTimeout(gone)
   }, [justSaved, away, speaks, explains, heldFor, text])
   const touch = () => { use(); if (justSaved) setHeldFor(text) }
+
+  // It grows out of the word once its place is known, and goes back into it, whatever closes it.
+  const now = useRef({ word, away })
+  now.current = { word, away }
+  const opening = useRef<Animation | null>(null)
+  const placed = anchor ? !!place : !box || !!dock
+  useLayoutEffect(() => {
+    const el = root.current
+    if (!placed || !el) return
+    opening.current = growOut(el, now.current.word)
+    return () => { if (!now.current.away) goBack(el, now.current.word, opening.current, !!wordGone?.current) }
+  }, [placed])
 
   // A mouse down on a button would move the focus out of the book and end its selection. The card's text stays
   // selectable (the reader copies a translation or an explanation from it).
@@ -316,15 +325,13 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
   return (
     <div
       ref={root}
-      className={`reader-card${anchor ? ' reader-card--anchored' : dock?.side === 'top' ? ' reader-card--top' : ''}${away ? ' reader-card--away' : ''}${leaving ? ' reader-card--leaving' : ''}`}
+      className={`reader-card${anchor ? ' reader-card--anchored' : dock?.side === 'top' ? ' reader-card--top' : ''}${away ? ' reader-card--away' : ''}`}
       role="dialog"
       aria-label={text}
       style={anchor
         // Unseen for the one frame before it is measured: it never shows at the wrong place. Not `visibility`: a note's field takes the focus in that frame.
-        // It grows out of the word: from the word's middle, on the card's edge next to it.
-        ? { top: place?.top ?? 0, left: place?.left ?? 0, maxHeight: place?.maxHeight, opacity: place ? undefined : 0,
-            transformOrigin: leaving ?? (place ? `${anchor.x + anchor.w / 2 - place.left}px ${place.side === 'below' ? '0%' : '100%'}` : undefined) }
-        : { '--reader-card-above': `${above}px`, '--reader-card-below': `${below}px`, maxHeight: dock?.maxHeight, transformOrigin: leaving ?? undefined } as CSSProperties}
+        ? { top: place?.top ?? 0, left: place?.left ?? 0, maxHeight: place?.maxHeight, opacity: place ? undefined : 0 }
+        : { '--reader-card-above': `${above}px`, '--reader-card-below': `${below}px`, maxHeight: dock?.maxHeight } as CSSProperties}
       onMouseDown={keepSelection}
       onPointerDown={touch}
       onPointerEnter={use}
@@ -334,7 +341,7 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
       <div ref={body}>
       <div className="reader-card__header">
         <span className="reader-card__text">{text}</span>
-        <button className="reader-card__close" onClick={onClose} aria-label={t('reader.wordPopup.close')}>×</button>
+        <button className="reader-card__close" onClick={onClose} aria-label={t('reader.wordPopup.close')}><span className="material-icons-outlined" aria-hidden="true">close</span></button>
       </div>
       {card.kind === 'text'
         ? <TextBody card={card.text} text={text} saving={saving} justSaved={justSaved} picker={picker} setPicker={setPicker} />
@@ -353,6 +360,7 @@ function TextBody({ card, text, saving, justSaved, picker, setPicker }: { card: 
   const { translation, explain, save, translate, language: lang } = card
   // Not confirmed: the reader picks one first (Save waits for it). Otherwise the picker opens on Change.
   const pickerOpen = picker || !lang.confirmed
+  const remove = save?.saved && !saving ? save.onRemove : undefined
   const definitionMode = lang.confirmed && lang.native === lang.book
   const footer = !lang.confirmed
     ? t('reader.wordPopup.needsNativeLang')
@@ -367,6 +375,11 @@ function TextBody({ card, text, saving, justSaved, picker, setPicker }: { card: 
           {translation.loading ? t('reader.translationPopup.translating') : translation.failed ? t('reader.card.translateFailed') : <span className="reader-card__arrived">{translation.text}</span>}
         </div>
       )}
+      {translate && (
+        <button className="reader-card__translate" onClick={translate.pick ? () => setPicker(true) : translate.run}>
+          <span className="material-icons-outlined" aria-hidden="true">translate</span>{t('reader.card.translate')}
+        </button>
+      )}
       {explain && (explain.loading || explain.text || explain.error) && (
         <div className="reader-card__explain" aria-live="polite">
           {explain.text ? <span className="reader-card__arrived">{explain.text}</span> : (explain.loading ? t('reader.explanationPopup.loading') : null)}
@@ -377,44 +390,42 @@ function TextBody({ card, text, saving, justSaved, picker, setPicker }: { card: 
 
       {save?.failed && !saving && <div className="reader-card__notice" role="alert">{t('reader.card.saveFailed')}</div>}
 
-      <div className="reader-card__actions">
-        <div className="reader-card__tools">
-        {card.onHighlight && (
-          <div className="selection-toolbar__colors">
-            {HIGHLIGHT_COLORS.map(({ color, labelKey, hex }) => (
-              <button key={color} className="selection-toolbar__color" style={{ background: hex }} onClick={() => card.onHighlight!(color)} title={t(labelKey)} aria-label={t(labelKey)} />
-            ))}
+      {/* They stay at the card's bottom edge while a long explanation scrolls above. Not with the language list: it is as high as the card. */}
+      <div className={`reader-card__foot${pickerOpen ? '' : ' reader-card__foot--pinned'}`}>
+        {(card.onHighlight || card.onNote) && (
+          <div className="reader-card__marks">
+            {card.onHighlight && <Hues label={(key) => t(key)} onPick={card.onHighlight} />}
+            {card.onNote && <Action icon="edit_note" label={t('reader.selectionToolbar.note')} onClick={card.onNote} />}
           </div>
         )}
-        {card.onNote && <Action icon="edit_note" label={t('reader.selectionToolbar.note')} onClick={card.onNote} />}
-        {card.onExplain && (
-          <Action icon="lightbulb" label={t('reader.selectionToolbar.explain')} onClick={card.onExplain} disabled={card.tooLong || explain?.loading} waiting={explain?.loading} />
-        )}
-        {translate && <Action icon="translate" label={t('reader.card.translate')} onClick={translate.pick ? () => setPicker(true) : translate.run} text />}
-        {card.onSpeak && text.trim().length <= 500 && (
-          <button className="reader-card__action" onClick={card.onSpeak} title={t(SPEAK_LABEL[card.speakState ?? 'idle'])} aria-label={t(SPEAK_LABEL[card.speakState ?? 'idle'])} aria-busy={card.speakState === 'loading' || undefined}>
-            <span key={card.speakState ?? 'idle'} className={`reader-card__icon${(card.speakState ?? 'idle') === 'idle' ? '' : ' reader-card__icon--new'}`}><SpeakStateIcon state={card.speakState ?? 'idle'} /></span>
-          </button>
-        )}
-        <Action icon={card.copied ? 'check' : 'content_copy'} fresh={card.copied} label={t('reader.selectionToolbar.copy')} onClick={card.onCopy} />
-        {/* At once after a save too: the reader may change their mind. An icon only beside the colours, so the row stays one row. */}
-        {save?.saved && !saving && save.onRemove && <Action icon="delete_outline" label={t('reader.card.remove')} onClick={save.onRemove} text={!card.onHighlight && t('reader.card.removeShort')} />}
+        <div className="reader-card__actions">
+          {card.onExplain && (
+            <Action icon="lightbulb" label={t('reader.selectionToolbar.explain')} onClick={card.onExplain} disabled={card.tooLong || explain?.loading} waiting={explain?.loading} />
+          )}
+          {card.onSpeak && text.trim().length <= 500 && (
+            <button className="reader-card__action" onClick={card.onSpeak} title={t(SPEAK_LABEL[card.speakState ?? 'idle'])} aria-label={t(SPEAK_LABEL[card.speakState ?? 'idle'])} aria-busy={card.speakState === 'loading' || undefined}>
+              <span key={card.speakState ?? 'idle'} className={`reader-card__icon${(card.speakState ?? 'idle') === 'idle' ? '' : ' reader-card__icon--new'}`}><SpeakStateIcon state={card.speakState ?? 'idle'} size={22} /></span>
+            </button>
+          )}
+          <Action icon={card.copied ? 'check' : 'content_copy'} fresh={card.copied} label={t('reader.selectionToolbar.copy')} onClick={card.onCopy} />
+          {/* The live region is outside the button: a disabled one may not be read. */}
+          {save && <div className="reader-card__keep" aria-live="polite"><SaveButton state={saving ? 'saving' : save.saved ? 'saved' : 'idle'} now={justSaved} disabled={save.busy || !lang.confirmed} onSave={save.onSave} /></div>}
         </div>
-        {/* The live region is outside the button: a disabled one may not be read. */}
-        {save && <div aria-live="polite"><SaveButton state={saving ? 'saving' : save.saved ? 'saved' : 'idle'} now={justSaved} disabled={save.busy || !lang.confirmed} onSave={save.onSave} /></div>}
-      </div>
 
-      {(!translate || pickerOpen) && <div className="word-popup__lang-footer">
-        <span className="word-popup__lang-label">{translate ? t('reader.wordPopup.translateTo') : footer}</span>
-        {lang.confirmed && !translate && (
-          <button className="word-popup__lang-change" onClick={() => setPicker(!picker)}>
-            {definitionMode ? t('reader.wordPopup.translateTo') : t('reader.wordPopup.change')}
-          </button>
-        )}
-        {pickerOpen && (
-          <LangPicker exclude={translate || !lang.confirmed ? [lang.book] : [lang.native, lang.book]} onSelect={(code) => { lang.onChange(code); translate?.run(); setPicker(false) }} onCancel={() => setPicker(false)} />
-        )}
-      </div>}
+        {(!translate || pickerOpen || remove) && <div className="word-popup__lang-footer">
+          {(!translate || pickerOpen) && <span className="word-popup__lang-label">{translate ? t('reader.wordPopup.translateTo') : footer}</span>}
+          {lang.confirmed && !translate && (
+            <button className="word-popup__lang-change" onClick={() => setPicker(!picker)}>
+              {definitionMode ? t('reader.wordPopup.translateTo') : t('reader.wordPopup.change')}
+            </button>
+          )}
+          {/* At once after a save too: the reader may change their mind. */}
+          {remove && <button className="reader-card__remove" onClick={remove} title={t('reader.card.remove')} aria-label={t('reader.card.remove')}>{t('reader.card.removeShort')}</button>}
+          {pickerOpen && (
+            <LangPicker exclude={translate || !lang.confirmed ? [lang.book] : [lang.native, lang.book]} onSelect={(code) => { lang.onChange(code); translate?.run(); setPicker(false) }} onCancel={() => setPicker(false)} />
+          )}
+        </div>}
+      </div>
     </>
   )
 }
@@ -429,24 +440,33 @@ function SaveButton({ state, now, disabled, onSave }: { state: 'idle' | 'saving'
   return (
     <button className={`reader-card__save reader-card__save--${state}${now ? ' reader-card__save--now' : ''}`} onClick={onSave} disabled={!idle || disabled}
       title={idle ? t('reader.card.saveToVocabulary') : undefined} aria-label={idle ? t('reader.card.saveToVocabulary') : undefined}>
-      <svg className="save-icon" width="26" height="26" viewBox="0 0 24 24" aria-hidden="true">
+      <span className="reader-card__save-shape" />
+      <span className="reader-card__save-label" aria-hidden="true">{t('reader.card.save')}</span>
+      <svg className="save-icon" width="28" height="28" viewBox="0 0 24 24" aria-hidden="true">
         <circle className="save-icon__ring" cx="12" cy="12" r="10" pathLength="1" />
-        <path className="save-icon__plus" d="M12 8v8M8 12h8" />
         <path className="save-icon__tick" d="M7.9 12.3l2.8 2.8 5.5-5.5" pathLength="1" />
       </svg>
-      <span>{t(idle ? 'reader.card.save' : state === 'saving' ? 'reader.card.saving' : 'reader.wordPopup.savedStatus')}</span>
+      {!idle && <span className="reader-card__save-status">{t(state === 'saving' ? 'reader.card.saving' : 'reader.wordPopup.savedStatus')}</span>}
     </button>
   )
 }
 
-/** An icon button; `text`: a visible label too (true: the label itself). `fresh`: its icon changed now. `waiting`: its answer is on the way. */
-function Action({ icon, label, onClick, disabled, text, fresh, waiting }: { icon: string; label: string; onClick: () => void; disabled?: boolean; text?: ReactNode; fresh?: boolean; waiting?: boolean }) {
+/** An icon button. `fresh`: its icon changed now. `waiting`: its answer is on the way. */
+function Action({ icon, label, onClick, disabled, fresh, waiting }: { icon: string; label: string; onClick: () => void; disabled?: boolean; fresh?: boolean; waiting?: boolean }) {
   return (
     <button className={`reader-card__action${waiting ? ' reader-card__action--waiting' : ''}`} onClick={onClick} disabled={disabled} title={label} aria-label={label} aria-busy={waiting || undefined}>
       <span key={icon} className={`material-icons-outlined${fresh ? ' reader-card__icon--new' : ''}`} aria-hidden="true">{icon}</span>
-      {text && <span className="reader-card__action-text">{text === true ? label : text}</span>}
     </button>
   )
+}
+
+/** The four colours, as they look on the page of this theme. `chosen`: the colour of a highlight that is there. */
+function Hues({ chosen, label, onPick }: { chosen?: HighlightColor; label: (labelKey: string, color: HighlightColor) => string; onPick: (color: HighlightColor) => void }) {
+  return HIGHLIGHT_COLORS.map(({ color, labelKey }) => (
+    <button key={color} type="button" className="reader-card__hue" onClick={() => onPick(color)} title={label(labelKey, color)} aria-label={label(labelKey, color)} aria-pressed={chosen && chosen === color}>
+      <span style={{ background: COLOR_MAP[color] }} />
+    </button>
+  ))
 }
 
 function LangPicker({ exclude, onSelect, onCancel }: { exclude: string[]; onSelect: (code: string) => void; onCancel: () => void }) {
@@ -514,11 +534,8 @@ function HighlightBody({ card, onClose }: { card: HighlightCard; onClose: () => 
 
   return (
     <>
-      <div className="pdf-hl-popup__swatches" role="group" aria-label={t('reader.highlight.colors')}>
-        {HIGHLIGHT_COLORS.map(({ color, hex }) => (
-          <button key={color} type="button" className={`pdf-hl-popup__swatch${card.color === color ? ' pdf-hl-popup__swatch--active' : ''}`}
-            style={{ background: hex }} aria-label={color} aria-pressed={card.color === color} onClick={() => card.onRecolor(color)} />
-        ))}
+      <div className="reader-card__marks" role="group" aria-label={t('reader.highlight.colors')}>
+        <Hues chosen={card.color} label={(_, color) => color} onPick={card.onRecolor} />
       </div>
       <textarea
         className="note-editor__textarea"

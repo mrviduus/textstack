@@ -13,6 +13,8 @@ import { popupStep, readLang, readWord, type Popup, type PopupEvent } from '../.
 import { savesWords } from '../../../../packages/reader/src/vocabSave.mjs'
 import { ttsLang } from '../../../../packages/reader/src/listen.mjs'
 import { ReaderPopups, type HighlightEditor } from './popups/ReaderPopups'
+import { GROW_MS } from './popups/cardMotion'
+import { still } from '../lib/motion'
 import { HIGHLIGHT_FILL, isId, noteChange, readHighlightList, readHighlightRemoved, readHighlightTap, type HighlightColor, type HighlightItem } from '../../../../packages/reader/src/highlights.mjs'
 import { showsFinishBook } from '../../../../packages/reader/src/finishBook.mjs'
 import { FinishBook } from './FinishBook'
@@ -547,7 +549,10 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     })
   }, [popup])
   const popupRef = useRef<Popup | null>(null)
-  const setPopup = (p: Popup | null) => {
+  /** The word of the card left its place: that card fades away, any other one goes back into its word. */
+  const wordGone = useRef(false)
+  const setPopup = (p: Popup | null, gone = !p) => {
+    wordGone.current = gone
     // The highlight editor closing, whatever closes it: its changed draft is written (#1312 review).
     const was = popupRef.current
     if (was?.kind === 'highlight' && !(p?.kind === 'highlight' && p.id === was.id)) flushDraft()
@@ -689,7 +694,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
     // Desktop: no tap zones (scrolled flow has none), and the mouse, not a click, shows the bars.
     const { popup: next, turn } = popupStep(popupRef.current, e, { width: frame.current?.clientWidth, flow: mouse && e.type !== 'moved' ? 'scrolled' : effectiveFlow(), dir: pageDir.current })
     const opens = next && !popupRef.current
-    setPopup(next)
+    setPopup(next, e.type === 'moved' || turn === 'prev' || turn === 'next')
     // #2042: on a phone the bars go over the text: a card that opens clears the first line of them. One that stays
     // open (the same selection sent again, a move) leaves the bars as they are.
     if (opens && phoneRef.current) hideBars()
@@ -710,9 +715,9 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   }
   /** The popups' close; `selectionDone`: the page's selection goes too, and the toolbar if it is still what is open. */
   const closePopup = (selectionDone: boolean) => {
-    if (!selectionDone) return setPopup(null)
+    if (!selectionDone) return setPopup(null, wordGone.current)
     call('clearSelection')
-    if (popupRef.current?.kind === 'selection') setPopup(null)
+    if (popupRef.current?.kind === 'selection') setPopup(null, wordGone.current)
   }
   /**
    * A `store` from the page (readStore's): the dev route keeps it in localStorage; the production route returns the
@@ -1641,11 +1646,18 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
   }, [contentsShown, wordsBookId])
   const markBar = useRef<HTMLSpanElement>(null)
   const markLine = useRef<HTMLDivElement>(null)
+  // A dot leaves the word when the card is back in it.
+  const [cardLeaves, setCardLeaves] = useState(false)
+  useEffect(() => {
+    if (popup) return setCardLeaves(true)
+    const timer = setTimeout(() => setCardLeaves(false), still() ? 0 : GROW_MS)
+    return () => clearTimeout(timer)
+  }, [popup])
   const marked = useMarkDots({
     book: marksBook,
     highlights: highlightList,
     words: wordsBookId && bookWords?.bookId === wordsBookId ? bookWords.words : null,
-    busy: !!popup,
+    busy: !!popup || cardLeaves,
     kept: (id) => dev || !!sync.current?.kept(id),
     ask: (request, asks, shown) => call('placeMarks', [request, asks, shown]),
   })
@@ -1941,6 +1953,7 @@ export function ReaderHost({ book, onOpened, toolbar, children, idleHeading = ''
           below={barsHidden ? 0 : 56}
           // A wide screen with a mouse: next to the word. A phone or a touch screen: at the bottom, or at the top.
           frame={frame}
+          wordGone={wordGone}
           anchored={mouse && !phone}
           bookLanguage={bookLanguage}
           marksLanguage={marksLanguage}

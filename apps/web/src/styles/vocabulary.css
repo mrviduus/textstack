@@ -58,18 +58,18 @@
 
 .practice-page__start-btn {
   padding: 0.875rem 1.5rem;
-  background: var(--color-primary);
-  color: var(--color-bg);
+  background: var(--color-brand);
+  color: var(--color-on-accent);
   border: none;
   border-radius: 10px;
   font-size: 1.1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s;
+  transition: background-color 0.15s;
 }
 
 .practice-page__start-btn:hover:not(:disabled) {
-  opacity: 0.9;
+  background: var(--color-brand-hover);
 }
 
 .practice-page__start-btn:disabled {
@@ -548,7 +548,7 @@
 
 .review-progress__fill {
   height: 100%;
-  background: var(--color-primary);
+  background: var(--color-brand);
   border-radius: 4px;
   transition: width 0.4s ease;
 }
@@ -793,16 +793,16 @@
   padding: 12px 32px;
   border: none;
   border-radius: 12px;
-  background: var(--color-primary);
-  color: var(--color-bg);
+  background: var(--color-brand);
+  color: var(--color-on-accent);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s;
+  transition: background-color 0.15s;
 }
 
 .new-word-card__continue:hover {
-  opacity: 0.9;
+  background: var(--color-brand-hover);
 }
 
 /* Review feedback — Apple-like */
@@ -812,16 +812,16 @@
   padding: 12px 32px;
   border: none;
   border-radius: 12px;
-  background: var(--color-primary);
-  color: var(--color-bg);
+  background: var(--color-brand);
+  color: var(--color-on-accent);
   font-size: 1rem;
   font-weight: 600;
   cursor: pointer;
-  transition: opacity 0.15s;
+  transition: background-color 0.15s;
 }
 
 .review-feedback__next:hover {
-  opacity: 0.9;
+  background: var(--color-brand-hover);
 }
 
 /* Session summary — Apple-like */
@@ -920,8 +920,8 @@
 }
 
 .review-summary__btn--primary {
-  background: var(--color-primary);
-  color: var(--color-bg);
+  background: var(--color-brand);
+  color: var(--color-on-accent);
 }
 
 .review-summary__btn--retry {

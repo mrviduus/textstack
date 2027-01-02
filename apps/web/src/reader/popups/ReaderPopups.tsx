@@ -6,12 +6,14 @@ import { useAuth } from '../../context/AuthContext'
 import { useReaderVocabulary } from '../hooks/useReaderVocabulary'
 import { useExplain } from '../hooks/useExplain'
 import { platform } from '../../platform'
+import { still } from '../../lib/motion'
 import { emitDataChange } from '../../lib/dataEvents'
 import { normalizeVocabKey, tokenizeVocabWords } from '../../lib/vocabKey'
 import { translate } from '../../api/translation'
 import { Toast } from '../../components/Toast'
 import { useTranslation } from '../../hooks/useTranslation'
 import { ReaderCard } from './ReaderCard'
+import { GROW_MS } from './cardMotion'
 import type { HighlightColor, HighlightItem } from '../../../../../packages/reader/src/highlights.mjs'
 import type { MarkWord } from '../../../../../packages/reader/src/wordMarks.mjs'
 import { markWordsOf } from '../../../../../packages/reader/src/vocabWords.mjs'
@@ -41,6 +43,8 @@ interface Props {
   below?: number
   /** The page's frame: the word's place on the screen is the page's rect plus the frame's offset. */
   frame?: RefObject<HTMLIFrameElement | null>
+  /** The word of the card that closes left its place (a page turn, a scroll): the card fades, it does not go to the word. */
+  wordGone?: RefObject<boolean>
   /** A wide screen with a mouse: the card opens next to the word. Else at the bottom or the top, off the word. */
   anchored?: boolean
   /** `opened.lang` through readLang, else `en` (the legacy reader's default). */
@@ -96,7 +100,7 @@ const placeOf = (p: Extract<Popup, { kind: 'word' | 'selection' }>, bookId?: str
  * to the vocabulary only on Save. Listen (#1272): the legacy `useTts`, the page marking the range spoken. The vocabulary
  * is `useReaderVocabulary` (guests' words, the session minted on the third, nudges at 3 and 10).
  */
-export function ReaderPopups({ popup, above, below, frame, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, onNote, highlight, friend, onMarks, onWordSaved, onWordRemoved, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
+export function ReaderPopups({ popup, above, below, frame, wordGone, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, onNote, highlight, friend, onMarks, onWordSaved, onWordRemoved, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
   const { t } = useTranslation()
   const { openAuthModal } = useAuth()
   const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage, translates } = useNativeLanguage()
@@ -110,12 +114,13 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   }, [])
   // A highlight's card is next to its passage with a mouse only. Its editor stays open, where it opened, while the book
   // scrolls: a note is never lost to a move, and the page sends no new rect for it. On touch it is at the bottom.
-  const at = popup && (popup.kind !== 'highlight' || (anchored && popup.rect.w > 0)) ? popup.rect : null
-  const box = useMemo(() => {
+  const at = popup && (popup.kind !== 'highlight' || popup.rect?.w > 0) ? popup.rect : null
+  const word = useMemo(() => {
     if (!at) return null
     const f = frame?.current?.getBoundingClientRect()
     return { x: at.x + (f?.left ?? 0), y: at.y + (f?.top ?? 0), w: at.w, h: at.h }
   }, [at?.x, at?.y, at?.w, at?.h, resized])
+  const box = popup?.kind === 'highlight' && !anchored ? null : word
 
   // What the card is about: a tapped word or a selection (a highlight has its own body).
   const subject = popup?.kind === 'word' || popup?.kind === 'selection' ? popup : null
@@ -189,9 +194,14 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   const { vocabMap, addWord, updateTranslation, recordSavedWord, loaded, loadFailed, retryLoad } = vocab
   // The word saved in this card: its line in the book draws when the card is gone, or has changed to another text.
   const [savedHere, setSavedHere] = useState<string | null>(null)
-  const holdsMarks = !!place && savedHere === place
-  // The card is gone or is about another text: the next card at this place holds nothing.
-  useEffect(() => setSavedHere((s) => (s === place ? s : null)), [place])
+  const holdsMarks = !!savedHere && (!place || savedHere === place)
+  // The card is about another text, or is gone and back in the word: the next card at this place holds nothing.
+  useEffect(() => {
+    const drop = () => setSavedHere((s) => (s === place ? s : null))
+    if (place) return drop()
+    const timer = setTimeout(drop, still() ? 0 : GROW_MS)
+    return () => clearTimeout(timer)
+  }, [place])
   useEffect(() => {
     if (holdsMarks) return
     onMarks?.(markWordsOf([...vocabMap].map(([word, v]) => ({ word, stage: v.stage, translation: v.translation }))))
@@ -328,6 +338,8 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
           above={above}
           below={below}
           box={box}
+          word={word}
+          wordGone={wordGone}
           anchored={anchored}
           away={changing}
           onUse={() => setCopiedAt(null)}
@@ -369,6 +381,8 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
           text={highlight.item.text}
           above={above}
           box={box}
+          word={word}
+          wordGone={wordGone}
           anchored={!!box}
           onClose={() => onClose(false)}
           card={{ kind: 'highlight', highlight: {
@@ -378,7 +392,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
         />
       )}
       {popup?.kind === 'highlight' && friend?.id === popup.id && (
-        <ReaderCard key={popup.id} text={friend.text} above={above} box={box} anchored={!!box} onClose={() => onClose(false)} card={{ kind: 'friend', friend }} />
+        <ReaderCard key={popup.id} text={friend.text} above={above} box={box} word={word} wordGone={wordGone} anchored={!!box} onClose={() => onClose(false)} card={{ kind: 'friend', friend }} />
       )}
       {vocab.idbUnavailable && (
         <Toast

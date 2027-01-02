@@ -21,6 +21,7 @@ html[data-theme="light"] {
   --reader-bar-bg: rgba(255, 255, 255, 0.95);
   --reader-accent: #236447; /* the app accent, for each reader theme: a sheet sits on --reader-bg */
   --reader-on-accent: #fff;
+  --reader-accent-bg: #E1F1E7; /* chosen, done */
 
   /* OverlayV2 — light defaults match the legacy hardcoded palette. */
   --reader-overlay-hl-yellow: rgba(254, 240, 138, 0.5);
@@ -40,6 +41,7 @@ html[data-theme="light"] {
 
 html[data-theme="sepia"] {
   --reader-bg: #f4ecd8;
+  --reader-accent-bg: #dfe5cb;
   --reader-text: #5b4636;
   --reader-secondary: #8b7355;
   --reader-border: #d4c4a8;
@@ -83,6 +85,7 @@ html[data-theme="dark"] {
   --reader-bar-bg: rgba(26, 26, 26, 0.95);
   --reader-accent: #A5DFBC;
   --reader-on-accent: #101211;
+  --reader-accent-bg: #24382C;
 }
 
 /* Set html/body background to match reader theme */
@@ -1008,7 +1011,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   left: 50%;
   bottom: calc(var(--cookie-banner-height, 0px) + var(--reader-card-above, 0px) + 8px);
   transform: translateX(-50%);
-  width: min(640px, calc(100vw - 16px));
+  width: min(440px, calc(100vw - 16px));
   max-height: 50vh;
   overflow-y: auto;
   box-sizing: border-box;
@@ -1016,15 +1019,10 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   background: var(--reader-bg);
   color: var(--reader-text);
   border: 1px solid var(--reader-border);
-  border-radius: 12px;
+  border-radius: 16px;
   box-shadow: 0 -4px 24px rgba(0, 0, 0, 0.12);
   z-index: 1100;
   transition: bottom 0.3s ease;
-  animation: reader-card-in 0.2s ease-out;
-}
-@keyframes reader-card-in {
-  from { opacity: 0; transform: translate(-50%, 8px); }
-  to { opacity: 1; transform: translate(-50%, 0); }
 }
 /* Touch: the bottom would cover the text (ReaderCard `dockCard`, max-height too). */
 .reader-card--top {
@@ -1042,22 +1040,14 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .reader-card--anchored {
   bottom: auto;
   transform: none;
-  /* The tools, Remove and Save in one row. */
-  width: min(492px, calc(100vw - 16px));
+  width: min(360px, calc(100vw - 16px));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   transition: none;
-  /* From the word: ReaderCard sets the transform-origin. */
-  animation: reader-card-pop var(--motion-fast) var(--ease-enter);
 }
-@keyframes reader-card-pop {
-  from { opacity: 0; scale: 0.96; }
-}
-/* After a save the card goes back into the word: ReaderCard sets the transform-origin there, `LEAVE_MS`. Taps go to the book. */
-.reader-card--leaving {
-  pointer-events: none;
-  animation: reader-card-leave 300ms var(--ease-move) forwards;
-}
-@keyframes reader-card-leave { to { opacity: 0; scale: 0.1; } }
+/* The copy that goes back into the word (cardMotion.ts). Taps go to the book. */
+.reader-card--leaving { pointer-events: none; }
+/* A copy starts its animations again: the translation would fade in one more time. */
+.reader-card--leaving * { animation: none !important; }
 .reader-card__header {
   display: flex;
   align-items: flex-start;
@@ -1073,13 +1063,17 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   -webkit-box-orient: vertical;
 }
 .reader-card__close {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  /* Its icon is in line with the card's edge; the touch area goes to the corner. */
+  margin: -12px -16px -12px 0;
+  padding: 0;
   background: none;
   border: none;
   color: var(--reader-secondary);
-  font-size: 20px;
-  line-height: 1;
-  min-width: 32px;
-  min-height: 32px;
   cursor: pointer;
 }
 .reader-card__translation {
@@ -1101,91 +1095,130 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   font-size: 12px;
   color: var(--reader-secondary);
 }
-/* The tools wrap in their own box: Save keeps its place at the end, never alone on a row. */
-.reader-card__actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 10px;
-}
-.reader-card__tools {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  gap: 4px;
-}
-.reader-card__action {
+/* Translation is off: the button is where the translation would be. */
+.reader-card__translate {
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  min-width: 40px;
-  min-height: 40px;
-  justify-content: center;
-  padding: 0 8px;
+  gap: 8px;
+  min-height: 48px;
+  margin-top: 2px;
+  padding: 0;
   background: none;
   border: none;
-  border-radius: 8px;
+  color: var(--reader-accent);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+}
+/* Two even rows: to mark (five columns), and to understand and keep. Nothing wraps, also at 360px. */
+.reader-card__foot { margin-top: 8px; background: var(--reader-bg); }
+.reader-card__foot--pinned { position: sticky; bottom: -12px; margin-bottom: -12px; padding-bottom: 12px; }
+/* The icons are in line with the text, their touch areas go past it. */
+.reader-card__marks { display: grid; grid-template-columns: repeat(5, 48px); justify-content: space-between; margin: 0 -12px 0 -10px; }
+.reader-card__actions { display: flex; align-items: center; gap: 4px; margin: 4px 0 0 -12px; }
+.reader-card__action,
+.reader-card__hue {
+  flex: none;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  padding: 0;
+  background: none;
+  border: none;
+  border-radius: 12px;
   color: var(--reader-text);
   cursor: pointer;
+  touch-action: manipulation;
+}
+.reader-card__hue span {
+  width: 28px;
+  height: 28px;
+  border-radius: 50%;
+  border: 1px solid color-mix(in srgb, var(--reader-text) 30%, transparent);
+  box-sizing: border-box;
+  box-shadow: 0 0 0 2px var(--reader-bg), 0 0 0 4px transparent;
+  transition: box-shadow var(--motion-fast) var(--ease-enter);
+}
+.reader-card__hue[aria-pressed='true'] span { box-shadow: 0 0 0 2px var(--reader-bg), 0 0 0 4px var(--reader-accent); }
+@media (hover: hover) {
+  .reader-card__hue:hover span { border-color: var(--reader-text); }
 }
 @media (hover: hover) {
   .reader-card__action:hover:not(:disabled) { background: var(--reader-border); }
 }
 .reader-card__action:disabled { opacity: 0.35; cursor: default; }
-.reader-card__action-text { font-size: 13px; }
-/* The main action: the primary fill. As wide as its longest label, so the row does not move. */
+/* Save: a small pill. It closes into a circle, the ring turns in it, then it fills with the brand colour and the tick draws.
+   The button is the 48px touch area, the shape is what the reader sees. */
+.reader-card__keep { flex: none; margin-left: auto; }
 .reader-card__save {
-  flex: none;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  min-width: 112px;
-  min-height: 44px;
-  padding: 0 14px 0 10px;
+  position: relative;
+  display: grid;
+  place-items: center;
+  min-width: 72px;
+  height: 48px;
+  padding: 0 18px;
+  background: none;
   border: none;
-  border-radius: 22px;
-  background: var(--reader-text);
-  color: var(--reader-bg);
+  border-radius: 24px;
+  color: var(--reader-accent);
   font: inherit;
-  font-size: 14px;
+  font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-}
-@media (hover: hover) {
-  .reader-card__save:hover:not(:disabled) { opacity: 0.9; }
+  touch-action: manipulation;
 }
 .reader-card__save:disabled { cursor: default; }
 .reader-card__save--idle:disabled { opacity: 0.35; }
-/* Saved before: a fact, not an action. */
-.reader-card__save--saved:not(.reader-card__save--now) { background: none; color: var(--reader-accent); }
+.reader-card__save-shape {
+  position: absolute;
+  inset: 9px 0;
+  background: var(--reader-accent-bg);
+  clip-path: inset(0 0 0 0 round 15px);
+  transform-origin: calc(100% - 15px) 50%;
+  transition: clip-path 240ms var(--ease-move), background-color var(--motion-fast) var(--ease-enter);
+}
+@media (hover: hover) {
+  .reader-card__save--idle:hover:not(:disabled) .reader-card__save-shape { background: color-mix(in srgb, var(--reader-accent) 12%, var(--reader-accent-bg)); }
+}
+.reader-card__save-label { position: relative; transition: opacity var(--motion-fast) var(--ease-enter); }
+/* "Saving…", "Saved": for a screen reader. */
+.reader-card__save-status { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+.reader-card__save .save-icon { position: absolute; right: 1px; top: 10px; }
+.reader-card__save--saving .reader-card__save-shape,
+.reader-card__save--saved .reader-card__save-shape { clip-path: inset(0 0 0 calc(100% - 30px) round 15px); }
+.reader-card__save--saving .reader-card__save-label,
+.reader-card__save--saved .reader-card__save-label { opacity: 0; }
+.reader-card__save--saved .reader-card__save-shape { background: var(--reader-accent); }
 
-/* The plus, the ring that turns, the tick (the `motion` skill, "Ring that becomes a tick"). The dash offset 1.1 hides the round cap too. */
+/* The ring that turns, the tick (the `motion` skill, "Ring that becomes a tick"). The dash offset 1.1 hides the round cap too. */
 .save-icon { flex: none; overflow: visible; }
 .save-icon * { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
 .save-icon__ring {
   stroke-dasharray: 1 2;
-  stroke-dashoffset: 0;
+  stroke-dashoffset: 0.75;
+  opacity: 0;
   transform-origin: 12px 12px;
-  transition: stroke-dashoffset var(--motion-base) var(--ease-move);
 }
-.save-icon__plus { transition: opacity var(--motion-fast) var(--ease-enter); }
-.save-icon__tick { stroke-dasharray: 1 2; stroke-dashoffset: 1.1; transition: stroke-dashoffset var(--motion-fast) var(--ease-move); }
-.reader-card__save--saving .save-icon__ring { stroke-dashoffset: 0.75; }
+.save-icon__tick { stroke: var(--reader-on-accent); stroke-dasharray: 1 2; stroke-dashoffset: 1.1; }
+.reader-card__save--saving .save-icon__ring { opacity: 1; transition: opacity var(--motion-fast) var(--ease-enter) var(--motion-fast); }
 .reader-card__save--saving .save-icon__ring,
 .reader-card__save--now .save-icon__ring { animation: save-icon-turn 0.9s linear infinite; }
-/* It closes where it is. */
-.reader-card__save--now .save-icon__ring { animation-play-state: paused; }
-.reader-card__save--saving .save-icon__plus,
-.reader-card__save--saved .save-icon__plus { opacity: 0; }
 .reader-card__save--saved .save-icon__tick { stroke-dashoffset: 0; }
-.reader-card__save--now .save-icon__tick { transition: stroke-dashoffset var(--motion-base) var(--ease-enter) var(--motion-base); }
+/* Saved in front of the reader: the ring closes where it is, then the circle fills and the tick draws. */
+.reader-card__save--now .save-icon__ring {
+  animation-play-state: paused;
+  stroke-dashoffset: 0;
+  transition: stroke-dashoffset var(--motion-base) var(--ease-move), opacity var(--motion-fast) var(--ease-enter) var(--motion-base);
+}
+.reader-card__save--now .reader-card__save-shape {
+  transition-delay: 0s, var(--motion-base);
+  animation: save-pop 420ms var(--ease-enter) var(--motion-base);
+}
+.reader-card__save--now .save-icon__tick { transition: stroke-dashoffset var(--motion-base) var(--ease-enter) calc(var(--motion-base) + var(--motion-instant)); }
 @keyframes save-icon-turn { to { transform: rotate(360deg); } }
-
-/* The word is removed: the tick goes back, the plus returns, the button fills again. The press (`scale`) is here too, not in the shared list below: a later rule there would replace this one. */
-.reader-card__save { transition: background-color var(--motion-fast) var(--ease-enter), color var(--motion-fast) var(--ease-enter), scale var(--motion-instant) var(--ease-enter); }
+@keyframes save-pop { 40% { scale: 1.12; } 75% { scale: 0.98; } }
 
 /* The other buttons of the card: an icon that changed comes in, one that waits for its answer breathes. */
 .reader-card__icon { display: inline-flex; }
@@ -1211,30 +1244,12 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   box-shadow: none;
 }
 .reader-card .word-popup__lang-footer { flex-wrap: wrap; }
-.reader-card .pdf-hl-popup__swatches { padding: 8px 0 0; }
+/* The line of the language and Remove: small text, full touch areas. */
+.reader-card .word-popup__lang-footer { margin: 8px 0 -12px; padding-top: 0; min-height: 48px; font-size: 13px; }
+.reader-card .word-popup__lang-change,
+.reader-card__remove { min-width: 48px; min-height: 48px; padding: 0 8px; background: none; border: none; font: inherit; font-size: 13px; font-weight: 600; text-decoration: none; cursor: pointer; }
+.reader-card__remove { margin: 0 -8px 0 auto; color: var(--reader-secondary); animation: reader-card-fade var(--motion-fast) var(--ease-enter); }
 .reader-card .note-editor__textarea { margin-top: 8px; box-sizing: border-box; }
-
-.selection-toolbar__colors {
-  display: flex;
-  gap: 4px;
-}
-
-.selection-toolbar__color {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
-  transition: transform 0.15s, border-color 0.15s, scale var(--motion-instant) var(--ease-enter);
-  touch-action: manipulation;
-}
-
-@media (hover: hover) {
-  .selection-toolbar__color:hover {
-    transform: scale(1.15);
-    border-color: var(--reader-text);
-  }
-}
 
 @keyframes translation-spin {
   to { transform: rotate(360deg); }
@@ -1397,25 +1412,6 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 }
 
 /* The colours of the highlight in the note editor (PdfHighlightPopup): a tap changes the colour. */
-.pdf-hl-popup__swatches {
-  display: flex;
-  gap: 8px;
-  padding: 8px 10px 0;
-}
-
-.pdf-hl-popup__swatch {
-  width: 24px;
-  height: 24px;
-  border-radius: 50%;
-  border: 2px solid transparent;
-  cursor: pointer;
-  padding: 0;
-}
-
-.pdf-hl-popup__swatch--active {
-  border-color: var(--reader-text);
-}
-
 .note-editor__textarea {
   width: 100%;
   min-height: 80px;
@@ -1441,7 +1437,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  padding: 8px 12px;
+  padding-top: 8px;
   border-top: 1px solid var(--reader-border);
 }
 
@@ -1449,9 +1445,11 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   background: none;
   border: none;
   color: var(--color-error);
-  padding: 6px;
+  width: 48px;
+  height: 48px;
+  margin-left: -12px;
   cursor: pointer;
-  border-radius: 4px;
+  border-radius: 12px;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -1472,10 +1470,12 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   background: none;
   border: 1px solid var(--reader-border);
   color: var(--reader-text);
-  padding: 6px 12px;
-  border-radius: 4px;
+  min-height: 48px;
+  padding: 0 18px;
+  border-radius: 24px;
   cursor: pointer;
-  font-size: 13px;
+  font: inherit;
+  font-size: 15px;
 }
 
 @media (hover: hover) {
@@ -1485,19 +1485,21 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 }
 
 .note-editor__save {
-  background: var(--reader-text);
+  background: var(--reader-accent);
   border: none;
-  color: var(--reader-bg);
-  padding: 6px 12px;
-  border-radius: 4px;
+  color: var(--reader-on-accent);
+  min-height: 48px;
+  padding: 0 24px;
+  border-radius: 24px;
   cursor: pointer;
-  font-size: 13px;
-  font-weight: 500;
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
 }
 
 @media (hover: hover) {
   .note-editor__save:hover {
-    opacity: 0.9;
+    background: color-mix(in srgb, var(--reader-accent) 85%, var(--reader-text));
   }
 }
 
@@ -1726,6 +1728,9 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   --color-primary: var(--reader-text);
   --color-primary-hover: color-mix(in srgb, var(--reader-text) 85%, var(--reader-bg));
   --color-on-primary: var(--reader-bg);
+  --color-brand: var(--reader-accent);
+  --color-brand-hover: color-mix(in srgb, var(--reader-accent) 85%, var(--reader-text));
+  --color-on-accent: var(--reader-on-accent);
 }
 .reader-notes {
   padding: 8px 16px 16px;
@@ -1798,13 +1803,16 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 }
 
 /* A press: the button answers the finger. The `scale` property, not `transform`: some of these are centred or grown by
-   `transform`. Not the page turns (the page is the answer) and not the rows of a menu (they change colour).
-   `.selection-toolbar__color` and `.reader-card__save` have this transition in their own rules. */
+   `transform`. Not the page turns (the page is the answer) and not the rows of a menu (they change colour). */
 .reader-top-bar__back,
 .reader-top-bar__btn:not(.reader-footer__chevron),
 .reader-card__action,
+.reader-card__save,
 .reader-card__close,
-.pdf-hl-popup__swatch,
+.reader-card__hue,
+.reader-card__translate,
+.reader-card__remove,
+.word-popup__lang-change,
 .note-editor__delete,
 .note-editor__cancel,
 .note-editor__save,
@@ -1818,8 +1826,10 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 .reader-card__action:active:not(:disabled),
 .reader-card__save:active:not(:disabled),
 .reader-card__close:active:not(:disabled),
-.selection-toolbar__color:active:not(:disabled),
-.pdf-hl-popup__swatch:active:not(:disabled),
+.reader-card__hue:active:not(:disabled),
+.reader-card__translate:active:not(:disabled),
+.reader-card__remove:active:not(:disabled),
+.word-popup__lang-change:active:not(:disabled),
 .note-editor__delete:active:not(:disabled),
 .note-editor__cancel:active:not(:disabled),
 .note-editor__save:active:not(:disabled),
@@ -1835,8 +1845,10 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   .reader-card__action:active:not(:disabled),
   .reader-card__save:active:not(:disabled),
   .reader-card__close:active:not(:disabled),
-  .selection-toolbar__color:active:not(:disabled),
-  .pdf-hl-popup__swatch:active:not(:disabled),
+  .reader-card__hue:active:not(:disabled),
+  .reader-card__translate:active:not(:disabled),
+  .reader-card__remove:active:not(:disabled),
+  .word-popup__lang-change:active:not(:disabled),
   .note-editor__delete:active:not(:disabled),
   .note-editor__cancel:active:not(:disabled),
   .note-editor__save:active:not(:disabled),

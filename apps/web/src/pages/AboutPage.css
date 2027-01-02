@@ -233,15 +233,14 @@
 }
 
 .about-creator-card__btn--primary {
-  background: var(--color-text);
-  color: var(--color-bg);
-  border-color: var(--color-text);
+  background: var(--color-brand);
+  color: var(--color-on-accent);
+  border-color: var(--color-brand);
 }
 
 .about-creator-card__btn--primary:hover {
-  opacity: 0.85;
-  background: var(--color-text);
-  border-color: var(--color-text);
+  background: var(--color-brand-hover);
+  border-color: var(--color-brand-hover);
 }
 
 .about-creator-card__btn--full {
@@ -299,15 +298,14 @@
 }
 
 .about-page__btn--primary {
-  background: var(--color-text);
-  color: var(--color-bg);
-  border-color: var(--color-text);
+  background: var(--color-brand);
+  color: var(--color-on-accent);
+  border-color: var(--color-brand);
 }
 
 .about-page__btn--primary:hover {
-  opacity: 0.85;
-  background: var(--color-text);
-  border-color: var(--color-text);
+  background: var(--color-brand-hover);
+  border-color: var(--color-brand-hover);
 }
 
 .about-page__btn .material-icons-outlined {

@@ -24,14 +24,14 @@ export async function fakeTranslation(page: Page, translation = TRANSLATION) {
 export const EXPLANATION = 'What the word means here.'
 
 /** The explanation service (an LLM) streams one explanation for every word. */
-export async function fakeExplanation(page: Page) {
+export async function fakeExplanation(page: Page, explanation = EXPLANATION) {
   await page.context().route('**/explain', (route) => route.request().method() === 'OPTIONS' ? answer(route, {}) : route.fulfill({
     headers: {
       'access-control-allow-origin': route.request().headers().origin ?? '*',
       'access-control-allow-credentials': 'true',
     },
     contentType: 'text/event-stream',
-    body: `event: delta\ndata: ${EXPLANATION}\n\nevent: done\ndata: {}\n\n`,
+    body: `event: delta\ndata: ${explanation}\n\nevent: done\ndata: {}\n\n`,
   }))
 }
 

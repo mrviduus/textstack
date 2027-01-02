@@ -63,8 +63,8 @@
 }
 
 .cookie-banner__btn--primary {
-  background: var(--color-text);
-  color: var(--color-bg);
+  background: var(--color-brand);
+  color: var(--color-on-accent);
 }
 
 .cookie-banner__btn--secondary {
