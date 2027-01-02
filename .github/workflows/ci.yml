@@ -390,6 +390,10 @@ jobs:
       - name: Sitemaps
         run: node tools/checks/check-sitemaps.mjs
 
+      # The landing page, About, Privacy and Terms say what they are before any JavaScript runs.
+      - name: Static pages
+        run: node tools/checks/check-static-pages.mjs
+
       # The e2e scenarios: their rules and the catalogue (apps/web/e2e/README.md), then their types.
       # The `e2e` job runs them; this job fails first, in seconds.
       - name: E2E scenarios — rules, catalogue, types

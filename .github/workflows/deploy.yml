@@ -325,7 +325,7 @@ jobs:
               if (n ~ /(SECRET|PASSWORD|TOKEN|API_KEY)$/) { v = substr($0, index($0, "=") + 1)
                 gsub(/^["\047]|["\047]$/, "", v); print v } }' .env)
           export SCAN_SECRET_VALUES
-          # Vite's output only (index.html + assets/) and the static legal pages (en/, prerender-legal.mjs).
+          # Vite's output only (index.html + assets/) and the static pages (en/, prerender-pages.mjs).
           if [ "$PULLED" = true ]; then
             # The whole release, before it is live. This scan cannot read inside the Android bundle zip
             # (android-bundles/, #1762): images.yml scanned its files with the canaries before the zip.
