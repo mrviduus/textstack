@@ -77,7 +77,7 @@ export function AuthModal() {
             <p className="auth-modal__text">
               If an account exists for <strong>{email}</strong>, we sent a password reset link.
             </p>
-            <button className="auth-modal__btn" onClick={() => switchView('login')}>
+            <button className="auth-modal__btn press-main" onClick={() => switchView('login')}>
               Back to login
             </button>
           </div>
@@ -90,7 +90,7 @@ export function AuthModal() {
                 value={email} onChange={e => setEmail(e.target.value)} required autoFocus
               />
               {error && <p className="auth-modal__error">{error}</p>}
-              <button className="auth-modal__btn" type="submit" disabled={loading}>
+              <button className="auth-modal__btn press-main" type="submit" disabled={loading}>
                 {loading ? 'Sending...' : 'Send reset link'}
               </button>
             </form>
@@ -138,7 +138,7 @@ export function AuthModal() {
                   {t('guest.haveAccount')}
                 </button>
               )}
-              <button className="auth-modal__btn" type="submit" disabled={loading}>
+              <button className="auth-modal__btn press-main" type="submit" disabled={loading}>
                 {loading ? 'Please wait...' : view === 'login' ? 'Sign in' : 'Create account'}
               </button>
             </form>

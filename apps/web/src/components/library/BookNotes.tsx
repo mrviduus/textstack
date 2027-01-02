@@ -160,7 +160,7 @@ function NoteForm({ chapters, insights, initial, save, onDone }: {
       <textarea aria-label={t('library.notes.text')} value={text} onChange={(e) => setText(e.target.value)} rows={5} maxLength={20000} autoFocus />
       {state === 'failed' && <p className="book-notes__error" role="alert">{t('library.notes.saveFailed')}</p>}
       <div className="book-notes__form-actions">
-        <button type="submit" className="book-notes__save" disabled={state === 'saving' || !text.trim()}>{t('common.save')}</button>
+        <button type="submit" className="book-notes__save press-main" disabled={state === 'saving' || !text.trim()}>{t('common.save')}</button>
         <button type="button" onClick={onDone}>{t('common.cancel')}</button>
       </div>
     </form>

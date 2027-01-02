@@ -123,7 +123,7 @@ function Copy({ view: { level, shelf, book }, leaving = false }: { view: View; l
       <h1 className={`galaxy__title ${level ? 'galaxy__title--inner' : ''}`}>{title}</h1>
       <p className="galaxy__text">{text}</p>
       <div className="home-cta">
-        <LocalizedLink to="/library" className="home-cta__primary">{t('home.hero.startReading')}</LocalizedLink>
+        <LocalizedLink to="/library" className="home-cta__primary press-main">{t('home.hero.startReading')}</LocalizedLink>
       </div>
       {level === 0 && <p className="home-free">{t('home.hero.free')}</p>}
     </div>

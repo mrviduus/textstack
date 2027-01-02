@@ -74,6 +74,9 @@
   --color-error-hover: #912018;
   --color-error-bg: #fef2f2;
   --color-error-border: #fecaca;
+  --press-wave: #A5DFBC; /* in a main button, from the tap */
+  --theme-crest: #4FB57F; /* in front of the new theme */
+  --upload-water: color-mix(in srgb, var(--color-brand) 24%, var(--color-bg)); /* behind the percent */
   --color-overlay: rgba(0, 0, 0, 0.45); /* behind a modal */
   --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
 
@@ -82,6 +85,7 @@
   --motion-fast: 140ms; /* icon swap, word card */
   --motion-base: 200ms; /* highlight, menu, toast */
   --motion-slow: 240ms; /* sheet, bars */
+  --motion-stretch: 460ms; /* switch, tab line, pill: stretch and squash */
   --ease-enter: cubic-bezier(0.2, 0.9, 0.3, 1); /* appears, answers a tap */
   --ease-move: cubic-bezier(0.6, 0, 0.3, 1); /* moves from place to place */
 }

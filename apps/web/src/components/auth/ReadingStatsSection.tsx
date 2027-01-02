@@ -4,6 +4,7 @@ import {
   type ReadingStatsDto, type ReadingStatsPeriod,
 } from '@textstack/shared'
 import { useTranslation } from '../../hooks/useTranslation'
+import { Drop } from '../Drop'
 
 /**
  * Profile "Reading" block (#1366): streaks, a period switch, its totals and bars. Hidden when the first
@@ -85,7 +86,7 @@ export function ReadingStatsSection() {
         <div><span className="reading-stats__value">{formatStreakDays(last.currentStreak, t)}</span><span className="reading-stats__caption">{t('profile.stats.currentStreak')}</span></div>
         <div><span className="reading-stats__value">{formatStreakDays(last.bestStreak, t)}</span><span className="reading-stats__caption">{t('profile.stats.bestStreak')}</span></div>
       </div>
-      <div className="reading-stats__switch" role="group" aria-label={t('profile.stats.periodLabel')}>
+      <div className="reading-stats__switch" role="group" aria-label={t('profile.stats.periodLabel')}><Drop />
         {READING_STATS_PERIODS.map(p => (
           <button
             key={p.period}

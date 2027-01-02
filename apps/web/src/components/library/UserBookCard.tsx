@@ -198,7 +198,7 @@ export function UserBookCard({ book, onDelete, onUpdate, progress, highlighted, 
             })()}
           </div>
           {showContinue && (
-            <Link to={continueHref} className="library-continue">
+            <Link to={continueHref} className="library-continue press-main">
               {t('library.continue')}
             </Link>
           )}

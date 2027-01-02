@@ -178,7 +178,7 @@ export function ProfileEditor({ onSaved, children }: { onSaved?: () => void; chi
             )}
             {error && <p className="profile-modal__error">{error}</p>}
             {saved && <p className="profile-modal__hint" role="status">Saved.</p>}
-            <button className="profile-modal__btn" type="submit" disabled={loading}>
+            <button className="profile-modal__btn press-main" type="submit" disabled={loading}>
               {loading ? 'Saving...' : 'Save changes'}
             </button>
           </form>

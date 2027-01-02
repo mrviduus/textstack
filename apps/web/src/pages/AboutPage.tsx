@@ -44,7 +44,7 @@ export function AboutPage() {
               <div className="about-page__os-buttons">
                 <a
                   href="https://github.com/mrviduus/textstack"
-                  className="about-page__btn about-page__btn--primary"
+                  className="about-page__btn about-page__btn--primary press-main"
                   target="_blank"
                   rel="noopener noreferrer"
                   title="Star TextStack on GitHub"
@@ -103,7 +103,7 @@ export function AboutPage() {
               <div className="about-creator-card__buttons">
                 <a
                   href={mailto}
-                  className="about-creator-card__btn about-creator-card__btn--primary"
+                  className="about-creator-card__btn about-creator-card__btn--primary press-main"
                   title="Send email to Vasyl Vdovychenko"
                 >
                   <span className="material-icons-outlined">mail</span>

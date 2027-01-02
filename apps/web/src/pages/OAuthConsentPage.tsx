@@ -128,7 +128,7 @@ export function OAuthConsentPage() {
         {header}
         <p className="auth-modal__text">{t('oauthConsent.signInText')}</p>
         <div className="oauth-consent__actions">
-          <button type="button" className="auth-modal__btn" onClick={openAuthModal}>
+          <button type="button" className="auth-modal__btn press-main" onClick={openAuthModal}>
             {t('oauthConsent.signIn')}
           </button>
           {cancelBtn}
@@ -143,7 +143,7 @@ export function OAuthConsentPage() {
         {header}
         <p className="auth-modal__text">{t('oauthConsent.guestText')}</p>
         <div className="oauth-consent__actions">
-          <button type="button" className="auth-modal__btn" onClick={openAuthModal}>
+          <button type="button" className="auth-modal__btn press-main" onClick={openAuthModal}>
             {t('oauthConsent.guestCta')}
           </button>
           {cancelBtn}
@@ -172,7 +172,7 @@ export function OAuthConsentPage() {
       </p>
       {error && <p className="auth-modal__error" role="alert">{error}</p>}
       <div className="oauth-consent__actions">
-        <button type="button" className="auth-modal__btn" onClick={() => decide(true)} disabled={busy}>
+        <button type="button" className="auth-modal__btn press-main" onClick={() => decide(true)} disabled={busy}>
           {t('oauthConsent.allow')}
         </button>
         {cancelBtn}

@@ -4,6 +4,7 @@ import { SeoHead } from '../components/SeoHead'
 import { useTranslation } from '../hooks/useTranslation'
 import { AREAS, areaOf, byWeek, readerEntries, type Area, type ChangelogData } from '../lib/changelog'
 import './ChangelogPage.css'
+import { Drop } from '../components/Drop'
 
 const FROZEN_URL = 'https://github.com/mrviduus/textstack/blob/main/CHANGELOG.md'
 
@@ -60,12 +61,12 @@ export function ChangelogPage() {
         </header>
 
         <div className="changelog__controls">
-          <div className="changelog__switch" role="group" aria-label={t('changelog.viewLabel')}>
+          <div className="changelog__switch" role="group" aria-label={t('changelog.viewLabel')}><Drop />
             <button type="button" aria-pressed={!tech} onClick={() => setView(false)}>{t('changelog.viewReader')}</button>
             <button type="button" aria-pressed={tech} onClick={() => setView(true)}>{t('changelog.viewTech')}</button>
           </div>
           {present.length > 1 && (
-            <div className="changelog__filters" role="group" aria-label={t('changelog.filterLabel')}>
+            <div className="changelog__filters" role="group" aria-label={t('changelog.filterLabel')}><Drop />
               <button type="button" aria-pressed={area === null} onClick={() => setArea(null)}>{t('changelog.all')}</button>
               {present.map((a) => (
                 <button key={a} type="button" aria-pressed={area === a} onClick={() => setArea(a)}>

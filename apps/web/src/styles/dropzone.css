@@ -113,10 +113,8 @@
   font-size: 15px;
   font-weight: 600;
   cursor: pointer;
-  transition: filter 120ms ease, transform 120ms ease;
 }
 .upload-dropzone__cta:hover { filter: brightness(1.05); }
-.upload-dropzone__cta:active { transform: scale(0.97); }
 .upload-dropzone__cta:disabled { opacity: 0.5; cursor: not-allowed; }
 
 .upload-dropzone__shortcut {

@@ -151,7 +151,7 @@ function CardForm({ bookId, chapters, card, onSaved, onCancel }: {
         <p className="book-notes__error" role="alert">{t(state === 'changed' ? 'library.cards.changed' : 'library.cards.saveFailed')}</p>
       )}
       <div className="book-notes__form-actions">
-        <button type="submit" className="book-notes__save" disabled={state === 'saving' || !question.trim() || !answer.trim()}>{t('common.save')}</button>
+        <button type="submit" className="book-notes__save press-main" disabled={state === 'saving' || !question.trim() || !answer.trim()}>{t('common.save')}</button>
         <button type="button" onClick={onCancel} disabled={state === 'saving'}>{t('common.cancel')}</button>
       </div>
     </form>

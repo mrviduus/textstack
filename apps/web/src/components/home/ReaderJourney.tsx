@@ -160,7 +160,7 @@ export function ReaderJourney({ still = false, children }: { still?: boolean; ch
               <p className="home-demo__title">{t('home.demo.book')}</p>
               <p className="home-demo__small">{t('home.demo.author')}</p>
               <div className="home-demo__bar" aria-hidden="true" />
-              <button type="button" className="home-demo__primary" data-next onClick={() => go('page')}>{t('library.continue')}</button>
+              <button type="button" className="home-demo__primary press-main" data-next onClick={() => go('page')}>{t('library.continue')}</button>
             </div>
           )}
 
@@ -204,7 +204,7 @@ export function ReaderJourney({ still = false, children }: { still?: boolean; ch
               {id === 'highlighted' && (
                 <div className="home-demo__card">
                   <p>{t('home.demo.highlighted')}</p>
-                  <button type="button" className="home-demo__primary" data-next onClick={() => go('question')}>{t('v2Reader.discussAssistant')}</button>
+                  <button type="button" className="home-demo__primary press-main" data-next onClick={() => go('question')}>{t('v2Reader.discussAssistant')}</button>
                 </div>
               )}
               <p className="home-demo__foot home-demo__small">{t('home.demo.progress')}</p>
@@ -224,14 +224,14 @@ export function ReaderJourney({ still = false, children }: { still?: boolean; ch
                     <p className="home-demo__bubble home-demo__bubble--reader">{t('home.demo.question')}</p>
                     <p className="home-demo__bubble">{t('home.demo.answer')}</p>
                     <p className="home-demo__bubble">{t('home.demo.offer')}</p>
-                    <button type="button" className="home-demo__primary" data-next onClick={() => go('kept')}>{t('home.demo.save')}</button>
+                    <button type="button" className="home-demo__primary press-main" data-next onClick={() => go('kept')}>{t('home.demo.save')}</button>
                   </>
                 )}
               </div>
               {id === 'question' && (
                 <div className="home-demo__composer">
                   <p>{t('home.demo.question')}</p>
-                  <button type="button" className="home-demo__primary" data-next onClick={() => go('answer')}>{t('home.demo.send')}</button>
+                  <button type="button" className="home-demo__primary press-main" data-next onClick={() => go('answer')}>{t('home.demo.send')}</button>
                 </div>
               )}
             </div>
@@ -252,7 +252,7 @@ export function ReaderJourney({ still = false, children }: { still?: boolean; ch
                   <p className="home-demo__serif">{mark}</p>
                 </div>
               )}
-              <button type="button" className="home-demo__primary" data-next onClick={() => go('card')}>{t('home.demo.startReview')}</button>
+              <button type="button" className="home-demo__primary press-main" data-next onClick={() => go('card')}>{t('home.demo.startReview')}</button>
             </div>
           )}
 

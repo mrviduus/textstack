@@ -11,6 +11,7 @@ import { LocalizedLink } from '../components/LocalizedLink'
 import { VocabReminderRow } from '../components/profile/VocabReminderRow'
 import { AppVersionRow } from '../components/profile/AppVersionRow'
 import { SeoHead } from '../components/SeoHead'
+import { Drop } from '../components/Drop'
 
 const THEMES: [ThemeMode, string][] = [['system', 'profilePage.themeAuto'], ['light', 'v2Reader.themeLight'], ['dark', 'v2Reader.themeDark']]
 
@@ -66,9 +67,9 @@ export function ProfilePage() {
       <div className="profile-page__row">
         <span className="material-icons-outlined" aria-hidden="true">contrast</span>
         <span className="profile-page__row-label" id="profile-theme">{t('v2Reader.theme')}</span>
-        <span className="profile-page__chips" role="group" aria-labelledby="profile-theme">
+        <span className="profile-page__chips" role="group" aria-labelledby="profile-theme"><Drop />
           {THEMES.map(([value, label]) => (
-            <button key={value} type="button" className={`profile-page__chip${mode === value ? ' active' : ''}`} aria-pressed={mode === value} onClick={() => setMode(value)}>
+            <button key={value} type="button" className={`profile-page__chip${mode === value ? ' active' : ''}`} aria-pressed={mode === value} onClick={(e) => setMode(value, e.currentTarget)}>
               {t(label)}
             </button>
           ))}
@@ -119,7 +120,7 @@ export function ProfilePage() {
               <span className="material-icons-outlined profile-page__face" aria-hidden="true">account_circle</span>
               <h1 className="profile-page__title">{t('nav.profile')}</h1>
               <p>{t('profilePage.signInPrompt')}</p>
-              <button type="button" className="profile-modal__btn" onClick={() => openAuthModal('login')}>{t('library.signedOut.signIn')}</button>
+              <button type="button" className="profile-modal__btn press-main" onClick={() => openAuthModal('login')}>{t('library.signedOut.signIn')}</button>
             </div>
             {settings}
           </>
@@ -131,7 +132,7 @@ export function ProfilePage() {
               <span className="material-icons-outlined profile-page__face" aria-hidden="true">account_circle</span>
               <h1 className="profile-page__title">{t('guest.cardTitle')}</h1>
               <p>{t('guest.cardBody')}</p>
-              <button type="button" className="profile-modal__btn" onClick={() => openAuthModal('register')}>{t('guest.createAccount')}</button>
+              <button type="button" className="profile-modal__btn press-main" onClick={() => openAuthModal('register')}>{t('guest.createAccount')}</button>
               <button type="button" className="profile-page__link" onClick={() => openAuthModal('login')}>{t('guest.cardSignIn')}</button>
             </div>
           )}

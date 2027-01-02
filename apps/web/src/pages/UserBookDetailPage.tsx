@@ -23,6 +23,7 @@ import { chapterAtFraction, currentReviewChapter, bookPages, plural, insightsApi
 import { useBookReviews } from '../hooks/useBookReviews'
 import { useCoverRetry } from '../hooks/useCoverRetry'
 import { useTranslation } from '../hooks/useTranslation'
+import { Drop } from '../components/Drop'
 
 /** #1953: the book page's tabs, in order; the first is the page with no `tab` in the address. */
 const BOOK_TABS = ['chapters', 'notes', 'highlights', 'review', 'about'] as const
@@ -231,7 +232,7 @@ export function UserBookDetailPage() {
             {canRead && (
               <Link
                 to={readHref}
-                className="user-book-detail__read-btn"
+                className="user-book-detail__read-btn press-main"
               >
                 {continueReadingSlug ? 'Continue Reading' : 'Start Reading'}
               </Link>
@@ -269,7 +270,7 @@ export function UserBookDetailPage() {
       </div>
 
       {/* #1953: the tabs; the tab is in the address, so Refresh and Back keep it. */}
-      <div className="book-tabs" role="tablist" aria-label={book.title}>
+      <div className="book-tabs" role="tablist" aria-label={book.title}><Drop line={0} />
         {(materials ? [...BOOK_TABS, 'friend' as const] : BOOK_TABS).map((name) => (
           <button
             key={name}

@@ -25,9 +25,11 @@ TextStack is a reading app. Motion answers the reader's action, then it stops. T
 | How often | Examples | Motion |
 |---|---|---|
 | All the time | page turn, scroll, keyboard shortcut, typing, command palette | none |
-| Often in one session | tap on a word, show the bars, change a tab | 80–150 ms, small |
+| Often in one session | tap on a word, show the bars | 80–150 ms, small |
+| A control of the app | switch, tab, option, main button | 380–460 ms, inside the control; the result comes at once |
 | Sometimes | new highlight, saved word, sheet, menu | 150–220 ms |
 | Rare | first upload done, book finished, review finished | up to 400 ms, one time |
+| The theme | the theme button, the theme chips | 900 ms, one time |
 
 ## Tokens
 
@@ -43,7 +45,8 @@ The tokens are in `:root` of `apps/web/src/styles/theme.css`. Some old CSS still
 ```
 
 - An exit takes about 75% of the time of its entrance.
-- Use `linear` only for spinners and progress.
+- `--motion-stretch` (460 ms) is for controls that stretch: switches, the mark of a group.
+- Use `linear` only for spinners and progress. `linear(…)` with points is a spring, and it is allowed.
 - Do not use `ease-in`: it starts slowly, so the app feels late.
 
 The page of the reading engine is a separate document in an iframe. It does not see these variables. Write the same numbers there and name this skill in a comment.
@@ -51,14 +54,14 @@ The page of the reading engine is a separate document in an iframe. It does not 
 ## Hard rules
 
 - **No new library.** CSS and the Web Animations API are enough. Ask the owner before you add a dependency.
-- **Animate `transform`, `opacity` and SVG `stroke-dashoffset`.** Use `filter: blur()` only on an icon. Never animate `width`, `height`, `top`, `left` or `margin`.
-- **State changes use `transition`.** A transition can turn back in the middle; `@keyframes` cannot. Use `@keyframes` for one entrance.
+- **Animate `transform` (also `translate`, `scale`, `rotate`), `opacity`, `clip-path` and SVG `stroke-dashoffset`.** Use `filter: blur()` only on an icon. Never animate `width`, `height`, `top`, `left` or `margin`.
+- **State changes use `transition`.** A transition can turn back in the middle; `@keyframes` cannot. Use `@keyframes` for one entrance. A shape with several steps uses the Web Animations API, and a second tap starts from the shape that is on the screen.
 - **Reduced motion always works.** `reader.css` already stops all motion inside `.v2-reader`: it sets a duration of 0.01 ms, not `none`, so code that waits for the end still runs. Other screens and the iframe page need their own `prefers-reduced-motion` rule.
 - **Never show success before the save is real.** The tick, the filled icon and "Saved" come after the device or the server kept the data. While it waits, show the busy state. When it fails, show the error in the same place.
 - **No brand motion on the reading screen.** Stars, orbits and the turning mark belong to the landing page and the header.
 - **The reader never loses the place.** No animation moves the text or changes the page.
 - **Motion is never the only signal.** Keep the text, `role="status"` and `aria-live`.
-- **Nothing loops** on a screen where a person reads. A spinner is the exception, and only during a real wait.
+- **Nothing loops** on a screen where a person reads. The exceptions are a spinner during a real wait and the wave during a real upload.
 - **Test on the Android app.** It runs the same code in a WebView on slower devices.
 
 ## Recipes: the reading screen
@@ -168,7 +171,38 @@ Where: `reader/FinishBook.tsx`. Keep it calm: a finished book is not a score.
 
 **Icon swap** (play/pause, save/saved, copy/copied). Put both icons in one grid cell. The old one goes to `opacity: 0; scale(0.8); blur(2px)`. The new one comes from the same values. 140 ms. Change `aria-label` at once.
 
-**Press.** A button goes to `scale(0.97)` on `:active`, 80 ms. Text links and list rows change colour only. `dropzone.css` already does this.
+**Switch.** All switches are `components/SwitchTrack.tsx`. 460 ms. The colour pours in from the left side of the track. The thumb, width × height:
+
+| Time | Shape | Place |
+|---|---|---|
+| 0% | 1 × 1 | start |
+| 28% | 1.3 × 0.82 | half way |
+| 45% | 1.24 × 0.86 | almost at the wall |
+| 60% | 0.78 × 1.14 | hits the wall |
+| 80% | 1.05 × 0.97 | at the wall |
+| 100% | 1 × 1 | at the wall |
+
+**Tabs and option groups.** Put `<Drop />` (a pill) or `<Drop line={n} />` (a line) from `components/Drop.tsx` in the group.
+- The mark stretches like a drop: the front edge goes first, the back edge catches up, then a small squash. 460 ms.
+- It finds the chosen one by `aria-selected`, `aria-pressed` or `aria-current`. Set its colour with `--drop` in `styles/controls.css`.
+- On another row, or from no choice, the mark appears in 140 ms.
+
+**Press.** The rules are in `styles/controls.css`.
+- A main button has the class `press-main`. It goes to `0.95 × 0.9`, springs back in 380 ms, and a soft mint wave starts from the point of the tap (`lib/pressWave.ts`).
+- Small and icon buttons go to `0.97`, 80 ms, with no wave. The reading screen keeps this press for all its buttons.
+- Text links and list rows change colour only.
+
+**Theme.** `lib/themeWave.ts`. The moon turns into the sun. The new theme spreads from the button over the screen: an uneven edge, a green crest of 34 px in front, 900 ms.
+- It uses View Transitions. Without them, the theme changes at once.
+- A tap during the wave goes through. A second change of the theme ends the wave and happens at once.
+- The colours on the reading screen change with no wave.
+
+**Upload.** `components/library/UploadWave.tsx`. Water fills the drop area. Its level is the real percent. Never invent progress.
+- The crest moves only while the file uploads.
+- The percent is text above the water, and a `progressbar` for screen readers.
+- When the upload fails, the water goes down and the error shows.
+
+**Plus of the Upload button.** It turns 90° on hover, 240 ms. A finger has no hover.
 
 **Text change** ("Saving…" → "Saved"). Fade the old text out and the new text in, 140 ms. Keep the width of the button, or the row jumps. A morph letter by letter is not worth its code.
 
@@ -193,7 +227,6 @@ It already has much motion: the galaxy, the change from shelf to book, and the p
 - Glowing screen edges, moving gradients, 3D backgrounds: they compete with the text.
 - Buttons that fly out of one button: they hide actions, and they are hard to use with a screen reader.
 - Covers that tilt with the pointer, parallax, animation on scroll.
-- A toggle that stretches: it costs more than it gives.
 
 ## UX rules that need no motion
 

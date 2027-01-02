@@ -29,7 +29,7 @@ export function HowItWorks() {
         ))}
       </ul>
       <div className="home-cta">
-        <LocalizedLink to="/library" className="home-cta__primary">{t('home.hero.startReading')}</LocalizedLink>
+        <LocalizedLink to="/library" className="home-cta__primary press-main">{t('home.hero.startReading')}</LocalizedLink>
       </div>
       <p className="home-free">{t('home.hero.free')}</p>
       <p className="home-steps__note">{t('home.steps.worksWith')}</p>

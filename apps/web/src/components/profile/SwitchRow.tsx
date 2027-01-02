@@ -1,4 +1,5 @@
 import type { ReactNode } from 'react'
+import { SwitchTrack } from '../SwitchTrack'
 
 /** A profile row that is a switch: an icon, the label with a line under it, and the switch at the end. */
 export function SwitchRow({ icon, label, sub, checked, busy, ariaLabel, onToggle }: {
@@ -25,7 +26,7 @@ export function SwitchRow({ icon, label, sub, checked, busy, ariaLabel, onToggle
         {label}
         <span className="profile-page__row-sub">{sub}</span>
       </span>
-      <span className={`profile-page__switch${checked ? ' active' : ''}`} aria-hidden="true" />
+      <SwitchTrack on={checked} />
     </button>
   )
 }

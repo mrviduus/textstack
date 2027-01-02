@@ -39,9 +39,10 @@
   padding: 6px 14px;
   border-radius: 999px;
   border: 1px solid var(--color-border);
-  background: var(--color-surface);
+  background: none;
   color: var(--color-text);
   cursor: pointer;
+  transition: color 200ms ease;
 }
 
 .changelog__controls button:hover {
@@ -49,8 +50,7 @@
 }
 
 .changelog__controls button[aria-pressed='true'] {
-  background: var(--color-text);
-  border-color: var(--color-text);
+  border-color: transparent;
   color: var(--color-bg);
 }
 

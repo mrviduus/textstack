@@ -89,7 +89,7 @@ export function PublishBook({ book, open, onClose }: {
                 <button type="button" className="catalog-readers__button" disabled={busy} onClick={() => void change(false)}>{t('publicProfile.takeBack')}</button>
               </>
             ) : (
-              <button type="button" className="profile-modal__btn" disabled={busy} onClick={() => void change(true)}>{t('publicProfile.publish')}</button>
+              <button type="button" className="profile-modal__btn press-main" disabled={busy} onClick={() => void change(true)}>{t('publicProfile.publish')}</button>
             )}
           </div>
         </>

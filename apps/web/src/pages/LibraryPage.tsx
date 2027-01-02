@@ -202,7 +202,7 @@ export function LibraryPage() {
         {/* No UploadDropZone here: the guest session replaces this screen, and the picked file would go with it. The
             dialog of the header stays. */}
         <EmptyState className="empty-state--first-book" title={t('library.firstVisit.title')} subtitle={t('library.firstVisit.text')}>
-          <button type="button" className="empty-state__btn empty-state__btn--primary" onClick={openUpload}>{t('library.firstBook.upload')}</button>
+          <button type="button" className="empty-state__btn empty-state__btn--primary press-main" onClick={openUpload}>{t('library.firstBook.upload')}</button>
           <p className="empty-state__subtitle">
             {t('library.firstVisit.account')} <button type="button" className="empty-state__link" onClick={() => openAuthModal()}>{t('library.signedOut.signIn')}</button>
           </p>

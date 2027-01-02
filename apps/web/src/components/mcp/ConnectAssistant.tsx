@@ -91,7 +91,7 @@ export function ConnectAssistant() {
       <section className="mcp-section mcp-connect">
         <h2 className="mcp-section__heading">{t('mcp.connect.heading')}</h2>
         <p className="mcp-section__lead">{t(hasSession ? 'mcp.connect.guestLead' : 'mcp.connect.signInLead')}</p>
-        <button type="button" className="mcp-connect__btn" onClick={() => openAuthModal(hasSession ? 'register' : 'login')}>
+        <button type="button" className="mcp-connect__btn press-main" onClick={() => openAuthModal(hasSession ? 'register' : 'login')}>
           {t(hasSession ? 'mcp.connect.signUpCta' : 'mcp.connect.signInCta')}
         </button>
       </section>
@@ -148,7 +148,7 @@ export function ConnectAssistant() {
         </div>
       )}
 
-      <button type="button" className="mcp-connect__btn" onClick={create} disabled={creating}>
+      <button type="button" className="mcp-connect__btn press-main" onClick={create} disabled={creating}>
         {creating ? t('mcp.connect.creating') : t('mcp.connect.createCta')}
       </button>
 

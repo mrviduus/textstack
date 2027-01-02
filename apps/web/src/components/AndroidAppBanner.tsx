@@ -74,7 +74,7 @@ export function AndroidAppBanner() {
             {t('androidApp.dismiss')}
           </button>
           <a
-            className="android-app-banner__btn android-app-banner__btn--primary"
+            className="android-app-banner__btn android-app-banner__btn--primary press-main"
             href={PLAY_URL}
             target="_blank"
             rel="noopener noreferrer"

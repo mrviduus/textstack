@@ -1,5 +1,6 @@
 import { NavLink } from 'react-router-dom'
 import { BrandMark } from './BrandMark'
+import { ThemeIcon } from './ThemeIcon'
 import { LocalizedLink } from './LocalizedLink'
 import { useLanguage } from '../context/LanguageContext'
 import { LoginButton } from './auth/LoginButton'
@@ -10,6 +11,7 @@ import { useDarkMode } from '../hooks/useDarkMode'
 import { useTranslation } from '../hooks/useTranslation'
 import { UploadButton } from './library/UploadButton'
 import { emit } from '../lib/telemetry/navTelemetry'
+import { Drop } from './Drop'
 
 /** `dark`: the header of a page that is dark in both themes. The theme button would change nothing there. */
 export function Header({ dark = false }: { dark?: boolean }) {
@@ -31,7 +33,7 @@ export function Header({ dark = false }: { dark?: boolean }) {
           <BrandMark />
           <span className="site-header__wordmark">TextStack</span>
         </LocalizedLink>
-        <nav className="site-header__nav-links">
+        <nav className="site-header__nav-links"><Drop line={7} />
           {isAuthenticated && (
             <NavLink
               to={getLocalizedPath('/library')}
@@ -68,10 +70,10 @@ export function Header({ dark = false }: { dark?: boolean }) {
         {!dark && (
           <button
             className="site-header__icon-btn site-header__theme-btn"
-            onClick={toggleTheme}
+            onClick={(e) => toggleTheme(e.currentTarget)}
             aria-label={isDark ? 'Switch to light mode' : 'Switch to dark mode'}
           >
-            <span className="material-icons-outlined">{isDark ? 'light_mode' : 'dark_mode'}</span>
+            <ThemeIcon sun={isDark} />
           </button>
         )}
         {!isLoading && (isAuthenticated ? <UserMenu /> : <LoginButton />)}

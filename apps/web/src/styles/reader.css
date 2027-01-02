@@ -287,7 +287,6 @@ body:has(.reader-page) .site-header {
 .reader-toc-drawer__tab.active {
   color: var(--reader-text);
   font-weight: 600;
-  background: var(--reader-border);
 }
 
 .reader-toc-drawer__header h3 {
@@ -661,21 +660,6 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   border-radius: 12px;
   background: var(--reader-border);
 }
-.reader-settings-drawer__options::before {
-  content: '';
-  position: absolute;
-  z-index: -1;
-  top: 3px;
-  bottom: 3px;
-  left: 3px;
-  width: calc((100% - 6px) / var(--count));
-  border-radius: 9px;
-  background: var(--reader-accent);
-  transform: translateX(calc(100% * var(--at)));
-  transition: transform var(--motion-base) var(--ease-move);
-}
-.reader-settings-drawer__options--none::before { opacity: 0; }
-
 .reader-settings-drawer__options button {
   flex: 1 1 0;
   min-width: 0;
@@ -1398,39 +1382,18 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   color: color-mix(in srgb, var(--reader-text) 80%, var(--reader-bg));
 }
 .reader-settings-drawer__toggle {
-  position: relative;
-  width: 48px;
-  height: 28px;
-  border-radius: 14px;
-  border: none;
-  background: color-mix(in srgb, var(--reader-text) 45%, var(--reader-bg));
-  cursor: pointer;
-  padding: 0;
   flex-shrink: 0;
-  transition: background var(--motion-fast) var(--ease-move);
+  padding: 0;
+  border: none;
+  border-radius: 14px;
+  background: none;
+  cursor: pointer;
+  --switch-off: color-mix(in srgb, var(--reader-text) 45%, var(--reader-bg));
+  --switch-on: var(--reader-accent);
+  --switch-thumb: var(--reader-bg);
 }
-.reader-settings-drawer__toggle.active {
-  background: var(--reader-accent);
-}
-.reader-settings-drawer__toggle-thumb {
-  position: absolute;
-  top: 3px;
-  left: 3px;
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--reader-bg);
-  transition: transform var(--motion-fast) var(--ease-move);
-}
-.reader-settings-drawer__toggle.active .reader-settings-drawer__toggle-thumb {
-  transform: translateX(20px);
-}
-/* Here too, not only in `.v2-reader`: a sheet is outside it. */
 @media (prefers-reduced-motion: reduce) {
-  .reader-settings-drawer__options::before,
-  .reader-settings-drawer__options button,
-  .reader-settings-drawer__toggle,
-  .reader-settings-drawer__toggle-thumb { transition: none; }
+  .reader-settings-drawer__options button { transition: none; }
 }
 
 /* The colours of the highlight in the note editor (PdfHighlightPopup): a tap changes the colour. */
@@ -1781,7 +1744,6 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   cursor: pointer;
 }
 .reader-notes__scope-btn.active {
-  border-color: var(--reader-text);
   color: var(--reader-text);
   font-weight: 600;
 }

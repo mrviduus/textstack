@@ -135,7 +135,7 @@ export function FeedbackDialog({ onClose, from }: { onClose: () => void; from?: 
           />
           {problem && <p className="feedback-sheet__problem" role="alert" id="feedback-problem">{t(problem)}</p>}
           {/* Not `disabled` during a send: the button would lose the focus. `send` refuses the second tap. */}
-          <button type="submit" className="assistant-btn assistant-btn--primary" aria-disabled={busy}>
+          <button type="submit" className="assistant-btn assistant-btn--primary press-main" aria-disabled={busy}>
             {busy && <span className="feedback-sheet__spinner" aria-hidden="true" />}
             {t(busy ? 'profile.feedback.sending' : 'profile.feedback.send')}
           </button>

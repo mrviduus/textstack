@@ -1,5 +1,5 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from 'vitest'
-import { render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
+import { act, render, screen, cleanup, fireEvent, waitFor } from '@testing-library/react'
 
 const uploadUserBookMock = vi.fn()
 const getStorageQuotaMock = vi.fn(() => Promise.resolve(null))
@@ -80,5 +80,26 @@ describe('UploadForm', () => {
     drop('notes.docx')
     await waitFor(() => expect(screen.getByText('upload.dropzone.invalid')).toBeInTheDocument())
     expect(uploadUserBookMock).toHaveBeenCalledTimes(3)
+  })
+
+  it('the wave is at the real percent, and goes down with the error when the upload fails', async () => {
+    let progress: (p: number) => void = () => {}
+    let fail: (e: Error) => void = () => {}
+    uploadUserBookMock.mockImplementation((_f: File, onProgress: (p: number) => void) => {
+      progress = onProgress
+      return new Promise((_, reject) => { fail = reject })
+    })
+    render(<UploadForm onUploadComplete={vi.fn()} />)
+    const wave = screen.getByTestId('upload-wave')
+    expect(wave).not.toHaveClass('upload-wave--on')
+    pickFile(makeFile('book.epub', bytes('PK'), bytes('')))
+    const bar = await screen.findByRole('progressbar')
+    act(() => progress(42))
+    expect(bar).toHaveAttribute('aria-valuenow', '42')
+    expect(wave.querySelector('.upload-wave__water')).toHaveStyle({ transform: 'translateY(58%)' })
+    await act(async () => fail(new Error('No network')))
+    expect(screen.getByText('No network')).toBeInTheDocument()
+    expect(wave).not.toHaveClass('upload-wave--on')
+    expect(wave.querySelector<HTMLElement>('.upload-wave__water')!.style.transform).toBe('')
   })
 })

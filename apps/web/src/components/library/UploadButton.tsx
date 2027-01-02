@@ -43,7 +43,7 @@ export function UploadButton() {
     <>
       <button
         type="button"
-        className="site-header__upload-btn"
+        className="site-header__upload-btn press-main"
         onClick={openModal}
         title={t('upload.shortcut.hint')}
         aria-label={t('upload.button')}

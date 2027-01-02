@@ -168,7 +168,6 @@
 
 .vocab-tab--active {
   color: var(--color-primary);
-  border-bottom-color: var(--color-primary);
 }
 
 .vocab-controls {

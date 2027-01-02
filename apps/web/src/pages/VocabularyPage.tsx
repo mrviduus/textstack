@@ -9,6 +9,7 @@ import { REVIEW_BATCH_SIZES, DEFAULT_BATCH_SIZE } from '@textstack/shared'
 import { SeoHead } from '../components/SeoHead'
 import { SpeakButton } from '../components/vocabulary/SpeakButton'
 import { EmptyState } from '../components/EmptyState'
+import { Drop } from '../components/Drop'
 
 function StageBadge({ stage, t }: { stage: number; t: (k: string) => string }) {
   return (
@@ -208,7 +209,7 @@ export function VocabularyPage() {
 
             <div className="practice-page__actions">
               <button
-                className="practice-page__start-btn"
+                className="practice-page__start-btn press-main"
                 onClick={handleStartPractice}
               >
                 {practiceLabel()}
@@ -231,7 +232,7 @@ export function VocabularyPage() {
 
         {/* Filters */}
         <div className="vocab-filters">
-          <div className="vocab-tabs" role="tablist">
+          <div className="vocab-tabs" role="tablist"><Drop line={0} />
             {['all', 'new', 'learning', 'mastered'].map(tab => (
               <button
                 key={tab}

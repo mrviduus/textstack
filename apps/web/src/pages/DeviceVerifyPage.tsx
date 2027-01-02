@@ -137,7 +137,7 @@ export function DeviceVerifyPage({ audience = 'cli' }: { audience?: DeviceVerify
         <div className="auth-page__card">
           <h2 className="auth-modal__title">{t(k('signInTitle'))}</h2>
           <p className="auth-modal__text">{t(k('signInText'))}</p>
-          <button className="auth-modal__btn" onClick={openAuthModal}>
+          <button className="auth-modal__btn press-main" onClick={openAuthModal}>
             {t(k('signInBtn'))}
           </button>
         </div>
@@ -174,7 +174,7 @@ export function DeviceVerifyPage({ audience = 'cli' }: { audience?: DeviceVerify
             autoFocus={!code}
           />
           {errorMsg && <p className="auth-modal__error">{errorMsg}</p>}
-          <button className="auth-modal__btn" type="submit" disabled={submitting || !code}>
+          <button className="auth-modal__btn press-main" type="submit" disabled={submitting || !code}>
             {submitting ? t(k('submitting')) : t(k('approve'))}
           </button>
           <button

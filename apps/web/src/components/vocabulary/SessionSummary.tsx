@@ -78,7 +78,7 @@ export function SessionSummary({
             Retry wrong {noun} ({wrongCount})
           </button>
         )}
-        <button className="review-summary__btn review-summary__btn--primary" onClick={onAgain}>
+        <button className="review-summary__btn review-summary__btn--primary press-main" onClick={onAgain}>
           Practice more
         </button>
         <button className="review-summary__btn review-summary__btn--link" onClick={onBack}>
