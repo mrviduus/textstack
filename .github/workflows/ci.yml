@@ -385,6 +385,11 @@ jobs:
       - name: Build web
         run: pnpm --filter textstack-web build
 
+      # The real nginx config over the build above: each URL of sitemap.xml answers 200, each one of the retired
+      # catalog answers 410.
+      - name: Sitemaps
+        run: node tools/checks/check-sitemaps.mjs
+
       # The e2e scenarios: their rules and the catalogue (apps/web/e2e/README.md), then their types.
       # The `e2e` job runs them; this job fails first, in seconds.
       - name: E2E scenarios — rules, catalogue, types
