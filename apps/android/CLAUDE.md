@@ -41,7 +41,5 @@ both checks on every web or shell change.
 - **Live updates (#1762).** Each deploy publishes a signed web bundle (`images.yml`). An APK takes it as a live update when it has the
   public key (`live-update.pub.pem`; `apps/web/src/platform/android/liveUpdate.ts`). A new bundle starts at the
   next cold start. A native change (a plugin, the Java code, the manifest) needs a raise of `nativeLevel` in
-  `capacitor.config.ts` and a new release run. Play has no rollback: the fix is a new run. A raise stops the live updates
-  of the older APKs. Do not raise it when the same bundle works on the older APKs too. Capacitor never answers a call to a
-  method that the APK does not have, so the APK must first say that it has it (`icon` in `ShellPlugin.setUnderBars`).
+  `capacitor.config.ts` and a new release run. Play has no rollback: the fix is a new run.
 - Runbook and secrets: [`docs/internal/ops/play-store-release.md`](../../docs/internal/ops/play-store-release.md).
