@@ -94,7 +94,23 @@ Where: `SaveButton` and the timers in `ReaderCard.tsx`, `holdsMarks` in `ReaderP
 - Remove shows with the tick: the reader may change their mind. A tap on the card keeps it open.
 - A word that was saved before shows its tick with no motion.
 - Only the word that the reader chose draws its line. Its other occurrences appear.
-- Do not send the word across the screen to Vocabulary. Readers save many words in one session.
+- Do not send the word itself across the screen. A small dot jumps to the progress bar (see the next recipe).
+
+**A new mark jumps to its place on the progress bar.** "It is kept, and this is where it lives."
+Where: `reader/hooks/useMarkDots.ts`, `reader/MarkDots.tsx`, `.mark-dot`, `.mark-jump` and `.mark-line` in `styles/reader.css`, `placeMarks` in `packages/reader/src/page.mjs`.
+
+| Step | Time |
+|---|---|
+| The dot leaves the end of the word or passage and moves in a soft arc | 400 ms |
+| It lands with one small pulse | 160 ms |
+| With the bars hidden: a thin line at the bottom edge takes the dot, then fades | 1.5 s in all |
+
+- It jumps only after the save succeeded. A word jumps after its card closed.
+- The dot takes no taps, and the text does not move. The reader can turn the page at any moment: the dot still lands.
+- Only a mark made now jumps. The marks of an opened book, and synced ones, appear.
+- No jump when the page of the mark is not on the screen, or with reduced motion. The dot appears in its place.
+- Never guess a place. A word whose sentence is not there, or is there two times, has no dot.
+- Dots that are too close are one dot. It says how many it holds. The thumb stays the clearest thing on the bar.
 
 **The other buttons of the word card: each one shows its own result.**
 Where: `Action` in `ReaderCard.tsx`, `.reader-card__icon--new` and `.reader-card__action--waiting` in `styles/reader.css`.

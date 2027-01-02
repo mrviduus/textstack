@@ -36,6 +36,7 @@ import { clipBook } from './clip.mjs'
 import { tapAction } from './tapZone.mjs'
 import { mainTextEnd } from './finishBook.mjs'
 import { quoteFinder } from './quoteFind.mjs'
+import { MAX_CHAPTER, readMarkAsks, uncut } from './markPlaces.mjs'
 import { MAX_CHAPTER_TEXT_BYTES, MAX_REQUEST, fileSummary, fitText, hasContents, placeOf, segmentsIn, startsIn, textBetween, tocEntries } from './chapters.mjs'
 import { MAX_RESULTS, SEARCH_FILL, readQuery, searchItems } from './search.mjs'
 import { PDF_SILENCE_MS } from './deadlines.mjs'
@@ -2254,6 +2255,89 @@ async function placeQuotesNow() {
   persist()
   postList()
 }
+/**
+ * Where the reader's marks stand in the book, for the dots on the host's progress bar: `mark-places` under the host's
+ * `request` id. A highlight stands at its CFI. A saved word has no CFI: it stands where the sentence kept with it is,
+ * in its chapter (with no chapter: in the book), and only when that sentence is there ONE time. Any other word is left
+ * out: a place is never guessed. `shown`: the end of each mark on screen now is asked too (where a jump starts).
+ * ponytail: a word not found with no chapter reads the whole book on each open, as a quotation does (`placeQuotesNow`).
+ */
+async function placeMarks(request, list, shown) {
+  if (!isRequestId(request)) return log('warn', 'placeMarks ignored: no request id')
+  const v = view
+  const mine = viewSeq
+  const places = []
+  if (v && textual) {
+    await v.tsChapters?.ready
+    if (mine !== viewSeq) return
+    const { sections } = v.book
+    const bySection = new Map()
+    const hits = new Map()
+    for (const m of readMarkAsks(list)) {
+      let at
+      try { at = m.cfi ? [v.resolveCFI(m.cfi).index] : chapterSections(v.tsChapters, m.chapterKey, sections.length) ?? [...sections.keys()] } catch { continue }
+      for (const i of at) if (sections[i]?.createDocument) bySection.set(i, [...(bySection.get(i) ?? []), m])
+      hits.set(m.id, [])
+    }
+    for (const [i, marks] of bySection) {
+      // One section at a time, the reader's own work (a turn, a tap) between two.
+      await new Promise((done) => setTimeout(done))
+      let doc = null
+      // An FB2's and a saved page's give the document itself, not a promise.
+      try { doc = await sections[i].createDocument() } catch { /* not read: its marks have no place */ }
+      if (mine !== viewSeq) return
+      if (!doc) continue
+      const nodes = textNodes(doc.body ?? doc)
+      let find
+      for (const m of marks) {
+        // Two places are enough to know that there is not one.
+        if (hits.get(m.id).length > 1) continue
+        try {
+          if (m.cfi) hits.get(m.id).push(placeIn(v, i, v.resolveCFI(m.cfi).anchor(doc), nodes, m.cfi))
+          else {
+            find ??= quoteFinder(nodes.map((n) => n.data))
+            const sentence = find(uncut(m.sentence))
+            if (!sentence) continue
+            const word = find(m.word, sentence.at)
+            const r = word && word.at < sentence.end ? word : sentence
+            const range = doc.createRange()
+            range.setStart(nodes[r.startIndex], r.startOffset)
+            range.setEnd(nodes[r.endIndex], r.endOffset)
+            hits.get(m.id).push(placeIn(v, i, range, nodes, v.getCFI(i, range)))
+            if (find(uncut(m.sentence), sentence.at + 1)) hits.get(m.id).push(null)
+          }
+        } catch (e) { log('warn', `a mark not placed: ${e?.message ?? e}`) }
+      }
+    }
+    for (const [id, [place, second]] of hits) if (place && second === undefined) places.push({ id, ...place, at: shown ? markEnd(v, place) : null })
+  }
+  post({ type: 'mark-places', key: book?.sha256, request, places })
+}
+/** The place of `range` (in section `i`'s own document, `nodes` its text): the book fraction its start is at, by the text before it, and its chapter. */
+function placeIn(v, i, range, nodes, cfi) {
+  const chapter = String(v.getProgressOf(i, range)?.tocItem?.label ?? '').trim().slice(0, MAX_CHAPTER)
+  if (v.isFixedLayout) return { index: i, cfi, chapter, fraction: i / v.book.sections.length }
+  let before = 0
+  let all = 0
+  for (const n of nodes) {
+    if (n === range.startContainer) before = all + range.startOffset
+    else if (range.comparePoint(n, 0) < 0) before = all + n.length
+    all += n.length
+  }
+  const f = v.getSectionFractions()
+  return { index: i, cfi, chapter, fraction: Math.min(1, f[i] + (all ? before / all : 0) * (f[i + 1] - f[i])) }
+}
+/** The end of a mark's last line on screen, or null: its page is not the one shown (or a fixed layout, which says no section). */
+function markEnd(v, { index, cfi }) {
+  try {
+    const doc = cfi && v.renderer.getContents().find((c) => c.index === index)?.doc
+    if (!doc) return null
+    const range = v.resolveCFI(cfi).anchor(doc)
+    const line = [...range.getClientRects()].map((r) => clipToViewport(rectInPage(doc.defaultView.frameElement, r))).filter(Boolean).pop()
+    const rtl = doc.defaultView.getComputedStyle(elementOf(range)).direction === 'rtl'
+    return line ? { x: line.x + (rtl ? 0 : line.w), y: line.y + line.h / 2 } : null
+  } catch { return null }
+}
 async function restoreNow(json, stored, stale) {
   const result = { found: !!stored, rejected: !!json && !stored, position: 'none', highlights: [] }
   for (const h of entry.highlights) {
@@ -2493,6 +2577,7 @@ window.__fol = {
   },
   restore: (json, more) => restore(json, more)?.catch((e) => log('error', `restore: ${e?.stack ?? e}`)),
   addHighlights: (list) => addHighlights(list).catch((e) => log('error', `addHighlights: ${e?.stack ?? e}`)),
+  placeMarks: (request, list, shown) => void placeMarks(request, list, !!shown).catch((e) => log('error', `placeMarks: ${e?.stack ?? e}`)),
   friendHighlights: (list) => friendHighlights(list).catch((e) => log('error', `friendHighlights: ${e?.stack ?? e}`)),
   highlightSelection,
   saveQuotation: () => highlightSelection('yellow', true),

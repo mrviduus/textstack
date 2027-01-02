@@ -965,7 +965,38 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .v2-reader__page-jump:hover { background: var(--reader-border); }
 .v2-reader__page-input { flex: none; width: auto; padding: 2px 6px; border: 1px solid var(--reader-secondary); border-radius: 6px; background: var(--reader-bg); color: var(--reader-text); font: inherit; font-variant-numeric: tabular-nums; }
 .v2-reader__place-chapter { flex: 0 1 auto; max-width: 30%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; order: 2; }
-.v2-reader__slider { flex: 1; min-width: 60px; order: 3; accent-color: var(--reader-text); cursor: pointer; }
+.v2-reader__track { position: relative; flex: 1; min-width: 60px; order: 3; display: flex; align-items: center; }
+.v2-reader__slider { flex: 1; min-width: 0; margin: 0; accent-color: var(--reader-text); cursor: pointer; }
+
+/* The reader's marks on the slider (MarkDots.tsx): a highlight in its colour, a saved word as an outline, more than one
+   together quieter, with no outline: the thumb must stay the clearest thing on a full bar. 8px: half the slider's thumb (THUMB_PX). They take no pointer: the slider does. */
+.mark-dot { position: absolute; top: 50%; left: calc(8px + var(--at, 0) * (100% - 16px)); width: 9px; height: 9px; margin: -4.5px; border: 1.5px solid var(--reader-text); border-radius: 50%; background: var(--reader-secondary); box-sizing: border-box; pointer-events: none; }
+.mark-dot--word { background: var(--reader-bg); }
+.mark-dot--many { border-color: var(--reader-bg); width: 11px; height: 11px; margin: -5.5px; }
+.mark-dot--landed { animation: mark-dot-land 160ms var(--ease-enter); }
+@keyframes mark-dot-land { from { scale: 1.7; } }
+/* On its way: over the page, the bars and the cards. */
+.mark-jump { position: fixed; top: 0; left: 0; z-index: 190; pointer-events: none; }
+.mark-jump > span { display: block; }
+.mark-jump .mark-dot { top: 0; left: 0; }
+/* The bars are hidden: a thin line at the bottom edge for the dot. useMarkDots takes it away after 1.5 s. */
+.mark-line { position: fixed; left: 0; right: 0; bottom: calc(6px + var(--cookie-banner-height, 0px)); height: 3px; z-index: 45; pointer-events: none; background: linear-gradient(var(--reader-secondary), var(--reader-secondary)) left / calc(8px + var(--read) * (100% - 16px)) 100% no-repeat var(--reader-border); animation: mark-line 1.5s linear both; }
+@keyframes mark-line { 0%, 100% { opacity: 0; } 9%, 85% { opacity: 1; } }
+/* Started again for one more dot: no second fade in. */
+.mark-line--again { animation-delay: -135ms; }
+@media (prefers-reduced-motion: reduce) { .mark-line { animation: none; } }
+
+/* What a dot is. A hover only says it; opened by a press, its rows take one. */
+.mark-tip { position: absolute; bottom: calc(100% + 10px); left: 0; z-index: 60; width: max-content; max-width: min(300px, calc(100vw - 16px)); max-height: 240px; overflow: auto; box-sizing: border-box; padding: 4px; border: 1px solid var(--reader-border); border-radius: 10px; background: var(--reader-bg); color: var(--reader-text); font-size: 14px; line-height: 1.35; text-align: left; white-space: normal; box-shadow: 0 6px 20px rgba(0, 0, 0, 0.16); pointer-events: none; animation: reader-drawer-fade var(--motion-instant) var(--ease-enter); }
+.mark-tip--open { pointer-events: auto; }
+.mark-tip--page { left: 50%; translate: -50% 0; padding: 4px 10px; font-variant-numeric: tabular-nums; }
+.mark-tip ul { margin: 0; padding: 0; list-style: none; }
+.mark-tip__count { padding: 6px 10px; font-weight: 600; }
+.mark-tip__mark { display: block; width: 100%; padding: 6px 10px; border: 0; border-radius: 7px; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
+@media (hover: hover) { .mark-tip__mark:hover { background: var(--reader-border); } }
+@media (pointer: coarse) { .mark-tip--open .mark-tip__mark { min-height: 48px; } }
+.mark-tip__text { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; overflow-wrap: anywhere; }
+.mark-tip__chapter { display: block; margin-top: 2px; font-size: 12px; opacity: 0.75; }
 
 /* #1930: "Go back · the chapter" after a jump, over the bottom of the text, in the middle: above the bottom bar and
    above the chapter's end offers (Discuss, Finish), which sit just over the bar (`--v2-finish-above`). */
@@ -1621,7 +1652,11 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   text-overflow: ellipsis;
 }
 
-/* The book's progress, along the top of the bottom bar. */
+/* A phone: the slider has its own row at the top of the bottom bar. The finger's area is bigger than the row. */
+.reader-footer > .v2-reader__track { height: 24px; margin: 0 16px; }
+.reader-footer > .v2-reader__track .v2-reader__slider { height: 40px; margin: -8px 0; }
+
+/* The book's progress, along the top of the bottom bar: before its pages are known. */
 .reader-footer__progress {
   height: 4px;
   background: var(--reader-border);

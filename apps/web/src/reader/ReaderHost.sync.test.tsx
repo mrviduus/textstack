@@ -26,6 +26,7 @@ interface FakeSync {
   note: ReturnType<typeof vi.fn>
   real: ReturnType<typeof vi.fn>
   deleted: ReturnType<typeof vi.fn>
+kept: ReturnType<typeof vi.fn>
   setNote: ReturnType<typeof vi.fn>
   draft: ReturnType<typeof vi.fn>
   resolveNote: ReturnType<typeof vi.fn>
@@ -41,7 +42,7 @@ vi.mock('../lib/readerSync', () => ({
       answer: (json) => settle?.ok(json), fail: () => settle?.no(new Error('offline')),
       restore: vi.fn(() => new Promise((ok, no) => { settle = { ok, no } })), loadHighlights: vi.fn(async () => {}),
       store: vi.fn(), flush: vi.fn(async () => {}), flushKeepalive: vi.fn(), close: vi.fn(() => closed),
-      note: vi.fn(() => 'their note'), setNote: vi.fn(), draft: vi.fn(), resolveNote: vi.fn(), remove: vi.fn(), real: vi.fn((id: string) => id), deleted: vi.fn(() => false),
+      note: vi.fn(() => 'their note'), setNote: vi.fn(), draft: vi.fn(), resolveNote: vi.fn(), remove: vi.fn(), real: vi.fn((id: string) => id), deleted: vi.fn(() => false), kept: vi.fn(() => true),
     }
     sessions.push(s)
     return s

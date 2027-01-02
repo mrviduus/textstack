@@ -369,6 +369,12 @@
       "failed": "Your words show when you are online again.",
       "chapterEmpty": "No saved words from this chapter yet. A word whose chapter is not known shows under Whole book.",
       "bookEmpty": "No saved words from this book yet. Hold a word in the book, or double-click it, to save it."
+    },
+    "marks": {
+      "highlight": "1 highlight",
+      "highlights": "{{count}} highlights",
+      "word": "1 word",
+      "words": "{{count}} words"
     }
   },
   "auth": {

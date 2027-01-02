@@ -79,6 +79,8 @@ export interface BookWord {
   /** The first example of the book: its sentence and the translation saved with it. */
   sentence: string | null
   contextualTranslation: string | null
+  /** The chapter of that first example. */
+  chapterKey: string | null
   chapterKeys: string[]
   /** The reader knows the word: no review shows it again. */
   retired: boolean
@@ -175,6 +177,7 @@ export function createVocabulary({ newId, fileIdOf, cards, epoch }: VocabularyPl
       return ex.length ? [{
         id: w.id, word: w.word, translation: w.translation, definition: w.definition,
         sentence: ex[0].sentence ?? null, contextualTranslation: ex[0].contextualTranslation ?? null,
+        chapterKey: ex[0].chapterKey ?? null,
         chapterKeys: [...new Set(ex.flatMap((e) => (e.chapterKey ? [e.chapterKey] : [])))],
         retired: !!w.retiredAt,
       }] : []

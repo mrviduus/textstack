@@ -175,6 +175,17 @@ try {
   call('window.__fol.flow("scrolled")')
   check(await call('document.querySelector("foliate-view").renderer.getAttribute("flow")') === 'scrolled', 'flow("scrolled") switches the live renderer')
 
+  // The dots of the progress bar: the page says where marks stand; a sentence that stands two times has no place.
+  const markIds = [1, 2, 3, 4].map((n) => `${String(n).repeat(8)}-1111-4111-8111-111111111111`)
+  const placesFrom = messages.length
+  await call(`window.__fol.placeMarks("aaaaaaaa-1111-4111-8111-111111111111", ${JSON.stringify([
+    { id: markIds[0], cfi: 'epubcfi(/6/2!/4/4,/1:13,/1:19)' }, { id: markIds[1], word: 'Sphinx', sentence: 'Paragraph 1. Sphinx', chapterKey: null },
+    { id: markIds[2], word: 'Sphinx', sentence: 'Sphinx', chapterKey: null }, { id: markIds[3], word: 'zebra', sentence: 'No zebra is here.', chapterKey: null },
+  ])}, true)`)
+  const placed = (await waitFor(placesFrom, (x) => x.type === 'mark-places', 'mark-places').catch(() => null))?.places ?? []
+  check(placed.map((x) => x.id).join() === [markIds[0], markIds[1]].join() && placed.every((x) => x.index === 0 && x.fraction > 0 && x.fraction < 0.5 && x.at?.x > 0),
+    `a mark by its CFI and a word by its sentence have a place; a repeated sentence and a lost one have none (${JSON.stringify(placed)})`)
+
   console.log('mobi')
   m = await open('tsformat.mobi')
   const tel = messages.slice(m.from).find((x) => x.type === 'telemetry')
@@ -206,6 +217,10 @@ try {
     check(m.type === 'opened' && m.format === 'fb2' && m.textual && m.title === 'TS FB2', `${file} opens as fb2 and draws (${m.format}, ${m.title}${m.error ? `, ${m.error}` : ''})`)
     check(await showsText(m), `${file}: its text is rendered`)
   }
+  const fb2From = messages.length
+  await call(`window.__fol.placeMarks("bbbbbbbb-1111-4111-8111-111111111111", [{ id: "${markIds[0]}", word: 'Sphinx', sentence: 'Paragraph 1. Sphinx', chapterKey: 'section-0' }], false)`)
+  const inFb2 = (await waitFor(fb2From, (x) => x.type === 'mark-places', 'mark-places of an FB2').catch(() => null))?.places
+  check(inFb2?.length === 1 && inFb2[0].index === 0, `a word of an FB2 has a place: its section's document is no promise (${JSON.stringify(inFb2)})`)
   check(await loaded() === 'fb2,mobi', 'the FB2 reader ran once, for FB2, FBZ and UTF-16 FB2')
 
   // A fraction-only position (a transitional server locator, #1187): restored by fraction, nothing saved until the

@@ -17,7 +17,7 @@ import type { MarkWord } from '../../../../../packages/reader/src/wordMarks.mjs'
 import { markWordsOf } from '../../../../../packages/reader/src/vocabWords.mjs'
 import { createListener, spokenOf } from '../../../../../packages/reader/src/listen.mjs'
 import { useTts } from '../../hooks/useTts'
-import { explainApi, MAX_VOCABULARY_TEXT, ttsHasVoice } from '@textstack/shared'
+import { explainApi, MAX_VOCABULARY_TEXT, ttsHasVoice, type BookWord } from '@textstack/shared'
 
 /** #1312: the highlight a tap opened (`popup.kind === 'highlight'`), as the host knows it, and what its editor does. */
 export interface HighlightEditor {
@@ -66,6 +66,9 @@ interface Props {
    * backfilled): `useReaderVocabulary` reads them once per mount, keeps them in memory and fills missing translations once.
    */
   onMarks?: (words: MarkWord[]) => void
+  /** The reader saved this word, or brought it back, in the book `bookId`. */
+  onWordSaved?: (bookId: string, word: BookWord) => void
+  onWordRemoved?: (id: string) => void
   /** The word popup or the toolbar closed (`selectionDone` false), or the selection's actions are done (true): the page's selection goes, and the toolbar if it is still what is open (never a newer word popup). */
   onClose: (selectionDone: boolean) => void
   /** #1272: the language the book is spoken in (listen.mjs `ttsLang`); null: no Listen (Ukrainian, no language). */
@@ -93,7 +96,7 @@ const placeOf = (p: Extract<Popup, { kind: 'word' | 'selection' }>, bookId?: str
  * to the vocabulary only on Save. Listen (#1272): the legacy `useTts`, the page marking the range spoken. The vocabulary
  * is `useReaderVocabulary` (guests' words, the session minted on the third, nudges at 3 and 10).
  */
-export function ReaderPopups({ popup, above, below, frame, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, onNote, highlight, friend, onMarks, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
+export function ReaderPopups({ popup, above, below, frame, anchored = false, bookLanguage, marksLanguage = bookLanguage, bookId, bookTitle, chapterOf, onHighlight, onNote, highlight, friend, onMarks, onWordSaved, onWordRemoved, onClose, lang = null, ttsSpeed = 1, onSpoken }: Props) {
   const { t } = useTranslation()
   const { openAuthModal } = useAuth()
   const { nativeLanguage, setNativeLanguage, hasConfirmedLanguage, translates } = useNativeLanguage()
@@ -194,7 +197,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     onMarks?.(markWordsOf([...vocabMap].map(([word, v]) => ({ word, stage: v.stage, translation: v.translation }))))
   }, [vocabMap, holdsMarks])
   const [saving, setSaving] = useState<string | null>(null)
-  const [deleted, setDeleted] = useState<{ id: string; word: string } | null>(null)
+  const [deleted, setDeleted] = useState<{ id: string; word: string; kept: () => void } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
   /** The card whose save failed: it says so and stays. */
   const [failedAt, setFailedAt] = useState<string | null>(null)
@@ -220,16 +223,22 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
       : explain.explanation && !explain.isLoading && !explain.error ? explain.explanation
         : await explainApi.explain(question, AbortSignal.timeout(10_000)).then((r) => r.explanation, () => null)
     const asked = vocab.identity()
+    const chapterKey = section !== null && chapterOf ? chapterOf(section) : null
+    const kept = (id: string) => onWordSaved?.(bookId, {
+      id, word: saveText, translation, definition, sentence: sentence || null, contextualTranslation: null,
+      chapterKey, chapterKeys: chapterKey ? [chapterKey] : [], retired: false,
+    })
     addWord({
       word: saveText, language: bookLanguage, userBookId: bookId, sentence,
-      chapterId: section !== null && chapterOf ? chapterOf(section) : null,
+      chapterId: chapterKey,
       bookTitle: bookTitle || undefined, nativeLanguage, translation,
       definition,
     }).then(async (resp) => {
       const o = saveOutcome(resp)
-      if (o.kind !== 'deleted') return
-      if (!removedHere.current.has(normalizeVocabKey(saveText))) return setDeleted({ id: o.id, word: saveText })
+      if (o.kind !== 'deleted') return resp?.word ? kept(resp.word.id) : undefined
+      if (!removedHere.current.has(normalizeVocabKey(saveText))) return setDeleted({ id: o.id, word: saveText, kept: () => kept(o.id) })
       recordSavedWord(await platform.vocabulary.restoreWord(o.id), asked)
+      kept(o.id)
       emitDataChange('vocabulary')
     }).catch(() => {
       setSavedHere((s) => (s === place ? null : s))
@@ -250,6 +259,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     try {
       const asked = vocab.identity()
       recordSavedWord(await platform.vocabulary.restoreWord(deleted.id), asked)
+      deleted.kept()
       emitDataChange('vocabulary')
     } catch {
       setToast(t('reader.vocab.restoreFailed'))
@@ -345,7 +355,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
               onSave: save,
               onRemove: removable ? () => {
                 removedHere.current.add(normalizeVocabKey(saveText))
-                void vocab.removeWord(removable, saveText).then(() => setSavedHere(null)).catch(() => setToast(t('reader.vocab.removeFailed')))
+                void vocab.removeWord(removable, saveText).then(() => { setSavedHere(null); onWordRemoved?.(removable) }).catch(() => setToast(t('reader.vocab.removeFailed')))
               } : undefined,
             } : undefined,
             language: { native: nativeLanguage, book: bookLanguage, confirmed: hasConfirmedLanguage || !translates, onChange: setNativeLanguage },
