@@ -4,6 +4,7 @@ import android.content.Intent;
 import android.graphics.Color;
 import android.graphics.drawable.ColorDrawable;
 import android.view.View;
+import android.webkit.WebView;
 
 import androidx.core.graphics.Insets;
 import androidx.core.view.ViewCompat;
@@ -37,12 +38,14 @@ public class ShellPlugin extends Plugin {
     @Override
     public void load() {
         View decor = getActivity().getWindow().getDecorView();
+        // Not the padding of the window: that one also moves the start icon (MainActivity) when it leaves.
+        View page = decor.findViewById(android.R.id.content);
         ViewCompat.setOnApplyWindowInsetsListener(decor, (v, insets) -> {
             Insets bars = insets.getInsets(BARS);
             boolean keyboard = insets.isVisible(WindowInsetsCompat.Type.ime());
             int ime = insets.getInsets(WindowInsetsCompat.Type.ime()).bottom;
-            if (underBars) v.setPadding(0, 0, 0, keyboard ? ime : 0);
-            else v.setPadding(bars.left, bars.top, bars.right, keyboard ? ime : bars.bottom);
+            if (underBars) page.setPadding(0, 0, 0, keyboard ? ime : 0);
+            else page.setPadding(bars.left, bars.top, bars.right, keyboard ? ime : bars.bottom);
             return new WindowInsetsCompat.Builder(insets).setInsets(BARS, Insets.NONE).build();
         });
     }
@@ -50,7 +53,8 @@ public class ShellPlugin extends Plugin {
     /**
      * `under`: the WebView takes the whole screen, under the status and navigation bars. Resolves with
      * `under` as it is now and the bars' sizes in CSS pixels (a hidden bar keeps its size, so the text does
-     * not move when it hides).
+     * not move when it hides). `icon`: this APK keeps the start icon until `sceneShown`. An older APK does not say it, and
+     * there the page must not call `sceneShown`: Capacitor gives no answer to a method that it does not know.
      */
     @PluginMethod
     public void setUnderBars(PluginCall call) {
@@ -62,9 +66,25 @@ public class ShellPlugin extends Plugin {
             float density = getContext().getResources().getDisplayMetrics().density;
             underBars = under;
             decor.requestApplyInsets();
-            call.resolve(new JSObject().put("under", under)
+            call.resolve(new JSObject().put("under", under).put("icon", true)
                 .put("top", Math.round(bars.top / density)).put("right", Math.round(bars.right / density))
                 .put("bottom", Math.round(bars.bottom / density)).put("left", Math.round(bars.left / density)));
+        });
+    }
+
+    /** The loading scene is in the page (apps/web loading/boot.ts): when it is drawn, the start icon leaves. Resolves then. */
+    @PluginMethod
+    public void sceneShown(PluginCall call) {
+        MainActivity activity = (MainActivity) getActivity();
+        activity.runOnUiThread(() -> {
+            // The WebView is gone with its activity.
+            if (activity.isDestroyed()) return;
+            getBridge().getWebView().postVisualStateCallback(0, new WebView.VisualStateCallback() {
+                @Override
+                public void onComplete(long id) {
+                    activity.sceneDrawn(call::resolve);
+                }
+            });
         });
     }
 

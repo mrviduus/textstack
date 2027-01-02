@@ -157,6 +157,8 @@ export function finishScene() {
     scene.timers.push(window.setTimeout(() => remove(scene), clear + FADE_MS / 2))
     return
   }
+  // Its fade is over, or it still waits for the system's icon (boot.ts): it must not stay over the content.
+  part(scene, 'splash')?.remove()
   ring(scene)
   out(part(scene, 'mark'), 120, 260)
   out(part(scene, 'text'), 0, 200)

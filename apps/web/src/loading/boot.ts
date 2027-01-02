@@ -12,8 +12,10 @@ const GIVE_UP_MS = 15_000
 const BAR_KEY = 'textstack-status-bar'
 /** The first start does not know that height: the mark waits for it, but not longer. */
 const BAR_WAIT_MS = 150
+/** The system's icon leaves after this time at the latest (MainActivity.java). */
+const ICON_MAX_MS = 2000
 
-declare const Capacitor: { nativePromise?(plugin: string, method: string, options: object): Promise<{ top: number }> } | undefined
+declare const Capacitor: { nativePromise?(plugin: string, method: string, options: object): Promise<{ top: number; icon?: boolean }> } | undefined
 
 document.documentElement.classList.toggle('dark', darkNow())
 
@@ -44,9 +46,21 @@ else {
 setTimeout(() => { if (window.__loadingScene === scene && !scene.book) stopScene() }, GIVE_UP_MS)
 
 // `under: false` changes nothing and gives the sizes of the bars.
-if (typeof Capacitor !== 'undefined') {
-  Capacitor.nativePromise?.('Shell', 'setUnderBars', { under: false }).then(({ top }) => {
+if (typeof Capacitor !== 'undefined' && Capacitor.nativePromise) {
+  const call = Capacitor.nativePromise
+  // Under the system's icon the scene stands still. When the icon leaves, the scene starts from its first frame.
+  const held = scene.el.getAnimations?.({ subtree: true }) ?? []
+  for (const a of held) a.pause()
+  const go = () => {
+    if (!held.length) return
+    scene.since = performance.now()
+    for (const a of held.splice(0)) a.play()
+  }
+  setTimeout(go, ICON_MAX_MS)
+  call('Shell', 'setUnderBars', { under: false }).then(({ top, icon }) => {
     setPlace(top)
     try { localStorage.setItem(BAR_KEY, String(top)) } catch { /* no storage */ }
-  }).catch(() => {})
+    // An older APK does not keep the icon, and it never answers this call.
+    return icon ? call('Shell', 'sceneShown', {}) : undefined
+  }).catch(() => {}).then(go)
 }
