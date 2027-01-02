@@ -1,4 +1,4 @@
-import { cleanup, render, screen } from '@testing-library/react'
+import { cleanup, render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { ReaderCard, type TextCard } from './ReaderCard'
 
@@ -14,15 +14,20 @@ const card = (text: string, s: TextCard['save']) => (
     language: { native: 'uk', book: 'de', confirmed: true, onChange: () => {} },
   } }} />
 )
-const tick = () => screen.getByText('check').classList.contains('reader-card__tick')
+const button = () => document.querySelector('.reader-card__save')!
+const tick = () => button().classList.contains('reader-card__save--now')
 
 describe('the tick of a saved word', () => {
-  it('savedInThisCard_Moves', () => {
+  it('savedInThisCard_Moves', async () => {
     const view = render(card('Teich', save({})))
     view.rerender(card('Teich', save({ saving: true, busy: true })))
-    expect(screen.queryByText('check')).toBeNull()
+    const turning = button()
+    expect(turning).toHaveClass('reader-card__save--saving')
     view.rerender(card('Teich', save({ saved: true })))
-    expect(tick()).toBe(true)
+    expect(tick()).toBe(false)
+    await vi.waitFor(() => expect(tick()).toBe(true))
+    // One element from the plus to the tick, so the icon changes and never jumps.
+    expect(button()).toBe(turning)
   })
 
   it('savedBefore_Still', () => {

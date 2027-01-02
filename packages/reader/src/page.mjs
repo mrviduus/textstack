@@ -12,7 +12,7 @@ import { tokenizeVocabWords } from '../../shared/src/text/vocabKey'
 import { SELECTION_SETTLE_MS, rangeToLocator, textNodes } from './text'
 import { mergeOverlay } from './overlays.mjs'
 import { columnsOf, longestLine, placeLabels } from './labelPlace.mjs'
-import { PAINT_EASE, PAINT_MS, paintLines } from './paint.mjs'
+import { LAST_PAINT_MS, PAINT_EASE, PAINT_MS, paintLines } from './paint.mjs'
 import { STAGE_COLORS, readMarkWords, sameMark, wordMarksIn } from './wordMarks.mjs'
 import { createSaveScheduler } from './saveScheduler.mjs'
 import { isFractionOnly } from '../../shared/src/reader/fractionPosition'
@@ -351,11 +351,12 @@ function writingModeOf(el) {
 
 /**
  * What the reader made now (`fresh`: a highlight, a saved word's mark) paints from the start of each line. Once: foliate
- * draws again on every font change, resize and section load, so the first draw takes the flag off.
+ * draws again on every font change, resize and section load, so the first draw starts the end of the flag. A redraw in that
+ * moment paints from the start: a saved word's translation makes room between the lines, which draws the section again at once.
  */
 function paintFresh(made, lines, rects, el) {
-  if (!made.fresh) return
-  made.fresh = false
+  if (made.fresh === true) made.fresh = Date.now() + LAST_PAINT_MS
+  if (!(Date.now() < made.fresh)) return
   // The app's reduced-motion rule does not reach this document.
   if (matchMedia('(prefers-reduced-motion: reduce)').matches) return
   const vertical = !!writingModeOf(el)?.startsWith('vertical')
@@ -408,13 +409,13 @@ function onTap(doc, index, e) {
   // A drawn highlight under the tap (#1312): the host's editor for it, not a word or a chrome tap. The gaps between its
   // lines are its own (#2125), unless text that is not in it is nearer.
   const hl = drawnAt(doc, e.clientX, e.clientY, drawnRanges, 'hl')
-  if (hl) return post({ ...tapAt(doc, e), type: 'highlight-tap', id: hl.of.id, rect: rectInPage(doc.defaultView.frameElement, hl.range.getBoundingClientRect()) })
+  if (hl) return post({ ...tapAt(doc, e), type: 'highlight-tap', id: hl.of.id, rect: boxOnScreen(doc.defaultView.frameElement, hl.range) })
   // The gesture contract (#2128): a tap opens a card on a saved word only, the whole saved phrase; on other text it is
   // a tap that says so (it turns no page), and a long press selects. A fixed layout (a PDF, a pre-paginated EPUB) has no
   // marks to tap and no swipe: it keeps a card for every word, and a turn at the edge.
   // A friend's highlight gives way to the reader's own and to a saved word.
   const theirs = drawnAt(doc, e.clientX, e.clientY, friendRanges, 'friend')
-  const friend = theirs && { ...tapAt(doc, e), type: 'highlight-tap', id: theirs.of.id, rect: rectInPage(doc.defaultView.frameElement, theirs.range.getBoundingClientRect()) }
+  const friend = theirs && { ...tapAt(doc, e), type: 'highlight-tap', id: theirs.of.id, rect: boxOnScreen(doc.defaultView.frameElement, theirs.range) }
   if (!view.isFixedLayout) {
     const saved = drawnAt(doc, e.clientX, e.clientY, markRanges, 'mark')
     if (!saved && friend) return post(friend)

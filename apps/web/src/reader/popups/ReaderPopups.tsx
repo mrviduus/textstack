@@ -76,6 +76,9 @@ interface Props {
   onSpoken?: (range: { cfi: string; index: number } | null) => void
 }
 
+/** How long a card shows that its text is copied. */
+const COPIED_MS = 700
+
 /**
  * #2126: what a card is about: the place in the book (its section and CFI), not the message that named it. The page sends
  * a selection again each time it moves on the screen; the same words elsewhere in the book are another place. A PDF has
@@ -102,9 +105,9 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     addEventListener('resize', onResize)
     return () => removeEventListener('resize', onResize)
   }, [])
-  // A highlight's card stays at the bottom: its editor stays open while the book scrolls (a note is never lost to a
-  // move), and the page sends no new rect for it.
-  const at = popup?.kind === 'word' || popup?.kind === 'selection' ? popup.rect : null
+  // A highlight's card is next to its passage with a mouse only. Its editor stays open, where it opened, while the book
+  // scrolls: a note is never lost to a move, and the page sends no new rect for it. On touch it is at the bottom.
+  const at = popup && (popup.kind !== 'highlight' || (anchored && popup.rect.w > 0)) ? popup.rect : null
   const box = useMemo(() => {
     if (!at) return null
     const f = frame?.current?.getBoundingClientRect()
@@ -181,18 +184,33 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   // vocabulary's limit; with its sentence, the book and the translation the card shows.
   const vocab = useReaderVocabulary(marksLanguage, translates ? targetLang : null)
   const { vocabMap, addWord, updateTranslation, recordSavedWord, loaded, loadFailed, retryLoad } = vocab
+  // The word saved in this card: its line in the book draws when the card is gone, or has changed to another text.
+  const [savedHere, setSavedHere] = useState<string | null>(null)
+  const holdsMarks = !!place && savedHere === place
+  // The card is gone or is about another text: the next card at this place holds nothing.
+  useEffect(() => setSavedHere((s) => (s === place ? s : null)), [place])
   useEffect(() => {
+    if (holdsMarks) return
     onMarks?.(markWordsOf([...vocabMap].map(([word, v]) => ({ word, stage: v.stage, translation: v.translation }))))
-  }, [vocabMap])
+  }, [vocabMap, holdsMarks])
   const [saving, setSaving] = useState<string | null>(null)
   const [deleted, setDeleted] = useState<{ id: string; word: string } | null>(null)
   const [toast, setToast] = useState<string | null>(null)
+  /** The card whose save failed: it says so and stays. */
+  const [failedAt, setFailedAt] = useState<string | null>(null)
+  useEffect(() => setFailedAt(null), [place])
+  const placeNow = useRef(place)
+  placeNow.current = place
   const saveText = text.trim()
+  /** Words removed on this screen: a Save after that is a change of mind, so the word comes back with no question. */
+  const removedHere = useRef(new Set<string>())
   const save = async () => {
     // Not before the reader's words are in: a word already saved would get another example.
     if (!loaded) return loadFailed ? retryLoad() : undefined
     if (!bookId || vocab.isKnown(saveText)) return
     setSaving(saveText)
+    setSavedHere(place)
+    setFailedAt(null)
     // The tapped word's own file, not the page on screen: a turn or a scroll while the card is open changes nothing.
     const section = popup && 'index' in popup ? popup.index : null
     // #2107: a text with no translation keeps its explanation, or its flashcard has no back side. Not on the card yet
@@ -201,15 +219,24 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     const definition = (translates && targetLang) || translation ? null
       : explain.explanation && !explain.isLoading && !explain.error ? explain.explanation
         : await explainApi.explain(question, AbortSignal.timeout(10_000)).then((r) => r.explanation, () => null)
+    const asked = vocab.identity()
     addWord({
       word: saveText, language: bookLanguage, userBookId: bookId, sentence,
       chapterId: section !== null && chapterOf ? chapterOf(section) : null,
       bookTitle: bookTitle || undefined, nativeLanguage, translation,
       definition,
-    }).then((resp) => {
+    }).then(async (resp) => {
       const o = saveOutcome(resp)
-      if (o.kind === 'deleted') setDeleted({ id: o.id, word: saveText })
-    }, () => setToast(t('reader.card.saveFailed')))
+      if (o.kind !== 'deleted') return
+      if (!removedHere.current.has(normalizeVocabKey(saveText))) return setDeleted({ id: o.id, word: saveText })
+      recordSavedWord(await platform.vocabulary.restoreWord(o.id), asked)
+      emitDataChange('vocabulary')
+    }).catch(() => {
+      setSavedHere((s) => (s === place ? null : s))
+      // The card is gone: a toast says it.
+      if (placeNow.current === place) setFailedAt(place)
+      else setToast(t('reader.card.saveFailed'))
+    })
       .finally(() => setSaving((s) => (s === saveText ? null : s)))
   }
   // TR-2: the translation fills a saved word that has none, in the language the card opened in.
@@ -260,10 +287,22 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   const spoken = spokenOf(popup)
 
   const close = () => onClose(popup?.kind === 'selection')
+  // Copied: time to see the tick, then the card goes. Another card, a selection that changes, or a card the reader uses again is not closed.
+  const [copiedAt, setCopiedAt] = useState<string | null>(null)
+  const closeNow = useRef(close)
+  closeNow.current = close
+  const changing = popup?.kind === 'selection' && !!popup.changing
+  useEffect(() => {
+    if (!copiedAt || changing) return
+    if (copiedAt !== place) return setCopiedAt(null)
+    const timer = setTimeout(() => closeNow.current(), COPIED_MS)
+    return () => clearTimeout(timer)
+  }, [copiedAt, place, changing])
   /** #2109: said only when it is true: the clipboard can refuse, or be absent. */
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text)
+      setCopiedAt(place)
       setToast(t('reader.card.copied'))
     } catch {
       setToast(t('reader.card.copyFailed'))
@@ -280,7 +319,8 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
           below={below}
           box={box}
           anchored={anchored}
-          away={popup?.kind === 'selection' && !!popup.changing}
+          away={changing}
+          onUse={() => setCopiedAt(null)}
           onClose={close}
           card={{ kind: 'text', text: {
             tapped: popup?.kind === 'word',
@@ -292,7 +332,8 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
               : undefined,
             onHighlight: popup?.kind === 'selection' && onHighlight ? (color) => { onHighlight(color); onClose(false) } : undefined,
             onNote: popup?.kind === 'selection' && onNote ? () => { onNote(); onClose(false) } : undefined,
-            onCopy: () => { void copy(); close() },
+            onCopy: () => { void copy() },
+            copied: !!place && copiedAt === place,
             onSpeak: canListen ? () => listener.press(spoken) : undefined,
             speakState: listener.state(spoken),
             tooLong,
@@ -300,9 +341,11 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
               saved: vocab.isKnown(saveText),
               busy: saving === saveText || (!loaded && !loadFailed),
               saving: saving === saveText,
+              failed: failedAt === place,
               onSave: save,
               onRemove: removable ? () => {
-                void vocab.removeWord(removable, saveText).catch(() => setToast(t('reader.vocab.removeFailed')))
+                removedHere.current.add(normalizeVocabKey(saveText))
+                void vocab.removeWord(removable, saveText).then(() => setSavedHere(null)).catch(() => setToast(t('reader.vocab.removeFailed')))
               } : undefined,
             } : undefined,
             language: { native: nativeLanguage, book: bookLanguage, confirmed: hasConfirmedLanguage || !translates, onChange: setNativeLanguage },
@@ -315,6 +358,8 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
           key={popup.id}
           text={highlight.item.text}
           above={above}
+          box={box}
+          anchored={!!box}
           onClose={() => onClose(false)}
           card={{ kind: 'highlight', highlight: {
             color: highlight.item.color, note: highlight.note, onRecolor: highlight.onRecolor, onDraft: highlight.onDraft, writing: highlight.writing,
@@ -323,7 +368,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
         />
       )}
       {popup?.kind === 'highlight' && friend?.id === popup.id && (
-        <ReaderCard key={popup.id} text={friend.text} above={above} onClose={() => onClose(false)} card={{ kind: 'friend', friend }} />
+        <ReaderCard key={popup.id} text={friend.text} above={above} box={box} anchored={!!box} onClose={() => onClose(false)} card={{ kind: 'friend', friend }} />
       )}
       {vocab.idbUnavailable && (
         <Toast

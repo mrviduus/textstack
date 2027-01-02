@@ -7,6 +7,8 @@ export const PAINT_EASE = 'cubic-bezier(0.2, 0.9, 0.3, 1)'
 /** Each line starts this long after the line before it; the last one starts at `LAST_START_MS` at the latest. */
 const STEP_MS = 40
 const LAST_START_MS = 160
+/** A paint is over by then. */
+export const LAST_PAINT_MS = LAST_START_MS + PAINT_MS
 
 /**
  * For each rect of a range (`getClientRects` order): the point its line grows from and the line's delay. Inline elements

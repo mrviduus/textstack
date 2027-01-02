@@ -229,16 +229,15 @@ body:has(.reader-page) .site-header {
   animation: reader-drawer-fade var(--motion-fast) var(--ease-enter);
 }
 
-/* The entrance of a side panel: from its own edge. It leaves at once. */
+/* The entrance of a side panel: from the right, where its button is. It leaves at once. */
 @keyframes reader-drawer-fade { from { opacity: 0; } }
-@keyframes reader-drawer-from-left { from { transform: translateX(-100%); } }
 @keyframes reader-drawer-from-right { from { transform: translateX(100%); } }
 
 /* TOC drawer */
 .reader-toc-drawer {
   position: fixed;
   top: 0;
-  left: 0;
+  right: 0;
   bottom: 0;
   /* #1936: room for the tabs and the close button. Six tabs wrap to a second line (#2003). */
   width: 380px;
@@ -247,8 +246,8 @@ body:has(.reader-page) .site-header {
   z-index: 201;
   display: flex;
   flex-direction: column;
-  box-shadow: 2px 0 20px rgba(0, 0, 0, 0.2);
-  animation: reader-drawer-from-left var(--motion-base) var(--ease-enter);
+  box-shadow: -2px 0 20px rgba(0, 0, 0, 0.2);
+  animation: reader-drawer-from-right var(--motion-base) var(--ease-enter);
 }
 
 .reader-toc-drawer__header {
@@ -1028,7 +1027,8 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .reader-card--anchored {
   bottom: auto;
   transform: none;
-  width: min(360px, calc(100vw - 16px));
+  /* The tools, Remove and Save in one row. */
+  width: min(492px, calc(100vw - 16px));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   transition: none;
   /* From the word: ReaderCard sets the transform-origin. */
@@ -1037,14 +1037,12 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 @keyframes reader-card-pop {
   from { opacity: 0; scale: 0.96; }
 }
-/* After a save the card goes back to where it came from: into the word, or down. ReaderCard `LEAVE_MS`. */
+/* After a save the card goes back into the word: ReaderCard sets the transform-origin there, `LEAVE_MS`. Taps go to the book. */
 .reader-card--leaving {
   pointer-events: none;
-  animation: reader-card-leave-down 105ms var(--ease-enter) forwards;
+  animation: reader-card-leave 300ms var(--ease-move) forwards;
 }
-.reader-card--anchored.reader-card--leaving { animation-name: reader-card-leave; }
-@keyframes reader-card-leave-down { to { opacity: 0; transform: translate(-50%, 8px); } }
-@keyframes reader-card-leave { to { opacity: 0; scale: 0.96; } }
+@keyframes reader-card-leave { to { opacity: 0; scale: 0.1; } }
 .reader-card__header {
   display: flex;
   align-items: flex-start;
@@ -1077,9 +1075,6 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 /* The translation came: only its text fades in, the card's height does not move. */
 .reader-card__arrived { animation: reader-card-fade var(--motion-fast) var(--ease-enter); }
 @keyframes reader-card-fade { from { opacity: 0; } }
-/* The word was saved just now: the Save icon became a tick. */
-.reader-card__tick { animation: reader-card-tick var(--motion-fast) var(--ease-enter); }
-@keyframes reader-card-tick { from { opacity: 0; scale: 0.8; filter: blur(2px); } }
 .reader-card__explain {
   margin-top: 8px;
   font-size: 15px;
@@ -1091,12 +1086,20 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   font-size: 12px;
   color: var(--reader-secondary);
 }
+/* The tools wrap in their own box: Save keeps its place at the end, never alone on a row. */
 .reader-card__actions {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 10px;
+}
+.reader-card__tools {
+  flex: 1;
+  min-width: 0;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 4px 8px;
-  margin-top: 10px;
+  gap: 4px;
 }
 .reader-card__action {
   display: inline-flex;
@@ -1117,13 +1120,72 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 }
 .reader-card__action:disabled { opacity: 0.35; cursor: default; }
 .reader-card__action-text { font-size: 13px; }
-.reader-card__saved {
+/* The main action: the primary fill. As wide as its longest label, so the row does not move. */
+.reader-card__save {
+  flex: none;
   display: inline-flex;
   align-items: center;
-  gap: 4px;
-  font-size: 13px;
-  color: var(--color-success);
+  justify-content: center;
+  gap: 6px;
+  min-width: 112px;
+  min-height: 44px;
+  padding: 0 14px 0 10px;
+  border: none;
+  border-radius: 22px;
+  background: var(--reader-text);
+  color: var(--reader-bg);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  cursor: pointer;
 }
+@media (hover: hover) {
+  .reader-card__save:hover:not(:disabled) { opacity: 0.9; }
+}
+.reader-card__save:disabled { cursor: default; }
+.reader-card__save--idle:disabled { opacity: 0.35; }
+/* Saved before: a fact, not an action. */
+.reader-card__save--saved:not(.reader-card__save--now) { background: none; color: var(--reader-accent); }
+
+/* The plus, the ring that turns, the tick (the `motion` skill, "Ring that becomes a tick"). The dash offset 1.1 hides the round cap too. */
+.save-icon { flex: none; overflow: visible; }
+.save-icon * { fill: none; stroke: currentColor; stroke-width: 1.75; stroke-linecap: round; stroke-linejoin: round; }
+.save-icon__ring {
+  stroke-dasharray: 1 2;
+  stroke-dashoffset: 0;
+  transform-origin: 12px 12px;
+  transition: stroke-dashoffset var(--motion-base) var(--ease-move);
+}
+.save-icon__plus { transition: opacity var(--motion-fast) var(--ease-enter); }
+.save-icon__tick { stroke-dasharray: 1 2; stroke-dashoffset: 1.1; transition: stroke-dashoffset var(--motion-fast) var(--ease-move); }
+.reader-card__save--saving .save-icon__ring { stroke-dashoffset: 0.75; }
+.reader-card__save--saving .save-icon__ring,
+.reader-card__save--now .save-icon__ring { animation: save-icon-turn 0.9s linear infinite; }
+/* It closes where it is. */
+.reader-card__save--now .save-icon__ring { animation-play-state: paused; }
+.reader-card__save--saving .save-icon__plus,
+.reader-card__save--saved .save-icon__plus { opacity: 0; }
+.reader-card__save--saved .save-icon__tick { stroke-dashoffset: 0; }
+.reader-card__save--now .save-icon__tick { transition: stroke-dashoffset var(--motion-base) var(--ease-enter) var(--motion-base); }
+@keyframes save-icon-turn { to { transform: rotate(360deg); } }
+
+/* The word is removed: the tick goes back, the plus returns, the button fills again. The press (`scale`) is here too, not in the shared list below: a later rule there would replace this one. */
+.reader-card__save { transition: background-color var(--motion-fast) var(--ease-enter), color var(--motion-fast) var(--ease-enter), scale var(--motion-instant) var(--ease-enter); }
+
+/* The other buttons of the card: an icon that changed comes in, one that waits for its answer breathes. */
+.reader-card__icon { display: inline-flex; }
+.reader-card__icon--new { animation: reader-card-icon var(--motion-fast) var(--ease-enter); }
+@keyframes reader-card-icon { from { opacity: 0; scale: 0.8; filter: blur(2px); } }
+.reader-card__action--waiting:disabled { opacity: 1; }
+.reader-card__action--waiting > :first-child { animation: reader-card-wait 0.9s ease-in-out infinite alternate; }
+@keyframes reader-card-wait { from { opacity: 0.9; } to { opacity: 0.35; } }
+
+/* The bookmark answers a tap. With no tap (a page turn) its fill changes at once. */
+.reader-bookmark--tapped {
+  animation: reader-bookmark-tap var(--motion-fast) var(--ease-enter);
+  transition: fill-opacity var(--motion-fast) var(--ease-enter);
+}
+@keyframes reader-bookmark-tap { from { scale: 0.85; } }
 /* Inside the card the language list is in the flow: the card scrolls, nothing hangs over its edge. */
 .reader-card .word-popup__lang-dropdown {
   position: static;
@@ -1740,7 +1802,7 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 
 /* A press: the button answers the finger. The `scale` property, not `transform`: some of these are centred or grown by
    `transform`. Not the page turns (the page is the answer) and not the rows of a menu (they change colour).
-   `.selection-toolbar__color` has this transition in its own rule. */
+   `.selection-toolbar__color` and `.reader-card__save` have this transition in their own rules. */
 .reader-top-bar__back,
 .reader-top-bar__btn:not(.reader-footer__chevron),
 .reader-card__action,
@@ -1757,6 +1819,7 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
 .reader-top-bar__back:active:not(:disabled),
 .reader-top-bar__btn:not(.reader-footer__chevron):active:not(:disabled),
 .reader-card__action:active:not(:disabled),
+.reader-card__save:active:not(:disabled),
 .reader-card__close:active:not(:disabled),
 .selection-toolbar__color:active:not(:disabled),
 .pdf-hl-popup__swatch:active:not(:disabled),
@@ -1773,6 +1836,7 @@ html[data-theme="dark"] .reader-sheet .reader-search-drawer__context mark {
   .reader-top-bar__back:active:not(:disabled),
   .reader-top-bar__btn:not(.reader-footer__chevron):active:not(:disabled),
   .reader-card__action:active:not(:disabled),
+  .reader-card__save:active:not(:disabled),
   .reader-card__close:active:not(:disabled),
   .selection-toolbar__color:active:not(:disabled),
   .pdf-hl-popup__swatch:active:not(:disabled),

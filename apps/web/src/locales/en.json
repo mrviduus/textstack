@@ -297,6 +297,8 @@
       "save": "Save",
       "saveToVocabulary": "Save to vocabulary",
       "saving": "Saving…",
+      "remove": "Remove from vocabulary",
+      "removeShort": "Remove",
       "copied": "Copied",
       "copyFailed": "Could not copy.",
       "saveFailed": "Could not save. Try again.",
@@ -305,8 +307,7 @@
       "explainFailed": "Could not explain. Try again."
     },
     "wordPopup": {
-      "ignore": "Ignore",
-      "savedStatus": "Saved to vocabulary",
+      "savedStatus": "Saved",
       "translatingTo": "Translating to",
       "change": "Change",
       "definitionModeHint": "Definition only — pick a different native language to see translations",
