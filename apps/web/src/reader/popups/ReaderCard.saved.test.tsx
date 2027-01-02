@@ -111,3 +111,23 @@ describe('the card after a save', () => {
     expect(onClose).not.toHaveBeenCalled()
   })
 })
+
+describe('a change of mind after a save', () => {
+  it('removeShowsWithTheTick_ATapRemovesAndTheCardStays', () => {
+    vi.useFakeTimers()
+    onClose.mockClear()
+    const onRemove = vi.fn()
+    const view = render(card(during))
+    view.rerender(card({ ...after, onRemove }))
+    wait(610)
+    const remove = screen.getByRole('button', { name: 'reader.card.remove' })
+    fireEvent.pointerDown(remove)
+    fireEvent.click(remove)
+    expect(onRemove).toHaveBeenCalledTimes(1)
+    view.rerender(card(before))
+    wait(20_000)
+    expect(onClose).not.toHaveBeenCalled()
+    cleanup()
+    vi.useRealTimers()
+  })
+})

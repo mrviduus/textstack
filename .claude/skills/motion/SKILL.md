@@ -91,9 +91,18 @@ Where: `SaveButton` and the timers in `ReaderCard.tsx`, `holdsMarks` in `ReaderP
 
 - The tick comes only after the save succeeded. If the save fails, the plus comes back, the card shows the error and stays open.
 - Nothing waits for the motion. A tap in the book or a page turn closes the card at any moment. The card takes no taps while it leaves.
+- Remove shows with the tick: the reader may change their mind. A tap on the card keeps it open.
 - A word that was saved before shows its tick with no motion.
 - Only the word that the reader chose draws its line. Its other occurrences appear.
 - Do not send the word across the screen to Vocabulary. Readers save many words in one session.
+
+**The other buttons of the word card: each one shows its own result.**
+Where: `Action` in `ReaderCard.tsx`, `.reader-card__icon--new` and `.reader-card__action--waiting` in `styles/reader.css`.
+- Remove: the save in reverse. The tick goes back and the plus returns, 140 ms.
+- Copy: the icon becomes a tick, 140 ms. After 700 ms the card closes. If the copy fails, the card stays.
+- Explain: the lamp breathes only while the answer is on its way. Then the text fades in.
+- Listen: the icon changes from the speaker to the spinner to the stop square, 140 ms each.
+- A colour or Note: no motion of its own. The highlight that paints in the book is the answer.
 
 **Opening a book: a cover and a thin ring.**
 Where: `pages/ReaderPage.tsx`. It has the download percent; now the percent is text in the top bar.

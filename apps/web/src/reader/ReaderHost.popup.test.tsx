@@ -161,8 +161,9 @@ describe('ReaderHost word popup and selection toolbar', () => {
     fromPage(selection())
     fireEvent.click(screen.getByRole('button', { name: 'Copy selected text' }))
     expect(navigator.clipboard.writeText).toHaveBeenCalledWith('by the pond')
+    // The card shows the tick first.
+    await vi.waitFor(() => expect(document.querySelector('.reader-card')).toBeNull())
     expect(calls('clearSelection')).toHaveLength(1)
-    expect(document.querySelector('.reader-card')).toBeNull()
   })
 
   it('aHandleMoves_TheCardIsHidden_ThenBackOffTheText_AndAScrollNeverMovesIt', async () => {

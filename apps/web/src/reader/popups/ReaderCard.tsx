@@ -30,6 +30,8 @@ export interface TextCard {
   /** Highlights the selection and opens its note. */
   onNote?: () => void
   onCopy: () => void
+  /** The text is on the clipboard: the icon says so, then the host closes the card. */
+  copied?: boolean
   onSpeak?: () => void
   speakState?: SpeakState
   /** Absent: no Save (no server book, a text over the vocabulary's limit). */
@@ -332,7 +334,7 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
         <button className="reader-card__close" onClick={onClose} aria-label={t('reader.wordPopup.close')}>×</button>
       </div>
       {card.kind === 'text'
-        ? <TextBody card={card.text} text={text} saving={saving} justSaved={justSaved} held={heldFor === text} picker={picker} setPicker={setPicker} />
+        ? <TextBody card={card.text} text={text} saving={saving} justSaved={justSaved} picker={picker} setPicker={setPicker} />
         : card.kind === 'highlight' ? <HighlightBody card={card.highlight} onClose={onClose} />
         : (<>
           {card.friend.note && <div className="reader-card__explain">{card.friend.note}</div>}
@@ -343,7 +345,7 @@ export function ReaderCard({ text, above, below = 0, box = null, anchored = fals
   )
 }
 
-function TextBody({ card, text, saving, justSaved, held, picker, setPicker }: { card: TextCard; text: string; saving: boolean; justSaved: boolean; held: boolean; picker: boolean; setPicker: (v: boolean) => void }) {
+function TextBody({ card, text, saving, justSaved, picker, setPicker }: { card: TextCard; text: string; saving: boolean; justSaved: boolean; picker: boolean; setPicker: (v: boolean) => void }) {
   const { t } = useTranslation()
   const { translation, explain, save, translate, language: lang } = card
   // Not confirmed: the reader picks one first (Save waits for it). Otherwise the picker opens on Change.
@@ -364,7 +366,7 @@ function TextBody({ card, text, saving, justSaved, held, picker, setPicker }: { 
       )}
       {explain && (explain.loading || explain.text || explain.error) && (
         <div className="reader-card__explain" aria-live="polite">
-          {explain.text || (explain.loading ? t('reader.explanationPopup.loading') : null)}
+          {explain.text ? <span className="reader-card__arrived">{explain.text}</span> : (explain.loading ? t('reader.explanationPopup.loading') : null)}
           {explain.error && <div className="reader-card__notice">{t('reader.card.explainFailed')}</div>}
         </div>
       )}
@@ -383,17 +385,17 @@ function TextBody({ card, text, saving, justSaved, held, picker, setPicker }: { 
         )}
         {card.onNote && <Action icon="edit_note" label={t('reader.selectionToolbar.note')} onClick={card.onNote} />}
         {card.onExplain && (
-          <Action icon="lightbulb" label={t('reader.selectionToolbar.explain')} onClick={card.onExplain} disabled={card.tooLong || explain?.loading} />
+          <Action icon="lightbulb" label={t('reader.selectionToolbar.explain')} onClick={card.onExplain} disabled={card.tooLong || explain?.loading} waiting={explain?.loading} />
         )}
         {translate && <Action icon="translate" label={t('reader.card.translate')} onClick={translate.pick ? () => setPicker(true) : translate.run} text />}
         {card.onSpeak && text.trim().length <= 500 && (
           <button className="reader-card__action" onClick={card.onSpeak} title={t(SPEAK_LABEL[card.speakState ?? 'idle'])} aria-label={t(SPEAK_LABEL[card.speakState ?? 'idle'])} aria-busy={card.speakState === 'loading' || undefined}>
-            <SpeakStateIcon state={card.speakState ?? 'idle'} />
+            <span key={card.speakState ?? 'idle'} className={`reader-card__icon${(card.speakState ?? 'idle') === 'idle' ? '' : ' reader-card__icon--new'}`}><SpeakStateIcon state={card.speakState ?? 'idle'} /></span>
           </button>
         )}
-        <Action icon="content_copy" label={t('reader.selectionToolbar.copy')} onClick={card.onCopy} />
-        {/* Not while the tick draws: the row does not change under it. */}
-        {save?.saved && !saving && (!justSaved || held) && save.onRemove && <Action icon="delete_outline" label={t('reader.wordPopup.ignore')} onClick={save.onRemove} text />}
+        <Action icon={card.copied ? 'check' : 'content_copy'} fresh={card.copied} label={t('reader.selectionToolbar.copy')} onClick={card.onCopy} />
+        {/* At once after a save too: the reader may change their mind. An icon only beside the colours, so the row stays one row. */}
+        {save?.saved && !saving && save.onRemove && <Action icon="delete_outline" label={t('reader.card.remove')} onClick={save.onRemove} text={!card.onHighlight && t('reader.card.removeShort')} />}
         </div>
         {/* The live region is outside the button: a disabled one may not be read. */}
         {save && <div aria-live="polite"><SaveButton state={saving ? 'saving' : save.saved ? 'saved' : 'idle'} now={justSaved} disabled={save.busy || !lang.confirmed} onSave={save.onSave} /></div>}
@@ -434,11 +436,11 @@ function SaveButton({ state, now, disabled, onSave }: { state: 'idle' | 'saving'
   )
 }
 
-/** An icon button; `text`: a visible label too (true: the label itself). */
-function Action({ icon, label, onClick, disabled, text }: { icon: string; label: string; onClick: () => void; disabled?: boolean; text?: ReactNode }) {
+/** An icon button; `text`: a visible label too (true: the label itself). `fresh`: its icon changed now. `waiting`: its answer is on the way. */
+function Action({ icon, label, onClick, disabled, text, fresh, waiting }: { icon: string; label: string; onClick: () => void; disabled?: boolean; text?: ReactNode; fresh?: boolean; waiting?: boolean }) {
   return (
-    <button className="reader-card__action" onClick={onClick} disabled={disabled} title={label} aria-label={label}>
-      <span className="material-icons-outlined" aria-hidden="true">{icon}</span>
+    <button className={`reader-card__action${waiting ? ' reader-card__action--waiting' : ''}`} onClick={onClick} disabled={disabled} title={label} aria-label={label} aria-busy={waiting || undefined}>
+      <span key={icon} className={`material-icons-outlined${fresh ? ' reader-card__icon--new' : ''}`} aria-hidden="true">{icon}</span>
       {text && <span className="reader-card__action-text">{text === true ? label : text}</span>}
     </button>
   )

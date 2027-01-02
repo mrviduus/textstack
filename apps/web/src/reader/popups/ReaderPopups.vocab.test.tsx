@@ -259,6 +259,20 @@ describe('ReaderPopups vocabulary save', () => {
     expect(api.restoreWord).toHaveBeenCalledWith('id-pond')
   })
 
+  it('removedOnThisCard_ThenSavedAgain_ComesBackWithNoQuestion', async () => {
+    api.saveWord.mockResolvedValueOnce(saved('pond')).mockResolvedValue({ ...saved('pond'), outcome: 'deleted' })
+    api.restoreWord.mockResolvedValue(card('pond'))
+    show('pond')
+    await settle()
+    await tapSave()
+    fireEvent.click(await screen.findByRole('button', { name: 'Remove from vocabulary' }))
+    await vi.waitFor(() => expect(saveButton()).toBeEnabled())
+    await tapSave()
+    expect(await screen.findByText('Saved')).toBeInTheDocument()
+    expect(api.restoreWord).toHaveBeenCalledWith('id-pond')
+    expect(screen.queryByRole('button', { name: 'Restore' })).toBeNull()
+  })
+
   it('aGuestsThirdWord_TheNudge', async () => {
     Object.assign(auth, { isGuest: true })
     api.getReaderVocab.mockResolvedValue([card('a'), card('b')])
@@ -391,9 +405,11 @@ describe('ReaderPopups with translation off (#2107)', () => {
 })
 
 describe('ReaderPopups says what happened (#2109)', () => {
+  const onClose = vi.fn()
   const copy = async (writeText: () => Promise<void>) => {
+    onClose.mockClear()
     vi.stubGlobal('navigator', Object.assign(Object.create(navigator), { clipboard: { writeText } }))
-    show('pond')
+    render(<ReaderPopups above={0} bookLanguage="en" bookTitle="Walden" bookId="book-1" onClose={onClose} popup={popup('pond')} />)
     await settle()
     fireEvent.click(screen.getByRole('button', { name: 'Copy selected text' }))
     await settle()
@@ -403,10 +419,16 @@ describe('ReaderPopups says what happened (#2109)', () => {
   it('copy_SaysCopied_OnlyWhenItIs', async () => {
     await copy(async () => {})
     expect(screen.getByText('Copied')).toBeInTheDocument()
+    // The icon says it first, then the card goes.
+    expect(screen.getByRole('button', { name: 'Copy selected text' })).toHaveTextContent('check')
+    expect(onClose).not.toHaveBeenCalled()
+    await vi.waitFor(() => expect(onClose).toHaveBeenCalledTimes(1))
     cleanup()
     await copy(async () => { throw new Error('refused') })
     expect(screen.queryByText('Copied')).toBeNull()
     expect(screen.getByText('Could not copy.')).toBeInTheDocument()
+    await new Promise((r) => setTimeout(r, 800))
+    expect(onClose).not.toHaveBeenCalled()
   })
 
   it('save_SaysSaving_UntilTheServerAnswers', async () => {

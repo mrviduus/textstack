@@ -76,6 +76,9 @@ interface Props {
   onSpoken?: (range: { cfi: string; index: number } | null) => void
 }
 
+/** How long a card shows that its text is copied. */
+const COPIED_MS = 700
+
 /**
  * #2126: what a card is about: the place in the book (its section and CFI), not the message that named it. The page sends
  * a selection again each time it moves on the screen; the same words elsewhere in the book are another place. A PDF has
@@ -197,6 +200,8 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   const placeNow = useRef(place)
   placeNow.current = place
   const saveText = text.trim()
+  /** Words removed on this screen: a Save after that is a change of mind, so the word comes back with no question. */
+  const removedHere = useRef(new Set<string>())
   const save = async () => {
     // Not before the reader's words are in: a word already saved would get another example.
     if (!loaded) return loadFailed ? retryLoad() : undefined
@@ -212,15 +217,19 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
     const definition = (translates && targetLang) || translation ? null
       : explain.explanation && !explain.isLoading && !explain.error ? explain.explanation
         : await explainApi.explain(question, AbortSignal.timeout(10_000)).then((r) => r.explanation, () => null)
+    const asked = vocab.identity()
     addWord({
       word: saveText, language: bookLanguage, userBookId: bookId, sentence,
       chapterId: section !== null && chapterOf ? chapterOf(section) : null,
       bookTitle: bookTitle || undefined, nativeLanguage, translation,
       definition,
-    }).then((resp) => {
+    }).then(async (resp) => {
       const o = saveOutcome(resp)
-      if (o.kind === 'deleted') setDeleted({ id: o.id, word: saveText })
-    }, () => {
+      if (o.kind !== 'deleted') return
+      if (!removedHere.current.has(normalizeVocabKey(saveText))) return setDeleted({ id: o.id, word: saveText })
+      recordSavedWord(await platform.vocabulary.restoreWord(o.id), asked)
+      emitDataChange('vocabulary')
+    }).catch(() => {
       setSavedHere((s) => (s === place ? null : s))
       // The card is gone: a toast says it.
       if (placeNow.current === place) setFailedAt(place)
@@ -276,10 +285,22 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
   const spoken = spokenOf(popup)
 
   const close = () => onClose(popup?.kind === 'selection')
+  // Copied: time to see the tick, then the card goes. Another card, or a selection that changes, is not closed.
+  const [copiedAt, setCopiedAt] = useState<string | null>(null)
+  const closeNow = useRef(close)
+  closeNow.current = close
+  const changing = popup?.kind === 'selection' && !!popup.changing
+  useEffect(() => {
+    if (!copiedAt || changing) return
+    if (copiedAt !== place) return setCopiedAt(null)
+    const timer = setTimeout(() => closeNow.current(), COPIED_MS)
+    return () => clearTimeout(timer)
+  }, [copiedAt, place, changing])
   /** #2109: said only when it is true: the clipboard can refuse, or be absent. */
   const copy = async () => {
     try {
       await navigator.clipboard.writeText(text)
+      setCopiedAt(place)
       setToast(t('reader.card.copied'))
     } catch {
       setToast(t('reader.card.copyFailed'))
@@ -296,7 +317,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
           below={below}
           box={box}
           anchored={anchored}
-          away={popup?.kind === 'selection' && !!popup.changing}
+          away={changing}
           onClose={close}
           card={{ kind: 'text', text: {
             tapped: popup?.kind === 'word',
@@ -308,7 +329,8 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
               : undefined,
             onHighlight: popup?.kind === 'selection' && onHighlight ? (color) => { onHighlight(color); onClose(false) } : undefined,
             onNote: popup?.kind === 'selection' && onNote ? () => { onNote(); onClose(false) } : undefined,
-            onCopy: () => { void copy(); close() },
+            onCopy: () => { void copy() },
+            copied: !!place && copiedAt === place,
             onSpeak: canListen ? () => listener.press(spoken) : undefined,
             speakState: listener.state(spoken),
             tooLong,
@@ -319,6 +341,7 @@ export function ReaderPopups({ popup, above, below, frame, anchored = false, boo
               failed: failedAt === place,
               onSave: save,
               onRemove: removable ? () => {
+                removedHere.current.add(normalizeVocabKey(saveText))
                 void vocab.removeWord(removable, saveText).catch(() => setToast(t('reader.vocab.removeFailed')))
               } : undefined,
             } : undefined,

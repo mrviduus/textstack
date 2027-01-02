@@ -1027,8 +1027,8 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .reader-card--anchored {
   bottom: auto;
   transform: none;
-  /* The tools and Save in one row. */
-  width: min(440px, calc(100vw - 16px));
+  /* The tools, Remove and Save in one row. */
+  width: min(492px, calc(100vw - 16px));
   box-shadow: 0 8px 24px rgba(0, 0, 0, 0.14);
   transition: none;
   /* From the word: ReaderCard sets the transform-origin. */
@@ -1157,7 +1157,7 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
   transition: stroke-dashoffset var(--motion-base) var(--ease-move);
 }
 .save-icon__plus { transition: opacity var(--motion-fast) var(--ease-enter); }
-.save-icon__tick { stroke-dasharray: 1 2; stroke-dashoffset: 1.1; }
+.save-icon__tick { stroke-dasharray: 1 2; stroke-dashoffset: 1.1; transition: stroke-dashoffset var(--motion-fast) var(--ease-move); }
 .reader-card__save--saving .save-icon__ring { stroke-dashoffset: 0.75; }
 .reader-card__save--saving .save-icon__ring,
 .reader-card__save--now .save-icon__ring { animation: save-icon-turn 0.9s linear infinite; }
@@ -1168,6 +1168,17 @@ html[data-theme="dark"] .reader-search-drawer__context mark {
 .reader-card__save--saved .save-icon__tick { stroke-dashoffset: 0; }
 .reader-card__save--now .save-icon__tick { transition: stroke-dashoffset var(--motion-base) var(--ease-enter) var(--motion-base); }
 @keyframes save-icon-turn { to { transform: rotate(360deg); } }
+
+/* The word is removed: the tick goes back, the plus returns, the button fills again. */
+.reader-card__save--idle { transition: background-color var(--motion-fast) var(--ease-enter), color var(--motion-fast) var(--ease-enter), scale var(--motion-instant) var(--ease-enter); }
+
+/* The other buttons of the card: an icon that changed comes in, one that waits for its answer breathes. */
+.reader-card__icon { display: inline-flex; }
+.reader-card__icon--new { animation: reader-card-icon var(--motion-fast) var(--ease-enter); }
+@keyframes reader-card-icon { from { opacity: 0; scale: 0.8; filter: blur(2px); } }
+.reader-card__action--waiting:disabled { opacity: 1; }
+.reader-card__action--waiting > :first-child { animation: reader-card-wait 0.9s ease-in-out infinite alternate; }
+@keyframes reader-card-wait { from { opacity: 0.9; } to { opacity: 0.35; } }
 
 /* The bookmark answers a tap. With no tap (a page turn) its fill changes at once. */
 .reader-bookmark--tapped {
